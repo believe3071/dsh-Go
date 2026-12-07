@@ -89,6 +89,9 @@ Future<List<String>> _overlap(String file, {bool newerWriter = false}) async {
     }
   });
   try {
+    // A real writer waits for readers; without this the COMMIT below fails
+    // outright when an opener still holds a read lock.
+    gate.execute('PRAGMA busy_timeout = 5000');
     gate.execute('BEGIN IMMEDIATE');
     await Future.wait([for (var i = 0; i < 2; i++) Isolate.spawn(_openArchive, (file, port.sendPort))]);
     // SQLite reports that both constructors have reached their first write transaction.

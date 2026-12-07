@@ -141,7 +141,10 @@ class CompanionMemoryStore {
     try {
       setRequestBudget(requestBudget);
       _db.execute('PRAGMA foreign_keys = ON');
-      _db.execute('PRAGMA busy_timeout = 1000');
+      // Two processes may open the same archive at once: the loser of the write
+      // lock waits here while the winner runs the whole migration ladder, which
+      // does not fit in one second on a cold phone.
+      _db.execute('PRAGMA busy_timeout = 5000');
       final version = _supportedSchemaVersion();
       if (version == 0) {
         _migrateTo(1, () {
