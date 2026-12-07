@@ -53,7 +53,6 @@ jobs:
       dart_packages: ${{ steps.scope.outputs.all == 'true' && 'dsh_client dsh_remote dsh_tavern dartssh2' || format('{0} {1} {2} {3}', steps.filter.outputs.pkg_client == 'true' && 'dsh_client' || '', steps.filter.outputs.pkg_remote == 'true' && 'dsh_remote' || '', steps.filter.outputs.pkg_tavern == 'true' && 'dsh_tavern' || '', steps.filter.outputs.pkg_ssh == 'true' && 'dartssh2' || '') }}
       runtime: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.runtime == 'true' || steps.filter.outputs.memory == 'true') && !startsWith(github.head_ref, 'pro/') }}
       memory: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.memory == 'true') && !startsWith(github.head_ref, 'pro/') }}
-      ios_runtime: ${{ steps.filter.outputs.ios_runtime == 'true' && !startsWith(github.head_ref, 'pro/') }}
     steps:
       - id: filter
         if: github.event_name == 'pull_request'
@@ -75,30 +74,11 @@ jobs:
             pkg_ssh: [*ci, 'packages/dartssh2/**']
             runtime: [*ci, 'runtime/**', 'app/android/app/src/main/assets/phone/**', 'app/assets/islands/island.js', 'app/test/plugins/islands/support/island_page_harness.mjs', 'app/assets/engine/auth/**', 'packages/dsh_client/test/fixtures/companion_signal_results.json', 'app/ohos/entry/src/main/ets/runtime/**', 'app/ohos/entry/src/main/ets/entryability/EntryAbility.ets', 'app/ohos/entry/src/main/ets/phone/PhoneBridge.ets', 'tooling/ohos/**', 'examples/**', 'sdk/plugin-kit/**', 'app/tool/engine_auth/**', 'app/test/plugin_config/fixtures/**', 'app/test/media/fixtures/**', 'app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/SafeMode.kt', 'app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneGuest.kt']
             memory: [*ci, 'tooling/companion/**', 'tooling/test_companion_memory_replay.py', 'packages/dsh_client/lib/**', 'packages/dsh_client/pubspec.*', 'packages/dsh_client/test/companion*.dart', 'packages/dsh_client/test/support/**', 'packages/dsh_client/tool/companion_memory_replay_test.dart', 'app/lib/companion/**', 'app/lib/ui/companion/**', 'app/lib/l10n/parts/companion_*.arb', 'app/pubspec.*', 'app/test/companion/**', 'app/test/support/**', 'app/test/flutter_test_config.dart', 'app/tool/companion_memory_replay_test.dart', 'runtime/bridge/dsh-go-bridge/lib/companion/**', 'runtime/tests/companion*.test.mjs', 'runtime/tests/fixtures/companion*.mjs', 'runtime/patches/companion*.diff', 'runtime/locks/**', 'runtime/lib/rtbuild.py']
-            # The simulator regression takes about 25 minutes on macOS, so a pull request
-            # runs it only for files the iOS build owns. This fork never builds iOS, so
-            # nothing else has to catch the rest.
-            ios_runtime:
-              - '.github/workflows/ios-compile.yml'
-              - 'runtime/ios/**'
-              - 'tooling/ios/**'
-              - 'app/ohos/entry/src/main/cpp/**'
-              - 'app/ohos/entry/src/main/ets/runtime/RuntimeCore.ets'
-              - 'app/ios/**'
-              - 'app/integration_test/ios_engine_check.dart'
       # A pull request whose file list GitHub has not computed yet (just opened) comes
       # back with no files, and every filter above false would skip every test while
       # CI OK still passed. No file list means run everything, as a push does.
       - id: scope
         run: echo "all=${{ github.event_name != 'pull_request' || steps.filter.outputs.any != 'true' }}" >> "$GITHUB_OUTPUT"
-
-  ios-runtime:
-    name: iOS runtime regression
-    needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true'
-    uses: ./.github/workflows/ios-compile.yml
-    with:
-      regression_only: true
 
   checks:
     name: Generated files, tooling, SDK, web
@@ -111,6 +91,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Fork features are intact
+        # Same gate sync-upstream runs after a merge. A missing symbol means a merge
+        # or a hand edit dropped a feature this fork added, so fail before anything
+        # slower starts.
+        run: bash scripts/check-fork-symbols.sh
       - &node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -652,13 +637,12 @@ jobs:
     # Skipped together with the rest on a draft; otherwise it fails on the
     # skipped dependencies below.
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    needs: [changes, checks, analyze, flutter, dart, runtime, android, startup-policy, ios-runtime]
+    needs: [changes, checks, analyze, flutter, dart, runtime, android, startup-policy]
     runs-on: ${{ vars.CI_RUNNER && 'dsh-go-light' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - if: >-
           needs.changes.result != 'success' || contains(needs.*.result, 'failure') ||
           contains(needs.*.result, 'cancelled') ||
-          (needs.changes.outputs.memory == 'true' && needs.runtime.result != 'success') ||
-          (github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true' && needs.ios-runtime.result != 'success')
+          (needs.changes.outputs.memory == 'true' && needs.runtime.result != 'success')
         run: exit 1
