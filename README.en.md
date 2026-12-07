@@ -262,6 +262,14 @@ Yes. The code is in this repository under [AGPL-3.0](LICENSE); `sdk/` and `examp
 
 </details>
 
+## Fork builds and upstream sync
+
+Nothing is built on push in this fork. `ci.yml` runs on pull requests or on demand, the iOS and OHOS workflows have no `push` trigger, and PR Gate is disabled on forks by GitHub.
+
+**Release APK** (Actions → Release APK → Run workflow). `version` is required; `include_debug`, `chroot_test` and `upload_release` are optional. It produces `dsh-go-<version>-arm64.apk`, `…-debug.apk`, `…-chroot.apk` and `SHA256SUMS`. Signing comes from `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and `ANDROID_DEBUG_KEYSTORE_BASE64`; the `RELEASE_*` names also work. Without the keystore secret the build still succeeds but is signed by a throwaway debug key, so the result cannot install over an existing build. The first run rebuilds the runtime (Node 24.23.0, Ubuntu packages, pnpm) and takes roughly 50–70 minutes.
+
+**Sync upstream** (Actions → Sync upstream → Run workflow). This is a plain `git merge`: files only this fork has are untouched, and edits in different parts of the same file are kept from both sides. `strategy: safe` stops on overlapping hunks and leaves `main` alone; `prefer-fork` keeps the fork side of those hunks and lists every overridden file in the job summary. Both paths run `scripts/check-fork-symbols.sh` after the merge and abort if a fork feature is missing. `dry_run` reports without committing or pushing.
+
 ## Build from source
 
 The following workflow targets **Linux x86_64**. The toolchain script currently defaults to JDK 17, Flutter 3.47.7 and the Android SDK/NDK. The app requires Dart `^3.13.5`. Prepare Bash, Git, curl, tar, unzip, xz, Python 3, zstd (for unpacking zstd-compressed deb archives when Python does not provide `compression.zstd`), file and standard GNU utilities. Resolving Ubuntu package locks again also requires gpgv.

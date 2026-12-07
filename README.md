@@ -23,7 +23,7 @@
 
 ## 这个 fork 改了什么
 
-> 想让别人从上游 v1.6.1 改出同样的 Root 版？完整可操作的改造步骤见 [`docs/fork-root-guide.md`](docs/fork-root-guide.md)。
+> 想从上游改出同样的 Root 版？完整可操作的改造步骤见 [`docs/fork-root-guide.md`](docs/fork-root-guide.md)（以 v1.6.1 为基线写成，思路适用于后续版本）。
 
 ### 1. Android Shell 的 Root 后端
 
@@ -104,7 +104,7 @@
 
 内置 runtime 版本 `r15-dsh0.2.2-rc.1-node24.23.0-ubuntu24.04.5`：
 
-- **Node.js 24.23.0**（原 22.13.1）、Ubuntu noble 24.04.5、proot 5.1.107.104
+- **Node.js 24.23.0**（上游 pin 24.22.1，这里升一个补丁版；arm64 与 x64 的 tar.xz 都以 sha256 pin 住）、Ubuntu noble 24.04.5、proot 5.1.107.104
 - Ubuntu 锁文件重新解析，19 个包升到新版本：ca-certificates 20261130、tzdata 2026f、openssl 3.0.13-0ubuntu3.18、git 2.43.0-…7.5、perl 系列 0.7、krb5 系列 2.12、libsasl2 5ubuntu3.2、libssh-4 0.6、libexpat1 0.8、libnghttp2-14 0.5、libbrotli1 1.1.0-2ubuntu0.1 等
 - **放宽 base 校验**：`RuntimeUpgradeCompatibility.sameBaseRelease()` 只比较 Ubuntu 的 `major.minor`，24.04.5 → 24.04.6 这类常规点版本不再阻断引擎更新；24.04 → 26.04 仍然拒绝。旧包收养不再因 python3 哈希差异被拒（`/opt/python` 由 `EngineUpgrade` 保留）
 
@@ -184,9 +184,58 @@ Android JVM 的 `ProcessLaunchGuardTest` 把 Root 启动点纳入白名单：v16
 
 安装要求 Android 8.0（API 26）及以上，本仓库只提供 **arm64** 包；x86_64 设备请用[原版](https://github.com/ccch1mneyyy/dsh-go/releases)。
 
-1. 取 `chroot` 测试包 APK，例如 `dsh-go-chroot-test-1.7.0-<versionCode>-arm64.apk`（包名 `...dsh_app.chroot`，可与原版并存）
+1. 取正式包 `dsh-go-<version>-arm64.apk`；想与现有安装并存，再取 `dsh-go-<version>-arm64-chroot.apk`（包名 `...dsh_app.chroot`，可与原版并存）
 2. 覆盖同签名的旧 fork 包：APK 用维护者的 debug keystore 签名（指纹 `2DA16A93……808284D9`），可直接覆盖安装、不丢数据；若要覆盖**原版**包，因签名不同需先卸载原版（会丢数据，务必先备份）
 3. **装之前先备份**，本包的行为与原版不同，出问题不可逆
+
+## 构建与发布
+
+push 到 `main` **不会**自动构建：`ci.yml` 只在 PR 或手动运行，iOS / OHOS 四个 workflow 已去掉 `push` 触发，PR Gate 在 fork 里被 GitHub 默认停用。
+
+出包走 Actions → **Release APK** → Run workflow：
+
+| 输入 | 说明 |
+|---|---|
+| `version` | 必填，不带 `v`，如 `1.7.0`；决定 `versionName` 与文件名 |
+| `include_debug` | 额外出 `-debug.apk`（beta 通道） |
+| `chroot_test` | 额外出 `-chroot.apk`（`.chroot` 包，可与正式包共存） |
+| `upload_release` | 把产物挂到同版本的 GitHub Release |
+
+产物是 `dsh-go-<version>-arm64.apk`、`…-debug.apk`、`…-chroot.apk` 和 `SHA256SUMS`。
+
+签名从仓库 secrets 读，`ANDROID_*` 与 `RELEASE_*` 两套命名都认：
+
+| Secret | 内容 |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | keystore 的 base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | store 口令 |
+| `ANDROID_KEY_ALIAS` | key 别名 |
+| `ANDROID_KEY_PASSWORD` | key 口令 |
+| `ANDROID_DEBUG_KEYSTORE_BASE64` | debug 包用的 keystore（同一个即可） |
+
+缺 `ANDROID_KEYSTORE_BASE64` 时构建不会失败，但会退化成 runner 现场生成的 debug key——这样出的包**装不上**已有安装，别拿它发版。
+
+第一次跑要重建 runtime（下载 Node 24.23.0、Ubuntu 包、pnpm），约 50–70 分钟；之后命中下载缓存会快很多。
+
+## 同步上游
+
+Actions → **Sync upstream** → Run workflow。规则就是普通 `git merge`：
+
+- fork 独有的新增文件不会被删；
+- 双方改同一文件的不同位置，自动合并，两边都保留；
+- 只有改到同一行才算冲突。
+
+| 输入 | 说明 |
+|---|---|
+| `upstream_repo` | 默认 `ccch1mneyyy/dsh-Go` |
+| `strategy` | `safe`（默认）冲突即停，`main` 不动；`prefer-fork` 冲突块取 fork 一侧，自动完成 |
+| `dry_run` | 只探测并展示会合入什么，不提交不推送 |
+
+不管哪种策略，合并后都会跑 `scripts/check-fork-symbols.sh`：Root 后端、三档权限、胶囊、插件翻译等任一功能符号缺失就 `git merge --abort`，`main` 保持原样。`prefer-fork` 会在 Job Summary 列出所有被覆盖的文件，那些地方上游的写法需要人工 review。
+
+`modify/delete` 和 `rename/rename` 冲突 `-X ours` 也解不了，会停下来留给人。
+
+建议第一次用 `safe` + `dry_run`，先看现在撞哪些文件。
 
 ---
 
