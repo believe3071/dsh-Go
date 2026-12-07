@@ -304,7 +304,7 @@ final class RegexEngine {
       return finish();
     }
     final limits = worker.limits;
-    if (regexUtf8Length(input, stopAfter: limits.maxInputBytes) > limits.maxInputBytes) {
+    if (regexExceedsUtf8Limit(input, limits.maxInputBytes)) {
       warnings.add(
         const RegexDisplayWarning(
           ruleId: '',
@@ -388,14 +388,16 @@ final class RegexEngine {
           // Attempted replacements also count when a later macro/output check
           // fails. Effects already run remain in the detached display context.
           replacements++;
-          final replacement = _replaceDisplayTemplate(
-            script,
-            replacementPlan,
-            (reference) => _captured(match, result, reference),
-            substitute,
-            characterOverride,
-            limits.maxOutputBytes,
-          );
+          final replacement = referenceKeys.isEmpty
+              ? replacementPlan.template
+              : _replaceDisplayTemplate(
+                  script,
+                  replacementPlan,
+                  (reference) => _captured(match, result, reference),
+                  substitute,
+                  characterOverride,
+                  limits.maxOutputBytes,
+                );
           output.add(substitute(replacement));
           previousEnd = match.end;
         }
