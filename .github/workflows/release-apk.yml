@@ -50,6 +50,7 @@ concurrency:
 env:
   TZ: Asia/Shanghai
   FLUTTER_VERSION: 3.47.7
+  GRADLE_VERSION: 9.3.1
   # Bound the JVM so parallel CI jobs on one host do not OOM; also disables VFS
   # watching, which crashes daemons that share a checkout between jobs.
   GRADLE_OPTS: -Xmx2560m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
@@ -100,6 +101,17 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      # ~/.gradle was rebuilt from scratch on every run: the wrapper distribution
+      # plus the Maven dependencies (~1.4 GiB) and the AGP artifact transforms.
+      # The cache key follows the Gradle files, so a wrapper/AGP bump starts a new
+      # entry instead of restoring a stale one.
+      - name: Set up Gradle
+        if: ${{ !vars.RELEASE_RUNNER }}
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+          cache-read-only: false
 
       - name: Read the version name
         id: version
