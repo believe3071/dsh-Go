@@ -15223,6 +15223,16 @@ class L10nZh extends L10n {
   String get phoneIosNeedsSetup => '运行器未就绪，请检查本机引擎和开发者环境配置。';
 
   @override
+  String get phoneChrootEngine => 'chroot 启动（实验）';
+
+  @override
+  String get phoneChrootHint =>
+      '默认开启，改动下次启动生效。启动优先级 chroot → tawcroot → proot，前者失败自动切下一个。需要 root（Magisk/KernelSU/APatch）；root 只负责挂载与 chroot，随后引擎降到 App uid 并保留网络组，手机操控照常可用。chroot、tawcroot、直接启动三者互斥。';
+
+  @override
+  String get phoneChrootUnavailable => 'chroot 需要 root、/system/bin/chroot 以及运行环境内的 setpriv。';
+
+  @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
 
   @override
@@ -30690,14 +30700,4 @@ class L10nZh extends L10n {
 
   @override
   String get workspaceRecoveryFailed => '操作未完成，请查看引擎状态和日志；当前模式以本页为准。';
-
-  @override
-  String get phoneChrootEngine => 'chroot 启动（实验）';
-
-  @override
-  String get phoneChrootHint =>
-      '默认开启，改动下次启动生效。启动优先级 chroot → tawcroot → proot，前者失败自动切下一个。需要 root（Magisk/KernelSU/APatch）；root 只负责挂载与 chroot，随后引擎降到 App uid 并保留网络组，手机操控照常可用。chroot、tawcroot、直接启动三者互斥。';
-
-  @override
-  String get phoneChrootUnavailable => 'chroot 需要 root、/system/bin/chroot 以及运行环境内的 setpriv。';
 }

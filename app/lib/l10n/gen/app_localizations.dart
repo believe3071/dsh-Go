@@ -28212,6 +28212,24 @@ abstract class L10n {
   /// **'运行器未就绪，请检查本机引擎和开发者环境配置。'**
   String get phoneIosNeedsSetup;
 
+  /// No description provided for @phoneChrootEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'chroot 启动（实验）'**
+  String get phoneChrootEngine;
+
+  /// No description provided for @phoneChrootHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认开启，改动下次启动生效。启动优先级 chroot → tawcroot → proot，前者失败自动切下一个。需要 root（Magisk/KernelSU/APatch）；root 只负责挂载与 chroot，随后引擎降到 App uid 并保留网络组，手机操控照常可用。chroot、tawcroot、直接启动三者互斥。'**
+  String get phoneChrootHint;
+
+  /// No description provided for @phoneChrootUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'chroot 需要 root、/system/bin/chroot 以及运行环境内的 setpriv。'**
+  String get phoneChrootUnavailable;
+
   /// No description provided for @phoneTaskResultReady.
   ///
   /// In zh, this message translates to:
@@ -56177,24 +56195,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'操作未完成，请查看引擎状态和日志；当前模式以本页为准。'**
   String get workspaceRecoveryFailed;
-
-  /// No description provided for @phoneChrootEngine.
-  ///
-  /// In zh, this message translates to:
-  /// **'chroot 启动（实验）'**
-  String get phoneChrootEngine;
-
-  /// No description provided for @phoneChrootHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认开启，改动下次启动生效。启动优先级 chroot → tawcroot → proot，前者失败自动切下一个。需要 root（Magisk/KernelSU/APatch）；root 只负责挂载与 chroot，随后引擎降到 App uid 并保留网络组，手机操控照常可用。chroot、tawcroot、直接启动三者互斥。'**
-  String get phoneChrootHint;
-
-  /// No description provided for @phoneChrootUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'chroot 需要 root、/system/bin/chroot 以及运行环境内的 setpriv。'**
-  String get phoneChrootUnavailable;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

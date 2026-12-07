@@ -16034,6 +16034,16 @@ class L10nEn extends L10n {
   String get phoneIosNeedsSetup => 'Runner not ready. Verify the local engine and developer setup.';
 
   @override
+  String get phoneChrootEngine => 'chroot launch (experimental)';
+
+  @override
+  String get phoneChrootHint =>
+      'On by default; applies on the next start. Launch priority chroot -> tawcroot -> proot, automatically falling through on failure. Needs root (Magisk/KernelSU/APatch). Root only mounts and chroots; the engine then drops to the app uid while keeping its network groups, so phone control keeps working. Only one of chroot, tawcroot and direct can be on.';
+
+  @override
+  String get phoneChrootUnavailable => 'chroot needs root access, /system/bin/chroot and setpriv in the runtime.';
+
+  @override
   String get phoneTaskResultReady => 'Task complete · View result';
 
   @override
@@ -32282,14 +32292,4 @@ class L10nEn extends L10n {
   @override
   String get workspaceRecoveryFailed =>
       'Operation didn’t finish. Check engine status and logs; this page reflects the active mode.';
-
-  @override
-  String get phoneChrootEngine => 'chroot launch (experimental)';
-
-  @override
-  String get phoneChrootHint =>
-      'On by default; applies on the next start. Launch priority chroot -> tawcroot -> proot, automatically falling through on failure. Needs root (Magisk/KernelSU/APatch). Root only mounts and chroots; the engine then drops to the app uid while keeping its network groups, so phone control keeps working. Only one of chroot, tawcroot and direct can be on.';
-
-  @override
-  String get phoneChrootUnavailable => 'chroot needs root access, /system/bin/chroot and setpriv in the runtime.';
 }
