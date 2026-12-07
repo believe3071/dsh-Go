@@ -431,6 +431,7 @@ class RuntimeLaunchFacts extends StatelessWidget {
       'direct' => l10n.phoneLaunchDirect,
       'proot' => l10n.phoneLaunchCompatible,
       'tawcroot' => l10n.phoneLaunchTawcroot,
+      'chroot' => l10n.phoneChrootEngine,
       'ohos-embedded' => l10n.harmonyLaunchEmbedded,
       _ => mode,
     };

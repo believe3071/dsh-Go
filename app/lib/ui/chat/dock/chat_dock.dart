@@ -5,9 +5,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../state/chat_pills_state.dart';
 import '../../../state/chat_state.dart';
 import '../../../state/goal_dock_state.dart';
+import '../../../state/phone_state.dart';
 import 'dock_pill.dart';
+import 'root_pill.dart';
 import 'goal_bar.dart';
 import 'goal_sheet.dart';
 import 'todo_bar.dart';
@@ -68,6 +71,27 @@ class GoalDockSlot extends ConsumerWidget {
     return DockSlot(
       key: const ValueKey('goal'),
       child: goal == null ? null : GoalBar(goal: goal, onTap: () => runGoalActions(context, ref, sessionId)),
+    );
+  }
+}
+
+
+/// 输入条上方的终端权限胶囊（原版/安全/高危，点一下进设置）。
+class RootDockSlot extends ConsumerWidget {
+  const RootDockSlot({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // 原版档没有任何终端能力，整条槽位就该是零高。这里必须传 null：
+    // RootPill 自己返回的是 SizedBox.shrink()（不是 null），而 DockSlot 靠
+    // `child != null` 判断有没有内容，于是它以为"有内容"，照样加
+    // DockMetrics.gap 的 bottom padding 并把宠物立在空白带上。
+    final mode = ref.watch(phoneProvider.select((s) => s.status.shell.mode));
+    // 三档共用终端权限页的「聊天页显示胶囊」开关。
+    final show = ref.watch(chatPillsVisibleProvider) && (mode == 'safe' || mode == 'full');
+    return DockSlot(
+      key: const ValueKey('root'),
+      child: show ? const RootPill() : null,
     );
   }
 }

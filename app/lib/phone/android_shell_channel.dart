@@ -9,11 +9,13 @@ int? _nonNegativeInt(Object? value) => value is int && value >= 0 ? value : null
 
 enum AndroidShellBackend {
   shizuku,
-  adb;
+  adb,
+  root;
 
   static AndroidShellBackend? parse(Object? value) => switch (value) {
     'shizuku' => shizuku,
     'adb' => adb,
+    'root' => root,
     _ => null,
   };
 }
@@ -42,6 +44,52 @@ class AndroidShellAdbStatus {
   final bool connected;
 }
 
+/// Root command metadata used by the three-tier permission page.
+class AndroidShellRootCommand {
+  const AndroidShellRootCommand(this.name, this.group, {this.desc = ''});
+  factory AndroidShellRootCommand.fromMap(Map m) => AndroidShellRootCommand(
+    (m['name'] as String?) ?? '', (m['group'] as String?) ?? '', desc: (m['desc'] as String?) ?? '',
+  );
+  final String name;
+  final String group;
+  final String desc;
+}
+
+class AndroidShellRootRecent {
+  const AndroidShellRootRecent({required this.command, required this.time, required this.decision});
+  factory AndroidShellRootRecent.fromMap(Map m) => AndroidShellRootRecent(
+    command: (m['command'] as String?) ?? '',
+    time: (m['time'] as num?)?.toInt() ?? 0,
+    decision: (m['decision'] as String?) ?? '',
+  );
+  final String command;
+  final int time;
+  final String decision;
+}
+
+class AndroidShellRootStatus {
+  const AndroidShellRootStatus({
+    this.mode = 'original', this.allowed = const [], this.sdcardAllowed = false,
+    this.authorized = false, this.suPath, this.commands = const [], this.recent = const [],
+  });
+  factory AndroidShellRootStatus.fromMap(Map<Object?, Object?> value) => AndroidShellRootStatus(
+    mode: value['mode'] as String? ?? 'original',
+    allowed: (value['allowed'] as List?)?.whereType<String>().toList(growable: false) ?? const [],
+    sdcardAllowed: value['sdcardAllowed'] == true,
+    authorized: value['authorized'] == true,
+    suPath: value['suPath'] is String && (value['suPath'] as String).isNotEmpty ? value['suPath'] as String : null,
+    commands: (value['commands'] as List?)?.whereType<Map>().map(AndroidShellRootCommand.fromMap).toList(growable: false) ?? const [],
+    recent: (value['recent'] as List?)?.whereType<Map>().map(AndroidShellRootRecent.fromMap).toList(growable: false) ?? const [],
+  );
+  final String mode;
+  final List<String> allowed;
+  final bool sdcardAllowed;
+  final bool authorized;
+  final String? suPath;
+  final List<AndroidShellRootCommand> commands;
+  final List<AndroidShellRootRecent> recent;
+}
+
 /// Independent of the screen-control/background-display status and permissions.
 class AndroidShellStatus {
   const AndroidShellStatus({
@@ -53,6 +101,7 @@ class AndroidShellStatus {
     this.reasonCode,
     this.shizuku = const AndroidShellShizukuStatus(),
     this.adb = const AndroidShellAdbStatus(),
+    this.root = const AndroidShellRootStatus(),
     this.limits = const {},
   });
 
@@ -76,6 +125,7 @@ class AndroidShellStatus {
       reasonCode: _code(value['reasonCode']),
       shizuku: AndroidShellShizukuStatus.fromMap(_map(value['shizuku'])),
       adb: AndroidShellAdbStatus.fromMap(_map(value['adb'])),
+      root: AndroidShellRootStatus.fromMap(_map(value['root'])),
       limits: Map.unmodifiable({
         for (final key in const ['defaultTimeoutMs', 'maxTimeoutMs', 'maxOutputBytes', 'maxCommandBytes'])
           key: ?_nonNegativeInt(limits[key]),
@@ -91,6 +141,7 @@ class AndroidShellStatus {
   final String? reasonCode;
   final AndroidShellShizukuStatus shizuku;
   final AndroidShellAdbStatus adb;
+  final AndroidShellRootStatus root;
   final Map<String, int> limits;
 }
 
@@ -104,6 +155,22 @@ class AndroidShellResult {
 
   final bool ok;
   final String? errorCode;
+}
+
+class AndroidShellAuthResult {
+  const AndroidShellAuthResult({this.ok = false, this.uid, this.suPath, this.errorCode, this.detail});
+  factory AndroidShellAuthResult.fromMap(Map<Object?, Object?> value) => AndroidShellAuthResult(
+    ok: value['ok'] == true,
+    uid: value['uid'] is int ? value['uid'] as int : null,
+    suPath: value['suPath'] is String ? value['suPath'] as String : null,
+    errorCode: _code(value['errorCode']),
+    detail: value['detail'] is String ? value['detail'] as String : null,
+  );
+  final bool ok;
+  final int? uid;
+  final String? suPath;
+  final String? errorCode;
+  final String? detail;
 }
 
 /// Setup only: opening/refreshing never authorizes, connects or runs a command.
@@ -128,6 +195,27 @@ class AndroidShellChannel {
 
   Future<AndroidShellResult> configure({required bool enabled, required AndroidShellBackend backend}) =>
       _result('configureAndroidShell', {'enabled': enabled, 'backend': backend.name});
+
+  Future<AndroidShellResult> setRootMode(String mode) =>
+      _result('setRootShellMode', {'mode': mode});
+
+  Future<AndroidShellResult> setRootAllowedCommands(List<String> commands) =>
+      _result('setRootShellAllowedCommands', {'commands': commands});
+
+  Future<AndroidShellResult> setRootSdcardAllowed(bool on) =>
+      _result('setRootShellSdcardAllowed', {'on': on});
+
+  Future<AndroidShellAuthResult> requestRootAuthorization() async {
+    try {
+      final value = await _channel.invokeMethod<Object?>('requestRootShellAuthorization');
+      if (value is! Map) return const AndroidShellAuthResult(errorCode: 'invalidResponse');
+      return AndroidShellAuthResult.fromMap(value.cast<Object?, Object?>());
+    } on MissingPluginException {
+      return const AndroidShellAuthResult(errorCode: 'nativeUnavailable');
+    } on PlatformException catch (error) {
+      return AndroidShellAuthResult(errorCode: _code(error.code) ?? 'invalidResponse');
+    }
+  }
 
   Future<bool> requestPermission() => _bool('androidShellRequestPermission');
 

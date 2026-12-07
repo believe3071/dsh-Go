@@ -34,10 +34,12 @@ import '../../state/agents_state.dart' show subagentParentProvider;
 import '../../state/attachments.dart';
 import '../../state/balance_state.dart';
 import '../../state/chat_error_text.dart';
+import '../../state/chat_pills_state.dart';
 import '../../state/chat_state.dart';
 import '../../state/commands_state.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/composer_insert.dart';
+import '../../state/phone_state.dart';
 import '../../state/phone_skill_use.dart';
 import '../../state/composer_quote.dart';
 import '../../state/connection_state.dart';
@@ -57,6 +59,7 @@ import '../../state/session_search.dart' show folderLabel;
 import '../../state/reply_versions_state.dart';
 import '../../state/safe_mode_state.dart';
 import '../../state/session_modes.dart';
+import '../../state/session_pill_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/usage_state.dart';
@@ -100,6 +103,7 @@ import 'chat_list.dart';
 import 'composer.dart';
 import 'composer_toast.dart';
 import 'dock/chat_dock.dart';
+import 'dock/root_pill.dart';
 import 'dock/dock_stack.dart';
 import 'empty_state.dart';
 import 'new_chat_options.dart';
@@ -2014,6 +2018,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       generate: readOnly ? null : generate,
       risk: !pillsBesideStrip,
     );
+    // 终端胶囊只在安全/高危档渲染；原版档 RootPill 是零宽的 shrink，若仍拼上
+    // 它后面的 6px 间隙，会把「完全权限」/生成胶囊整体右推 6px，偏离输入框左缘。
+    // 档位之外还要看终端权限页的「聊天页显示胶囊」开关（三档共用）。
+    final shellMode = ref.watch(phoneProvider.select((s) => s.status.shell.mode));
+    final showRootPill = ref.watch(chatPillsVisibleProvider) && (shellMode == 'safe' || shellMode == 'full');
     final headerHeight = typing ? MediaQuery.paddingOf(context).top + AppSpace.sm : ChatHeader.heightOf(context);
 
     Widget backdrop(Widget child) {
@@ -2383,7 +2392,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                         if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),
                                       ],
                                       accessory: pillsBesideStrip
-                                          ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)
+                                          ? (!showRootPill
+                                                ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)
+                                                : Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      const RootPill(compact: true),
+                                                      if (_stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)
+                                                          case final risk?) ...[
+                                                        const SizedBox(width: 6),
+                                                        risk,
+                                                      ],
+                                                    ],
+                                                  ))
                                           : null,
                                     ),
                                   ),
@@ -2397,7 +2418,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                     child: NativeComposerBar(
                                       sessionId: sessionId,
                                       visible: !running,
-                                      leading: pillsInCapsules ? composerPills : null,
+                                      // 终端胶囊与「完全权限」并排，都在输入框左侧。
+                                      // 之前胶囊在 DockStack 卡片堆里、完全权限在输入框 leading 里，
+                                      // 生成/静止切换时两者会上下错位。
+                                      leading: pillsInCapsules
+                                          ? (!showRootPill
+                                                ? composerPills
+                                                : Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      const RootPill(),
+                                                      if (composerPills != null) ...[
+                                                        const SizedBox(width: 6),
+                                                        composerPills,
+                                                      ],
+                                                    ],
+                                                  ))
+                                          : null,
                                       strip: false,
                                     ),
                                   ),
@@ -2445,7 +2482,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                     ),
                                   ),
                                 if (readOnly)
-                                  const ReadOnlyBar()
+                                  // 只读条代替输入条：宠物也要站上去，否则会浮在
+                                  // 页面上（PerchKind.composer 就是为这个位置准备的）。
+                                  const PetPerch(kind: PerchKind.composer, child: ReadOnlyBar())
                                 else
                                   Composer(
                                     hardwareEnterSends: ref.watch(settingsProvider.select((s) => s.hardwareEnterSends)),
@@ -2544,15 +2583,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// than 工作区内修改 (unless [risk] is false: they are beside the activity
   /// strip), then the generation mode's capsule; nothing otherwise.
   Widget? _composerPills(String? sessionId, {required bool autoApprove, GenerateParams? generate, bool risk = true}) {
+    // 权限页关了「显示会话权限胶囊」：完全权限 / 自动允许中的胶囊不出；生成胶囊照旧。
+    final showPerm = ref.watch(sessionPillVisibleProvider);
     final capsule = generate == null
         ? null
         : GenerateCapsule(params: generate, onTap: () => _openGenerateSheet(generate), onExit: _exitGenerate);
     Widget? pill;
     if (!risk) {
       // Beside the activity strip ([_stripRisk]).
-    } else if (sessionId != null && autoApprove) {
+    } else if (showPerm && sessionId != null && autoApprove) {
       pill = AutoApprovePill(onDisable: () => ref.read(chatProvider(sessionId).notifier).setAutoApprove(false));
-    } else if (sessionId != null) {
+    } else if (showPerm && sessionId != null) {
       final risky = ref.watch(sessionModesProvider(sessionId).select((m) => m.risky ? m.preset : null));
       if (risky != null) {
         // Beside the mode capsule it shrinks to its ⚠ (§4.2).
@@ -2577,6 +2618,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// 「自动允许中」/「完全权限」 beside the activity strip while a reply generates.
   Widget? _stripRisk(String sessionId, {required bool autoApprove}) {
+    // 同一个开关：生成中活动条右边那颗小 chip 也一起隐藏。
+    if (!ref.watch(sessionPillVisibleProvider)) return null;
     if (autoApprove) {
       return StripRiskChip.autoApprove(
         context,

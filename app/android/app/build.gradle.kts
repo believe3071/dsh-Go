@@ -23,10 +23,14 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
 // - `--side` (DSH_SIDE_BUILD=1): local dev/test build (.test, "DSH Go 测试").
 // - `--run`  (DSH_RUN_BUILD=1): public preview track (.run, "DSH Run", own icon tint & update feed).
 // Both install next to the released app with the same signing key.
+// - `chrootTestPackage=true` (fork only): experimental chroot build (.chroot, "DSH Go (chroot测试)").
 val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
 val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
+val chrootTest = providers.gradleProperty("chrootTestPackage").orNull == "true"
 check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both be 1" }
+check(!(chrootTest && (sideBuild || runBuild))) { "chrootTestPackage cannot combine with side/run builds" }
 val variantSuffix = when {
+    chrootTest -> ".chroot"
     runBuild -> ".run"
     sideBuild -> ".test"
     else -> ""
@@ -120,6 +124,7 @@ android {
         applicationId = "io.github.ccch1mneyyy.dsh_app"
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
         manifestPlaceholders["appLabel"] = when {
+            chrootTest -> "DSH Go (chroot测试)"
             runBuild -> "DSH Run"
             sideBuild -> "DSH Go 测试"
             else -> "DSH Go"

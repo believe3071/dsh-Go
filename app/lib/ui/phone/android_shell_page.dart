@@ -14,6 +14,7 @@ import '../common/risk_notice.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'phone_widgets.dart';
+import 'shell_permissions_page.dart';
 
 String androidShellErrorText(L10n l10n, String code) => switch (code) {
   'disabled' => l10n.androidShellErrorDisabled,
@@ -22,6 +23,11 @@ String androidShellErrorText(L10n l10n, String code) => switch (code) {
   'shizukuMissing' => l10n.androidShellErrorShizukuMissing,
   'shizukuStopped' => l10n.androidShellErrorShizukuStopped,
   'permissionRequired' => l10n.androidShellErrorPermissionRequired,
+  'rootDenied' => l10n.androidShellErrorPermissionRequired,
+  'rootNotAuthorized' => l10n.androidShellErrorPermissionRequired,
+  'rootOriginalMode' => '当前为原版模式，请先选择进阶模式或高危模式。',
+  'rootTimeout' => 'Root 授权等待超时，请检查 KernelSU、Magisk 或 APatch 的授权弹窗。',
+  'suMissing' => '未找到可用的 su 程序。',
   'adbNotPaired' => l10n.androidShellErrorAdbNotPaired,
   'connectFailed' => l10n.androidShellErrorConnectFailed,
   'identityChanged' => l10n.androidShellErrorIdentityChanged,
@@ -133,6 +139,11 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   Future<void> _authorize() =>
       _run(() async => AndroidShellResult(await _channel.requestPermission(), errorCode: 'permissionRequired'));
 
+  Future<void> _authorizeRoot() => _run(() async {
+    final auth = await _channel.requestRootAuthorization();
+    return AndroidShellResult(auth.ok, errorCode: auth.errorCode ?? 'rootDenied');
+  });
+
   Future<void> _adbInput({required bool pairing}) async {
     if (_busy || _stopping) return;
     final input = await showAppDialog<_AdbInput>(
@@ -176,6 +187,8 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     final timeout = _status.limits['maxTimeoutMs'];
     final output = _status.limits['maxOutputBytes'];
     final shizuku = _status.backend == AndroidShellBackend.shizuku;
+    final adb = _status.backend == AndroidShellBackend.adb;
+    final root = _status.backend == AndroidShellBackend.root;
     final authorize = ListPageRow(
       key: const ValueKey('android-shell-authorize'),
       title: l10n.androidShellAuthorize,
@@ -256,7 +269,11 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                 child: ListPageRow(
                   key: ValueKey('android-shell-backend-${backend.name}'),
                   leading: Icon(_status.backend == backend ? AppIcons.radioOn : AppIcons.radioOff),
-                  title: backend == AndroidShellBackend.shizuku ? 'Shizuku' : l10n.androidShellAdb,
+                  title: switch (backend) {
+                    AndroidShellBackend.shizuku => 'Shizuku',
+                    AndroidShellBackend.adb => l10n.androidShellAdb,
+                    AndroidShellBackend.root => 'Root (su)',
+                  },
                   onTap: !canSetup || _status.backend == backend
                       ? null
                       : () => unawaited(_run(() => _channel.configure(enabled: _status.enabled, backend: backend))),
@@ -266,19 +283,45 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
         ),
         if (shizuku && !_status.shizuku.granted)
           ListPageCard(margin: _margin, children: [authorize])
-        else if (!shizuku && !_status.adb.paired)
+        else if (adb && !_status.adb.paired)
           ListPageCard(margin: _margin, children: pairing),
-        if (!_status.ready && (shizuku ? _status.shizuku.granted : _status.adb.paired))
+        if (root)
+          ListPageCard(
+            margin: _margin,
+            title: 'Root 后端',
+            children: [
+              ListPageRow(
+                title: '终端权限设置',
+                subtitle: switch (_status.root.mode) {
+                  'safe' => '当前：进阶模式',
+                  'full' => '当前：高危模式',
+                  _ => '当前：原版模式',
+                },
+                onTap: canSetup
+                    ? () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => const ShellPermissionsPage()),
+                        )
+                    : null,
+              ),
+              ListPageRow(
+                title: _status.root.authorized ? 'Root 已授权' : '申请 Root 授权',
+                subtitle: _status.root.suPath ?? '由 KernelSU、Magisk 或 APatch 管理授权',
+                onTap: canSetup ? () => unawaited(_authorizeRoot()) : null,
+              ),
+            ],
+          ),
+
+        if (!_status.ready && (shizuku ? _status.shizuku.granted : adb ? _status.adb.paired : false))
           ListPageCard(
             margin: _margin,
             children: [
               ListPageRow(
-                key: ValueKey(shizuku ? 'android-shell-connect-shizuku' : 'android-shell-connect'),
-                title: shizuku ? l10n.androidShellConnectChannel : l10n.androidShellConnect,
+                key: ValueKey(shizuku ? 'android-shell-connect-shizuku' : root ? 'android-shell-connect-root' : 'android-shell-connect'),
+                title: shizuku ? l10n.androidShellConnectChannel : root ? '连接 Root（su）' : l10n.androidShellConnect,
                 titleMaxLines: 2,
                 subtitle: !_status.enabled ? l10n.androidShellErrorDisabled : null,
                 onTap: canSetup && _status.enabled
-                    ? () => unawaited(shizuku ? _run(_channel.connect) : _adbInput(pairing: false))
+                    ? () => unawaited(shizuku || root ? _run(_channel.connect) : _adbInput(pairing: false))
                     : null,
               ),
             ],
@@ -325,14 +368,16 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                   _fact(l10n.androidShellRunning, _status.shizuku.running),
                   _fact(l10n.androidShellGranted, _status.shizuku.granted),
                   if (_status.shizuku.granted) authorize,
-                ] else ...[
+                ] else if (adb) ...[
                   _fact(l10n.androidShellPaired, _status.adb.paired),
                   _fact(l10n.androidShellConnected, _status.adb.connected),
                   if (_status.adb.paired) ...pairing,
+                ] else ...[
+                  ListPageRow(title: 'Root 授权由 Magisk、KernelSU 或 APatch 管理'),
                 ],
               ],
             ),
-            PhoneNote(text: shizuku ? l10n.androidShellAuthorizeHint : l10n.androidShellPairingGuide),
+            PhoneNote(text: shizuku ? l10n.androidShellAuthorizeHint : adb ? l10n.androidShellPairingGuide : '连接时会请求 Root 授权；拒绝授权不会自动切换到其他后端。'),
             PhoneNote(text: l10n.androidShellStopHint),
           ],
         ),

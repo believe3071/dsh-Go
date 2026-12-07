@@ -8,8 +8,9 @@ import '../common/brief_notice.dart';
 import '../phone/trace/phone_trace_page.dart';
 import 'settings_widgets.dart';
 
-/// Direct launch (off by default) and tawcroot launch (on by default), at most one on; a
-/// change applies only after a deliberate engine stop/start.
+/// Direct launch (off by default), tawcroot launch (on by default) and the experimental
+/// chroot launch (off by default), at most one on; a change applies only after a deliberate
+/// engine stop/start.
 class DirectEngineSettings extends ConsumerStatefulWidget {
   const DirectEngineSettings({super.key});
 
@@ -43,6 +44,13 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     final tawcFailed = fallback == 'tawcrootFailed';
     final tawcEnabled =
         runtime.loaded && stopped && !_saving && (status.tawcEngineAvailable || status.tawcEngineEnabled);
+    final chrootEnabled =
+        runtime.loaded && stopped && !_saving && (status.chrootEngineAvailable || status.chrootEngineEnabled);
+    final chrootHint = !status.chrootEngineAvailable
+        ? l10n.phoneChrootUnavailable
+        : !stopped
+        ? l10n.phoneDirectStopFirst
+        : l10n.phoneChrootHint;
     final tawcHint = !status.tawcEngineAvailable
         ? l10n.phoneTawcUnavailable
         : tawcFailed && !status.tawcEngineEnabled
@@ -93,6 +101,12 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
           value: status.tawcEngineEnabled,
           onChanged: tawcEnabled ? _changeTawc : null,
         ),
+        SettingsSwitchTile(
+          title: l10n.phoneChrootEngine,
+          subtitle: chrootHint,
+          value: status.chrootEngineEnabled,
+          onChanged: chrootEnabled ? _changeChroot : null,
+        ),
       ],
     );
   }
@@ -101,6 +115,17 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     setState(() => _saving = true);
     try {
       await ref.read(runtimeBridgeProvider).setTawcEngine(value);
+    } catch (_) {
+      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _changeChroot(bool value) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(runtimeBridgeProvider).setChrootEngine(value);
     } catch (_) {
       if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
     } finally {
