@@ -16,7 +16,8 @@ import '../web/support/fake_webview.dart';
 
 class _Settings extends TavernSettingsController {
   @override
-  TavernSettings build() => const TavernSettings(islandNoScripts: true, islandOffline: true, lowPower: true);
+  TavernSettings build() =>
+      const TavernSettings(islandNoScripts: true, islandOffline: true, lowPower: true, loaded: true);
 }
 
 // Large Android text settings can enlarge body text while leaving 100sp unchanged.
