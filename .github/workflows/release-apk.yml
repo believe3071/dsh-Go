@@ -16,7 +16,9 @@ name: Release APK
 # Release publishing runs through `services/share-worker/scripts/publish-release.sh`
 # so GitHub Release, R2 and dl.chimneys.ai all serve the exact same signed APK
 # and SHA256SUMS. Keep this workflow manual (`workflow_dispatch`) so publishing
-# a release does not rebuild and `--clobber` its APK with a different versionCode.
+# a release does not rebuild and overwrite an APK with a different versionCode.
+# Once a release is published (or already has assets) the attach step refuses
+# to touch it: never modify an already-published release.
 on:
   workflow_dispatch:
     inputs:
@@ -357,9 +359,22 @@ jobs:
           DEBUG_APK: ${{ steps.assets.outputs.debug }}
         run: |
           set -euo pipefail
+          tag="v$VERSION_NAME"
+          # Never modify an already-published release: repeatedly replacing its
+          # assets is a reliable way to get the account flagged. Refuse to touch
+          # a release that is no longer a draft, or that already has assets.
+          state=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,assets --jq '[.isDraft, (.assets|length)] | @tsv')
+          IFS=$'\t' read -r is_draft n_assets <<<"$state"
+          if [ "$is_draft" != "true" ]; then
+            echo "::error::Release $tag is published; refusing to modify it."
+            exit 1
+          fi
+          if [ "$n_assets" -gt 0 ]; then
+            echo "::error::Release $tag already has $n_assets asset(s); refusing to overwrite."
+            exit 1
+          fi
           assets=("$OUT/$RELEASE_APK")
           [ -n "$DEBUG_APK" ] && assets+=("$OUT/$DEBUG_APK")
           assets+=("$OUT/SHA256SUMS")
-          gh release upload "v$VERSION_NAME" \
-            "${assets[@]}" \
-            --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY"
