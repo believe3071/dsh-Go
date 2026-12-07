@@ -1,6 +1,6 @@
 > ## ⚠️ 这是原版的修改版本
 >
-> 本仓库是**个人 fork**：基于上游 v1.7.0，新增 **Root 执行后端**、**三档 AI 终端权限**（原版 / 进阶 / 高危）、**胶囊显示开关**、**Root 命令放宽（120 秒 / 8 KiB）**、**chroot 启动引擎（实验）**，并提供 **`chroot` 测试包**。由你决定 AI 能执行哪些命令，默认关闭。
+> 本仓库是**个人 fork**：基于上游 v1.7.0，新增 **Root 执行后端**、**三档 AI 终端权限**（原版 / 进阶 / 高危）、**胶囊显示开关**、**Root 命令放宽（120 秒 / 8 KiB）**、**chroot 启动引擎（实验）**，并提供 **`chroot` 测试包**。由你决定 AI 能执行哪些命令，默认关闭。其中**三档终端权限**与**插件描述自动翻译**移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)。
 >
 > **进阶模式有白名单与路径保护；高危模式不给任何保护——它可以把手机变砖、删光数据、暴露隐私。**
 >
@@ -14,7 +14,7 @@
 
 把 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 装进口袋：在手机上运行 DSH 引擎与 Ubuntu 环境，通过聊天界面使用 AI。
 
-**第三方修改版本，非原版。** 原项目由 [ccch1mneyyy](https://github.com/ccch1mneyyy) 维护。本仓库保留上游主体，并维护 Root 后端、AI 三档终端权限和插件描述自动翻译。
+**第三方修改版本，非原版。** 原项目由 [ccch1mneyyy](https://github.com/ccch1mneyyy) 维护。本仓库保留上游主体，并维护 Root 后端；AI 三档终端权限与插件描述自动翻译移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)，本仓库按其 Root 后端做了适配。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-typing-zh-dark.gif"><img src="docs/assets/pet-girl-typing-zh-light.gif" width="168" alt="鲸娘 敲代码"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-happy-zh-dark.gif"><img src="docs/assets/pet-girl-happy-zh-light.gif" width="168" alt="鲸娘 完成"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-notification-zh-dark.gif"><img src="docs/assets/pet-girl-notification-zh-light.gif" width="168" alt="鲸娘 等你确认"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-sleeping-zh-dark.gif"><img src="docs/assets/pet-girl-sleeping-zh-light.gif" width="168" alt="鲸娘 睡觉"></picture>
@@ -45,6 +45,8 @@
 - 没开「允许读写整个 /sdcard」时，碰 `/sdcard` 下别处会提示去哪打开。
 - 每次执行都进「最近记录」（最多 100 条），能看到真实命令。
 
+> **来源**：档位模型、判定逻辑与设置页（`ShellGuard`、`shell_permissions_page.dart`）移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)。本仓库保留了白名单、路径规则与只读目录，未纳入该仓库后续加入的 92 个敏感应用清单；Root 后端也改为每条命令 `su -c`，不起常驻 Root 服务。
+
 ### 3. 它控制的是哪一层
 
 **三档权限只控制 Root 后端 AI 命令的白名单与路径放行。** 通过检查后，Root 命令仍保留 Android Shell 原有的逐条用户确认；选择 Shizuku 或 ADB 时也继续使用上游逐条确认。手动使用 Android Shell 的行为保持原样。
@@ -72,6 +74,8 @@
 ### 4. 插件翻译与工具集
 
 插件描述自动翻译保持独立：优先使用用户配置的 OpenAI 兼容 Provider，没有可用配置时回退到 DeepSeek；支持缓存和原文/译文切换。本次 Root 架构调整不修改翻译模块代码或调用接口，减少同步上游时的冲突。
+
+该模块移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go) 的 `plugin_translate.dart`；本仓库把调用目标抽成 `TranslatorTarget`，继续优先使用用户自定义的 OpenAI 兼容 Provider，没有可用配置时才回退 DeepSeek。
 
 ### 5. 工具集不变
 
@@ -330,6 +334,7 @@ root 能读：
 - 代码来自 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)，版权归原作者
 - 许可证见 [LICENSE](LICENSE)，本 fork 遵循同一许可证
 - 本仓库维护的 Fork 改动包括：Android Shell Root 后端、AI 三档终端权限、胶囊显示开关、Root 命令放宽（120 秒 / 8 KiB）、chroot 启动引擎（实验）、`chroot` 测试包、源码守卫测试适配、插件描述自动翻译与本文档
+- **三档终端权限与插件描述自动翻译移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)**：`ShellGuard`、终端权限设置页与 `plugin_translate.dart` 的设计来自该仓库；本仓库按自己的 Root 后端做了裁剪与适配，未纳入其敏感应用清单与常驻 Root 服务。
 - **借鉴了下游作者 [ouy09103-wq](https://github.com/ouy09103-wq/dsh-Go) 的实现**：
   - `BoundedShell` 的思路——命令输出**写临时文件**而不是走管道（管道 64 KiB 缓冲会阻塞子进程，`logcat -d`、`dumpsys`、`find /` 这类大输出会卡死），超时后按 `/proc` 的父子关系**先杀子、再杀父**。
   - 他的 `RootShell` 里「su 输出不回收、只回原因码」的边界感，也影响了本项目三档权限的设计取舍。

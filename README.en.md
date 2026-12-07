@@ -4,7 +4,7 @@
 
 > ## ⚠️ This is a modified build
 >
-> This repository is a **personal fork** based on upstream v1.7.0. It adds a **Root execution backend**, **three-tier AI shell permissions** (original / advanced / full), **pill visibility switches**, **relaxed Root limits (120 s / 8 KiB)**, an **experimental chroot launch engine**, and ships a **`chroot` test variant**. You decide which commands the AI may run; it is off by default.
+> This repository is a **personal fork** based on upstream v1.7.0. It adds a **Root execution backend**, **three-tier AI shell permissions** (original / advanced / full), **pill visibility switches**, **relaxed Root limits (120 s / 8 KiB)**, an **experimental chroot launch engine**, and ships a **`chroot` test variant**. You decide which commands the AI may run; it is off by default. The **three-tier shell permission model** and the **plugin-description translator** are ported from [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go).
 >
 > **Advanced mode has a whitelist and path guards; full mode has none — it can brick the phone, erase data, or expose private information.**
 >
@@ -367,6 +367,7 @@ This project is licensed under [AGPL-3.0](LICENSE). `sdk/` and `examples/` remai
 
 - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): the agent DSH Go runs and connects to.
 - [DSH-TUI](https://github.com/ccch1mneyyy/dsh-TUI): home of the mascots, Deepy and Whale girl.
+- [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go): source of the three-tier shell permission model (`ShellGuard` and the permissions page) and of the plugin-description translator. This fork adapts both to its per-command `su -c` Root backend and does not include that repository's later sensitive-app list.
 
 Code derived from Phase is used under the MIT License with the author's permission. DeepSeek Harness, PiPilot, DS Bot, DSH Remote and other third-party components and assets retain their own licenses and attribution. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for sources and terms.
 
