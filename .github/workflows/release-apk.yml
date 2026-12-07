@@ -90,6 +90,23 @@ jobs:
             || true
           df -h /
 
+      # `runtime/tawcroot/build.py` compiles libtawcroot.so against one pinned NDK
+      # revision and refuses any other; release builds must ship that library. The
+      # hosted image's NDK is a different revision, and up to now only the
+      # self-hosted runner had the right one.
+      - name: Install the NDK the tawcroot library is built with
+        if: ${{ !vars.RELEASE_RUNNER }}
+        run: |
+          set -euo pipefail
+          ndk=28.2.13676358
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -d "$sdk/ndk/$ndk" ]; then
+            echo "NDK $ndk already installed"
+            exit 0
+          fi
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" >/dev/null
+          test -d "$sdk/ndk/$ndk"
+
       # AGP 9.1/Gradle 9.3 want a known JDK; the hosted image's default moves
       # between releases, so pin the one CI uses (Temurin 17).
       - name: Use JDK 17
