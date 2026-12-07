@@ -84,6 +84,15 @@ jobs:
             || true
           df -h /
 
+      # AGP 9.1/Gradle 9.3 want a known JDK; the hosted image's default moves
+      # between releases, so pin the one CI uses (Temurin 17).
+      - name: Use JDK 17
+        if: ${{ !vars.RELEASE_RUNNER }}
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Install Flutter
         if: ${{ !vars.RELEASE_RUNNER }}
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
