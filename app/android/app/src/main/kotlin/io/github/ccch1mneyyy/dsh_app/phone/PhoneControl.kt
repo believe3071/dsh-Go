@@ -1119,6 +1119,12 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             "background" to backgroundStatus(),
             "a11yKeeper" to keeperStatus(),
             "task" to tasks.snapshot().toMap(),
+            "shell" to linkedMapOf(
+                "mode" to shellMode().key,
+                "allowed" to allowedCommands().sorted(),
+                "sdcardAllowed" to sdcardAllowed(),
+                "commands" to ShellCommands.CATALOG,
+            ),
             "taskInterruption" to taskJournal.status(),
             "taskProtocol" to 1,
             "callerCapability" to sessions.callerCapability(),
@@ -1328,6 +1334,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     override fun system(): SystemApi = system
 
+    // Root owns its three-tier guard. Shizuku and ADB retain upstream's per-command confirmation.
     override fun androidShell(): PhoneShellExecutor = PhoneShellExecutor { ownerId, command, timeoutMs, live, confirm ->
         shell.execute(ownerId, command, timeoutMs, live, confirm)
     }
@@ -1353,11 +1360,45 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         )
     }
 
+    // ── 终端权限（三档） ────────────────────────────────────────────────────────
+
+    fun shellMode(): ShellMode = ShellMode.of(prefs.getString(K_SHELL_MODE, null))
+
+    fun allowedCommands(): Set<String> {
+        val safe = shellMode() == ShellMode.SAFE
+        val key = if (safe) K_SAFE_CMDS else K_FULL_CMDS
+        val def = if (safe) ShellCommands.SAFE_DEFAULT else ShellCommands.DEFAULT_ALLOWED
+        return prefs.getStringSet(key, null) ?: def
+    }
+
+    fun cacheDir(): File? = app.cacheDir
+
+    fun sdcardAllowed(): Boolean =
+        shellMode() == ShellMode.FULL || prefs.getBoolean(K_SDCARD, false)
+
+    fun setSdcardAllowed(on: Boolean) {
+        prefs.edit().putBoolean(K_SDCARD, on).apply()
+    }
+
+    fun setShellMode(mode: ShellMode) {
+        prefs.edit().putString(K_SHELL_MODE, mode.key).apply()
+    }
+
+    fun setAllowedCommands(cmds: Set<String>) {
+        val key = if (shellMode() == ShellMode.SAFE) K_SAFE_CMDS else K_FULL_CMDS
+        prefs.edit().putStringSet(key, cmds).apply()
+    }
+
     companion object {
         private const val OPERATOR_MODEL_KEY = "flutter.phone_operator_model"
         const val SERVER_VERSION = "1"
         private const val PREFS = "dsh_phone"
         private const val K_ENABLED = "enabled"
+        private const val K_SHELL_MODE = "shell_mode"
+        private const val K_ALLOWED_CMDS = "shell_allowed"
+        private const val K_SAFE_CMDS = "shell_safe_allowed"
+        private const val K_FULL_CMDS = "shell_full_allowed"
+        private const val K_SDCARD = "shell_sdcard_allowed"
         private const val K_LEARN_SKILLS = "learnPhoneSkills"
         private const val K_SKILL_PROMPT = "skillSavePrompt"
 

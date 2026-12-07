@@ -1,13 +1,26 @@
 package io.github.ccch1mneyyy.dsh_app.phone.background
 
+import io.github.ccch1mneyyy.dsh_app.phone.ShellMode
+import io.github.ccch1mneyyy.dsh_app.phone.shell.RootCommandAdmission
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.io.path.createTempDirectory
 
 class RootBackendTest {
+    @Test fun policyIsRecheckedAgainstTheCurrentTierAtAdmissionTime() {
+        // The user may change settings while the upstream confirmation dialog is open.
+        // A command allowed by FULL must be rejected if the tier is now SAFE or ORIGINAL.
+        assertNull(RootCommandAdmission.denial(ShellMode.FULL, "reboot", emptySet(), false))
+        assertNotNull(RootCommandAdmission.denial(ShellMode.SAFE, "reboot", setOf("reboot"), false))
+        assertNotNull(RootCommandAdmission.denial(ShellMode.ORIGINAL, "ls", setOf("ls"), false))
+
+        // A command still permitted by the current SAFE allowlist remains executable.
+        assertNull(RootCommandAdmission.denial(ShellMode.SAFE, "ls", setOf("ls"), false))
+    }
     @Test fun commandHasOneShellArgumentAndFixedEntrypoint() {
         val argv = RootCommands.appProcess("/data/app/base.apk", listOf("/data/app/split.apk"))
         assertEquals(3, argv.size)
@@ -119,6 +132,20 @@ class RootBackendTest {
         catch (error: IOException) { assertEquals("rootStartFailed", error.message); assertNull(error.cause) }
         awaitExit(captured.get())
     }
+    @Test fun redirectedRootCommandsStartInTheOutputDirectory() {
+        val directory = createTempDirectory("root-cwd-").toFile()
+        val output = File(directory, "stdout.txt")
+        val process = RootProcess.launchRedirected(listOf("/bin/pwd"), output)
+        try {
+            assertTrue(process.waitFor(3000))
+            assertEquals(0, process.exitValue())
+            assertEquals(directory.canonicalPath, output.readText().trim())
+        } finally {
+            process.close()
+            directory.deleteRecursively()
+        }
+    }
+
     @Test fun missingExecutableBecomesFixedReasonOnly() {
         try { RootProcess.launch(listOf("/synthetic/does-not-exist")); fail() }
         catch (error: IOException) { assertEquals("rootStartFailed", error.message); assertNull(error.cause) }

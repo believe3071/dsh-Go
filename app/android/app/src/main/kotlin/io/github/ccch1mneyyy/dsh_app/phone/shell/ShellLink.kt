@@ -26,8 +26,8 @@ internal class ShellLink(
         private set
     @Volatile private var instance: String? = null
 
-    fun probe(): Boolean {
-        val response = call(mapOf("op" to "probe"))
+    fun probe(timeoutMs: Long = ShellProtocol.RPC_TIMEOUT_MS): Boolean {
+        val response = call(mapOf("op" to "probe"), timeoutMs = timeoutMs)
         val actualUid = response["uid"] as? Int ?: return false
         val peer = response["instance"] as? String ?: return false
         if (response["ok"] != true || response["revision"] != ShellProtocol.REVISION ||
@@ -37,14 +37,18 @@ internal class ShellLink(
         return true
     }
 
-    fun call(values: Map<String, Any?>, beforeSend: () -> Boolean = { true }): Map<String, Any?> = synchronized(serial) {
+    fun call(
+        values: Map<String, Any?>,
+        timeoutMs: Long = ShellProtocol.RPC_TIMEOUT_MS,
+        beforeSend: () -> Boolean = { true },
+    ): Map<String, Any?> = synchronized(serial) {
         if (!alive()) throw IOException("transportLost")
         val body = values + mapOf("revision" to ShellProtocol.REVISION, "instance" to instance)
         val future = worker.submit<Bundle> {
             if (!beforeSend()) shellBundle(ShellProtocol.failure("cancelled")) else exchange(shellBundle(body))
         }
         try {
-            future.get(ShellProtocol.RPC_TIMEOUT_MS, TimeUnit.MILLISECONDS).shellMap()
+            future.get(timeoutMs, TimeUnit.MILLISECONDS).shellMap()
         } catch (error: Exception) {
             future.cancel(true)
             close()

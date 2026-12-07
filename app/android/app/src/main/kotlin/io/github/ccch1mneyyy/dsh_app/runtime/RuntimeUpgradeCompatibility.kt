@@ -37,12 +37,20 @@ internal fun checkEngineCompatibility(
     if (previous.optString("abi") != abi || shipped.optString("abi") != abi ||
         osIdentity(rootfs) != (base?.osRelease ?: osIdentity(payloadTree))) throw RuntimeUpgradeBlocked("base")
     if (previous.has("upgrade")) {
-        if (parseUpgrade(previous).baseId != next.baseId) throw RuntimeUpgradeBlocked("base")
+        // [fork] baseId = sha256(abi, base_sha, deb pins, python). The deb pins change on
+        // routine system-package updates (ca-certificates/perl), which must not block an
+        // engine upgrade. ABI and os-release are checked above; Python and user tools are
+        // preserved by EngineUpgrade. Only a new Ubuntu major.minor is a real base change.
+        if (!sameBaseRelease(previous.optString("ubuntuVersion"), next.ubuntuVersion)) {
+            throw RuntimeUpgradeBlocked("base")
+        }
     } else {
         // One-time adoption of old bundles. Do not infer compatibility just
         // from rNN or Node versions. Keep Python and all user pip packages.
-        if (previous.optString("ubuntuVersion") != next.ubuntuVersion ||
-            !(if (base != null) matchesPython(rootfs, base.python3Sha256) else samePython(rootfs, payloadTree))) {
+        // [fork] A point release (24.04.5 → 24.04.6) keeps the userspace ABI, and a Python
+        // patch difference is survivable: EngineUpgrade keeps /opt/python and the user's
+        // site-packages, so neither is a reason to refuse adopting the tree.
+        if (!sameBaseRelease(previous.optString("ubuntuVersion"), next.ubuntuVersion)) {
             throw RuntimeUpgradeBlocked("base")
         }
     }
@@ -66,6 +74,16 @@ internal fun checkLayeredFirstInstall(tree: File, raw: JSONObject, version: Stri
 }
 
 private data class BaseCompatibility(val osRelease: List<String>, val python3Sha256: String?)
+
+/**
+ * [fork] 24.04.5 → 24.04.6 keeps the same userspace ABI. Compare only major.minor so a
+ * routine Ubuntu point release no longer blocks an engine update; a 24.04 → 26.04 jump
+ * still does, because that one really does move libc and the loader.
+ */
+private fun sameBaseRelease(previous: String, next: String): Boolean {
+    fun release(value: String) = value.trim().split('.').take(2).joinToString(".")
+    return previous.isBlank() || release(previous) == release(next)
+}
 
 private fun parseBaseCompatibility(raw: JSONObject): BaseCompatibility = try {
     val base = raw.getJSONObject("baseCompatibility")
@@ -124,10 +142,6 @@ private fun pythonDigest(tree: File): List<Byte> {
     }
     return hash.digest().toList()
 }
-
-private fun samePython(old: File, next: File): Boolean = try {
-    pythonDigest(old) == pythonDigest(next)
-} catch (_: Exception) { false }
 
 private fun matchesPython(tree: File, expected: String?): Boolean = try {
     expected != null && pythonDigest(tree).joinToString("") { "%02x".format(it) } == expected

@@ -83,7 +83,7 @@ class PhoneAndroidShellTest {
         assertEquals(command, request.command)
         assertEquals(30_000L, request.timeoutMs)
         assertEquals(100L, checkNotNull(parse("id", mapOf("timeout_ms" to 100))).timeoutMs)
-        assertEquals(60_000L, checkNotNull(parse("id", mapOf("timeout_ms" to 60_000L))).timeoutMs)
+        assertEquals(120_000L, checkNotNull(parse("id", mapOf("timeout_ms" to 120_000L))).timeoutMs)
     }
 
     @Test fun commandRequiresARealNonblankStringAndOnlyDocumentedKeys() {
@@ -96,18 +96,18 @@ class PhoneAndroidShellTest {
 
     @Test fun timeoutRequiresAnActualIntegerWithinTheInclusiveRange() {
         for (timeout in listOf(null, true, "100", "[100]", " 100 ", 100.0, 100.5,
-                Double.NaN, Double.POSITIVE_INFINITY, 99, 60_001, -1, 0, Long.MAX_VALUE))
+                Double.NaN, Double.POSITIVE_INFINITY, 99, 120_001, -1, 0, Long.MAX_VALUE))
             assertNull("must reject timeout=$timeout", parse("id", mapOf("timeout_ms" to timeout)))
     }
 
     @Test fun commandLimitCountsUtf8BytesRatherThanUtf16Characters() {
-        assertNotNull(parse("x".repeat(2048)))
-        assertNull(parse("x".repeat(2049)))
-        assertNotNull(parse("\u00e9".repeat(1024)))
-        assertNull(parse("\u00e9".repeat(1024) + "x"))
+        assertNotNull(parse("x".repeat(8192)))
+        assertNull(parse("x".repeat(8193)))
+        assertNotNull(parse("\u00e9".repeat(4096)))
+        assertNull(parse("\u00e9".repeat(4096) + "x"))
         val emoji = "\ud83d\ude00"
-        assertNotNull(parse(emoji.repeat(512)))
-        assertNull(parse(emoji.repeat(512) + "x"))
+        assertNotNull(parse(emoji.repeat(2048)))
+        assertNull(parse(emoji.repeat(2048) + "x"))
     }
 
     @Test fun hiddenControlAndBidiCharactersCannotChangeWhatThePersonApproves() {
@@ -150,6 +150,17 @@ class PhoneAndroidShellTest {
             assertNull(ask.packageName)
             assertNull(ask.appLabel)
             assertNull(ask.visualScope)
+            assertEquals(1, f.dispatches)
+        }
+    }
+
+    @Test fun rootBackendRequiresAndAcceptsARealRootUid() {
+        Fixture().use { f ->
+            f.backend = "root"
+            f.uid = 0
+            val out = f.call()
+            assertFalse(out.isError)
+            assertEquals("root", f.asks.single().sentence.substringAfter("（").substringBefore("，"))
             assertEquals(1, f.dispatches)
         }
     }

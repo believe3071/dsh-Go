@@ -8,16 +8,23 @@ fun interface PhoneShellExecutor {
 
 /** A separate grant: UI app/task waivers deliberately have no effect here. */
 object PhoneAndroidShell {
-    const val MAX_COMMAND_BYTES = 2048
+    // This parser cannot see the backend, so it accepts the widest bounds (Root, which
+    // runs the command itself). Shizuku / ADB are narrowed back to the wire protocol's
+    // 2048 B / 60 s in AndroidShellController, per backend, before anything runs.
+    const val MAX_COMMAND_BYTES = 8 * 1024
     const val DEFAULT_TIMEOUT_MS = 30_000L
-    const val MAX_TIMEOUT_MS = 60_000L
+    const val MAX_TIMEOUT_MS = 120_000L
 
     /** 本轮允许 key for shell commands (they have no target app). */
     const val GRANT = "android-shell"
     data class Request(val command: String, val timeoutMs: Long)
 
     fun parse(args: Args): Request? {
-        if (!args.onlyKeys("command", "timeout_ms")) return null
+        // Tolerate the model's harmless "description" annotation, but keep rejecting
+        // every other non-schema key (backend/uid/screen/... must never be spoofable).
+        // Two exact-key checks cover both the plain call and the annotated one.
+        if (!args.onlyKeys("command", "timeout_ms") &&
+            !args.onlyKeys("command", "timeout_ms", "description")) return null
         val command = args.strictText("command") ?: return null
         if (!validCommand(command)) return null
         val timeout = if (args.provided("timeout_ms")) args.strictInt("timeout_ms")?.toLong() ?: return null
@@ -59,7 +66,9 @@ object PhoneAndroidShell {
         if (executor == null) return failure("unsupported")
         val result = executor.execute(owner.taskId, request.command, request.timeoutMs, ::live) { backend, uid ->
             if (!live()) Decision.STOP
-            else if (!(backend == "adb" && uid == 2000 || backend == "shizuku" && uid in setOf(0, 2000))) Decision.DENY
+            else if (!(backend == "adb" && uid == 2000 ||
+                backend == "shizuku" && uid in setOf(0, 2000) ||
+                backend == "root" && uid == 0)) Decision.DENY
             else if (tasks.hasGrant(null, GRANT)) Decision.ALLOW_ONCE
             else {
                 val prompt = ConfirmRequest(

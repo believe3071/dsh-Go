@@ -37,13 +37,25 @@ class ShellProtocolTest {
         assertEquals("invalidTimeout", ShellProtocol.timeoutError(Long.MAX_VALUE))
     }
 
+    @Test fun rootBackendGetsItsOwnWiderBounds() {
+        // Root runs the command itself: no wire framing, so 120 s and 8 KiB are fine.
+        assertNull(ShellProtocol.timeoutError(120_000, ShellProtocol.ROOT_MAX_TIMEOUT_MS))
+        assertEquals("invalidTimeout", ShellProtocol.timeoutError(120_001, ShellProtocol.ROOT_MAX_TIMEOUT_MS))
+        assertNull(ShellProtocol.commandError("a".repeat(8192), ShellProtocol.ROOT_MAX_COMMAND_BYTES))
+        assertEquals("commandTooLong", ShellProtocol.commandError("a".repeat(8193), ShellProtocol.ROOT_MAX_COMMAND_BYTES))
+        // The same command is too long for Shizuku / ADB, which ride the wire protocol.
+        assertEquals("commandTooLong", ShellProtocol.commandError("a".repeat(8192)))
+    }
+
     @Test fun actualUidMustMatchExplicitBackend() {
         assertTrue(ShellProtocol.validUid("adb", 2000))
         assertFalse(ShellProtocol.validUid("adb", 0))
         assertTrue(ShellProtocol.validUid("shizuku", 2000))
         assertTrue(ShellProtocol.validUid("shizuku", 0))
         assertFalse(ShellProtocol.validUid("shizuku", 10_000))
-        assertFalse(ShellProtocol.validUid("root", 0))
+        assertTrue(ShellProtocol.validUid("root", 0))
+        assertFalse(ShellProtocol.validUid("root", 2000))
+        assertFalse(ShellProtocol.validUid("root", 10_000))
     }
 
     @Test fun failureHasConsistentSafeResultShape() {

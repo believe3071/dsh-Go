@@ -8,11 +8,21 @@ object ShellProtocol {
     const val MAX_TIMEOUT_MS = 60_000L
     const val MAX_OUTPUT_BYTES = 64 * 1024
     const val MAX_COMMAND_BYTES = 2048
-    const val RPC_TIMEOUT_MS = 5_000L
 
-    fun commandError(command: String): String? = when {
+    /**
+     * Root (su) runs the command itself and never rides this wire protocol, so the
+     * 2048 B / 60 s bounds above (a daemon framing limit, and how long an app_process
+     * job may sit) do not apply to it. Keep these in step with PhoneAndroidShell's
+     * parser, which is the one the model's arguments are checked against.
+     */
+    const val ROOT_MAX_TIMEOUT_MS = 120_000L
+    const val ROOT_MAX_COMMAND_BYTES = 8 * 1024
+    const val RPC_TIMEOUT_MS = 5_000L
+    const val ROOT_CONNECT_TIMEOUT_MS = 60_000L
+
+    fun commandError(command: String, maxBytes: Int = MAX_COMMAND_BYTES): String? = when {
         command.isBlank() -> "invalidCommand"
-        command.toByteArray(Charsets.UTF_8).size > MAX_COMMAND_BYTES -> "commandTooLong"
+        command.toByteArray(Charsets.UTF_8).size > maxBytes -> "commandTooLong"
         command.any { c ->
             (c.code in 0..31 && c != '\n' && c != '\r' && c != '\t') ||
                 c.code in 127..159 || c.code in 0x202a..0x202e || c.code in 0x2066..0x2069 ||
@@ -21,12 +31,13 @@ object ShellProtocol {
         else -> null
     }
 
-    fun timeoutError(timeoutMs: Long): String? =
-        if (timeoutMs !in 100..MAX_TIMEOUT_MS) "invalidTimeout" else null
+    fun timeoutError(timeoutMs: Long, max: Long = MAX_TIMEOUT_MS): String? =
+        if (timeoutMs !in 100..max) "invalidTimeout" else null
 
     fun validUid(backend: String, uid: Int): Boolean = when (backend) {
         "adb" -> uid == 2000
         "shizuku" -> uid == 2000 || uid == 0
+        "root" -> uid == 0
         else -> false
     }
 

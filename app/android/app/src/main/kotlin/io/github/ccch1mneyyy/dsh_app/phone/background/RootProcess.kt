@@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.phone.background
 
 import android.os.Bundle
 import java.io.Closeable
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -37,6 +38,9 @@ internal class RootProcess private constructor(private val process: Process) : C
     }
 
     fun alive(): Boolean = !closed.get() && process.isAlive
+    fun pid(): Long? = runCatching { process.javaClass.getMethod("pid").invoke(process) as? Long }.getOrNull()
+    fun waitFor(timeoutMs: Long): Boolean = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+    fun exitValue(): Int = process.exitValue()
 
     fun exchange(request: ByteArray, timeoutMs: Long): ByteArray = bounded(timeoutMs) {
         if (!synced) {
@@ -82,5 +86,17 @@ internal class RootProcess private constructor(private val process: Process) : C
     companion object {
         fun launch(command: List<String>, spawn: (List<String>) -> Process = { ProcessBuilder(it).start() }): RootProcess =
             try { RootProcess(spawn(command)) } catch (_: Exception) { throw IOException("rootStartFailed") }
+
+        /** Reviewed Java launch site for bounded su commands with file-backed output. */
+        fun launchRedirected(command: List<String>, output: File): RootProcess = try {
+            RootProcess(ProcessBuilder(command)
+                // A su command inherits the caller's cwd. Pin it to the private cache
+                // directory so relative paths start inside an explicitly allowed root.
+                .directory(output.parentFile)
+                .redirectErrorStream(true)
+                .redirectOutput(output)
+                .redirectInput(ProcessBuilder.Redirect.from(File("/dev/null")))
+                .start())
+        } catch (_: Exception) { throw IOException("rootStartFailed") }
     }
 }

@@ -54,9 +54,18 @@ class RuntimeUpgradeCompatibilityTest {
         assertEquals("user pip package", File(base, "rootfs/opt/python/lib/site-packages/custom.py").readText())
     }
 
-    @Test fun changedFactorySystemStopsWithoutResetting() {
+    @Test fun changedDebPinBaseIdIsAllowedButChangedSystemIsNot() {
         installed()
+        // [fork] baseId only reflects system deb pins; a change must not block engine upgrade.
         write("rootfs/etc/dsh-app/runtime.json", info("old").put("upgrade", descriptor("b".repeat(64))).toString())
+        assertEquals("a".repeat(64), check().baseId)
+        // [fork] A point release (24.04.4 → 24.04.5) keeps the ABI and is adopted in place.
+        installed()
+        write("rootfs/etc/dsh-app/runtime.json", info("old").put("ubuntuVersion", "24.04.4").toString())
+        assertEquals("a".repeat(64), check().baseId)
+        // A real Ubuntu release change still stops without resetting the installed system.
+        installed()
+        write("rootfs/etc/dsh-app/runtime.json", info("old").put("ubuntuVersion", "26.04").toString())
         rejected("base")
     }
 
@@ -69,12 +78,16 @@ class RuntimeUpgradeCompatibilityTest {
         rejected("base")
     }
 
-    @Test fun legacyPythonOrUbuntuMismatchRequiresBackupAndMigration() {
+    @Test fun legacyPointReleaseAndPythonPatchAreAdoptedInPlace() {
         installed(layered = false)
         write("rootfs/opt/python/bin/python3", "different binary")
-        rejected("base")
+        write("rootfs/etc/dsh-app/runtime.json",
+            info("old", false).put("ubuntuVersion", "24.04.4").toString())
+        assertEquals(ENGINE_PATHS, check().paths)
+        assertEquals("user packages", File(base, "rootfs/var/lib/dpkg/status").readText())
         installed(layered = false)
-        write("rootfs/etc/dsh-app/runtime.json", info("old", false).put("ubuntuVersion", "24.04.4").toString())
+        write("rootfs/etc/dsh-app/runtime.json",
+            info("old", false).put("ubuntuVersion", "26.04").toString())
         rejected("base")
     }
 
@@ -122,19 +135,22 @@ class RuntimeUpgradeCompatibilityTest {
         assertEquals("user packages", File(base, "rootfs/var/lib/dpkg/status").readText())
     }
 
-    @Test fun legacyAdoptionComparesInstalledPythonWithTheLayerDescriptor() {
+    @Test fun legacyAdoptionKeepsInstalledPythonEvenWhenItDiffersFromTheLayer() {
         layeredAssets(legacy = true)
         assertEquals("a".repeat(64), check().baseId)
         write("rootfs/opt/python/bin/python3", "changed python")
-        rejected("base")
+        // [fork] EngineUpgrade keeps /opt/python; a patch difference must not refuse adoption.
+        assertEquals("a".repeat(64), check().baseId)
+        assertEquals("changed python", File(base, "rootfs/opt/python/bin/python3").readText())
     }
 
-    @Test fun absentPythonDescriptorDoesNotBypassLegacyAdoption() {
+    @Test fun absentPythonDescriptorDoesNotBlockLegacyAdoption() {
         layeredAssets(legacy = true)
         next.put("baseCompatibility", baseCompatibility(JSONObject.NULL))
         write("staging/etc/dsh-app/runtime.json", next.toString())
         File(base, "rootfs/opt/python").deleteRecursively()
-        rejected("base")
+        // [fork] The installed tree is kept as-is; a missing python is not a base change.
+        assertEquals("a".repeat(64), check().baseId)
     }
 
     @Test fun layerDescriptorsMustMatchAndContainTheirPythonField() {
@@ -153,7 +169,8 @@ class RuntimeUpgradeCompatibilityTest {
         write("rootfs/etc/os-release", "ID=ubuntu\nVERSION_ID=26.04\n")
         rejected("base")
         layeredAssets()
-        write("rootfs/etc/dsh-app/runtime.json", info("old").put("upgrade", descriptor("b".repeat(64))).toString())
+        write("rootfs/etc/dsh-app/runtime.json",
+            info("old").put("upgrade", descriptor("b".repeat(64))).put("ubuntuVersion", "24.10").toString())
         rejected("base")
     }
 
