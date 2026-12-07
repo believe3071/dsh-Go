@@ -100,12 +100,18 @@ jobs:
           set -euo pipefail
           ndk=28.2.13676358
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          if [ -d "$sdk/ndk/$ndk" ]; then
-            echo "NDK $ndk already installed"
-            exit 0
+          echo "image NDK was: ${ANDROID_NDK_HOME:-unset}"
+          if [ ! -d "$sdk/ndk/$ndk" ]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" >/dev/null
           fi
-          "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" >/dev/null
           test -d "$sdk/ndk/$ndk"
+          # The image exports ANDROID_NDK_HOME/ANDROID_NDK_ROOT for its own NDK, and
+          # build.py prefers those over the SDK's ndk/ directory. Point them at the
+          # pinned one for the rest of the job.
+          {
+            echo "ANDROID_NDK_HOME=$sdk/ndk/$ndk"
+            echo "ANDROID_NDK_ROOT=$sdk/ndk/$ndk"
+          } >> "$GITHUB_ENV"
 
       # AGP 9.1/Gradle 9.3 want a known JDK; the hosted image's default moves
       # between releases, so pin the one CI uses (Temurin 17).
