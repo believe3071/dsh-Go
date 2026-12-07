@@ -6138,6 +6138,7 @@
   "searchKwSubagent": "subagent settings,depth,concurrency,subtasks",
   "searchKwAgentLoop": "loop,parallel,tool calls",
   "searchKwShell": "commands,timeout,output,terminal,shell,bash",
+  "searchKwPhoneShell": "permissions,grant,terminal,root,su,chroot,escalate",
   "searchKwWebSearch": "search,internet,browse,api key",
   "searchKwGeneral": "general,web settings",
   "searchKwPluginInventory": "inventory,installed plugins,bundles",

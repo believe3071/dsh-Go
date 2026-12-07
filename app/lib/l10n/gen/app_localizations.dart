@@ -36942,6 +36942,12 @@ abstract class L10n {
   /// **'命令,超时,输出,终端,Shell'**
   String get searchKwShell;
 
+  /// No description provided for @searchKwPhoneShell.
+  ///
+  /// In zh, this message translates to:
+  /// **'权限,授权,终端,root,su,chroot,提权'**
+  String get searchKwPhoneShell;
+
   /// No description provided for @searchKwWebSearch.
   ///
   /// In zh, this message translates to:

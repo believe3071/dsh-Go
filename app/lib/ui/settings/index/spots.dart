@@ -470,7 +470,7 @@ final _pages = <SettingsPageMeta>[
     SettingsPageId.phoneShell,
     title: (l) => l.phoneShellPermissions,
     group: _abilities,
-    keywords: (l) => l.searchKwShell,
+    keywords: (l) => l.searchKwPhoneShell,
     freq: Freq.medium,
     links: const ['phone-shell'],
     androidOnly: true,

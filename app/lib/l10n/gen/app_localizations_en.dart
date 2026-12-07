@@ -21153,6 +21153,9 @@ class L10nEn extends L10n {
   String get searchKwShell => 'commands,timeout,output,terminal,shell,bash';
 
   @override
+  String get searchKwPhoneShell => 'permissions,grant,terminal,root,su,chroot,escalate';
+
+  @override
   String get searchKwWebSearch => 'search,internet,browse,api key';
 
   @override

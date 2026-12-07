@@ -124,6 +124,12 @@ class ProcessLaunchGuardTest {
         diagnosticJavaOwner,
         // Only the standard fixed-argv self-update command, separately constrained below.
         updateJavaOwner,
+        // [fork] The experimental chroot launcher (mount, chroot, drop to the app uid) and the
+        // `su` resolver it consults. Both are Java ProcessBuilder children, so they inherit the
+        // same fd-closing spawn path as DshProcess instead of handing descriptors to a native
+        // exec.
+        "app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt",
+        "app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/SuPath.kt",
     )
     private val localHelper = "app/lib/remote/ssh/remote_shell.dart"
 

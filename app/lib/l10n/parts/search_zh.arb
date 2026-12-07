@@ -27,6 +27,7 @@
   "searchKwSubagent": "子代理设置,递归,并发,子任务",
   "searchKwAgentLoop": "循环,并行,工具调用",
   "searchKwShell": "命令,超时,输出,终端,Shell",
+  "searchKwPhoneShell": "权限,授权,终端,root,su,chroot,提权",
   "searchKwWebSearch": "搜索,上网,联网,API Key",
   "searchKwGeneral": "通用,网页版设置",
   "searchKwPluginInventory": "插件清单,已装插件",

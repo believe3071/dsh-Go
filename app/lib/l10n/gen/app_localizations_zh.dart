@@ -20103,6 +20103,9 @@ class L10nZh extends L10n {
   String get searchKwShell => '命令,超时,输出,终端,Shell';
 
   @override
+  String get searchKwPhoneShell => '权限,授权,终端,root,su,chroot,提权';
+
+  @override
   String get searchKwWebSearch => '搜索,上网,联网,API Key';
 
   @override

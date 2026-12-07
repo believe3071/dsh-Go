@@ -99,7 +99,10 @@ class RuntimeUpgradeIntegrationTest {
 
     @Test fun productionRouteDoesNotReinstallAnIncompatibleOrUnidentifiedExistingSystem() {
         installed(true); stage()
-        write("rootfs/etc/dsh-app/runtime.json", info("old", id = "b".repeat(64)).toString())
+        // [fork] A different baseId alone no longer blocks: it hashes the deb pins, which move
+        // whenever the image is rebuilt. The ABI check above it still decides what may be
+        // installed over, so this case now exercises an actual ABI mismatch.
+        write("rootfs/etc/dsh-app/runtime.json", info("old").put("abi", "x86_64").toString())
         assertThrows(RuntimeUpgradeBlocked::class.java) { activate() }
         assertEquals("user gh", File(base, "rootfs/usr/bin/gh").readText())
         assertEquals("old", File(base, "rootfs.version").readText())

@@ -112,7 +112,7 @@
     },
     {
       "path": "app/test/support/test_defaults.dart",
-      "sha256": "5ee71d775f7e4ed373ea6b3b90bc9c6b191a53ebbcc08ec04f4c9d3299ae1753"
+      "sha256": "5b6e05a1ee909462e8d22305ca54caf92ef10077ab659d2d0254ab4f21e4a37e"
     },
     {
       "path": "app/test/support/test_fonts.dart",

@@ -98,14 +98,28 @@ class RuntimeUpgradeTawcMetadataTest {
         assertTrue(Files.isSymbolicLink(backup.toPath()))
     }
 
-    @Test fun resolvingTheOldMetadataDoesNotRelaxAbiOrBaseCompatibility() {
+    @Test fun resolvingTheOldMetadataKeepsTheAbiAndUbuntuReleaseChecks() {
         installed()
         val obj = backUpMetadata()
         obj.writeText(info("old").put("abi", "x86_64").toString())
         rejected("base")
+        // [fork] baseId is a hash of the deb pins, so a rebuilt image with the same Ubuntu
+        // release is still the same base: the upgrade proceeds. A new major.minor still blocks,
+        // which the next case covers.
         val changedBase = info("old").apply { getJSONObject("upgrade").put("baseId", "b".repeat(64)) }
         obj.writeText(changedBase.toString())
+        activate()
+        assertEquals("new", File(base, "rootfs.version").readText())
+    }
+
+    @Test fun resolvingTheOldMetadataStillBlocksANewUbuntuRelease() {
+        installed()
+        val obj = backUpMetadata()
+        obj.writeText(info("old").put("ubuntuVersion", "26.04").toString())
         rejected("base")
-        assertEquals(changedBase.toString(), obj.readText())
+        assertEquals(
+            info("old").put("ubuntuVersion", "26.04").toString(),
+            obj.readText(),
+        )
     }
 }
