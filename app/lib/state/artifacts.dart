@@ -1,1125 +1,806 @@
-// DS Bot on the active host (docs/design/dsbot.md): whether the plugin is
-// there and speaks our API, the team and what its Bots are doing, the live
-// feed, each chat and group chat, unread counts, and Bot notifications.
+// Chat artifacts: a turn's deliverables as the official Web client reads them
+// (`@deepseek-ai/dsh-client-ui-deliverables`: `present` declarations at the
+// end of a finished turn), and fallback rules for turns without them.
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:dsh_client/dsh_client.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../diagnostics/secret_mask.dart';
 import '../l10n/l10n.dart';
-import 'app_info.dart';
+import '../runtime/local_paths.dart';
+import 'chat_state.dart';
 import 'connection_state.dart';
-import 'hosts_state.dart';
-import 'notify_state.dart';
+import 'settings_state.dart';
 
-// ── The plugin on the active host ────────────────────────────────────────────
+/// What sort of file an artifact is (icon, label, preview, MIME type).
+enum ArtifactKind {
+  image,
+  pdf,
+  document,
+  spreadsheet,
+  slides,
+  archive,
+  audio,
+  video,
+  web,
+  markdown,
+  text,
+  other;
 
-/// Builds the API for a connection; null when the carrier cannot reach plugin
-/// routes (the relay). Tests swap in a fake transport.
-final dsBotApiFactoryProvider = Provider<DsBotApi? Function(HostConnection connection)>(
-  (ref) =>
-      (connection) => DsBotApi.of(connection.client),
-);
-
-/// The npm package the app installs.
-const dsBotPackage = 'ds-bot';
-
-enum DsBotAvailability {
-  /// No host connected.
-  offline,
-
-  /// Connecting to the host, or asking DS Bot who it is.
-  connecting,
-
-  /// Reached through the relay, which does not forward plugin routes.
-  relay,
-
-  /// The host has no DS Bot (or has it turned off).
-  missing,
-
-  /// A DS Bot from before the mobile API, or one with no version in common.
-  outdated,
-
-  /// Talking to DS Bot.
-  ready,
-
-  /// DS Bot answered with something unexpected.
-  failed,
+  String get label => switch (this) {
+    image => appL10n.stateArtifactImage,
+    pdf => 'PDF',
+    document => appL10n.stateArtifactDocument,
+    spreadsheet => appL10n.stateArtifactSheet,
+    slides => appL10n.stateArtifactSlides,
+    archive => appL10n.stateArtifactArchive,
+    audio => appL10n.stateArtifactAudio,
+    video => appL10n.stateArtifactVideo,
+    web => appL10n.stateArtifactWeb,
+    markdown => 'Markdown',
+    text => appL10n.stateArtifactText,
+    other => appL10n.stateArtifactFile,
+  };
 }
 
-@immutable
-class DsBotStatus {
-  const DsBotStatus({
-    required this.availability,
-    this.host = HostRef.local,
-    this._hostLabel,
-    this.isLocal = true,
-    this.hello,
-    this.team,
-    this.live = const DsBotLive(),
-    this.error,
-    this.feedConnected = false,
-  });
-
-  final DsBotAvailability availability;
-  final HostRef host;
-  final String? _hostLabel;
-  String get hostLabel => _hostLabel ?? appL10n.commonThisPhone;
-  final bool isLocal;
-  final DsBotHello? hello;
-
-  /// Null until the first `state` answer.
-  final DsBotTeam? team;
-  final DsBotLive live;
-  final String? error;
-  final bool feedConnected;
-
-  bool get ready => availability == DsBotAvailability.ready && team != null;
-
-  /// Another DSH holds the team: it shows but cannot change.
-  String? get readOnly => team?.readOnly ?? hello?.readOnly;
-
-  bool supports(String capability) => hello?.supports(capability) ?? false;
-
-  DsBotStatus copyWith({
-    DsBotAvailability? availability,
-    DsBotHello? hello,
-    DsBotTeam? team,
-    DsBotLive? live,
-    String? Function()? error,
-    bool? feedConnected,
-  }) => DsBotStatus(
-    availability: availability ?? this.availability,
-    host: host,
-    hostLabel: _hostLabel,
-    isLocal: isLocal,
-    hello: hello ?? this.hello,
-    team: team ?? this.team,
-    live: live ?? this.live,
-    error: error == null ? this.error : error(),
-    feedConnected: feedConnected ?? this.feedConnected,
-  );
-}
-
-/// A short human line for a failed call; DS Bot's own (English) wording stays
-/// out of the interface.
-String describeDsBotError(Object error) => switch (error) {
-  DshRemoteException(:final code) when code == 'bot/read-only' => appL10n.stateBotTeamBusy,
-  DshRemoteException() => appL10n.stateBotOperationFailed,
-  DshHttpException(:final statusCode) when statusCode == 404 => appL10n.stateBotMissing,
-  DshHttpException(:final statusCode) when statusCode == 401 || statusCode == 403 => appL10n.stateHostAuthFailed,
-  DshTransportException() => appL10n.commonEngineUnreachable,
-  _ => appL10n.stateUnexpectedError,
+final _kinds = <String, ArtifactKind>{
+  for (final e in ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic', 'heif', 'avif', 'tif', 'tiff', 'ico', 'svg'])
+    e: ArtifactKind.image,
+  'pdf': ArtifactKind.pdf,
+  for (final e in ['doc', 'docx', 'odt', 'rtf', 'pages', 'wps', 'epub']) e: ArtifactKind.document,
+  for (final e in ['xls', 'xlsx', 'ods', 'csv', 'tsv', 'numbers', 'et']) e: ArtifactKind.spreadsheet,
+  for (final e in ['ppt', 'pptx', 'odp', 'key', 'dps']) e: ArtifactKind.slides,
+  for (final e in ['zip', 'tar', 'gz', 'tgz', 'bz2', 'xz', '7z', 'rar', 'zst', 'apk']) e: ArtifactKind.archive,
+  for (final e in ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus', 'amr', 'mid', 'midi']) e: ArtifactKind.audio,
+  for (final e in ['mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v', '3gp']) e: ArtifactKind.video,
+  for (final e in ['html', 'htm', 'mhtml']) e: ArtifactKind.web,
+  for (final e in ['md', 'markdown']) e: ArtifactKind.markdown,
+  for (final e in ['txt', 'log']) e: ArtifactKind.text,
 };
 
-/// Compact ranges: live notices are ordered, even while a catch-up request
-/// fails. Keeping ranges avoids one retained integer per live notification.
-class _NoticeSequences {
-  final _ranges = <({int first, int last})>[];
-  int? get maximum => _ranges.isEmpty ? null : _ranges.last.last;
-  void clear() => _ranges.clear();
+/// Calendar / contact files count as made-for-the-user too.
+const _otherArtifacts = {'ics', 'vcf'};
 
-  bool add(int seq) {
-    if (_ranges.any((range) => seq >= range.first && seq <= range.last)) return false;
-    var at = 0;
-    while (at < _ranges.length && _ranges[at].last < seq - 1) {
-      at++;
+const _mimes = <String, String>{
+  'png': 'image/png',
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'gif': 'image/gif',
+  'webp': 'image/webp',
+  'bmp': 'image/bmp',
+  'heic': 'image/heic',
+  'heif': 'image/heif',
+  'avif': 'image/avif',
+  'tif': 'image/tiff',
+  'tiff': 'image/tiff',
+  'ico': 'image/x-icon',
+  'svg': 'image/svg+xml',
+  'pdf': 'application/pdf',
+  'doc': 'application/msword',
+  'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'odt': 'application/vnd.oasis.opendocument.text',
+  'rtf': 'application/rtf',
+  'epub': 'application/epub+zip',
+  'xls': 'application/vnd.ms-excel',
+  'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'ods': 'application/vnd.oasis.opendocument.spreadsheet',
+  'csv': 'text/csv',
+  'tsv': 'text/tab-separated-values',
+  'ppt': 'application/vnd.ms-powerpoint',
+  'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'odp': 'application/vnd.oasis.opendocument.presentation',
+  'zip': 'application/zip',
+  'gz': 'application/gzip',
+  'tgz': 'application/gzip',
+  'tar': 'application/x-tar',
+  'bz2': 'application/x-bzip2',
+  'xz': 'application/x-xz',
+  '7z': 'application/x-7z-compressed',
+  'rar': 'application/vnd.rar',
+  'apk': 'application/vnd.android.package-archive',
+  'mp3': 'audio/mpeg',
+  'wav': 'audio/wav',
+  'm4a': 'audio/mp4',
+  'aac': 'audio/aac',
+  'flac': 'audio/flac',
+  'ogg': 'audio/ogg',
+  'opus': 'audio/opus',
+  'amr': 'audio/amr',
+  'mid': 'audio/midi',
+  'midi': 'audio/midi',
+  'mp4': 'video/mp4',
+  'mov': 'video/quicktime',
+  'webm': 'video/webm',
+  'mkv': 'video/x-matroska',
+  'avi': 'video/x-msvideo',
+  'm4v': 'video/x-m4v',
+  '3gp': 'video/3gpp',
+  'html': 'text/html',
+  'htm': 'text/html',
+  'md': 'text/markdown',
+  'markdown': 'text/markdown',
+  'txt': 'text/plain',
+  'log': 'text/plain',
+  'json': 'application/json',
+  'xml': 'text/xml',
+  'ics': 'text/calendar',
+  'vcf': 'text/x-vcard',
+};
+
+String _extension(String path) {
+  final name = baseName(path);
+  final dot = name.lastIndexOf('.');
+  return dot <= 0 ? '' : name.substring(dot + 1).toLowerCase();
+}
+
+/// Last path segment (`/` or `\` separated).
+String baseName(String path) {
+  final cut = path.lastIndexOf(RegExp(r'[/\\]'));
+  return cut < 0 ? path : path.substring(cut + 1);
+}
+
+ArtifactKind artifactKindOf(String path) => _kinds[_extension(path)] ?? ArtifactKind.other;
+
+/// MIME type from the extension; `application/octet-stream` when unknown.
+String mimeTypeOf(String path) => _mimes[_extension(path)] ?? 'application/octet-stream';
+
+/// Office formats the Host can convert to PDF for a preview
+/// (`@deepseek-ai/dsh-office-to-pdf`).
+bool isOfficePath(String path) => const {'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'}.contains(_extension(path));
+
+/// Whether a file the agent merely wrote or linked counts as made for the
+/// user: documents, images, sheets, slides, archives, media, web pages.
+/// Code, configuration, Markdown and plain text do not (the change card
+/// already shows code; a README is not a deliverable).
+bool isArtifactPath(String path) {
+  final ext = _extension(path);
+  if (_otherArtifacts.contains(ext)) return true;
+  return switch (_kinds[ext]) {
+    null || ArtifactKind.markdown || ArtifactKind.text || ArtifactKind.other => false,
+    _ => true,
+  };
+}
+
+/// Where the phone's shared storage shows up in the local engine.
+const phoneStorageGuestPath = '/sdcard';
+
+/// The folder the local engine's instructions send output files to.
+const phoneOutputDir = '$phoneStorageGuestPath/Download/DSH-Go';
+
+/// How an artifact was found.
+enum ArtifactOrigin {
+  /// Declared with the `present` tool (the official deliverables).
+  delivered,
+
+  /// Created this turn by `write` / `str_replace_editor create`.
+  written,
+
+  /// Linked from the turn's final reply, and named by its tool calls.
+  linked,
+
+  /// Appeared in `/sdcard/Download/DSH-Go` (or the old `DSH`) while the turn ran (local engine).
+  phoneOutput,
+}
+
+/// One file the agent made for the user.
+class Artifact {
+  const Artifact({
+    required this.path,
+    required this.origin,
+    required this.turn,
+    this.description,
+    this.seq,
+    this.bytes,
+    this.snapshotImage = false,
+  });
+
+  /// Absolute path in the Host's filesystem (as declared when it could not
+  /// be resolved, e.g. a relative path without a known working directory).
+  final String path;
+  final ArtifactOrigin origin;
+  final int turn;
+
+  /// Chat previews keep the first successful read of this turn; workspace
+  /// previews continue following the live file.
+  final bool snapshotImage;
+
+  Artifact withImageSnapshot() => kind != ArtifactKind.image || snapshotImage
+      ? this
+      : Artifact(
+          path: path,
+          origin: origin,
+          turn: turn,
+          description: description,
+          seq: seq,
+          bytes: bytes,
+          snapshotImage: true,
+        );
+
+  /// The model's description (deliverables only).
+  final String? description;
+
+  /// The event that named it (declaration, tool result), when there is one.
+  final int? seq;
+
+  /// Size, when known up front (phone outputs).
+  final int? bytes;
+
+  String get name => baseName(path);
+  ArtifactKind get kind => artifactKindOf(path);
+  String get mimeType => mimeTypeOf(path);
+  bool get delivered => origin == ArtifactOrigin.delivered;
+
+  /// Already in the phone's public Downloads (nothing to save).
+  bool get inPhoneDownloads => path.startsWith('$phoneStorageGuestPath/Download/');
+
+  /// `PDF`, `表格 · XLSX`: the kind, plus the extension when it adds something.
+  String get typeLabel {
+    final ext = _extension(path).toUpperCase();
+    final label = kind.label;
+    if (ext.isEmpty) return label;
+    if (label == ext || kind == ArtifactKind.other) return ext;
+    return '$label · $ext';
+  }
+}
+
+/// The artifacts of one finished turn, shown after its content.
+class TurnArtifacts {
+  const TurnArtifacts({required this.turn, required this.endSeq, required this.files});
+
+  final int turn;
+
+  /// The turn's `turn/end` (places the card, keys the row).
+  final int endSeq;
+
+  /// Deliverables when the turn declared any (then nothing else), else the
+  /// files the fallback rules found.
+  final List<Artifact> files;
+
+  bool get delivered => files.isNotEmpty && files.first.delivered;
+}
+
+/// A file in the phone's output folder (`listOutputs`).
+class PhoneOutput {
+  const PhoneOutput({required this.path, required this.modified, this.bytes});
+
+  /// Guest path (`/sdcard/Download/DSH-Go/…`).
+  final String path;
+  final DateTime modified;
+  final int? bytes;
+}
+
+/// Markdown link destinations: `](<path with spaces>)` or `](path "title")`.
+final _linkTarget = RegExp(r'\]\(\s*(?:<([^>\n]+)>|([^)\s]+))');
+final _scheme = RegExp(r'^[A-Za-z][A-Za-z0-9+.-]*:');
+final _drive = RegExp(r'^[A-Za-z]:[\\/]');
+
+/// A local Markdown destination, shared by artifact cards and inline links.
+/// Decode the URI path once; query strings and fragments are not filenames.
+String? resolveWorkspaceLink(String url, {String? baseDir}) {
+  var target = url.trim();
+  final bracketed = target.startsWith('<') && target.endsWith('>');
+  if (bracketed) target = target.substring(1, target.length - 1).trim();
+  // `C:/A/b.png` would parse as a URI with the scheme `c` (#1430).
+  if (_drive.hasMatch(target)) return _drivePath(target, decode: !bracketed, cwd: baseDir);
+  if (target.isEmpty || target.startsWith('#') || target.startsWith('?') || target.startsWith('//')) return null;
+  final uri = Uri.tryParse(target);
+  if (uri == null) return null;
+  if (uri.hasScheme) {
+    if (uri.scheme.toLowerCase() != 'file' ||
+        (uri.host.isNotEmpty && uri.host.toLowerCase() != 'localhost') ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasPort) {
+      return null;
     }
-    var first = seq;
-    var last = seq;
-    while (at < _ranges.length && _ranges[at].first <= last + 1) {
-      final range = _ranges.removeAt(at);
-      if (range.first < first) first = range.first;
-      if (range.last > last) last = range.last;
+  } else if (uri.hasAuthority) {
+    return null;
+  }
+  final String path;
+  try {
+    path = Uri.decodeComponent(uri.path);
+  } on FormatException {
+    return null;
+  }
+  // resolveSessionPath also accepts file:// input. Do not feed it a decoded
+  // scheme and accidentally decode a literal percent escape a second time.
+  if (path.isEmpty || _scheme.hasMatch(path)) return null;
+  if (!path.startsWith('/') && baseDir != null && baseDir.isNotEmpty && !baseDir.startsWith('/')) {
+    return '$baseDir/$path';
+  }
+  return resolveSessionPath(path, cwd: baseDir);
+}
+
+/// A Windows drive path as a Markdown destination (`C:/A/b.png`): no query or fragment (a
+/// Windows name can't hold `?`), and percent escapes decoded unless it was written in `<>`.
+String? _drivePath(String target, {required bool decode, String? cwd}) {
+  final cut = target.indexOf(RegExp('[?#]'));
+  if (cut >= 0) target = target.substring(0, cut);
+  if (decode) {
+    try {
+      target = Uri.decodeFull(target);
+    } on ArgumentError {
+      // Keep it as written.
+    } on FormatException {
+      return null;
     }
-    _ranges.insert(at, (first: first, last: last));
+  }
+  return resolveSessionPath(target, cwd: cwd);
+}
+
+/// Code in a reply: fenced blocks (fences start a line; closed by one at least as long, or
+/// running to the end), and inline spans.
+final _code = RegExp(r'^ {0,3}(`{3,}|~{3,})[\s\S]*?(?:^ {0,3}\1|(?![\s\S]))|`[^`\n]*`', multiLine: true);
+
+/// Local file paths a reply links to (`[a](<out/a.pdf>)`, `![b](chart.png)`),
+/// in order, resolved against [cwd]; web links and anchors dropped, and links shown as
+/// examples in code ignored (#1432).
+List<String> linkedPaths(String text, {String? cwd}) {
+  if (!text.contains('](')) return [];
+  final out = <String>{};
+  for (final match in _linkTarget.allMatches(text.replaceAll(_code, ' '))) {
+    final target = (match.group(1) ?? match.group(2) ?? '').trim();
+    final path = _drive.hasMatch(target)
+        ? _drivePath(target, decode: match.group(1) == null, cwd: cwd)
+        : resolveWorkspaceLink(target, baseDir: cwd);
+    if (path != null) out.add(path);
+  }
+  return out.toList();
+}
+
+class _TurnScan {
+  final calls = <String, ToolCallEvent>{};
+  final results = <ToolResultEvent>[];
+  final written = <(String, int)>[];
+  String? reply;
+
+  /// Whether a call's arguments or a successful result names [name]
+  /// (checked only for the few files a reply links to).
+  bool names(String name) =>
+      calls.values.any((c) => c.arguments.contains(name)) || results.any((r) => r.message.text.contains(name));
+}
+
+/// Per finished turn: its deliverables, or else
+/// - files it created with `write` / `str_replace_editor create`,
+/// - files its final reply links to that its tool calls or results name
+///   (the official prompt asks the model to link files it mentions),
+/// - files that appeared in [phoneOutputDir] while it ran ([phoneOutputs]),
+/// kept only when [isArtifactPath] (phone outputs: always). Turns still
+/// running, or whose `turn/start` is not loaded, get nothing. Sorted by
+/// `turn/end`.
+List<TurnArtifacts> deriveArtifacts({
+  required Iterable<SessionLogEvent> events,
+  required List<TurnTrace> turns,
+  String? cwd,
+  List<PhoneOutput> phoneOutputs = const [],
+}) {
+  final finished = <int, TurnTrace>{
+    for (final trace in turns)
+      if (!trace.running && trace.endSeq != null) trace.turn: trace,
+  };
+  if (finished.isEmpty) return const [];
+  final scans = <int, _TurnScan>{};
+  for (final event in events) {
+    switch (event) {
+      case ToolCallEvent(:final turn, :final callId):
+        if (!finished.containsKey(turn)) break;
+        final scan = scans[turn] ??= _TurnScan();
+        scan.calls[callId] = event;
+      case ToolResultEvent(:final turn):
+        if (!finished.containsKey(turn) || event.isError) break;
+        final scan = scans[turn] ??= _TurnScan();
+        scan.results.add(event);
+        final call = scan.calls[event.callId];
+        if (call == null) break;
+        final created = _createdPath(call, event.meta, cwd);
+        if (created != null) scan.written.add((created, event.seq));
+      case AssistantMessageEvent(:final turn, :final message):
+        if (!finished.containsKey(turn)) break;
+        final text = message.text;
+        if (text.trim().isNotEmpty) {
+          (scans[turn] ??= _TurnScan()).reply = text;
+        }
+      default:
+        break;
+    }
+  }
+  final delivered = presentedByTurn(events);
+  final outputs = [...phoneOutputs]..sort((a, b) => a.modified.compareTo(b.modified));
+
+  final out = <TurnArtifacts>[];
+  for (final trace in finished.values) {
+    final turn = trace.turn;
+    final files = <String, Artifact>{};
+    final declared = delivered[turn];
+    if (declared != null) {
+      for (final file in declared) {
+        final path = resolveSessionPath(file.path, cwd: cwd);
+        files[path] = Artifact(
+          path: path,
+          origin: ArtifactOrigin.delivered,
+          turn: turn,
+          description: file.description?.trim().isEmpty ?? true ? null : file.description!.trim(),
+          seq: file.seq,
+        );
+      }
+    } else {
+      final scan = scans[turn];
+      if (scan != null) {
+        for (final (path, seq) in scan.written) {
+          if (!isArtifactPath(path)) continue;
+          files.putIfAbsent(path, () => Artifact(path: path, origin: ArtifactOrigin.written, turn: turn, seq: seq));
+        }
+        final reply = scan.reply;
+        if (reply != null) {
+          for (final path in linkedPaths(reply, cwd: cwd)) {
+            if (!isArtifactPath(path) || !scan.names(baseName(path))) {
+              continue;
+            }
+            files.putIfAbsent(path, () => Artifact(path: path, origin: ArtifactOrigin.linked, turn: turn));
+          }
+        }
+      }
+      final from = trace.start.subtract(const Duration(seconds: 1));
+      final to = (trace.end ?? trace.start).add(const Duration(seconds: 2));
+      for (final output in outputs) {
+        if (output.modified.isBefore(from) || output.modified.isAfter(to)) {
+          continue;
+        }
+        files.putIfAbsent(
+          output.path,
+          () => Artifact(path: output.path, origin: ArtifactOrigin.phoneOutput, turn: turn, bytes: output.bytes),
+        );
+      }
+    }
+    if (files.isEmpty) continue;
+    out.add(TurnArtifacts(turn: turn, endSeq: trace.endSeq!, files: List.unmodifiable(files.values)));
+  }
+  out.sort((a, b) => a.endSeq.compareTo(b.endSeq));
+  return List.unmodifiable(out);
+}
+
+/// Reuses finished turns without rejoining their replies or scanning their links.
+/// Raw event identities also invalidate late declarations and replaced history;
+/// a reused [TurnTrace] alone does not cover those changes.
+class SessionArtifactsCache {
+  var _turns = <TurnTrace, ({List<SessionLogEvent> events, TurnArtifacts? artifacts})>{};
+  String? _cwd;
+  List<PhoneOutput>? _outputs;
+
+  // Incremental index over a [SessionLogView] across strictly appended events.
+  SessionLogView? _logView;
+  int _logEpoch = -1;
+  int? _lastSeq;
+  final Map<int, List<SessionLogEvent>> _eventsByTurn = {};
+  List<TurnTrace> _lastFinished = const [];
+  List<TurnArtifacts> _lastResult = const [];
+
+  static int? _artifactTurn(SessionLogEvent event) => switch (event) {
+    ToolCallEvent(:final turn) || ToolResultEvent(:final turn) || AssistantMessageEvent(:final turn) => turn,
+    _ when event.type == presentedEventType => switch (event.data['turn']) {
+      final int turn => turn,
+      final num turn when turn.isFinite && turn == turn.roundToDouble() => turn.toInt(),
+      _ => null,
+    },
+    _ => null,
+  };
+
+  List<TurnArtifacts> derive({
+    required Iterable<SessionLogEvent> events,
+    required List<TurnTrace> turns,
+    String? cwd,
+    List<PhoneOutput> phoneOutputs = const [],
+  }) {
+    final configChanged = _cwd != cwd || !identical(_outputs, phoneOutputs);
+    if (configChanged) {
+      _turns.clear();
+      _lastFinished = const [];
+      _lastResult = const [];
+    }
+    _cwd = cwd;
+    _outputs = phoneOutputs;
+
+    if (events is SessionLogView) {
+      return _deriveIncremental(events, turns, cwd: cwd, phoneOutputs: phoneOutputs, configChanged: configChanged);
+    }
+
+    _logView = null;
+    _logEpoch = -1;
+    _lastSeq = null;
+    _eventsByTurn.clear();
+    _lastFinished = const [];
+    _lastResult = const [];
+
+    final finished = <int, TurnTrace>{
+      for (final trace in turns)
+        if (!trace.running && trace.endSeq != null) trace.turn: trace,
+    };
+    if (finished.isEmpty) {
+      _turns.clear();
+      return const [];
+    }
+    final byTurn = {for (final turn in finished.keys) turn: <SessionLogEvent>[]};
+    for (final event in events) {
+      final turn = _artifactTurn(event);
+      if (turn != null) byTurn[turn]?.add(event);
+    }
+    return _finishDerive(finished, byTurn, cwd: cwd, phoneOutputs: phoneOutputs, verifyEvents: true);
+  }
+
+  List<TurnArtifacts> _deriveIncremental(
+    SessionLogView events,
+    List<TurnTrace> turns, {
+    required String? cwd,
+    required List<PhoneOutput> phoneOutputs,
+    required bool configChanged,
+  }) {
+    final reset = !identical(_logView, events) || _logEpoch != events.epoch;
+    Set<int>? touchedTurns;
+    if (reset) {
+      _eventsByTurn.clear();
+      _lastSeq = null;
+      for (final event in events) {
+        _lastSeq = event.seq;
+        final turn = _artifactTurn(event);
+        if (turn != null) (_eventsByTurn[turn] ??= []).add(event);
+      }
+      _logView = events;
+      _logEpoch = events.epoch;
+    } else {
+      final tail = _lastSeq == null ? events : events.eventsAfter(_lastSeq!);
+      for (final event in tail) {
+        _lastSeq = event.seq;
+        final turn = _artifactTurn(event);
+        if (turn != null) {
+          (_eventsByTurn[turn] ??= []).add(event);
+          (touchedTurns ??= <int>{}).add(turn);
+        }
+      }
+      // Fast path: same log epoch, same config, same finished traces, and none
+      // of those finished turns received any new artifact-relevant event.
+      if (!configChanged) {
+        var same = true;
+        var fi = 0;
+        for (final trace in turns) {
+          if (trace.running || trace.endSeq == null) continue;
+          if (fi >= _lastFinished.length ||
+              !identical(_lastFinished[fi], trace) ||
+              (touchedTurns != null && touchedTurns.contains(trace.turn))) {
+            same = false;
+            break;
+          }
+          fi++;
+        }
+        if (same && fi == _lastFinished.length) return _lastResult;
+      }
+    }
+
+    final finished = <int, TurnTrace>{
+      for (final trace in turns)
+        if (!trace.running && trace.endSeq != null) trace.turn: trace,
+    };
+    if (finished.isEmpty) {
+      _turns.clear();
+      _lastFinished = const [];
+      return _lastResult = const [];
+    }
+    final result = _finishDerive(
+      finished,
+      _eventsByTurn,
+      cwd: cwd,
+      phoneOutputs: phoneOutputs,
+      verifyEvents: reset,
+      touchedTurns: touchedTurns,
+    );
+    _lastFinished = List<TurnTrace>.of(finished.values, growable: false);
+    return _lastResult = result;
+  }
+
+  List<TurnArtifacts> _finishDerive(
+    Map<int, TurnTrace> finished,
+    Map<int, List<SessionLogEvent>> byTurn, {
+    required String? cwd,
+    required List<PhoneOutput> phoneOutputs,
+    required bool verifyEvents,
+    Set<int>? touchedTurns,
+  }) {
+    final next = <TurnTrace, ({List<SessionLogEvent> events, TurnArtifacts? artifacts})>{};
+    final missing = <TurnTrace>[];
+    for (final trace in finished.values) {
+      final cached = _turns[trace];
+      final turnEvents = byTurn[trace.turn] ?? const <SessionLogEvent>[];
+      final reusable =
+          cached != null &&
+          (verifyEvents
+              ? listEquals(cached.events, turnEvents)
+              : (touchedTurns == null || !touchedTurns.contains(trace.turn)));
+      if (reusable) {
+        next[trace] = cached;
+      } else {
+        missing.add(trace);
+      }
+    }
+    if (missing.isNotEmpty) {
+      final derived = {
+        for (final group in deriveArtifacts(
+          events: missing.expand((trace) => byTurn[trace.turn] ?? const <SessionLogEvent>[]),
+          turns: missing,
+          cwd: cwd,
+          phoneOutputs: phoneOutputs,
+        ))
+          group.turn: group,
+      };
+      for (final trace in missing) {
+        final turnEvents = byTurn[trace.turn];
+        next[trace] = (
+          events: turnEvents == null || turnEvents.isEmpty
+              ? const <SessionLogEvent>[]
+              : List<SessionLogEvent>.of(turnEvents, growable: false),
+          artifacts: derived[trace.turn],
+        );
+      }
+    }
+    _turns = next;
+    // Labels are dynamic getters, so cached files still follow appL10n.
+    final out = <TurnArtifacts>[for (final trace in finished.values) ?next[trace]!.artifacts]
+      ..sort((a, b) => a.endSeq.compareTo(b.endSeq));
+    return List.unmodifiable(out);
+  }
+}
+
+/// The file a successful `write` / `str_replace_editor create` created
+/// (null for edits, overwrites and other tools). The result's absolute
+/// `meta.path` wins over the argument, as in the official client.
+String? _createdPath(ToolCallEvent call, Object? meta, String? cwd) {
+  // Runs for every tool call on each event: decide before decoding arguments.
+  Map<String, Object?>? args;
+  switch (call.name) {
+    case 'write':
+      if (meta is! Map || meta['operation'] != 'create') return null;
+    case 'str_replace_editor':
+      args = call.decodedArguments;
+      if (args?['command'] != 'create') return null;
+    default:
+      return null;
+  }
+  final recorded = meta is Map ? meta['path'] : null;
+  if (recorded is String && recorded.startsWith('/')) {
+    return resolveSessionPath(recorded);
+  }
+  args ??= call.decodedArguments;
+  final argument = args?['file_path'] ?? args?['path'];
+  if (argument is! String || argument.trim().isEmpty) return null;
+  return resolveSessionPath(argument, cwd: cwd);
+}
+
+// -----------------------------------------------------------------------------
+// Providers
+
+/// The native side of artifacts (`files/FilesPlugin.kt`).
+class FilesChannel {
+  const FilesChannel([this.channel = const MethodChannel('dsh/files')]);
+
+  final MethodChannel channel;
+
+  /// Android path of a local-engine file; null when it is not there.
+  Future<String?> resolveGuest(String path) => channel.invokeMethod<String>('resolveGuest', {'path': path});
+
+  /// Files under [phoneOutputDir] and the old `Download/DSH` (empty without phone
+  /// storage access).
+  Future<List<PhoneOutput>> listOutputs({int depth = 3}) async {
+    final raw = await channel.invokeListMethod<Object?>('listOutputs', {'depth': depth}) ?? const [];
+    return [
+      for (final entry in raw)
+        if (entry is Map && entry['path'] is String)
+          PhoneOutput(
+            path: entry['path'] as String,
+            bytes: (entry['bytes'] as num?)?.toInt(),
+            modified: DateTime.fromMillisecondsSinceEpoch((entry['modified'] as num?)?.toInt() ?? 0),
+          ),
+    ];
+  }
+
+  /// Opens an Android file with the app that handles [mime] ([chooser]: let
+  /// the person pick one).
+  Future<void> open(String hostPath, {required String name, required String mime, bool chooser = false}) =>
+      channel.invokeMethod<void>('open', {'path': hostPath, 'name': name, 'mime': mime, 'chooser': chooser});
+
+  /// Copies an Android file into the public Downloads (`Download/DSH-Go`);
+  /// returns where it landed (`Download/DSH-Go/report.pdf`). On HarmonyOS the
+  /// system's save window asks where: see [savedInChosenPlace] and
+  /// [saveWindowDismissed].
+  Future<String> saveToDownloads(String hostPath, {required String name, required String mime}) async =>
+      await channel.invokeMethod<String>('saveToDownloads', {'path': hostPath, 'name': name, 'mime': mime}) ??
+      'Download/DSH-Go/$name';
+
+  /// Page sizes (PDF points) of a PDF on this phone.
+  Future<List<({int width, int height})>> pdfInfo(String hostPath) async {
+    final raw = await channel.invokeListMethod<Object?>('pdfInfo', {'path': hostPath}) ?? const [];
+    return [
+      for (final page in raw)
+        if (page is Map) (width: (page['width'] as num?)?.toInt() ?? 1, height: (page['height'] as num?)?.toInt() ?? 1),
+    ];
+  }
+
+  /// One PDF page as PNG, [width] pixels wide.
+  Future<Uint8List> pdfPage(String hostPath, int page, int width) async =>
+      await channel.invokeMethod<Uint8List>('pdfPage', {'path': hostPath, 'page': page, 'width': width}) ??
+      Uint8List(0);
+
+  /// Lets go of the open PDF.
+  Future<void> pdfClose() => channel.invokeMethod<void>('pdfClose');
+}
+
+final filesChannelProvider = Provider<FilesChannel>((ref) => const FilesChannel());
+
+/// Whether [where], from [FilesChannel.saveToDownloads], is the URI the system's
+/// save window answered with (HarmonyOS): the person chose the place, and a
+/// `file://…` means nothing to read, so a note only says it's saved.
+bool savedInChosenPlace(String where) => where.contains('://');
+
+/// Whether [error], from [FilesChannel.saveToDownloads], is the person backing
+/// out of the system's save window (HarmonyOS): nothing saved and nothing wrong,
+/// so nothing to say. Android has no such window and never answers this.
+bool saveWindowDismissed(Object error) => error is PlatformException && error.code == 'cancelled';
+
+/// The local engine's output folder ([phoneOutputDir]); empty unless the
+/// engine is on this phone with "访问手机文件" on (on HarmonyOS the folder is in
+/// the app's own files and needs no such access). Scanned when first needed and
+/// again whenever a turn ends ([refresh]).
+class PhoneOutputsController extends Notifier<List<PhoneOutput>> {
+  bool _enabled = false;
+
+  @override
+  List<PhoneOutput> build() {
+    final local = ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal ?? false));
+    final storage = ref.watch(settingsProvider.select((s) => s.phoneStorage));
+    _enabled = local && (storage || LocalPaths.noGuest);
+    if (_enabled) unawaited(refresh());
+    return const [];
+  }
+
+  Future<void> refresh() async {
+    if (!_enabled) return;
+    try {
+      final files = await ref.read(filesChannelProvider).listOutputs();
+      if (!ref.mounted || !_enabled) return;
+      if (_same(files, state)) return;
+      state = List.unmodifiable(files);
+    } catch (_) {
+      // No channel (tests) or no access: nothing to add.
+    }
+  }
+
+  static bool _same(List<PhoneOutput> a, List<PhoneOutput> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].path != b[i].path || a[i].modified != b[i].modified || a[i].bytes != b[i].bytes) {
+        return false;
+      }
+    }
     return true;
   }
 }
 
-/// DS Bot on the active host. Lives as long as something watches it: the Bot
-/// pages, and the shell's [BotAlertsHost] so notifications keep coming.
-class DsBotController extends Notifier<DsBotStatus> {
-  DsBotApi? _api;
-  DsBotFeed? _feed;
-  StreamSubscription<DsBotFeedEvent>? _feedSub;
-  int _generation = 0;
-  Timer? _stateTimer;
-  int? _stateBusyGeneration;
-  bool _stateAgain = false;
-  String? _noticeBoot;
-  String? _observedFeedBoot;
-  bool _noticeSyncing = false;
-  int _noticeSync = 0;
-  final _noticed = _NoticeSequences();
-  static const _maxPhotoCacheEntries = 24;
-  final _photoCache = <({String botId, String ref}), Uint8List>{};
+final phoneOutputsProvider = NotifierProvider<PhoneOutputsController, List<PhoneOutput>>(PhoneOutputsController.new);
 
-  Uint8List? _takeCachedPhoto(({String botId, String ref}) key) {
-    final bytes = _photoCache.remove(key);
-    if (bytes != null) _photoCache[key] = bytes;
-    return bytes;
-  }
-
-  void _storeCachedPhoto(({String botId, String ref}) key, Uint8List bytes) {
-    _photoCache.remove(key);
-    _photoCache[key] = bytes;
-    while (_photoCache.length > _maxPhotoCacheEntries) {
-      _photoCache.remove(_photoCache.keys.first);
-    }
-  }
-
-  final _events = StreamController<DsBotFeedEvent>.broadcast();
-  final _notices = StreamController<({DsBotNotice notice, bool caughtUp})>.broadcast();
-
-  /// The API of the current host; null unless the host can be reached.
-  DsBotApi? get api => _api;
-
-  /// Latest non-empty boot observed on this API's feed, retained across page
-  /// lifetimes until connection teardown. A missing boot does not erase proof
-  /// that the server restarted after the current HTTP hello.
-  String? get observedFeedBoot => _observedFeedBoot;
-
-  /// Feed events, for the open chats.
-  Stream<DsBotFeedEvent> get events => _events.stream;
-
-  /// New notices, live or read back after a reconnect (`caughtUp`).
-  Stream<({DsBotNotice notice, bool caughtUp})> get notices => _notices.stream;
-
-  @override
-  DsBotStatus build() {
-    final connAsync = ref.watch(activeConnectionProvider);
-    final host = ref.watch(activeHostProvider);
-    ref.onDispose(_teardown);
-    final conn = connAsync.value;
-    if (conn == null) {
-      return DsBotStatus(
-        availability: connAsync.isLoading ? DsBotAvailability.connecting : DsBotAvailability.offline,
-        host: host,
-      );
-    }
-    final base = DsBotStatus(
-      availability: DsBotAvailability.connecting,
-      host: host,
-      hostLabel: conn.isLocal ? null : conn.label,
-      isLocal: conn.isLocal,
-    );
-    final api = ref.read(dsBotApiFactoryProvider)(conn);
-    if (api == null) return base.copyWith(availability: DsBotAvailability.relay);
-    _api = api;
-    final generation = ++_generation;
-    scheduleMicrotask(() => _open(generation));
-    return base;
-  }
-
-  void _teardown() {
-    _generation++;
-    _stateTimer?.cancel();
-    _stateTimer = null;
-    _stateBusyGeneration = null;
-    _stateAgain = false;
-    _noticeBoot = null;
-    _observedFeedBoot = null;
-    _noticeSyncing = false;
-    _noticeSync++;
-    _noticed.clear();
-    _photoCache.clear();
-    final sub = _feedSub;
-    final feed = _feed;
-    final api = _api;
-    _feedSub = null;
-    _feed = null;
-    _api = null;
-    unawaited(() async {
-      await sub?.cancel();
-      await feed?.close();
-      await api?.close();
-    }());
-  }
-
-  bool _current(int generation) => ref.mounted && generation == _generation;
-
-  Future<void> _open(int generation) async {
-    final api = _api;
-    if (api == null || !_current(generation)) return;
-    final DsBotHello hello;
-    try {
-      hello = await api.hello(version: AppInfo.version);
-    } catch (error) {
-      if (!_current(generation)) return;
-      final availability = switch (error) {
-        DshHttpException(:final statusCode) when statusCode == 404 => DsBotAvailability.missing,
-        DshRemoteException(:final code) when code == 'bot/not-found' || code == 'bot/read-only' =>
-          DsBotAvailability.outdated,
-        // The relay's allow-list does not carry `dsBot/*` yet.
-        DshRemoteException(:final code) when code == 'METHOD_NOT_ALLOWED' => DsBotAvailability.relay,
-        _ => DsBotAvailability.failed,
-      };
-      state = state.copyWith(availability: availability, error: () => describeDsBotError(error));
-      return;
-    }
-    if (!_current(generation)) return;
-    if (!hello.compatible) {
-      state = state.copyWith(availability: DsBotAvailability.outdated, hello: hello);
-      return;
-    }
-    state = state.copyWith(hello: hello, error: () => null);
-    await _loadState(generation, full: true);
-    if (!_current(generation)) return;
-    final feed = _feed = api.feed();
-    _feedSub = feed.events.listen(_onFeed);
-    feed.start();
-  }
-
-  Future<void> _loadState(int generation, {bool full = false}) async {
-    final api = _api;
-    if (api == null) return;
-    if (_stateBusyGeneration == generation) {
-      _stateAgain = true;
-      return;
-    }
-    _stateBusyGeneration = generation;
-    try {
-      final team = state.team;
-      final answer = await api.state(since: full ? null : team?.revision, modelsKey: full ? null : team?.modelsKey);
-      if (!_current(generation)) return;
-      state = state.copyWith(
-        availability: DsBotAvailability.ready,
-        team: answer.team,
-        live: answer.live,
-        error: () => null,
-      );
-    } catch (error) {
-      if (!_current(generation)) return;
-      // A team already on screen stays; the next feed event tries again.
-      if (state.team == null) {
-        state = state.copyWith(availability: DsBotAvailability.failed, error: () => describeDsBotError(error));
-      }
-    } finally {
-      // An old host must not release the new host's in-flight read.
-      if (_stateBusyGeneration == generation) {
-        _stateBusyGeneration = null;
-        if (_stateAgain && _current(generation)) {
-          _stateAgain = false;
-          unawaited(_loadState(generation));
-        }
-      }
-    }
-  }
-
-  /// Reads the team again soon; bursts of feed events make one read.
-  void _scheduleState({Duration delay = const Duration(milliseconds: 150)}) {
-    final generation = _generation;
-    _stateTimer ??= Timer(delay, () {
-      _stateTimer = null;
-      if (_current(generation)) unawaited(_loadState(generation));
-    });
-  }
-
-  void _onFeed(DsBotFeedEvent event) {
-    final generation = _generation;
-    switch (event) {
-      case DsBotFeedHello():
-        final boot = event.boot;
-        final knownBoot = state.hello?.boot;
-        if (boot != null && boot.isNotEmpty && knownBoot != null && knownBoot.isNotEmpty && boot != knownBoot) {
-          // A restarted plugin can change API compatibility and capabilities.
-          // Re-open the connection so pages and pending actions lose the old API.
-          retry();
-          return;
-        }
-        state = state.copyWith(feedConnected: true);
-        if (event.boot case final boot? when boot.isNotEmpty) _observedFeedBoot = boot;
-        if (_noticeBoot != event.boot) _noticed.clear();
-        _noticeBoot = event.boot;
-        _noticeSyncing = event.boot != null;
-        final sync = ++_noticeSync;
-        unawaited(_catchUp(generation, event, sync));
-        _scheduleState(delay: Duration.zero);
-      case DsBotFeedRevision() || DsBotFeedLive():
-        _scheduleState();
-      case DsBotFeedNotice(:final notice):
-        _acceptNotice(notice, caughtUp: false);
-      case DsBotFeedLost(:final error):
-        if (error is DshHttpException && error.statusCode == 404) {
-          // A missing mobile feed is a capability failure, not a transient drop.
-          // Stop its automatic retry loop; the visible Retry action rechecks it.
-          unawaited(_feed?.close());
-          _feed = null;
-          _teardown();
-          state = state.copyWith(availability: DsBotAvailability.outdated, feedConnected: false);
-        } else {
-          state = state.copyWith(feedConnected: false);
-        }
-      default:
-        break;
-    }
-    if (!_events.isClosed) _events.add(event);
-  }
-
-  // Where this device stopped reading notices, per host: the host's boot and
-  // the last seq seen.
-  String get _cursorKey => 'dsbot_cursor_${state.host.encode()}';
-  final _cursors = <String, ({String boot, int seq})>{};
-
-  Future<({String boot, int seq})?> _readCursor(String key) async {
-    if (_cursors[key] case final cached?) return cached;
-    try {
-      final raw = (await SharedPreferences.getInstance()).getString(key);
-      final map = raw == null ? null : jsonDecode(raw);
-      if (map is Map && map['boot'] is String && map['seq'] is int) {
-        return _cursors[key] = (boot: map['boot'] as String, seq: map['seq'] as int);
-      }
-    } catch (_) {
-      // No preferences backend (tests): start from the host's current seq.
-    }
-    return null;
-  }
-
-  Future<void> _writeCursor(String key, String boot, int seq) async {
-    // A live notice may have moved it on while a catch-up was in flight.
-    final cursor = _cursors[key];
-    if (cursor != null && cursor.boot == boot && cursor.seq > seq) return;
-    _cursors[key] = (boot: boot, seq: seq);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      // A newer cursor may have won while the preferences backend opened.
-      final latest = _cursors[key];
-      if (latest?.boot != boot || latest?.seq != seq) return;
-      await prefs.setString(key, jsonEncode({'boot': boot, 'seq': seq}));
-    } catch (_) {
-      // Kept for this run only.
-    }
-  }
-
-  Future<void> _advance(int seq) async {
-    final key = _cursorKey;
-    final cursor = _cursors[key];
-    final boot = _noticeBoot;
-    if (boot == null) return;
-    if (cursor == null || cursor.boot != boot || seq > cursor.seq) await _writeCursor(key, boot, seq);
-  }
-
-  void _acceptNotice(DsBotNotice notice, {required bool caughtUp}) {
-    final boot = _noticeBoot;
-    if (boot == null || notice.seq <= 0) return;
-    final cursor = _cursors[_cursorKey];
-    if (cursor?.boot == boot && notice.seq <= cursor!.seq) return;
-    if (!_noticed.add(notice.seq)) return;
-    // New notice kinds advance the cursor but have no known UI semantics yet.
-    if (const {
-      DsBotNoticeKind.message,
-      DsBotNoticeKind.group,
-      DsBotNoticeKind.done,
-      DsBotNoticeKind.question,
-      DsBotNoticeKind.view,
-      DsBotNoticeKind.approval,
-    }.contains(notice.kind)) {
-      _notices.add((notice: notice, caughtUp: caughtUp));
-    }
-    if (!_noticeSyncing) unawaited(_advance(notice.seq));
-  }
-
-  /// After (re)connecting, reconcile missing notices before acknowledging live
-  /// notices beyond that gap. Both paths share sequence deduplication.
-  Future<void> _catchUp(int generation, DsBotFeedHello hello, int sync) async {
-    final key = _cursorKey;
-    final boot = hello.boot;
-    final api = _api;
-    if (boot == null || api == null) return;
-    bool current() => _current(generation) && sync == _noticeSync && boot == _noticeBoot;
-    Future<void> finish(int seq) async {
-      if (!current()) return;
-      final seen = _noticed.maximum;
-      final next = seen != null && seen > seq ? seen : seq;
-      _noticeSyncing = false;
-      _noticed.clear();
-      await _writeCursor(key, boot, next);
-    }
-
-    final cursor = await _readCursor(key);
-    if (!current()) return;
-    if (cursor == null || cursor.boot != boot) {
-      await finish(hello.seq ?? 0);
-      return;
-    }
-    if ((hello.seq ?? 0) <= cursor.seq) {
-      await finish(cursor.seq);
-      return;
-    }
-    try {
-      final answer = await api.notices(boot: boot, since: cursor.seq);
-      if (!current() || answer.boot != boot) return;
-      if (!answer.reset) {
-        for (final notice in answer.notices) {
-          _acceptNotice(notice, caughtUp: true);
-        }
-      }
-      await finish(answer.seq);
-    } catch (_) {
-      // Keep the persisted cursor before the gap. Live notices still appear,
-      // but a later hello must be able to ask for the missed range again.
-    }
-  }
-
-  /// Asks DS Bot again now (「重试」, after an install).
-  void retry() => ref.invalidateSelf();
-
-  /// Reads the team again after a change made here.
-  Future<void> refresh() => _loadState(_generation);
-
-  /// The app came back or the network changed.
-  void kick() => _feed?.kick();
-}
-
-final dsBotProvider = NotifierProvider<DsBotController, DsBotStatus>(DsBotController.new);
-
-/// Every DSH Session the active host's team uses (Bots' chats in all their
-/// parts, groups, members' hidden group Sessions). The sessions drawer leaves
-/// them out; empty without DS Bot.
-final dsBotOwnedSessionsProvider = Provider<Set<String>>(
-  (ref) => ref.watch(dsBotProvider.select((s) => s.team?.sessionIds ?? const <String>{})),
+final _sessionArtifactsCacheProvider = Provider.autoDispose.family<SessionArtifactsCache, String>(
+  (ref, sessionId) => SessionArtifactsCache(),
 );
 
-/// Whether a generic chat alert belongs to DS Bot, which sends its own
-/// (`notify_state.dart` skips these).
-final dsBotSessionFilterProvider = Provider<bool Function(HostRef host, String sessionId)>((ref) {
-  final status = ref.watch(dsBotProvider);
-  final owned = status.team?.sessionIds ?? const <String>{};
-  return (host, sessionId) => host == status.host && owned.contains(sessionId);
-});
-
-// ── Photos ───────────────────────────────────────────────────────────────────
-
-/// A Bot's photo, decoded once per reference and connection generation.
-/// Auto-disposes when off-screen while reusing a small bounded LRU on
-/// [DsBotController] so scrolling stays smooth without pinning avatars forever.
-final dsBotPhotoProvider = FutureProvider.autoDispose.family<Uint8List?, ({String botId, String ref})>((
-  ref,
-  key,
-) async {
-  final hub = ref.watch(dsBotProvider.notifier);
-  final identity = ref.watch(dsBotProvider.select((s) => (s.host, s.hello?.boot, s.ready, hub.api)));
-  final api = identity.$4;
-  if (api == null || !identity.$3) return null;
-  if (hub._takeCachedPhoto(key) case final cached?) return cached;
-  final photo = await api.avatar(key.botId);
-  final decoded = decodeDataUrl(photo.image);
-  if (decoded != null && identical(hub.api, api)) hub._storeCachedPhoto(key, decoded);
-  return decoded;
-});
-
-/// The bytes of a `data:image/...;base64,` URL.
-Uint8List? decodeDataUrl(String? url) {
-  if (url == null) return null;
-  final comma = url.indexOf(',');
-  if (!url.startsWith('data:') || comma < 0 || !url.substring(0, comma).endsWith(';base64')) return null;
-  try {
-    return base64Decode(url.substring(comma + 1));
-  } on FormatException {
-    return null;
-  }
-}
-
-// ── Where the person is looking, unread, notifications ───────────────────────
-
-/// The Bot or group chat on screen (its id), set by the chat pages.
-class DsBotViewingController extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void set(String? id) {
-    if (id != state) state = id;
-  }
-
-  /// Clears it only if [id] is still the one shown (a page leaving after the
-  /// next one opened).
-  void leave(String id) {
-    if (state == id) state = null;
-  }
-}
-
-final dsBotViewingProvider = NotifierProvider<DsBotViewingController, String?>(DsBotViewingController.new);
-
-/// What the Bots home shows per conversation beyond the team: unread counts
-/// and the latest notice.
-@immutable
-class DsBotInbox {
-  const DsBotInbox({this.unread = const {}, this.latest = const {}});
-
-  final Map<String, int> unread;
-  final Map<String, DsBotNotice> latest;
-
-  int unreadOf(String id) => unread[id] ?? 0;
-  int get total => unread.values.fold(0, (a, b) => a + b);
-}
-
-/// Counts notices per conversation while it is not on screen, posts system
-/// notifications while the app is in the background, and clears both when
-/// the conversation opens.
-class DsBotInboxController extends Notifier<DsBotInbox> {
-  StreamSubscription<({DsBotNotice notice, bool caughtUp})>? _sub;
-
-  NotifyChannel get _channel => ref.read(notifyChannelProvider);
-
-  @override
-  DsBotInbox build() {
-    final hub = ref.watch(dsBotProvider.notifier);
-    // A new host starts with an empty inbox: watching it rebuilds this.
-    ref.watch(dsBotProvider.select((s) => s.host));
-    _sub = hub.notices.listen((entry) => _onNotice(entry.notice));
-    ref.onDispose(() => unawaited(_sub?.cancel()));
-    ref.listen(dsBotViewingProvider, (_, id) {
-      if (id != null) seen(id);
-    });
-    return const DsBotInbox();
-  }
-
-  void _onNotice(DsBotNotice notice) {
-    final id = notice.conversationId;
-    final foreground = ref.read(appForegroundProvider);
-    final viewing = ref.read(dsBotViewingProvider);
-    final latest = {...state.latest, id: notice};
-    if (foreground && viewing == id) {
-      state = DsBotInbox(unread: state.unread, latest: latest);
-      return;
+/// Every finished turn's artifacts in one session ([deriveArtifacts]).
+final sessionArtifactsProvider = Provider.autoDispose.family<List<TurnArtifacts>, String>((ref, sessionId) {
+  final turns = ref.watch(chatProvider(sessionId).select((s) => s.turns));
+  ref.listen(chatProvider(sessionId).select((s) => s.running), (was, running) {
+    if (was == true && !running) {
+      unawaited(ref.read(phoneOutputsProvider.notifier).refresh());
     }
-    state = DsBotInbox(unread: {...state.unread, id: state.unreadOf(id) + 1}, latest: latest);
-    // In the app, the unread dot says it; outside, a notification.
-    if (foreground) return;
-    final prefs = ref.read(notifyPrefsProvider);
-    if (!prefs.allows(_alertKind(notice.kind))) return;
-    unawaited(_channel.show(dsBotPost(ref.read(dsBotProvider).host, notice)));
-  }
-
-  /// The person opened [id]: no unread, no notification.
-  void seen(String id) {
-    if (state.unread.containsKey(id)) {
-      state = DsBotInbox(unread: {...state.unread}..remove(id), latest: state.latest);
-    }
-    unawaited(_channel.cancelGroup(dsBotNotifyGroup(ref.read(dsBotProvider).host, id)));
-  }
-}
-
-final dsBotInboxProvider = NotifierProvider<DsBotInboxController, DsBotInbox>(DsBotInboxController.new);
-
-/// Which notification switch a notice follows.
-AlertKind _alertKind(String kind) => switch (kind) {
-  DsBotNoticeKind.question || DsBotNoticeKind.view => AlertKind.question,
-  DsBotNoticeKind.approval => AlertKind.approval,
-  _ => AlertKind.done,
-};
-
-/// Taps on these open the Bot or group chat (`openDsBotTap`).
-const dsBotTapBot = 'dsbot-bot';
-const dsBotTapRoom = 'dsbot-room';
-
-String dsBotNotifyGroup(HostRef host, String conversationId) => notifyGroup(host, 'dsbot:$conversationId');
-
-/// The system notification for [notice]: one per Bot or group, the newest
-/// replacing the older.
-NotifyPost dsBotPost(HostRef host, DsBotNotice notice) {
-  final room = notice.roomId != null;
-  final name = notice.name.isEmpty ? 'Bot' : notice.name;
-  final text = switch (notice.kind) {
-    DsBotNoticeKind.done => appL10n.stateBotFinished(name),
-    DsBotNoticeKind.question || DsBotNoticeKind.view => appL10n.stateBotQuestion(name, notice.text),
-    DsBotNoticeKind.approval => appL10n.stateBotApproval(name, notice.text),
-    _ when room => appL10n.stateActionReason(name, notice.text),
-    _ => notice.text,
-  };
-  return NotifyPost(
-    group: dsBotNotifyGroup(host, notice.conversationId),
-    key: 'dsbot',
-    attention: DsBotNoticeKind.attention(notice.kind),
-    title: maskSecrets(room ? (notice.title ?? appL10n.stateGroupChat) : name, mark: '•'),
-    text: maskSecrets(text, mark: '•'),
-    publicText: appL10n.stateBotNewMessage,
-    sessionId: notice.conversationId,
-    host: host,
-    kind: room ? dsBotTapRoom : dsBotTapBot,
-  );
-}
-
-// ── A Bot's own chat ─────────────────────────────────────────────────────────
-
-/// A message sent from here that the chat does not show yet.
-@immutable
-class DsBotPending {
-  const DsBotPending(this.text, this.at, {this.failed = false});
-  final String text;
-  final DateTime at;
-  final bool failed;
-}
-
-@immutable
-class BotChatState {
-  const BotChatState({
-    this.items = const [],
-    this.cursor,
-    this.loading = true,
-    this.loadingEarlier = false,
-    this.error,
-    this.pending = const [],
-    this.streaming,
-    this.sessionId,
   });
-
-  final List<DsBotItem> items;
-  final Object? cursor;
-  final bool loading;
-  final bool loadingEarlier;
-  final String? error;
-  final List<DsBotPending> pending;
-
-  /// The reply being written, as it comes.
-  final String? streaming;
-  final String? sessionId;
-
-  bool get hasEarlier => cursor != null;
-
-  BotChatState copyWith({
-    List<DsBotItem>? items,
-    Object? Function()? cursor,
-    bool? loading,
-    bool? loadingEarlier,
-    String? Function()? error,
-    List<DsBotPending>? pending,
-    String? Function()? streaming,
-    String? sessionId,
-  }) => BotChatState(
-    items: items ?? this.items,
-    cursor: cursor == null ? this.cursor : cursor(),
-    loading: loading ?? this.loading,
-    loadingEarlier: loadingEarlier ?? this.loadingEarlier,
-    error: error == null ? this.error : error(),
-    pending: pending ?? this.pending,
-    streaming: streaming == null ? this.streaming : streaming(),
-    sessionId: sessionId ?? this.sessionId,
-  );
-}
-
-/// Drops pending sends the chat now shows (the same text, from the user).
-List<DsBotPending> settlePending(List<DsBotPending> pending, Iterable<DsBotItem> shown) {
-  final texts = [
-    for (final item in shown)
-      if (item.kind == DsBotItemKind.user) item.text.trim(),
-  ];
-  final left = <DsBotPending>[];
-  for (final entry in pending) {
-    final at = texts.indexOf(entry.text.trim());
-    if (at >= 0 && !entry.failed) {
-      texts.removeAt(at);
-    } else {
-      left.add(entry);
-    }
-  }
-  return left;
-}
-
-/// Pages from `chat`, new entries and the reply being written from the feed.
-class BotChatController extends Notifier<BotChatState> {
-  BotChatController(this.botId);
-
-  final String botId;
-  String? _attempt;
-  List<({String sessionId, DsBotItem item})>? _liveDuringLoad;
-  int _load = 0;
-  int _earlier = 0;
-  int _generation = 0;
-
-  bool _current(int generation) => ref.mounted && generation == _generation;
-
-  DsBotApi? get _api => ref.read(dsBotProvider.notifier).api;
-
-  @override
-  BotChatState build() {
-    final hub = ref.watch(dsBotProvider.notifier);
-    ref.watch(dsBotProvider.select((s) => (s.host, s.hello?.boot)));
-    // A new part of the chat starts it over.
-    ref.watch(dsBotProvider.select((s) => s.team?.bot(botId)?.sessionId));
-    final generation = ++_generation;
-    _attempt = null;
-    _liveDuringLoad = null;
-    final sub = hub.events.listen((event) {
-      if (_current(generation)) _onEvent(event);
-    });
-    ref.onDispose(() {
-      _generation++;
-      unawaited(sub.cancel());
-    });
-    scheduleMicrotask(() {
-      if (_current(generation)) unawaited(reload());
-    });
-    return const BotChatState();
-  }
-
-  Future<void> reload() async {
-    final api = _api;
-    if (api == null) return;
-    final generation = _generation;
-    final load = ++_load;
-    final live = <({String sessionId, DsBotItem item})>[];
-    _liveDuringLoad = live;
-    _earlier++;
-    if (state.loadingEarlier) state = state.copyWith(loadingEarlier: false);
-    try {
-      final page = await api.chat(botId);
-      if (!_current(generation) || load != _load) return;
-      // HTTP may have taken its snapshot before a newer SSE message arrived.
-      // Only retain this read's live arrivals; older displayed rows remain
-      // subject to the server's authoritative page (including an empty page).
-      final items = [...page.items];
-      for (final update in live) {
-        if (update.sessionId == page.sessionId && !items.any((item) => item.sameAs(update.item))) {
-          items.add(update.item);
-        }
-      }
-      state = state.copyWith(
-        items: items,
-        cursor: () => page.cursor,
-        loading: false,
-        error: () => null,
-        sessionId: page.sessionId,
-        pending: settlePending(state.pending, items),
-      );
-    } catch (error) {
-      if (!_current(generation) || load != _load) return;
-      state = state.copyWith(loading: false, error: () => describeDsBotError(error));
-    } finally {
-      if (identical(_liveDuringLoad, live)) _liveDuringLoad = null;
-    }
-  }
-
-  Future<void> loadEarlier() async {
-    final api = _api;
-    final cursor = state.cursor;
-    if (api == null || cursor == null || state.loadingEarlier) return;
-    final generation = _generation;
-    final load = _load;
-    final earlier = ++_earlier;
-    state = state.copyWith(loadingEarlier: true);
-    try {
-      final page = await api.chat(botId, cursor: cursor);
-      if (!_current(generation) || load != _load || earlier != _earlier) return;
-      state = state.copyWith(items: [...page.items, ...state.items], cursor: () => page.cursor, loadingEarlier: false);
-    } catch (error) {
-      if (!_current(generation) || load != _load || earlier != _earlier) return;
-      state = state.copyWith(loadingEarlier: false, error: () => describeDsBotError(error));
-    }
-  }
-
-  void _onEvent(DsBotFeedEvent event) {
-    switch (event) {
-      case DsBotFeedLost():
-        _attempt = null;
-        state = state.copyWith(streaming: () => null);
-      case DsBotFeedHello():
-        _attempt = null;
-        state = state.copyWith(streaming: () => null);
-        // Entries may have been missed while the feed was away.
-        if (!state.loading) unawaited(reload());
-      case DsBotFeedMessage(botId: final id, :final sessionId, :final item) when id == botId:
-        if (state.sessionId != null && sessionId != state.sessionId) {
-          unawaited(reload());
-          return;
-        }
-        if (state.items.any((other) => other.sameAs(item))) return;
-        _liveDuringLoad?.add((sessionId: sessionId, item: item));
-        state = state.copyWith(
-          items: [...state.items, item],
-          pending: settlePending(state.pending, [item]),
-          streaming: item.kind == DsBotItemKind.bot ? () => null : null,
-        );
-      case DsBotFeedStream(botId: final id, :final sessionId, :final attemptId, :final phase, :final text)
-          when id == botId:
-        final currentSession = state.sessionId ?? ref.read(dsBotProvider).team?.bot(botId)?.sessionId;
-        if (currentSession != null && sessionId != currentSession) return;
-        if (phase == 'start') {
-          _attempt = attemptId;
-          state = state.copyWith(streaming: () => '');
-        } else if (phase == 'end') {
-          if (_attempt == attemptId) state = state.copyWith(streaming: () => null);
-        } else if (_attempt == attemptId && text != null) {
-          state = state.copyWith(streaming: () => '${state.streaming ?? ''}$text');
-        }
-      default:
-        break;
-    }
-  }
-
-  /// Sends [text]; it shows at once and leaves the pending list when the
-  /// chat echoes it.
-  Future<bool> send(String text) async {
-    final api = _api;
-    final trimmed = text.trim();
-    if (api == null || trimmed.isEmpty) return false;
-    final generation = _generation;
-    final entry = DsBotPending(trimmed, DateTime.now());
-    state = state.copyWith(pending: [...state.pending, entry], error: () => null);
-    try {
-      await api.send(botId, trimmed);
-      return true;
-    } catch (error) {
-      if (!_current(generation)) return false;
-      state = state.copyWith(
-        pending: [
-          for (final p in state.pending)
-            if (!identical(p, entry)) p,
-        ],
-        error: () => describeDsBotError(error),
-      );
-      return false;
-    }
-  }
-
-  void dismissError() => state = state.copyWith(error: () => null);
-}
-
-final botChatProvider = NotifierProvider.autoDispose.family<BotChatController, BotChatState, String>(
-  BotChatController.new,
-);
-
-// ── A group chat ─────────────────────────────────────────────────────────────
-
-@immutable
-class RoomChatState {
-  const RoomChatState({
-    this.items = const [],
-    this.cursor,
-    this.loading = true,
-    this.loadingEarlier = false,
-    this.running = false,
-    this.speaking,
-    this.error,
-    this.pending = const [],
-  });
-
-  final List<DsBotItem> items;
-  final Object? cursor;
-  final bool loading;
-  final bool loadingEarlier;
-  final bool running;
-  final String? speaking;
-  final String? error;
-  final List<DsBotPending> pending;
-
-  bool get hasEarlier => cursor != null;
-
-  RoomChatState copyWith({
-    List<DsBotItem>? items,
-    Object? Function()? cursor,
-    bool? loading,
-    bool? loadingEarlier,
-    bool? running,
-    String? Function()? speaking,
-    String? Function()? error,
-    List<DsBotPending>? pending,
-  }) => RoomChatState(
-    items: items ?? this.items,
-    cursor: cursor == null ? this.cursor : cursor(),
-    loading: loading ?? this.loading,
-    loadingEarlier: loadingEarlier ?? this.loadingEarlier,
-    running: running ?? this.running,
-    speaking: speaking == null ? this.speaking : speaking(),
-    error: error == null ? this.error : error(),
-    pending: pending ?? this.pending,
-  );
-}
-
-/// Puts a fresh newest page over what is shown: everything before its first
-/// item stays (earlier pages), the page replaces the rest. A page that shares
-/// nothing with what is shown replaces it all.
-({List<DsBotItem> items, bool joined}) mergeNewestPage(List<DsBotItem> shown, List<DsBotItem> page) {
-  if (page.isEmpty) return (items: shown.isEmpty ? page : shown, joined: shown.isNotEmpty);
-  final first = page.first;
-  final at = shown.indexWhere((item) => item.sameAs(first));
-  if (at < 0) return (items: page, joined: false);
-  return (items: [...shown.take(at), ...page], joined: true);
-}
-
-/// Pages from `room-chat`; the feed's `room` event (a new line, a round
-/// starting or ending) reads the newest page again.
-class RoomChatController extends Notifier<RoomChatState> {
-  RoomChatController(this.roomId);
-
-  final String roomId;
-  Timer? _poll;
-  int _load = 0;
-  int _earlier = 0;
-  bool _again = false;
-  int? _busyGeneration;
-  int _generation = 0;
-
-  bool _current(int generation) => ref.mounted && generation == _generation;
-
-  /// While a round runs and the feed is away, the page is read this often.
-  static const pollEvery = Duration(seconds: 3);
-
-  DsBotApi? get _api => ref.read(dsBotProvider.notifier).api;
-
-  @override
-  RoomChatState build() {
-    final hub = ref.watch(dsBotProvider.notifier);
-    ref.watch(dsBotProvider.select((s) => (s.host, s.hello?.boot)));
-    final generation = ++_generation;
-    _again = false;
-    _busyGeneration = null;
-    final sub = hub.events.listen((event) {
-      if (_current(generation)) _onEvent(event);
-    });
-    ref.onDispose(() {
-      _generation++;
-      _poll?.cancel();
-      _poll = null;
-      unawaited(sub.cancel());
-    });
-    scheduleMicrotask(() {
-      if (_current(generation)) unawaited(refresh());
-    });
-    return const RoomChatState();
-  }
-
-  void _onEvent(DsBotFeedEvent event) {
-    switch (event) {
-      case DsBotFeedLost():
-        // A connected feed may have outlived the one-shot fallback timer.
-        // Repeated failed reconnects must not postpone an existing poll.
-        if (state.running && _poll?.isActive != true) _armPoll(true);
-      case DsBotFeedRoom(roomId: final id) when id == roomId:
-        unawaited(refresh());
-      case DsBotFeedHello():
-        unawaited(refresh());
-      default:
-        break;
-    }
-  }
-
-  /// Reads the newest page and merges it.
-  Future<void> refresh() async {
-    final api = _api;
-    if (api == null) return;
-    final generation = _generation;
-    if (_busyGeneration == generation) {
-      _again = true;
-      return;
-    }
-    _busyGeneration = generation;
-    final load = ++_load;
-    _earlier++;
-    if (state.loadingEarlier) state = state.copyWith(loadingEarlier: false);
-    try {
-      final page = await api.roomChat(roomId);
-      if (!_current(generation) || load != _load) return;
-      final merged = mergeNewestPage(state.items, page.items);
-      state = state.copyWith(
-        items: merged.items,
-        cursor: merged.joined && state.items.isNotEmpty ? null : () => page.cursor,
-        loading: false,
-        running: page.running,
-        speaking: () => page.speaking,
-        error: () => null,
-        pending: settlePending(state.pending, page.items),
-      );
-      _armPoll(page.running);
-    } catch (error) {
-      if (!_current(generation) || load != _load) return;
-      state = state.copyWith(loading: false, error: () => describeDsBotError(error));
-      _armPoll(state.running);
-    } finally {
-      if (_busyGeneration == generation) {
-        _busyGeneration = null;
-        if (_again && _current(generation)) {
-          _again = false;
-          unawaited(refresh());
-        }
-      }
-    }
-  }
-
-  void _armPoll(bool running) {
-    _poll?.cancel();
-    _poll = null;
-    if (!running) return;
-    final generation = _generation;
-    _poll = Timer(pollEvery, () {
-      if (_current(generation) && !ref.read(dsBotProvider).feedConnected) unawaited(refresh());
-    });
-  }
-
-  Future<void> loadEarlier() async {
-    final api = _api;
-    final cursor = state.cursor;
-    if (api == null || cursor == null || state.loadingEarlier) return;
-    final generation = _generation;
-    final load = _load;
-    final earlier = ++_earlier;
-    state = state.copyWith(loadingEarlier: true);
-    try {
-      final page = await api.roomChat(roomId, cursor: cursor);
-      if (!_current(generation) || load != _load || earlier != _earlier) return;
-      state = state.copyWith(items: [...page.items, ...state.items], cursor: () => page.cursor, loadingEarlier: false);
-    } catch (error) {
-      if (!_current(generation) || load != _load || earlier != _earlier) return;
-      state = state.copyWith(loadingEarlier: false, error: () => describeDsBotError(error));
-    }
-  }
-
-  Future<bool> send(String text) async {
-    final api = _api;
-    final trimmed = text.trim();
-    if (api == null || trimmed.isEmpty) return false;
-    final generation = _generation;
-    final entry = DsBotPending(trimmed, DateTime.now());
-    state = state.copyWith(pending: [...state.pending, entry], error: () => null);
-    try {
-      await api.send(roomId, trimmed);
-      return true;
-    } catch (error) {
-      if (!_current(generation)) return false;
-      state = state.copyWith(
-        pending: [
-          for (final p in state.pending)
-            if (!identical(p, entry)) p,
-        ],
-        error: () => describeDsBotError(error),
-      );
-      return false;
-    }
-  }
-
-  void dismissError() => state = state.copyWith(error: () => null);
-}
-
-final roomChatProvider = NotifierProvider.autoDispose.family<RoomChatController, RoomChatState, String>(
-  RoomChatController.new,
-);
-
-// ── Details ──────────────────────────────────────────────────────────────────
-
-/// A Bot's or a group's memory; `null` botId means the group [roomId].
-final dsBotMemoryProvider = FutureProvider.autoDispose.family<DsBotMemoryView, ({String? botId, String? roomId})>((
-  ref,
-  key,
-) async {
-  final hub = ref.watch(dsBotProvider.notifier);
-  final identity = ref.watch(dsBotProvider.select((s) => (s.host, s.hello?.boot, s.ready, hub.api)));
-  final api = identity.$4;
-  if (api == null || !identity.$3) throw const DshTransportException('not connected');
-  return api.memory(botId: key.botId, roomId: key.roomId);
-});
-
-/// A Bot's token counts (needs `usage-summary`).
-final dsBotUsageProvider = FutureProvider.autoDispose.family<DsBotUsageSummary?, String>((ref, botId) async {
-  final status = ref.watch(dsBotProvider);
-  final api = ref.read(dsBotProvider.notifier).api;
-  if (api == null || !status.supports('usage-summary')) return null;
-  // Mobile usage-summary groups the last 24 / 168 / 720 hourly buckets.
-  // The host's time zone defines those buckets; this is not calendar-today.
-  return api.usageSummary(botId);
+  final outputs = ref.watch(phoneOutputsProvider);
+  final chat = ref.read(chatProvider(sessionId).notifier);
+  return ref
+      .watch(_sessionArtifactsCacheProvider(sessionId))
+      .derive(events: chat.events, turns: turns, cwd: chat.header?.cwd, phoneOutputs: outputs);
 });
