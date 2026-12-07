@@ -19,9 +19,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
- * Runs `dsh web` through proot, the optional direct glibc planner or the optional
- * tawcroot launcher, using the same composed manifest configuration. Reports ready
- * after the token and socket.
+ * Runs `dsh web` through proot, the optional direct glibc planner, the optional
+ * tawcroot launcher or the experimental chroot launcher, using the same composed
+ * manifest configuration. Reports ready after the token and socket.
  */
 class DshProcess(
     private val context: Context,
@@ -74,6 +74,12 @@ class DshProcess(
     var tawc: Boolean = false
         private set
 
+    /** Experimental chroot launch: root mounts and chroots, then guest drops to the app uid. */
+    var chroot: Boolean = false
+        private set
+
+    @Volatile private var chrootCleanup: File? = null
+
     val launchDiagnostics = LaunchDiagnostics()
     val executionMode: String? get() = launchDiagnostics.currentMode(process?.isAlive == true)
 
@@ -84,27 +90,34 @@ class DshProcess(
      * [binds] are extra proot `-b host:guest` mounts, inserted before the guest command.
      * [safe] boots the rescue profile instead of `web` (see [SafeMode.profileArg]).
      */
-    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
+    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
-        // tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links gone.
-        val tawcWanted = tawcEngine && !safe
+        // Priority: chroot > tawcroot > Direct > PRoot. All three opt-ins need PRoot's
+        // fake hard links gone, and safe mode always boots the compatible PRoot path.
+        val chrootWanted = chrootEngine && !safe
+        val chrootMissing = if (chrootWanted) ChrootLaunch.unavailable(rootfs) else null
+        val chrootReady = chrootWanted && !chrootFailed && chrootMissing == null
+        val tawcWanted = tawcEngine && !safe && !chrootReady
         val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
         val tawcReady = tawcWanted && !tawcFailed && tawcMissing == null
-        var selection = if (tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
-            else DirectLaunch.select(rootfs, directEngine, safe, directFailed)
+        var selection = if (chrootReady || tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
+            else DirectLaunch.select(rootfs, directEngine && !chrootWanted, safe, directFailed)
         // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
         val cleanup = reapStrays(allowObservationGap = true)
         if (tidy && cleanup.complete) selection = tidyLinks(binds)
-        tawc = tawcReady && selection.direct
-        direct = selection.direct && !tawcReady
+        chroot = chrootReady && selection.direct
+        tawc = tawcReady && !chroot && selection.direct
+        direct = selection.direct && !chroot && !tawc
         directFallbackReason = selection.fallbackReason ?: when {
+            chrootWanted && chrootFailed -> ChrootLaunch.FAILED
+            chrootMissing != null -> chrootMissing
             tawcWanted && tawcFailed -> TawcrootLaunch.FAILED
             tawcMissing != null -> tawcMissing
-            (directEngine || tawcEngine) && safe -> "safeRecovery"
+            (directEngine || tawcEngine || chrootEngine) && safe -> "safeRecovery"
             else -> null
         }
-        launchDiagnostics.selected(if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
+        launchDiagnostics.selected(if (chroot) ChrootLaunch.MODE else if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
         check(!cleanup.ownedRemaining) { "runtime cleanup incomplete; stop the engine and retry" }
         if (!cleanup.complete) listener.onLog("[dsh-app] starting with incomplete process observation; no captured runtime identities remain", "system")
         val pidFile = File(rootfs, "tmp/dsh-web.pid")
@@ -132,7 +145,7 @@ class DshProcess(
         val allBinds = binds.filterNot { expand(it) == sameBind }.distinct()
         // PRoot's Node resolves through glibc, which fails A with a refused AAAA (#152): add Direct's resolver.
         val effectiveGuestEnv = guestEnv + ("DSH_GO_RUNTIME_ROOT" to rootfs.canonicalPath) +
-            listOfNotNull(if (direct) null else "NODE_OPTIONS" to DirectLaunch.prootNodeOptions(guestEnv["NODE_OPTIONS"]))
+            listOfNotNull(if (direct || chroot) null else "NODE_OPTIONS" to DirectLaunch.prootNodeOptions(guestEnv["NODE_OPTIONS"]))
         var guestEnvPlaced = false
         check(manifest.launchArgv.isNotEmpty()) { "runtime manifest has no launch.argv" }
         var bindsPlaced = false
@@ -206,12 +219,50 @@ class DshProcess(
             env.clear()
             env.putAll(tawcPlan.environment)
         }
+        // Layer 3 backstop: a chroot guest that survived a force-stop (watchdog killed
+        // too, or a cold start) is recorded by pid in the app's private dir. /proc
+        // ownership heuristics miss it because its parent is magiskd, so reap it by
+        // that pid before spawning a new engine. Ownership is re-checked against the
+        // runtime marker, so a reused pid is never signalled.
+        // Run it for EVERY engine, not only chroot: a guest left over from an earlier
+        // chroot run would otherwise keep port 3080 while this run starts a second engine
+        // under proot/tawcroot. killGuest is a no-op when the pid file is absent.
+        reapChrootGuest(File(context.filesDir, "chroot/chroot-guest.pid"))
+        // Magisk 30.3+ serves su from the PATH head (/product/bin on Android 15+), and
+        // kernel managers hide /system/bin/su until the request is authorized. Resolve it
+        // here on the launch worker: the first probe may wait for the authorization prompt.
+        val chrootSu = if (!chroot) null else SuPath.resolve(context) { line -> listener.onLog(line, "system") }
+        if (chroot && chrootSu == null) {
+            listener.onLog("[dsh-app] chroot fallback: no su returned uid 0; grant root or pick another engine", "system")
+            chroot = false
+            chrootCleanup = null
+            directFallbackReason = ChrootLaunch.NO_SU
+            launchDiagnostics.selected("proot", directFallbackReason)
+        }
+        val chrootPlan = if (!chroot) null else try {
+            ChrootLaunch.prepare(rootfs, File(context.filesDir, "chroot"), argv, AndroidProcess.myUid(), AndroidProcess.myPid(), chrootSu!!).also {
+                chrootCleanup = it.cleanupScript
+            }
+        } catch (e: IllegalArgumentException) {
+            listener.onLog("[dsh-app] chroot fallback: ${e.message}; compatible launch this time", "system")
+            chroot = false
+            chrootCleanup = null
+            directFallbackReason = ChrootLaunch.UNSUPPORTED
+            launchDiagnostics.selected("proot", directFallbackReason)
+            null
+        }
+        if (chrootPlan != null) {
+            builder.command(chrootPlan.argv).directory(File(chrootPlan.cwd))
+            env.clear()
+            env.putAll(chrootPlan.environment)
+        }
 
         readyReported = false
         if (directFallbackReason == DirectLaunch.INCOMPATIBLE) listener.onLog("[dsh-app] direct fallback: proot hard-link backing files need compatible launch; user preference and data retained", "system")
         if (directFallbackReason == DirectLaunch.FAILED) listener.onLog("[dsh-app] direct fallback: direct launch failed before with this runtime; turn Direct on again to retry", "system")
         if (directFallbackReason == TawcrootLaunch.FAILED) listener.onLog("[dsh-app] tawcroot fallback: tawcroot failed to start before with this runtime; turn tawcroot on again to retry", "system")
-        listener.onLog("[dsh-app] launch method: ${if (tawc) "tawcroot" else if (direct) "direct-glibc" else "proot"}${if ((directEngine || tawcEngine) && safe) " (safe recovery)" else ""}", "system")
+        if (directFallbackReason == ChrootLaunch.FAILED) listener.onLog("[dsh-app] chroot fallback: chroot failed to start before with this runtime; turn it on again to retry", "system")
+        listener.onLog("[dsh-app] launch method: ${if (chroot) "chroot" else if (tawc) "tawcroot" else if (direct) "direct-glibc" else "proot"}${if ((directEngine || tawcEngine || chrootEngine) && safe) " (safe recovery)" else ""}", "system")
         listener.onLog("[dsh-app] launching ${builder.command().joinToString(" ") { redact(it) }}", "system")
         // stop() came in while this was being prepared: don't launch at all.
         if (stopping) {
@@ -315,6 +366,17 @@ class DshProcess(
         return ending?.isAlive != true
     }
 
+    /**
+     * Waits for the stop worker, which signals the guest, proves it exited and then runs
+     * the umount cleanup. [awaitExit] is not usable for this: it prefers the exit waiter,
+     * which often finishes first while the cleaner is still unmounting.
+     */
+    fun awaitStop(millis: Long): Boolean {
+        val s = stopper ?: return true
+        s.join(millis)
+        return !s.isAlive
+    }
+
     /** Preserve a startup failure through cleanup and the service's later STOP. */
     @Synchronized fun failStart(message: String) {
         if (stopping) {
@@ -338,24 +400,35 @@ class DshProcess(
         startupSignal.countDown()
         if (expected) expectedExit = true
         if (stopper != null) return
-        val p = process ?: return
+        val p = process
+        // chroot guest lives past the `su` wrapper: by the time STOP arrives, the
+        // ProcessBuilder handle is often already null (su forked to magiskd and exited).
+        // Do not gate chroot cleanup on the handle; the pid file is the source of truth.
+        if (p == null && !chroot) return
         stopper = thread(name = "dsh-stop", isDaemon = true) {
             try {
-                val node = if (p.isAlive) guestRecord() else null
-                val proot = if (direct || tawc) null else node?.let { child -> processSnapshot().records.firstOrNull { it.pid == child.parent && it.proot } }
-                if (node != null) signalOwned(node, OsConstants.SIGTERM)
-                else if ((direct || tawc) && p.isAlive) p.destroy() // loader/preload may fail before writing its pid file
-                if (!waitExit(p, 5000) && proot != null) signalOwned(proot, OsConstants.SIGQUIT)
-                // Tawcroot needs no extra QUIT grace; retain PRoot and Direct's existing wait.
-                if (!tawc) waitExit(p, 2000)
+                if (chroot) {
+                    // The guest pid + starttime are recorded in the app's private dir and
+                    // are independent of the dead su handle. killGuest signals the real
+                    // process, waits for /proc to prove it exited, then force-umounts.
+                    ChrootLaunch.killGuest(context) { line -> listener.onLog(line, "system") }
+                } else {
+                    val node = if (p!!.isAlive) guestRecord() else null
+                    val proot = if (direct || tawc) null else node?.let { child -> processSnapshot().records.firstOrNull { it.pid == child.parent && it.proot } }
+                    if (node != null) signalOwned(node, OsConstants.SIGTERM)
+                    else if ((direct || tawc) && p.isAlive) p.destroy() // loader/preload may fail before writing its pid file
+                    if (!waitExit(p, 5000) && proot != null) signalOwned(proot, OsConstants.SIGQUIT)
+                    // Tawcroot needs no extra QUIT grace; retain PRoot and Direct's existing wait.
+                    if (!tawc) waitExit(p, 2000)
+                }
             } finally {
                 try {
-                    if (p.isAlive) p.destroyForcibly()
+                    if (p?.isAlive == true) p.destroyForcibly()
                 } finally {
                     // Reap tracees before waiting: an OEM Process.waitFor may not
                     // return until they exit. The waiter still retains this owner.
                     killStrays()
-                    p.waitFor()
+                    p?.waitFor()
                 }
             }
         }
@@ -383,6 +456,25 @@ class DshProcess(
         } catch (_: Exception) {
             null
         }
+    }
+
+    /**
+     * Layer 3 of the chroot lifecycle guard. A previous chroot guest is reparented
+     * to magiskd, so [reapStrays] (which only scans this app's uid and walks parents)
+     * cannot recognise it after a force-stop. The launch script records "pid
+     * starttime" in the app's private dir; kill that exact process via root only
+     * when its starttime still matches (never a reused pid), then force umount.
+     * A missing/unreadable file is harmless. Called at the very start of a chroot
+     * launch, before the rootfs pid file is wiped and a new guest is spawned.
+     */
+    private fun reapChrootGuest(pidFile: File) {
+        // Delegate to the single root-shell implementation. The previous version read
+        // /proc/<pid>/stat from the app (untrusted_app), which cannot see a guest
+        // reparented into magiskd's session: an EACCES was misread as "already gone"
+        // and the stale guest survived, producing a second engine on the next launch.
+        // killGuest does the existence/starttime check and the kill entirely as root.
+        if (!pidFile.isFile) return
+        ChrootLaunch.killGuest(context) { line -> listener.onLog(line, "system") }
     }
 
     private fun signalOwned(record: RuntimeProcessRecord, value: Int) = runCatching {

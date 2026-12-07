@@ -101,6 +101,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     @Volatile private var runGen = 0
     @Volatile private var stopGen = -1
     @Volatile private var resetting = false
+    // A stop's umount cleanup runs on its own thread, after the exit waiter has already
+    // reported and released the process. Starting the next engine in that window lets the
+    // old cleanup tear down the fresh binds (/dev/pts comes back empty, /proc disappears),
+    // which is the "terminal breaks after restarting the engine only" report.
+    @Volatile private var stopInFlight = false
+    @Volatile private var pendingStart = false
     // A phone draft save may stage only within the ready runtime captured by its button press.
     // Independent of bundled-skill attachment grants; it never borrows their write permission.
     @Volatile private var phoneSkillStoppedGeneration = -1
@@ -173,6 +179,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         "tawcEngineEnabled" to tawcEngine().enabled,
         "tawcEngineAvailable" to (tawcEngineUnavailable() == null),
         "tawcEngineActive" to (process?.executionMode == "tawcroot"),
+        "chrootEngineEnabled" to chrootEngine().enabled,
+        "chrootEngineAvailable" to (chrootEngineUnavailable() == null),
+        "chrootEngineActive" to (process?.executionMode == ChrootLaunch.MODE),
         "tawcRecoveryAvailable" to (failure?.prootCompatibilityFailure == true && !currentModeSafe() &&
             tawcEngine().saved != true && tawcEngineUnavailable() == null),
         "currentExecutionMode" to process?.executionMode,
@@ -203,6 +212,20 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     private fun tawcEngineUnavailable(): String? =
         TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
 
+    private fun chrootEngine(): DirectLaunch.Preference {
+        val available = chrootEngineUnavailable() == null
+        return DirectLaunch.Preference(
+            // On by default where root/chroot/setpriv exist: chroot -> tawcroot -> proot.
+            // A start that never gets DSH up marks K_CHROOT_FAILED so tawcroot takes over.
+            saved = if (prefs.contains(K_CHROOT_ENGINE)) prefs.getBoolean(K_CHROOT_ENGINE, false)
+                else available && !prefs.getBoolean(K_DIRECT_ENGINE, false),
+            available = available,
+            failedRuntime = prefs.getString(K_CHROOT_FAILED, null),
+            runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
+        )
+    }
+    private fun chrootEngineUnavailable(): String? = ChrootLaunch.unavailable(installer.rootfs)
+
     private fun directEngineAvailable(): Boolean = runCatching {
         manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
     }.getOrDefault(false)
@@ -215,7 +238,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
         check(!enabled || directEngineAvailable()) { "this bundled runtime does not support direct launch" }
         val edit = prefs.edit().putBoolean(K_DIRECT_ENGINE, enabled).remove(K_DIRECT_FAILED)
-        if (enabled) edit.putBoolean(K_TAWC_ENGINE, false)
+        if (enabled) {
+            edit.putBoolean(K_TAWC_ENGINE, false)
+            edit.putBoolean(K_CHROOT_ENGINE, false)
+        }
         edit.apply()
         emitStatus()
     }
@@ -228,7 +254,28 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
         check(!enabled || tawcEngineUnavailable() == null) { "this build does not include tawcroot" }
         val edit = prefs.edit().putBoolean(K_TAWC_ENGINE, enabled).remove(K_TAWC_FAILED)
-        if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false)
+        if (enabled) {
+            edit.putBoolean(K_DIRECT_ENGINE, false)
+            edit.putBoolean(K_CHROOT_ENGINE, false)
+        }
+        edit.apply()
+        emitStatus()
+    }
+
+    /**
+     * Experimental chroot launch, on by default where available. Root is used only for
+     * mounts and chroot(2); the guest drops to the app uid (keeping its supplemental
+     * groups, including AID_INET) before exec so SO_PEERCRED keeps the phone bridge safe.
+     * At most one of chroot / tawcroot / Direct is on; a failed start falls through.
+     */
+    @Synchronized fun setChrootEngine(enabled: Boolean) {
+        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
+        check(!enabled || chrootEngineUnavailable() == null) { "chroot is unavailable on this device" }
+        val edit = prefs.edit().putBoolean(K_CHROOT_ENGINE, enabled).remove(K_CHROOT_FAILED)
+        if (enabled) {
+            edit.putBoolean(K_DIRECT_ENGINE, false)
+            edit.putBoolean(K_TAWC_ENGINE, false)
+        }
         edit.apply()
         emitStatus()
     }
@@ -564,7 +611,16 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     @Synchronized internal fun startProcess() {
-        if (process != null || phase == Phase.INSTALLING || phase == Phase.STOPPING) return
+        if (process != null || phase == Phase.INSTALLING) return
+        if (stopInFlight) {
+            // A previous stop is still killing the guest and unmounting its binds. Its
+            // `umount -l` targets the same rootfs paths this launch would bind, so starting
+            // now lets cleanup strip the fresh mounts and leaves /dev/pts empty. Queue the
+            // start; resumeAfterStop runs it once the worker is clear.
+            pendingStart = true
+            return
+        }
+        if (phase == Phase.STOPPING) return
         serviceRecovery.beginRun()
         lastLaunch = null
         val problem = try {
@@ -680,8 +736,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 timeline.spawned()
                 val direct = directEngine()
                 val tawc = tawcEngine()
+                val chroot = chrootEngine()
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
-                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed) { actualDirect ->
+                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed,
+                    chrootEngine = chroot.saved == true, chrootFailed = chroot.failed) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
@@ -735,22 +793,71 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         stopGen = runGen
         val p = process
         if (p == null) {
+            // chroot guest lives past the `su` wrapper. When su hands off to magiskd and
+            // exits, both the Java Process handle and this `process` reference are cleared
+            // by onExit before the user taps STOP — so p.stop() is never reached and the
+            // guest survives, producing a second engine on the next start. Reap it here by
+            // pid file. Run on the single worker so this completes before any queued start.
+            // stopInFlight keeps a start that arrives meanwhile from racing the umount.
+            stopInFlight = true
             if (phase == Phase.STARTING) {
                 // The launch is still queued on the worker: finish the stop behind it.
                 setPhase(Phase.STOPPING)
                 worker.execute {
-                    val launched = process
-                    if (launched != null) launched.stop() else if (!resetting && phase == Phase.STOPPING) setPhase(Phase.INSTALLED)
+                    try {
+                        val launched = process
+                        if (launched != null) {
+                            launched.stop()
+                            launched.awaitStop(STOP_SETTLE_MS)
+                        } else {
+                            ChrootLaunch.killGuest(app) { line -> log(line, "system") }
+                        }
+                    } finally {
+                        stopInFlight = false
+                        main.post { resumeAfterStop() }
+                    }
                 }
-            } else if (!resetting && phase != Phase.NOT_INSTALLED && phase != Phase.ERROR) {
-                // Keep ERROR: the service's own stop after a crash must not hide the failure.
-                setPhase(Phase.INSTALLED)
+            } else {
+                // Unconditionally post the reap to the worker — killGuest reads the pid
+                // file first and is a no-op when it is absent, so this is cheap and, unlike
+                // the old synchronous hasGuest()/proc probe, cannot block the service main
+                // thread (it now shells out to su as root, which can take seconds).
+                worker.execute {
+                    try {
+                        ChrootLaunch.killGuest(app) { line -> log(line, "system") }
+                    } finally {
+                        stopInFlight = false
+                        main.post { resumeAfterStop() }
+                    }
+                }
+                if (!resetting && phase != Phase.NOT_INSTALLED && phase != Phase.ERROR) {
+                    // Keep ERROR: the service's own stop after a crash must not hide the failure.
+                    setPhase(Phase.INSTALLED)
+                }
             }
             return true
         }
         setPhase(Phase.STOPPING)
+        stopInFlight = true
         p.stop()
+        // p.stop() returns immediately: the killer/umount worker runs on its own thread.
+        // Wait for it on the single worker, where a queued start will line up behind it.
+        worker.execute {
+            val settled = p.awaitStop(STOP_SETTLE_MS)
+            if (!settled) log("[dsh-app] previous stop did not settle in ${STOP_SETTLE_MS / 1000}s; starting anyway", "system")
+            stopInFlight = false
+            main.post { resumeAfterStop() }
+        }
         return true
+    }
+
+    /** Runs once a stop's kill/umount work has finished; releases a start queued meanwhile. */
+    @Synchronized private fun resumeAfterStop() {
+        if (!resetting && phase == Phase.STOPPING) setPhase(Phase.INSTALLED)
+        if (pendingStart) {
+            pendingStart = false
+            startProcess()
+        }
     }
 
     /** The default network changed: point the guest's resolv.conf at its DNS. */
@@ -1177,6 +1284,15 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             token = null
             healthyAt = null
             log("[dsh-app] DSH exited with code $code", "system")
+            if (source.chroot && readyAt == null && !expected && stopGen < runGen) {
+                // chroot never got DSH up: fall back to the compatible launch for this runtime.
+                prefs.edit().putString(K_CHROOT_FAILED, manifest.runtimeVersion).apply()
+                log("[dsh-app] chroot launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with compatible launch", "system")
+                error = null
+                setPhase(Phase.STARTING)
+                restartNow("with compatible launch")
+                return
+            }
             if (source.tawc && readyAt == null && !expected && stopGen < runGen) {
                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
                 // no strike. A new runtime, or turning tawcroot on again, gives it another try.
@@ -1301,6 +1417,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     companion object {
         private const val PREFS = "dsh_runtime"
+        /** Upper bound on waiting for a stop's kill/umount worker (killGuest waits up to 30 s). */
+        private const val STOP_SETTLE_MS = 30_000L
         private const val K_SAFE_STATE = "safeState"
         private const val K_SAFE_REASON = "safeReason"
         private const val K_STRIKES = "strikes"
@@ -1316,6 +1434,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_TAWC_ENGINE = "tawcEngine"
         /** Runtime version tawcroot failed to start DSH with. */
         private const val K_TAWC_FAILED = "tawcEngineFailedRuntime"
+        private const val K_CHROOT_ENGINE = "chrootEngine"
+        /** Runtime version chroot failed to start DSH with. */
+        private const val K_CHROOT_FAILED = "chrootEngineFailedRuntime"
         private const val MAIN_FAILURE_LOG = "failure-normal.log"
         private const val LATEST_FAILURE_LOG = "failure-latest.log"
 
