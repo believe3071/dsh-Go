@@ -23,7 +23,7 @@ concurrency:
 
 env:
   FLUTTER_VERSION: 3.47.7
-  NODE_VERSION: 24.22.1
+  NODE_VERSION: 24.23.0
   GRADLE_VERSION: 9.3.1
   TZ: Asia/Shanghai
 

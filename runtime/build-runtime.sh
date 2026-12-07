@@ -43,7 +43,7 @@ PY=(python3 -I "$HERE/lib/rtbuild.py")
 # ---- pinned inputs (override via environment; pinned hashes then must be updated too) ----
 RUNTIME_REVISION="${RUNTIME_REVISION:-r15}"  # r14 + per-family DNS under PRoot, input recovery, session deletion and upload resolver fixes, title and boot cache work; DSH as r12
 DSH_VERSION="${DSH_VERSION:-0.2.2-rc.1}"
-NODE_VERSION="${NODE_VERSION:-24.22.1}"
+NODE_VERSION="${NODE_VERSION:-24.23.0}"
 # pnpm runs DSH's plugin installs (pluginManager / `dsh plugin`); the version the DSH repo pins.
 PNPM_VERSION="${PNPM_VERSION:-11.28.5}"
 # dist.integrity of pnpm-$PNPM_VERSION.tgz, identical on registry.npmjs.org and npmmirror
@@ -76,8 +76,8 @@ PBS_MIRROR="https://registry.npmmirror.com/-/binary/python-build-standalone"
 declare -A PIN=(
   [ubuntu-base-24.04.5-base-arm64.tar.gz]=a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2
   [ubuntu-base-24.04.5-base-amd64.tar.gz]=e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86
-  [node-v24.22.1-linux-arm64.tar.xz]=dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e
-  [node-v24.22.1-linux-x64.tar.xz]=6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6
+  [node-v24.23.0-linux-arm64.tar.xz]=2887a787e600588c0bac69748f8544b5627aff1e6957634225e6f59940297d7b
+  [node-v24.23.0-linux-x64.tar.xz]=2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369
   [proot_5.1.107.104_aarch64.deb]=deecd14c8f2e05f2235d9edddc211ba288033091e10dbc06c0619a5af6f064db
   [proot_5.1.107.104_x86_64.deb]=4d921259207f8eb12e454771de21591427233a8a06cdd1352a33673d658d0eef
   [libtalloc_2.5.0_aarch64.deb]=556591f43bb773ad8777e1a29522640866a55f95dab71914418b94a8c58ad5a7
