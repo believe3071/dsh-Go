@@ -8,11 +8,18 @@ import 'package:dsh_app/pets/pet_sheets.dart';
 import 'package:dsh_app/state/locale_state.dart';
 import 'package:dsh_app/ui/chat/empty_actions.dart' show tipStart;
 import 'package:dsh_app/ui_config/ui_config_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'english_preview.dart';
 import 'quiet_performance.dart';
 
 void applyTestDefaults() {
+  // No plugin channel exists in a test run, so anything that reads preferences
+  // while a provider builds (active host, remote auto-connect, companion
+  // consent) would throw MissingPluginException before the test starts. An
+  // empty in-memory store keeps that path quiet; tests that need stored values
+  // call setMockInitialValues again in setUp and replace it.
+  SharedPreferences.setMockInitialValues({});
   // The chat page's pet is drawn only where a test asks for it
   // (test/pets/): elsewhere a sheet decoding in a stray real-async window
   // would make screens flicker between with and without a pet.
