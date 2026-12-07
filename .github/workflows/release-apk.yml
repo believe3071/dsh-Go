@@ -275,6 +275,7 @@ jobs:
           key: ${{ steps.runtime-out.outputs.cache-primary-key }}
 
       - name: Build the signed arm64 APK
+        if: ${{ !inputs.chroot_test }}
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
           HAS_COMPANION: ${{ steps.companion.outputs.has }}
@@ -286,9 +287,10 @@ jobs:
           if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
           tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}"
 
-      # chrootTestPackage only changes the applicationId suffix and the label;
-      # the chroot code paths are always compiled in. This build exists so the
-      # package can sit next to the normal one for testing.
+      # When only the chroot package is requested, skip the normal build
+      # entirely: it would emit the same output name and cost an extra Gradle
+      # run. chrootTestPackage only changes the applicationId suffix and label;
+      # the chroot code paths are always compiled in.
       - name: Build the experimental chroot arm64 APK
         if: inputs.chroot_test
         env:
@@ -301,10 +303,6 @@ jobs:
           extra=()
           [ "$HAS_COMPANION" = "true" ] || extra+=(--no-companion)
           if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
-          # Both builds emit the same app-arm64-release.apk name. Preserve the
-          # normal APK before the chroot build overwrites it, then park the
-          # chroot APK under its own name for the rename step.
-          mv "$out/app-arm64-release.apk" "$out/app-arm64-normal.apk"
           tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}" \
             -- --android-project-arg=chrootTestPackage=true
           mv "$out/app-arm64-release.apk" "$out/app-arm64-chroot.apk"
@@ -348,23 +346,22 @@ jobs:
           set -euo pipefail
           out=app/build/app/outputs/flutter-apk
           rm -f "$out"/dsh-go-*.apk "$out/SHA256SUMS"
-          release_apk="dsh-go-$VERSION_NAME-arm64.apk"
-          # With a chroot build, the normal APK was parked as app-arm64-normal.apk
-          # so the chroot build could reuse the shared release.apk name.
-          normal_apk="app-arm64-release.apk"
-          if [ "$CHROOT_TEST" = "true" ]; then normal_apk="app-arm64-normal.apk"; fi
-          mv "$out/$normal_apk" "$out/$release_apk"
+          release_apk=""
           debug_apk=""
-          if [ "$INCLUDE_DEBUG" = "true" ]; then
-            debug_apk="dsh-go-$VERSION_NAME-arm64-debug.apk"
-            mv "$out/app-arm64-debug.apk" "$out/$debug_apk"
-          fi
           chroot_apk=""
           if [ "$CHROOT_TEST" = "true" ]; then
+            # Only the chroot APK was built; there is no normal APK to rename.
             chroot_apk="dsh-go-$VERSION_NAME-arm64-chroot.apk"
             mv "$out/app-arm64-chroot.apk" "$out/$chroot_apk"
+          else
+            release_apk="dsh-go-$VERSION_NAME-arm64.apk"
+            mv "$out/app-arm64-release.apk" "$out/$release_apk"
+            if [ "$INCLUDE_DEBUG" = "true" ]; then
+              debug_apk="dsh-go-$VERSION_NAME-arm64-debug.apk"
+              mv "$out/app-arm64-debug.apk" "$out/$debug_apk"
+            fi
           fi
-          (cd "$out" && sha256sum "$release_apk" ${debug_apk:+"$debug_apk"} ${chroot_apk:+"$chroot_apk"} > SHA256SUMS)
+          (cd "$out" && sha256sum ${release_apk:+"$release_apk"} ${debug_apk:+"$debug_apk"} ${chroot_apk:+"$chroot_apk"} > SHA256SUMS)
           {
             echo "release=$release_apk"
             echo "debug=$debug_apk"
