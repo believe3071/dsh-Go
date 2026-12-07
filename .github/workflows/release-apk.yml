@@ -158,11 +158,46 @@ jobs:
           umask 022
           echo "Signed with key alias $KEY_ALIAS"
 
+      # The runtime is an input to the APK, not part of the app source: it only
+      # changes when its own recipe does. Keeping it lets a release that touches
+      # app code skip assembly entirely.
+      - name: Restore the built arm64 runtime
+        id: runtime-out
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/out
+          # Every file build-runtime.sh reads, plus the app assets that go into
+          # the rootfs. Any of them changing means a new key, so a cached build
+          # can never outlive the recipe that produced it.
+          key: runtime-out-arm64-v1-${{ hashFiles('runtime/**', 'app/android/app/src/main/assets/phone/**', 'app/assets/engine/auth/**', 'app/assets/islands/island.js') }}
+
+      # A cache entry is only worth having if it is whole. Check the parts Gradle
+      # reads before trusting it, so a truncated restore fails here and not in
+      # the APK packaging step.
+      - name: Check the restored runtime
+        if: steps.runtime-out.outputs.cache-hit == 'true'
+        run: |
+          set -euo pipefail
+          assets=runtime/out/arm64-v8a/assets/runtime
+          libs=runtime/out/arm64-v8a/jniLibs/arm64-v8a
+          for lib in libproot.so libproot-loader.so libtalloc.so libandroid-shmem.so; do
+            [ -s "$libs/$lib" ] || { echo "missing $lib" >&2; exit 1; }
+          done
+          python3 - "$assets/manifest.json" "$assets" <<'PYEOF'
+          import json, os, sys
+          m = json.load(open(sys.argv[1]))
+          rootfs = os.path.join(sys.argv[2], m["rootfs"])
+          size = os.path.getsize(rootfs)
+          if size != m["rootfsBytes"]:
+              sys.exit("rootfs is %d bytes, manifest says %d" % (size, m["rootfsBytes"]))
+          print("cached runtime %s, rootfs %d bytes" % (m["runtimeVersion"], size))
+          PYEOF
+
       # build-apk.sh packs the patched engine, so it has to exist first. On a
       # local runner keep runtime/.cache on host disk instead of uploading
       # 100 MB over a slow link to GitHub's cache service.
       - name: Use local runtime download cache on the self-hosted runner
-        if: ${{ startsWith(runner.name, 'dshgo-arch') }}
+        if: ${{ steps.runtime-out.outputs.cache-hit != 'true' && startsWith(runner.name, 'dshgo-arch') }}
         run: |
           keep="$HOME/.cache/dsh-ci/$RUNNER_NAME/runtime-downloads"
           mkdir -p "$keep"
@@ -171,7 +206,7 @@ jobs:
 
       - name: Restore the runtime download cache
         id: runtime-cache
-        if: ${{ !startsWith(runner.name, 'dshgo-arch') }}
+        if: ${{ steps.runtime-out.outputs.cache-hit != 'true' && !startsWith(runner.name, 'dshgo-arch') }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: runtime/.cache
@@ -179,14 +214,25 @@ jobs:
           restore-keys: runtime-downloads-v1-
 
       - name: Build the arm64 runtime
+        if: steps.runtime-out.outputs.cache-hit != 'true'
         run: bash runtime/build-runtime.sh arm64-v8a
 
       - name: Save the runtime download cache
-        if: ${{ always() && !startsWith(runner.name, 'dshgo-arch') }}
+        if: ${{ always() && steps.runtime-out.outputs.cache-hit != 'true' && !startsWith(runner.name, 'dshgo-arch') }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: runtime/.cache
           key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+
+      # Saved only when the build step above succeeded: `if` without a status
+      # function keeps the implicit success(), so a half-written runtime never
+      # becomes the next run's input.
+      - name: Save the built arm64 runtime
+        if: steps.runtime-out.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/out
+          key: ${{ steps.runtime-out.outputs.cache-primary-key }}
 
       - name: Build the signed arm64 APK
         env:

@@ -487,13 +487,14 @@ val variantSuffix = when {
 - 输入：`version`（必填）、`upload_release`、`include_debug`、`chroot_test`
 - 产物：`dsh-go-<ver>-arm64.apk`、`…-debug.apk`、`…-chroot.apk`、`SHA256SUMS`
 - chroot 包只作为 run artifact，不进 Release
-- 超时 120 分钟（首次重建 runtime + Gradle 冷启动约 50–70 分钟）
+- runtime 产物（`runtime/out`，约 149 MB）按内容哈希缓存：键覆盖 `runtime/**` 与三个 app 资源路径，命中就跳过组装，只校验 rootfs 大小与 4 个 jniLib
+- 下载物（`runtime/.cache`）单独缓存，因此组装本身约 2–5 分钟；超时 120 分钟，余量留给 Flutter SDK 与 Gradle 冷启动
 
 ### 8.4 触发方式
 
 | 工作流 | 改动 |
 |---|---|
-| `ci.yml` | 删 `push`，只留 `pull_request` + `workflow_dispatch`；Node 24.23.0 |
+| `ci.yml` | 删 `push`，只留 `pull_request` + `workflow_dispatch`；Node 24.23.0；`checks` 先跑 `check-fork-symbols.sh`，去掉 iOS 回归 job |
 | `goldens.yml` | Node 24.23.0 |
 | `ios-compile.yml`、`ios-guest.yml`、`ios-ui-tour.yml` | 删 `push`，只留手动（`ios-compile` 保留 `workflow_call`） |
 | `ohos-compile.yml` | 删 `push`，只留手动 + `workflow_call` |

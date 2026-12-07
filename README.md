@@ -219,7 +219,7 @@ push 到 `main` **不会**自动构建：`ci.yml` 只在 PR 或手动运行，iO
 
 缺 `ANDROID_KEYSTORE_BASE64` 时构建不会失败，但会退化成 runner 现场生成的 debug key——这样出的包**装不上**已有安装，别拿它发版。
 
-第一次跑要重建 runtime（下载 Node 24.23.0、Ubuntu 包、pnpm），约 50–70 分钟；之后命中下载缓存会快很多。
+runtime 产物按内容哈希缓存：`runtime/**` 与随 rootfs 打包的几个 app 资源没变就直接复用，只有它们变了才重新组装——下载物另有缓存，组装本身约 2–5 分钟。首次运行的时间主要花在 Flutter SDK 与 Gradle 冷启动上。
 
 ## 同步上游
 
