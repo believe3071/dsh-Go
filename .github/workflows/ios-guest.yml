@@ -5,27 +5,9 @@
 # same as in ios-compile.yml's engine job.
 name: iOS guest
 
+# Manual only in this fork: it builds nothing the APK needs, and macOS
+# minutes are not free. Run it from the Actions tab when you need it.
 on:
-  push:
-    branches: [main, 'feat/ios-**', 'ios/**']
-    paths:
-      - 'runtime/ios/guest/**'
-      - 'runtime/ios/host/**'
-      - 'tooling/ios/ish/**'
-      - 'tooling/ios/build-ish.sh'
-      - 'tooling/ios/build-guest-addon.sh'
-      - 'tooling/ios/engine-smoke/**'
-      - 'tooling/ios/guest-specialization.py'
-      - 'tooling/ios/guest-tests/**'
-      - 'tooling/ios/tests/guest-*'
-      - 'runtime/tests/ios-guest-policy.test.mjs'
-      - 'runtime/tests/fixtures/ios-guest-runtime.mjs'
-      - 'runtime/tests/fixtures/ios-root-grants-channel.mjs'
-      - 'tooling/ios/guest-preload.js.txt'
-      - 'app/ios/Runner/Guest*'
-      - 'app/ios/Runner/EngineChannel.swift'
-      - 'app/lib/runtime/ios_guest.dart'
-      - '.github/workflows/ios-guest.yml'
   workflow_dispatch:
 
 permissions:
