@@ -1,12 +1,17 @@
 # Manual upstream sync for this fork.
 #
-# The fork carries source-level changes (runtime, phone control, workflows), so
-# an upstream merge often conflicts. This workflow never guesses: it merges and
-# stops at the first conflict, leaving main untouched, and prints the files that
-# need a human. Nothing is dropped or re-injected automatically, unlike the old
-# 1.6.1 sync that discarded upstream workflows and re-ran the patch scripts.
+# How fork work survives a merge:
+#   - files only the fork has are untouched: a merge never deletes a path the
+#     other side does not know about;
+#   - edits land line by line, so upstream changes elsewhere in a file the fork
+#     also edits are kept on both sides;
+#   - only overlapping hunks conflict. `safe` stops there and leaves main alone;
+#     `prefer-fork` takes the fork side of those hunks and reports every file it
+#     overrode, so upstream's version of that hunk is a review item, not a
+#     silent loss.
 #
-# It builds and publishes nothing; use `Release APK` for that.
+# Either way `scripts/check-fork-symbols.sh` runs after the merge and aborts the
+# whole thing if a fork feature is gone. Nothing is built or published here.
 name: Sync upstream
 
 on:
@@ -17,6 +22,14 @@ on:
         required: false
         default: ccch1mneyyy/dsh-Go
         type: string
+      strategy:
+        description: safe stops on conflicts; prefer-fork keeps the fork side of them
+        required: false
+        default: safe
+        type: choice
+        options:
+          - safe
+          - prefer-fork
       dry_run:
         description: Merge and report only, do not commit or push
         required: false
@@ -63,48 +76,114 @@ jobs:
             echo "Already up to date." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # --no-commit so a conflict leaves nothing half-merged: either the merge
-      # is clean and the next step commits it, or it is aborted here.
-      - name: Merge upstream
-        id: merge
+      # A dry probe: merge-tree computes the result without touching the work
+      # tree, so the conflict list is known before anything is merged.
+      - name: Probe conflicts
+        id: probe
         if: steps.check.outputs.behind != '0'
         run: |
           set -euo pipefail
           set +e
-          git merge --no-ff --no-commit upstream/main
-          status=$?
+          git merge-tree --write-tree --name-only HEAD upstream/main > /tmp/mt.txt 2>/tmp/mt.err
+          rc=$?
           set -e
-          if [ "$status" -ne 0 ]; then
-            files=$(git diff --name-only --diff-filter=U | sed 's/^/  - /' || true)
+          if [ "$rc" -gt 1 ]; then
+            cat /tmp/mt.err >&2
+            echo "::error::git merge-tree failed with $rc"
+            exit "$rc"
+          fi
+          conflicts=$(tail -n +2 /tmp/mt.txt | sed '/^$/d' || true)
+          count=$(printf '%s' "$conflicts" | grep -c . || true)
+          if [ "$rc" -eq 1 ] && [ "$count" -eq 0 ]; then
+            conflicts="(merge-tree reported a conflict but named no file; read the log above)"
+            count=1
+          fi
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
+          {
+            echo "conflicts<<CONFLICT_EOF"
+            printf '%s\n' "$conflicts"
+            echo "CONFLICT_EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "${count} conflicting file(s)"
+
+      - name: Stop on conflicts
+        if: steps.check.outputs.behind != '0' && inputs.strategy == 'safe' && steps.probe.outputs.count != '0'
+        env:
+          CONFLICTS: ${{ steps.probe.outputs.conflicts }}
+        run: |
+          {
+            echo "## Upstream merge stopped on conflicts"
+            echo ""
+            echo "This fork and upstream/main disagree in:"
+            echo ""
+            echo "${CONFLICTS}" | sed 's/^/  - /'
+            echo ""
+            echo "main was left untouched. Either resolve locally, or re-run this"
+            echo "workflow with \`strategy: prefer-fork\` to keep the fork side of"
+            echo "these hunks and get the overridden files listed for review."
+            echo ""
+            echo '```'
+            echo "git fetch upstream main"
+            echo "git merge upstream/main"
+            echo "# resolve, then: git push origin main"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::merge conflicts; see the job summary for the file list"
+          exit 1
+
+      # --no-commit so the fork-symbol gate below can still abort the merge.
+      - name: Merge upstream
+        if: steps.check.outputs.behind != '0' && (inputs.strategy != 'safe' || steps.probe.outputs.count == '0')
+        env:
+          STRATEGY: ${{ inputs.strategy }}
+        run: |
+          set -euo pipefail
+          extra=()
+          [ "$STRATEGY" = "prefer-fork" ] && extra+=(-X ours)
+          if ! git merge --no-ff --no-commit "${extra[@]}" upstream/main; then
             git merge --abort || true
             {
-              echo "## Upstream merge stopped on conflicts"
+              echo "## Merge needs a human"
               echo ""
-              echo "This fork and upstream/main disagree in:"
-              echo ""
-              echo "${files:-  (no file list; check the log)}"
-              echo ""
-              echo "main was left untouched. Resolve locally, then push:"
-              echo ""
-              echo '```'
-              echo "git fetch upstream main"
-              echo "git merge upstream/main"
-              echo "# resolve the files above, then"
-              echo "git push origin main"
-              echo '```'
+              echo "\`-X ours\` settles hunk conflicts only; this was a modify/delete"
+              echo "or rename conflict, which no merge option resolves safely."
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::merge conflicts; see the job summary for the file list"
+            echo "::error::merge could not be completed automatically"
             exit 1
           fi
-          echo "Clean merge, ready to commit."
 
-      - name: What will land
+      - name: Fork features still present
+        run: |
+          set -euo pipefail
+          if ! bash scripts/check-fork-symbols.sh; then
+            git merge --abort || true
+            echo "::error::a fork feature is missing after the merge; aborted, main untouched"
+            exit 1
+          fi
+
+      - name: What lands
         if: steps.check.outputs.behind != '0'
+        env:
+          STRATEGY: ${{ inputs.strategy }}
+          CONFLICTS: ${{ steps.probe.outputs.conflicts }}
+          CONFLICT_COUNT: ${{ steps.probe.outputs.count }}
         run: |
           set -euo pipefail
           git --no-pager diff --stat HEAD
-          echo "---"
-          git --no-pager log --oneline HEAD..upstream/main | head -40
+          {
+            echo "## Merge result"
+            echo ""
+            echo "- strategy: \`$STRATEGY\`"
+            echo "- upstream commits: $(git rev-list --count HEAD..upstream/main)"
+            echo "- conflicting files: ${CONFLICT_COUNT}"
+            echo ""
+            if [ "$STRATEGY" = "prefer-fork" ] && [ -n "${CONFLICTS}" ]; then
+              echo "These files had overlapping hunks; the fork side was kept, so"
+              echo "upstream's version of those hunks still needs a review:"
+              echo ""
+              echo "${CONFLICTS}" | sed 's/^/  - /'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit and push
         if: steps.check.outputs.behind != '0' && inputs.dry_run == false
@@ -120,4 +199,4 @@ jobs:
       - name: Dry run summary
         if: steps.check.outputs.behind != '0' && inputs.dry_run == true
         run: |
-          echo "Dry run: the merge is clean but nothing was committed or pushed." >> "$GITHUB_STEP_SUMMARY"
+          echo "Dry run: nothing was committed or pushed." >> "$GITHUB_STEP_SUMMARY"
