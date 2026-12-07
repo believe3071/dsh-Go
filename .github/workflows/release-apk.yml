@@ -1,5 +1,5 @@
-# Builds the APKs a release ships: the signed arm64 package, the debug one the
-# beta channel hands out, and (on request) the experimental chroot package.
+# Builds the APKs a release ships: the signed arm64 package and the debug one
+# the beta channel hands out. The chroot experiment has its own workflow.
 #
 # Runner: `RELEASE_RUNNER` (repository variable) wins when set; otherwise this
 # runs on GitHub's ubuntu-24.04 image. A fork has no self-hosted runner, so the
@@ -34,11 +34,6 @@ on:
         required: false
         default: false
         type: boolean
-      chroot_test:
-        description: Also build the experimental chroot package (applicationId *.chroot)
-        required: false
-        default: false
-        type: boolean
       build_number:
         description: versionCode to build with (default is the build minute, tooling/build_number.py)
         required: false
@@ -62,7 +57,7 @@ env:
 
 jobs:
   apk:
-    name: Build the release, debug and chroot APKs
+    name: Build the release and debug APKs
     # A fork has no self-hosted runner: default to GitHub's image and let the
     # repository variable switch to a local one when it exists.
     runs-on: ${{ vars.RELEASE_RUNNER || 'ubuntu-24.04' }}
@@ -275,7 +270,6 @@ jobs:
           key: ${{ steps.runtime-out.outputs.cache-primary-key }}
 
       - name: Build the signed arm64 APK
-        if: ${{ !inputs.chroot_test }}
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
           HAS_COMPANION: ${{ steps.companion.outputs.has }}
@@ -286,26 +280,6 @@ jobs:
           [ "$HAS_COMPANION" = "true" ] || extra+=(--no-companion)
           if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
           tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}"
-
-      # When only the chroot package is requested, skip the normal build
-      # entirely: it would emit the same output name and cost an extra Gradle
-      # run. chrootTestPackage only changes the applicationId suffix and label;
-      # the chroot code paths are always compiled in.
-      - name: Build the experimental chroot arm64 APK
-        if: inputs.chroot_test
-        env:
-          VERSION_NAME: ${{ steps.version.outputs.name }}
-          HAS_COMPANION: ${{ steps.companion.outputs.has }}
-          BUILD_NUMBER: ${{ inputs.build_number }}
-        run: |
-          set -euo pipefail
-          out=app/build/app/outputs/flutter-apk
-          extra=()
-          [ "$HAS_COMPANION" = "true" ] || extra+=(--no-companion)
-          if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
-          tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}" \
-            -- --android-project-arg=chrootTestPackage=true
-          mv "$out/app-arm64-release.apk" "$out/app-arm64-chroot.apk"
 
       # Android generates a fresh debug key when none exists, and a beta build
       # signed with that one would not install over an earlier beta build. Use
@@ -341,31 +315,21 @@ jobs:
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
           INCLUDE_DEBUG: ${{ inputs.include_debug }}
-          CHROOT_TEST: ${{ inputs.chroot_test }}
         run: |
           set -euo pipefail
           out=app/build/app/outputs/flutter-apk
           rm -f "$out"/dsh-go-*.apk "$out/SHA256SUMS"
-          release_apk=""
+          release_apk="dsh-go-$VERSION_NAME-arm64.apk"
+          mv "$out/app-arm64-release.apk" "$out/$release_apk"
           debug_apk=""
-          chroot_apk=""
-          if [ "$CHROOT_TEST" = "true" ]; then
-            # Only the chroot APK was built; there is no normal APK to rename.
-            chroot_apk="dsh-go-$VERSION_NAME-arm64-chroot.apk"
-            mv "$out/app-arm64-chroot.apk" "$out/$chroot_apk"
-          else
-            release_apk="dsh-go-$VERSION_NAME-arm64.apk"
-            mv "$out/app-arm64-release.apk" "$out/$release_apk"
-            if [ "$INCLUDE_DEBUG" = "true" ]; then
-              debug_apk="dsh-go-$VERSION_NAME-arm64-debug.apk"
-              mv "$out/app-arm64-debug.apk" "$out/$debug_apk"
-            fi
+          if [ "$INCLUDE_DEBUG" = "true" ]; then
+            debug_apk="dsh-go-$VERSION_NAME-arm64-debug.apk"
+            mv "$out/app-arm64-debug.apk" "$out/$debug_apk"
           fi
-          (cd "$out" && sha256sum ${release_apk:+"$release_apk"} ${debug_apk:+"$debug_apk"} ${chroot_apk:+"$chroot_apk"} > SHA256SUMS)
+          (cd "$out" && sha256sum "$release_apk" ${debug_apk:+"$debug_apk"} > SHA256SUMS)
           {
             echo "release=$release_apk"
             echo "debug=$debug_apk"
-            echo "chroot=$chroot_apk"
             echo "out=$out"
           } >> "$GITHUB_OUTPUT"
           cat "$out/SHA256SUMS"
@@ -377,16 +341,14 @@ jobs:
       - name: Keep the APKs as a run artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: apk-${{ steps.version.outputs.name }}${{ inputs.chroot_test && '-chroot' || '' }}
+          name: apk-${{ steps.version.outputs.name }}
           path: |
             ${{ steps.assets.outputs.out }}/dsh-go-*.apk
             ${{ steps.assets.outputs.out }}/SHA256SUMS
           retention-days: 14
 
-      # The chroot package is an experiment: it stays a run artifact and never
-      # becomes a release asset.
       - name: Attach them to the release
-        if: inputs.upload_release && !inputs.chroot_test
+        if: inputs.upload_release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
