@@ -18,6 +18,7 @@ import '../../phone/always_allow_page.dart';
 import '../../phone/android_shell_page.dart';
 import '../../phone/app_rules_page.dart';
 import '../../phone/dnd_mode_page.dart';
+import '../../phone/shell_permissions_page.dart';
 import '../../phone/phone_control_screen.dart';
 import '../../phone/phone_skills_page.dart';
 import '../../phone/phone_unlock_page.dart';
@@ -64,6 +65,7 @@ Widget settingsPage(SettingsPageId id, {String? sessionId}) => switch (id) {
   SettingsPageId.phoneAppRules => const PhoneAppRulesPage(),
   SettingsPageId.phoneAlwaysAllow => const PhoneAlwaysAllowPage(),
   SettingsPageId.phoneAndroidShell => const AndroidShellPage(),
+  SettingsPageId.phoneShell => const ShellPermissionsPage(),
   SettingsPageId.phoneDnd => const PhoneDndPage(),
   SettingsPageId.phoneSkills => const PhoneSkillsPage(),
   SettingsPageId.phoneUnlocks => const PhoneUnlockPage(),

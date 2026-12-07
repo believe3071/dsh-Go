@@ -28230,6 +28230,12 @@ abstract class L10n {
   /// **'chroot 需要 root、/system/bin/chroot 以及运行环境内的 setpriv。'**
   String get phoneChrootUnavailable;
 
+  /// No description provided for @phoneShellPermissions.
+  ///
+  /// In zh, this message translates to:
+  /// **'终端权限'**
+  String get phoneShellPermissions;
+
   /// No description provided for @phoneTaskResultReady.
   ///
   /// In zh, this message translates to:

@@ -1612,9 +1612,13 @@ class PhoneChannel {
 
   Future<List<PhoneLogEntry>> actionLog({int limit = 100}) async {
     try {
-      final list = await _methods.invokeListMethod<Object?>('actionLog', {'limit': limit});
+      // The native side answers with a list; a channel stub that answers
+      // something else (a test returning one map for every method) must read as
+      // "no entries" rather than fail the type cast.
+      final raw = await _methods.invokeMethod<Object?>('actionLog', {'limit': limit});
+      if (raw is! List) return const [];
       return [
-        for (final e in list ?? const [])
+        for (final e in raw)
           if (e is Map) PhoneLogEntry.fromMap(e.cast<Object?, Object?>()),
       ];
     } on MissingPluginException {

@@ -8693,6 +8693,7 @@
   "phoneChrootEngine": "chroot 启动（实验）",
   "phoneChrootHint": "默认开启，改动下次启动生效。启动优先级 chroot → tawcroot → proot，前者失败自动切下一个。需要 root（Magisk/KernelSU/APatch）；root 只负责挂载与 chroot，随后引擎降到 App uid 并保留网络组，手机操控照常可用。chroot、tawcroot、直接启动三者互斥。",
   "phoneChrootUnavailable": "chroot 需要 root、/system/bin/chroot 以及运行环境内的 setpriv。",
+  "phoneShellPermissions": "终端权限",
   "phoneTaskResultReady": "任务完成 · 查看结果",
   "phoneTaskEndedResult": "任务已结束 · 查看结果",
   "phoneBackgroundGuideTitle": "后台确认与返回",

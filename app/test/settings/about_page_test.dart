@@ -8,6 +8,7 @@ import 'package:dsh_app/state/stargazer_verify_state.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/state/workshop_account_state.dart';
 import 'package:dsh_app/ui/settings/about_page.dart';
+import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_app/update/version.dart';
@@ -151,7 +152,7 @@ void main() {
   testWidgets('the separate project star still opens the repository', (tester) async {
     await pump(tester);
     await tap(tester, 'settings-star');
-    expect(opened.map((uri) => uri.toString()), ['https://github.com/ccch1mneyyy/dsh-go']);
+    expect(opened.map((uri) => uri.toString()), ['https://github.com/$updateRepo']);
     expect(store.writes.last.finished, isTrue);
   });
 

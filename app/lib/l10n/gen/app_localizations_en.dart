@@ -16044,6 +16044,9 @@ class L10nEn extends L10n {
   String get phoneChrootUnavailable => 'chroot needs root access, /system/bin/chroot and setpriv in the runtime.';
 
   @override
+  String get phoneShellPermissions => 'Terminal permissions';
+
+  @override
   String get phoneTaskResultReady => 'Task complete · View result';
 
   @override

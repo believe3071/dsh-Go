@@ -15233,6 +15233,9 @@ class L10nZh extends L10n {
   String get phoneChrootUnavailable => 'chroot 需要 root、/system/bin/chroot 以及运行环境内的 setpriv。';
 
   @override
+  String get phoneShellPermissions => '终端权限';
+
+  @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
 
   @override

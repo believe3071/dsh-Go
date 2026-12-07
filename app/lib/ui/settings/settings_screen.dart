@@ -196,7 +196,7 @@ class SettingsScreen extends ConsumerWidget {
             SettingsTile(
               icon: AppIcons.terminal,
               tint: SettingsHues.abilities,
-              title: '终端权限',
+              spot: SettingsIndex.entry(SettingsPageId.phoneShell),
               value: Text(switch (phone?.status.shell.mode ?? 'original') {
                 'safe' => '安全模式',
                 'full' => '高危模式',
