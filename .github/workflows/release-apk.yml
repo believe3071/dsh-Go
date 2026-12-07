@@ -39,6 +39,11 @@ on:
         required: false
         default: false
         type: boolean
+      build_number:
+        description: versionCode to build with (default is the build minute, tooling/build_number.py)
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -250,10 +255,12 @@ jobs:
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
           HAS_COMPANION: ${{ steps.companion.outputs.has }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
           extra=()
           [ "$HAS_COMPANION" = "true" ] || extra+=(--no-companion)
+          if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
           tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}"
 
       # chrootTestPackage only changes the applicationId suffix and the label;
@@ -264,11 +271,13 @@ jobs:
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
           HAS_COMPANION: ${{ steps.companion.outputs.has }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
           out=app/build/app/outputs/flutter-apk
           extra=()
           [ "$HAS_COMPANION" = "true" ] || extra+=(--no-companion)
+          if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
           tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}" \
             -- --android-project-arg=chrootTestPackage=true
           # Keep it out of the way: the rename step below owns the final names.
