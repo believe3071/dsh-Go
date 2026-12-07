@@ -2,6 +2,16 @@
   <b>简体中文</b> · <a href="README.en.md">English</a>
 </p>
 
+> ## ⚠️ 这是原版的修改版本
+>
+> 本仓库是**个人 fork**：基于上游 v1.7.0，新增 **Root 执行后端**、**三档 AI 终端权限**（原版 / 进阶 / 高危）、**胶囊显示开关**、**Root 命令放宽（120 秒 / 8 KiB）**、**chroot 启动引擎（实验）**，并提供 **`chroot` 测试包**。由你决定 AI 能执行哪些命令，默认关闭。
+>
+> **进阶模式有白名单与路径保护；高危模式不给任何保护——它可以把手机变砖、删光数据、暴露隐私。**
+>
+> **仅供测试与学习使用。请勿安装在存有重要数据、或你唯一的手机上。**
+>
+> 👉 **原版在这里：[ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)**
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.webp">

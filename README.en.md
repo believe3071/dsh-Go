@@ -2,6 +2,16 @@
   <a href="README.md">简体中文</a> · <b>English</b>
 </p>
 
+> ## ⚠️ This is a modified build
+>
+> This repository is a **personal fork** based on upstream v1.7.0. It adds a **Root execution backend**, **three-tier AI shell permissions** (original / advanced / full), **pill visibility switches**, **relaxed Root limits (120 s / 8 KiB)**, an **experimental chroot launch engine**, and ships a **`chroot` test variant**. You decide which commands the AI may run; it is off by default.
+>
+> **Advanced mode has a whitelist and path guards; full mode has none — it can brick the phone, erase data, or expose private information.**
+>
+> **For testing and learning only. Do not install on a phone with important data, or on your only phone.**
+>
+> 👉 **Original project: [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)**
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.webp">
