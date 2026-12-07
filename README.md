@@ -23,7 +23,7 @@
 
 ## 这个 fork 改了什么
 
-> 想从上游改出同样的 Root 版？完整可操作的改造步骤见 [`docs/fork-root-guide.md`](docs/fork-root-guide.md)（以 v1.6.1 为基线写成，思路适用于后续版本）。
+> 想从上游改出同样的 Root 版？完整可操作的改造步骤见 [`docs/fork-root-guide.md`](docs/fork-root-guide.md)（按本 fork 的分叉点 `6c668d4` / v1.7.0 线写成，含 chroot 引擎与终端权限的完整改动点）。
 
 ### 1. Android Shell 的 Root 后端
 

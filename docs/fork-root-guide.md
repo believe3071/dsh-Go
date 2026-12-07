@@ -1,24 +1,36 @@
-# 从上游改造出本 Root 版：完整补丁说明
+# 从上游 1.7.0 改造出本 fork：完整补丁说明
 
-本文给的是**可操作的改造步骤**：任何人拿到上游 `ccch1mneyyy/dsh-Go` 的 **v1.6.1**（commit `f990e069`），按本文改动，就能得到与本仓库一致的 Root 版。
+本文是可操作的改造清单：拿到与分叉点相同的上游树，按本文逐处修改，就能得到与本仓库 `main` 一致的代码。
 
-- 基线：上游 tag **v1.6.1**
-- 本 fork 相对基线：**新增 17 个文件、修改 66 个文件**（其中约 1/3 是测试与 golden）
-- 建议做法：新增文件直接抄本仓库；修改文件按本文列出的「改动点」逐处修改。文末附完整文件清单。
-- 来源：三档权限模型与插件描述翻译移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)；Root 后端、chroot 引擎等其余改动为本仓库所作。
+- **基线**：上游 `main` 的 `6c668d481`（2026-12-07）。它位于 tag **v1.7.0**（`68de249c`，2026-12-06）之后 105 个提交
+- **从 v1.7.0 tag 开始**：先合入 `v1.7.0..6c668d4` 这 105 个提交，再按本文改；直接在 tag 上改，上游文件的上下文与行号都对不上
+- **本 fork 相对基线**：**73 个文件**，新增 19、修改 54、删除 0，合计 +5653 / −670
+- **来源**：三档终端权限与插件描述翻译移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)；Root 后端、chroot 引擎、Runtime 与 CI 改动为本仓库所作
+- **建议做法**：新增文件整份抄；修改文件按「改动点」逐处改。文末附完整文件清单
 
 ---
 
 ## 0. 一句话架构
 
-上游的 `android_shell` 走一条「App → 独立 shell 守护进程（ADB/Shizuku）→ 执行」的链路，单条命令受 **2048 字节 / 60 秒**约束（这是守护进程组帧和作业等待的上限）。
+上游的 `android_shell` 走「App → 独立 shell 守护进程（ADB / Shizuku）→ 执行」，单条命令受 **2048 字节 / 60 秒**约束，每条命令原生确认。
 
-本 fork 在不改这条链路的前提下，**新增第三种 backend：`root`**。它不经过守护进程，每条命令直接 `su -c` 起一个短命进程，输出重定向到临时文件再读回。因此在它之上叠加了**三档权限模型**（原版 / 进阶 / 高危），并把单条上限放宽到 **8192 字节 / 120 秒**——**只对 root 放宽**，ADB/Shizuku 仍是原值。
+本 fork 在这条链路之外增加了第二条后端，并把引擎启动方式扩成四级：
 
 ```
-ADB / Shizuku：  App → 守护进程（2048B/60s）→ 执行
-Root（本 fork）： App → ShellGuard 判定 → su -c 命令（8192B/120s，输出写临时文件）→ 读回
+android_shell（上游）
+  App → 守护进程（ADB / Shizuku）→ sh
+        2048 B / 60 s，逐条确认
+
+android_shell（本 fork 增加 root backend）
+  App → ShellGuard.judge → su -c → 输出写临时文件 → 读回
+        8192 B / 120 s，逐条确认；三档决定放行范围
+
+引擎启动（本 fork）
+  chroot → tawcroot → direct → proot
+  前者失败自动降级；safe 恢复模式直接走 proot
 ```
+
+chroot 这条路里，**root 只做两件事**：`mount --bind` 和 `chroot(2)`。进入 rootfs 后立刻用 `setpriv` 降到 App 的 uid（保留其附加组），否则 PhoneBridge 的 `SO_PEERCRED` 校验不过，引擎能起来但所有手机工具都不可用。
 
 ---
 
@@ -26,420 +38,601 @@ Root（本 fork）： App → ShellGuard 判定 → su -c 命令（8192B/120s，
 
 | 组件 | 版本 | 说明 |
 |---|---|---|
-| Flutter | **3.47.7** | Dart 3.13.4 |
-| JDK | 17（构建），20 可跑 | Gradle 需要 17+ |
-| Gradle | **9.3.1** | |
+| Flutter | **3.47.7** | Dart 3.13.x，`app/pubspec.yaml` 要求 `^3.13.4` |
+| JDK | **17** | Gradle 9.3 需要 17+；CI 用 Temurin 17 |
+| Gradle | **9.3.1** | wrapper 已固定 |
+| AGP | **9.1.0** | `app/android/settings.gradle.kts` |
 | Android SDK | 36 | build-tools 36.0.0 |
 | NDK | 28.x | 编译 tawcroot / runtime |
+| Node.js | **24.23.0** | 由 `runtime/build-runtime.sh` 打进 rootfs |
+| Python | 3.12.x | rootfs 内，`build-runtime.sh` 的 pin 表管理 |
 | 内存 | **≥ 8 GB** | Gradle 建议 `-Xmx1800m` + 单 worker，否则 daemon 易被 OOM 杀 |
 
 ---
 
-## 2. 权限模型层（全部新增）
+## 2. 权限模型层
 
 ### 2.1 `app/android/.../phone/ShellGuard.kt`（新增，539 行）
 
-这是整个功能的大脑：三档枚举 + 判定器 + 命令目录。
-
-**三档枚举**
+三档权限的核心判定，纯 Kotlin、无 Android 依赖，便于单测。
 
 ```kotlin
-enum class ShellMode(val key: String) {
-    ORIGINAL("original"),  // 原版：没有终端能力
-    SAFE("safe"),          // 进阶：白名单 + 路径保护
-    FULL("full"),          // 高危：任意命令
-    ;
-    companion object {
-        fun of(key: String?): ShellMode = values().firstOrNull { it.key == key } ?: ORIGINAL
-    }
-}
+enum class ShellMode(val key: String) { ORIGINAL("original"), SAFE("safe"), FULL("full") }
 
 sealed class ShellVerdict {
     object Allow : ShellVerdict()
-    class Deny(val reason: String) : ShellVerdict()          // 直接拒绝
-    class Confirm(val reason: String, val script: String?) : ShellVerdict() // 需用户确认
+    class Deny(val reason: String) : ShellVerdict()
+    class Confirm(val reason: String, val script: String?) : ShellVerdict()
+}
+
+object ShellGuard {
+    fun judge(mode: ShellMode, command: String, allowed: Set<String>, sdcardAllowed: Boolean): ShellVerdict
 }
 ```
 
-**判定入口** `ShellGuard.judge(mode, command, allowed, sdcardOn)`：
+判定顺序（`judge` 内部）：
 
-1. `ORIGINAL` → 一律 `Deny`；`FULL` → 一律 `Allow`。
-2. `SAFE` 模式按 `; && || |` 拆段，每段取首个词做检查：
-   - 命令在 `LOCKED`（`dd/mkfs/fdisk/reboot/setenforce/awk/sed/env…`）→ 拒；
-   - 命令所属分组在 `SAFE_LOCKED_GROUPS`（`packages`、`script`）→ 整组拒；
-   - 命令不在用户勾选的 `allowed` 里 → 拒；
-   - 参数、重定向目标、`-o/-f/-t` 输出目标逐一过路径检查；
-   - 相册/视频目录**纯只读**，只有 `PHOTO_READ` 那 13 个命令能碰；
-   - 写类命令禁止 `..` 相对跳转；`find -delete/-exec`、`pm clear` 单独拒。
+1. `ORIGINAL` 直接 Deny；`FULL` 允许任意命令（仍由上层逐条确认）。
+2. 空命令、控制字符、超长命令 Deny。
+3. `LOCKED` 组（包管理、`su` 相关等）在 `SAFE` 下整组 Deny。
+4. `SCRIPTS`（`sh -c`、`eval` 等）在 `SAFE` 下返回 `Confirm`，由用户当次决定。
+5. 命令按 `;`、`&&`、`||`、管道、重定向切段，逐段检查；`FORBIDDEN`（`pivot_root`、`reboot`、`shutdown`、`halt` 等）永久 Deny。
+6. 路径参数先做 `..` 归一化与 `canonicalPath`，再判断是否落在 `APP_PRIVATE`、`BASE_ROOTS` 或只读的相册目录（`DCIM`、`Pictures`、`Movies`）。
+7. `SAFE` 下命令必须在用户勾选的 `allowed` 集合里；写操作只允许 `Download` 与 `/data/local/tmp`（`sdcardAllowed` 打开后放宽到整个 `/sdcard`）。
 
-**命令目录** `ShellCommands`：`CATALOG` 是「命令 → 分组 → 一句话」的扁平表，供设置页渲染勾选清单；`SAFE_DEFAULT`（进阶默认开）、`DEFAULT_ALLOWED`（高危默认开）由它派生。
-
-> 完整实现见本仓库 `ShellGuard.kt`。这段是「安全边界」，建议原样照抄，不要自己简化。
+> **来源**：档位模型、判定逻辑与设置页移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)。本仓库保留了白名单、路径规则与只读目录，未纳入该仓库后续加入的 92 个敏感应用清单。
 
 ### 2.2 `app/android/.../phone/shell/RootShellExecutor.kt`（新增，578 行）
 
-实现上游 `PhoneShellExecutor` 接口，作为 `AndroidShellController` 的第三种 backend。
+实现上游的 `PhoneShellExecutor` 接口，作为 `AndroidShellController` 的第三种 backend。
 
-关键点：
+- **状态**：`mode` / `allowed` / `sdcardAllowed` / `authorized` / `suPath` / `recent`，与设置页共用 `dsh_phone` 这份 SharedPreferences
+- **授权**：`authorize()` 只跑固定的 `id -u` 探针，不执行模型命令；首次授权等待上限 **120 秒**，成功标准是 `uid == 0`
+- **执行**：`execute()` 先过 `ShellGuard.judge`，再拼一条 `su -c` 脚本，经 `RootProcess.launchRedirected` 把输出写进临时文件后读回（避免管道 64 KiB 缓冲阻塞）
+- **取消**：`cancel(ownerId)` / `cancelAll()`，按 `/proc` 父子关系先杀子再杀父
+- **错误码**：`rootOriginalMode`、`rootNotAuthorized`、`rootDenied`、`rootTimeout`、`suMissing`
+- **记录**：最近 100 条真实命令，供设置页展示
 
-- **`status()`**：向 UI 汇报 `mode / allowed / sdcardAllowed / authorized / suPath / commands / recent`。
-- **`authorize()`**：只跑固定的 `id -u` 探针，绝不执行模型命令。逐个候选 `su` 尝试，要求 **exit 0 且 uid==0** 才算授权成功（防止 PATH 头部残留的假 su 返回「connect daemon: Permission denied」）。成功的路径记进 `suPath`。
-- **`execute()`**（核心流程）：
-  1. 用 `ROOT_MAX_*` 校验命令与超时；
-  2. `ShellGuard.judge()` 判定，`Deny` 直接返回，`Confirm` 弹一次确认；
-  3. 未授权先 `authorizeFor()`；
-  4. `runSu()` → `attemptSu()`：**在 `monitor` 锁内做最后一次策略判定 + 进程创建**，避免「确认框开着时用户改了档位」的竞态；
-  5. 输出写临时文件，`waitFor(timeout)`，超时/取消走 `terminate()`。
-- **`terminate()`**：先读 `/proc` 找出该 su PID 的**全部后代**，`kill -KILL` 后代，再关父进程。只杀本进程树，绝不误伤无关进程。
-- 失败分类 `classify()`：区分 `MISSING / WRONG_DAEMON / DENIED`，决定是清缓存还是直接报错。
+### 2.3 `app/android/.../runtime/SuPath.kt`（新增，153 行）
 
-```kotlin
-// 关键：在锁内完成「最后判定 + 进程创建」
-val admissionResult = RootCommandAdmission.admit(monitor = monitor, denial = { admission?.invoke() }) {
-    if (running.containsKey(ownerId)) null to IllegalStateException("busy")
-    else {
-        val child = RootProcess.launchRedirected(listOf(candidate, "-c", script), output)
-        RunHandle(ownerId, child, output, candidate).also { running[ownerId] = it } to null
-    }
-}
-```
+`su` 不一定在 `/system/bin`：
 
-### 2.3 `RootProcess.launchRedirected`（修改 `background/RootProcess.kt`）
+- 候选顺序覆盖 `/system/bin/su`、`/system/xbin/su`、`/sbin/su`、`/debug_ramdisk/su`、`/product/bin/su` 等
+- 每个候选先用 `command -v` 解析真实路径，再跑 `id -u` 确认返回 0
+- 兼容 KernelSU / SukiSU / APatch 的虚拟路径（`exists()` 为假、授权后可用）与 Magisk 30.3+ 把 `su` 注入 PATH 首项
+- 解析结果缓存在 `dsh-root-shell-v1`，下次直接复用；停止引擎时不会重新等 120 秒授权
 
-上游 `RootProcess` 用于常驻进程；这里加一个**一次性**的启动入口，输出走文件、输入走 `/dev/null`：
+### 2.4 `background/RootProcess.kt`（修改，+16 行）
 
-```kotlin
-/** Reviewed Java launch site for bounded su commands with file-backed output. */
-fun launchRedirected(command: List<String>, output: File): RootProcess = try {
-    RootProcess(ProcessBuilder(command)
-        .directory(output.parentFile)                       // 固定 cwd 到私有缓存
-        .redirectErrorStream(true)                          // stderr 并入 stdout
-        .redirectOutput(output)                             // 输出写临时文件，避免管道 64KiB 阻塞
-        .redirectInput(ProcessBuilder.Redirect.from(File("/dev/null")))
-        .start())
-} catch (_: Exception) { throw IOException("rootStartFailed") }
-```
-
-同时补三个辅助方法：
-
-```kotlin
-fun pid(): Long? = runCatching { process.javaClass.getMethod("pid").invoke(process) as? Long }.getOrNull()
-fun waitFor(timeoutMs: Long): Boolean = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
-fun exitValue(): Int = process.exitValue()
-```
+- 增加 `pid()`、`waitFor(timeoutMs)`、`exitValue()`
+- 新增 `launchRedirected(command, output)`：工作目录固定为输出文件所在目录，stdout/stderr 重定向到文件，stdin 接 `/dev/null`
 
 ---
 
-## 3. 协议与上限放宽
+## 3. 协议与上限
 
 ### 3.1 `phone/shell/ShellProtocol.kt`
 
-新增两组常量与参数化的校验函数（**默认值不变**，只有 root 传新上限）：
+| 常量 | 上游 | 本 fork |
+|---|---|---|
+| `MAX_TIMEOUT_MS` | 60 000 | 60 000（ADB / Shizuku 仍用） |
+| `MAX_COMMAND_BYTES` | 2048 | 2048 |
+| `ROOT_MAX_TIMEOUT_MS` | — | **120 000** |
+| `ROOT_MAX_COMMAND_BYTES` | — | **8 × 1024** |
 
-```kotlin
-const val ROOT_MAX_TIMEOUT_MS = 120_000L
-const val ROOT_MAX_COMMAND_BYTES = 8 * 1024
-const val ROOT_CONNECT_TIMEOUT_MS = 60_000L
+新增 `timeoutError(timeoutMs, max)` 与 `commandError(command, maxBytes)` 的可变上限重载，供 Controller 按 backend 传入不同限制。
 
-fun commandError(command: String, maxBytes: Int = MAX_COMMAND_BYTES): String? = when {
-    command.isBlank() -> "invalidCommand"
-    command.toByteArray(Charsets.UTF_8).size > maxBytes -> "commandTooLong"
-    /* 控制字符 / 双向文本字符检查照旧 */
-    else -> null
-}
-fun timeoutError(timeoutMs: Long, max: Long = MAX_TIMEOUT_MS): String? =
-    if (timeoutMs !in 100..max) "invalidTimeout" else null
+### 3.2 `phone/PhoneAndroidShell.kt`（修改，17 行）
 
-fun validUid(backend: String, uid: Int): Boolean = when (backend) {
-    "adb" -> uid == 2000
-    "shizuku" -> uid == 2000 || uid == 0
-    "root" -> uid == 0          // 新增
-    else -> false
-}
-```
+- 参数解析层放宽到最宽边界（8 KiB / 120 s），因为它看不到 backend；真正的收窄在 `AndroidShellController` 里按 backend 做
+- 允许模型附带无害的 `description` 键（只接受这一个额外键，`backend`/`uid` 等仍不可伪造）
+- 身份校验增加 `backend == "root" && uid == 0`
 
-### 3.2 `phone/PhoneAndroidShell.kt`
+### 3.3 `phone/shell/ShellLink.kt`（修改，12 行）
 
-解析器看不到 backend，所以**取最宽上限**接受，真正的按 backend 收窄放在 Controller：
+`probe()`、`call()` 增加 `timeoutMs` 参数，默认仍为 `ShellProtocol.RPC_TIMEOUT_MS`；Root 探测可以传更长的预算。
 
-```kotlin
-const val MAX_COMMAND_BYTES = 8 * 1024      // was 2048
-const val MAX_TIMEOUT_MS = 120_000L          // was 60_000
-```
+### 3.4 `phone/PhoneCore.kt`（修改，3 行）
 
-同时：
-- 参数解析容忍模型多加的无害 `description` 键（其余非 schema 键仍然拒绝，防止 `backend/uid` 被伪造）；
-- 确认决策里加入 `backend == "root" && uid == 0 → ALLOW_ONCE`。
+`ANDROID_SHELL` 的工具预算从 120 秒提到 **300 秒**：Root 可能先在 `su` 弹窗里等 120 秒，再跑 120 秒命令。
 
 ---
 
-## 4. Controller 与通道接入
+## 4. Controller 与通道
 
-### 4.1 `phone/shell/AndroidShellController.kt`（改动最多的文件）
+### 4.1 `phone/shell/AndroidShellController.kt`（修改，+58 行）
 
-- backend 白名单：`setOf("adb", "shizuku", "root")`；
-- 新增字段 `private val root = RootShellExecutor(...)`；
-- `status()`：root 后端直接给 `uid=0`、`ready` 看 `rootReady`，`limits` 按 backend 给 **真值**（root 用 `ROOT_MAX_*`，其余用原值）；
-- `execute()`：**开头按 backend 分支校验**（root 用宽上限，其他用原值）；root 直接 `root.execute(...)`，不走守护进程；
-- `cancel()` / `disconnect()`：root 走 `root.cancel()/cancelAll()`；
-- 新增四个转发方法：`setRootShellMode / setRootShellAllowedCommands / setRootShellSdcardAllowed / requestRootAuthorization`。
+- backend 合法值从 `{adb, shizuku}` 扩到 `{adb, shizuku, root}`
+- 持有 `RootShellExecutor(this.context, onChanged)`
+- `status()`：
+  - `ready` 对 root 看 `mode != original`，不再要求 `ShellLink`
+  - `uid` 对 root 固定报 0
+  - 增加 `root` 子对象（mode / allowed / sdcardAllowed / authorized / suPath / commands / recent）
+- `status()` 里的 `maxTimeoutMs` / `maxCommandBytes` 按 backend 返回 120 s / 8 KiB 或 60 s / 2048
+- 新增 `setRootShellMode`、`setRootShellAllowedCommands`、`setRootShellSdcardAllowed`、`requestRootAuthorization`
+- 选择 Root 但仍是原版档时，启动探测返回 `rootOriginalMode`
+- 切 backend 时顺带 `root.cancelAll()`
 
-```kotlin
-// 上限跟随 backend，而不是全局放宽
-if (backend == "root") {
-    ShellProtocol.commandError(command, ShellProtocol.ROOT_MAX_COMMAND_BYTES)?.let { return ShellProtocol.failure(it) }
-    ShellProtocol.timeoutError(timeoutMs, ShellProtocol.ROOT_MAX_TIMEOUT_MS)?.let { return ShellProtocol.failure(it) }
-} else {
-    ShellProtocol.commandError(command)?.let { return ShellProtocol.failure(it) }
-    ShellProtocol.timeoutError(timeoutMs)?.let { return ShellProtocol.failure(it) }
-}
-```
+### 4.2 `phone/PhonePlugin.kt`（修改，+42 行）
 
-### 4.2 `phone/PhonePlugin.kt`（IPC 方法）
+新增 IPC 方法，全部校验参数键集合，避免夹带：
 
-新增：`requestRootShellAuthorization`、`setRootShellMode`（只收 `original/safe/full`）、`setRootShellAllowedCommands`、`setRootShellSdcardAllowed`，以及 `setShellMode / setScriptConfirmBypass`。`enable` 的 backend 校验加入 `"root"`。
+| 方法 | 参数 | 作用 |
+|---|---|---|
+| `setRootShellMode` | `mode: original\|safe\|full` | 切档 |
+| `setRootShellAllowedCommands` | `commands: string[]` | 保存该档勾选 |
+| `setRootShellSdcardAllowed` | `on: bool` | 允许写整个 `/sdcard` |
+| `requestRootShellAuthorization` | 无 | 触发一次 `su` 授权 |
+| `setShellMode` / `setAllowedCommands` / `setSdcardAllowed` | 同上 | 设置页走 PhoneControl 的旧通道，保持兼容 |
 
-### 4.3 `phone/PhoneCore.kt`
+`android_shell` 的启用参数也接受 `backend = "root"`。
 
-工具预算从 120s 提到 **300s**（su 授权框最长等 120s + 命令最长跑 120s）：
+### 4.3 `phone/PhoneControl.kt`（修改，+41 行）
 
-```kotlin
-PhoneToolCatalog.ANDROID_SHELL -> 300_000L   // was 120_000L
-```
+- `status` 增加 `shell` 节点：`mode`、`allowed`、`sdcardAllowed`、`commands`
+- 读写 `dsh_phone` 里的 `shell_mode`、`shell_safe_allowed`、`shell_full_allowed`、`shell_sdcard_allowed`
+- **每档各记各的勾选**：切档不会覆盖另一档的选择
+- `sdcardAllowed` 在 `FULL` 档恒为 true
 
-### 4.4 `phone/PhoneToolCatalog.kt`
+### 4.4 `phone/PhoneToolCatalog.kt`（修改，6 行）
 
-只改描述文案（工具名与 schema 不变，避免 KV cache 失效）：
+只改 `android_shell` 的说明文字：提到 Root 后端、8192 字节 / 120000 ms，并注明 Shizuku/ADB 仍是 2048 / 60000。
 
-```
-command：…UTF-8 最多 8192 字节（Shizuku/ADB 后端 2048）
-timeout_ms：100–120000（Shizuku/ADB 后端 60000），默认 30000
-```
-
-### 4.5 `phone/PhoneControl.kt` 与 `phone/shell/ShellLink.kt`
-
-- `PhoneControl.kt`：为三档提供跨进程状态读写——`shellMode()`、`allowedCommands()`（随档位取 `SAFE_DEFAULT` / `DEFAULT_ALLOWED`）、`cacheDir()`，并在 `status()` 里加 `shell` 段供 Flutter 读取。
-- `ShellLink.kt`：把 `probe()` / `call()` 的超时从写死的 `RPC_TIMEOUT_MS` 改成可传参（默认仍是 5s），配套 root 授权与长命令的等待。
+**不新增 `shell` 工具**：工具名与参数 schema 保持不变，避免上游要求的 KV cache 失效。`scripts/check-fork-symbols.sh` 里有一条专门检查「不得出现多余的 shell 工具」。
 
 ---
 
 ## 5. Flutter 前端
 
-### 5.1 通道层
+### 5.1 `lib/phone/phone_channel.dart`（修改，+80 行）
 
-- `lib/phone/android_shell_channel.dart`：枚举 `AndroidShellBackend` 加 `root`；新增 `AndroidShellRootCommand`、`AndroidShellRootRecent` 两个模型。
-- `lib/phone/phone_channel.dart`：`PhoneStatus` 加 `PhoneShellStatus shell`（档位、允许命令、sdcard、授权、最近记录）；新增 `setShellMode / setAllowedCommands / setScriptConfirmBypass / setSdcardAllowed` 等。
-- `lib/state/phone_state.dart`：对应 `Notifier` 方法，先乐观更新再 `refreshStatus()` 兜底。
+- `PhoneShellStatus`：`mode`、`allowed`、`sdcardAllowed`、`commands`
+- `PhoneShellCommand`：命令清单条目
+- 状态解析增加 `root` 子对象
+- 方法：`setShellMode`、`setAllowedCommands`、`setSdcardAllowed`、`requestRootAuthorization`、`setRootShellMode`、`setRootShellAllowedCommands`、`setRootShellSdcardAllowed`
 
-### 5.2 终端权限设置页 `lib/ui/phone/shell_permissions_page.dart`（新增，450 行）
+`lib/phone/android_shell_channel.dart` 同步增加 backend `root`、`requestRootAuthorization` 与错误码映射（`rootDenied`、`rootTimeout`、`suMissing`、`rootOriginalMode`）。
 
-三档选择 + 命令分组勾选 + 额外设置（整个 /sdcard 开关、脚本确认）+ 最近记录。是本 fork 最重的 UI 文件。
+> 这两个文件必须与 Kotlin 侧一起改：少了方法名，Flutter 编译期就会报错，不是运行时才出问题。
 
-### 5.3 入口与终端页
+### 5.2 `lib/state/phone_state.dart`（修改，+52 行）
 
-- `lib/ui/settings/settings_screen.dart`：设置页插入「终端权限」入口（显示当前档位）。
-- `lib/ui/phone/android_shell_page.dart`：backend 选择加「Root (su)」、授权按钮、错误码文案（`rootDenied/rootNotAuthorized/rootOriginalMode/rootTimeout/suMissing`）。
+`setShellMode`、`setAllowedCommands`、`setSdcardAllowed`：先乐观更新 UI，再 `refreshStatus()` 拉服务端真值（切档会连带改变 `sdcardAllowed` 与默认勾选）。
 
-### 5.4 聊天页胶囊
+### 5.3 `lib/ui/phone/shell_permissions_page.dart`（新增，450 行）
+
+设置页主体：
+
+- 三张档位卡（原版 / 进阶 / 高危），切到高危弹一次风险确认
+- 「额外设置」：聊天页显示胶囊、展开命令清单、允许读写整个 `/sdcard`
+- 命令清单按分组展示，进阶模式下锁死的组整组置灰
+- 最近记录 100 条
+
+### 5.4 入口
+
+- `lib/ui/settings/settings_screen.dart`（+12 行）：设置 › 权限区加「终端权限」入口，右侧显示当前档位
+- `lib/ui/features/permission_page.dart`（+15 行）：手机卡片里加入口
+- `lib/ui/phone/android_shell_page.dart`（+61 行）：backend 选择加 Root，Root 授权按钮与错误码文案；另加「显示会话权限胶囊」开关
+
+### 5.5 胶囊
+
+| 文件 | 作用 |
+|---|---|
+| `lib/ui/chat/dock/root_pill.dart`（新增，78 行） | 输入条上方胶囊：原版隐藏、进阶黄色「终端 · 进阶」、高危红色「终端 · 高危」，点击进设置 |
+| `lib/state/chat_pills_state.dart`（新增，35 行） | 终端胶囊显示开关，持久化到 SharedPreferences |
+| `lib/state/session_pill_state.dart`（新增，36 行） | 「完全权限」会话胶囊的独立开关 |
+| `lib/ui/chat/dock/chat_dock.dart`（+24 行） | `RootDockSlot`：原版档必须传 `child: null`，不能靠 `RootPill` 自己返回 `SizedBox.shrink()`，否则 DockSlot 仍会加底部间距，宠物悬空 |
+| `lib/ui/chat/chat_screen.dart`（+53 行） | 挂载胶囊；只读条包一层 `PetPerch`（`PerchKind.composer`），宠物不再悬空 |
+
+### 5.6 文案
+
+`app/lib/l10n/app_zh.arb`、`app_en.arb`、`parts/phone_*.arb` 增加 `phoneChrootEngine`、`phoneChrootHint`、`phoneChrootUnavailable` 等键；`gen/` 下的五个生成文件同步更新。
+
+---
+
+## 6. chroot 启动引擎（实验）
+
+这是 1.7.0 线新增的最大一块，也是「重启引擎后终端打不开」那组修复所在。
+
+### 6.1 设计
+
+```
+su -c chroot-launch.sh <appPid>
+  ├─ 卸载上一轮残留（子挂载先、父挂载后，全部 umount -l）
+  ├─ 逐项 bind：/dev /proc /sys /system /apex /sdcard /storage
+  ├─ /dev 的每个子挂载单独 flat bind（不用 --rbind）
+  ├─ devpts / proc 自检，缺失就重建
+  ├─ 写 rootfs 的 passwd/group，映射 App uid 与附加组
+  ├─ chroot rootfs + env -i + setpriv --reuid/--regid --groups
+  ├─ 子进程 oom_score_adj=0，写 pid + starttime
+  └─ watchdog 5 秒轮询 App 是否还活着；退出时 EXIT trap 全量 umount
+```
+
+### 6.2 涉及文件
 
 | 文件 | 改动 |
 |---|---|
-| `lib/state/chat_pills_state.dart`（新增） | `chat_pills_visible` 偏好 + `chatPillsVisibleProvider`（`NotifierProvider<bool>`），`preload()` 首帧前读盘 |
-| `lib/state/session_pill_state.dart`（新增） | `session_perm_pill_visible` 偏好 + `sessionPillVisibleProvider`，与终端胶囊**完全独立** |
-| `lib/ui/chat/dock/root_pill.dart`（新增） | 输入框上方的终端档位胶囊：原版不出 / 进阶黄 / 高危红，点一下进设置 |
-| `lib/ui/chat/dock/chat_dock.dart` | 加 `RootDockSlot`：`show = 开关 && (safe||full)`，**必须传 null** 而非 `SizedBox.shrink()`，否则 DockSlot 会多垫 6px |
-| `lib/ui/chat/chat_screen.dart` | `showRootPill = 开关 && (safe||full)`；终端胶囊与「完全权限」并排，`compact` 时用圆形图标 |
-| `lib/ui/features/permission_page.dart` | 「手机」卡片里加「显示会话权限胶囊」开关 |
-| `lib/main.dart` | `Future.wait` 里加入两个 `preload()`，首帧即是最终状态 |
+| `runtime/ChrootLaunch.kt` | 新增，516 行：可用性探测、脚本生成、`killGuest` |
+| `runtime/DshProcess.kt` | +140 行：启动优先级、chroot 分支、失败降级 |
+| `runtime/RuntimeController.kt` | +139 行：开关状态、停止闸门、启动失败记忆 |
+| `runtime/RuntimePlugin.kt` | +8 行：`setChrootEngine` IPC |
+| `lib/runtime/runtime_bridge.dart` | +15 行：三个状态字段与 `setChrootEngine` |
+| `lib/ui/settings/direct_engine_settings.dart` | +29 行：开关与不可用提示 |
 
-两套胶囊各自独立：终端胶囊归「终端权限页」管，会话权限胶囊归「权限页」管。
+### 6.3 可用性与优先级
 
----
+`ChrootLaunch.unavailable(rootfs)` 返回第一个不满足的条件：
 
-## 6. Runtime 更新（可选，但本 fork 已包含）
+| 返回值 | 条件 |
+|---|---|
+| `chrootNoSu` | PATH 上没有 `su` |
+| `chrootNoChroot` | 没有 `chroot` 命令 |
+| `chrootNoSetpriv` | rootfs 内没有 `/usr/bin/setpriv` |
 
-### 6.1 `runtime/build-runtime.sh`
+启动优先级在 `DshProcess.start()` 里：
 
-```bash
-PROOT_VERSION="5.1.107.104"   # was 5.1.107.102（旧版已从 Termux 仓库下架）
+```
+chroot > tawcroot > direct > proot
 ```
 
-同步更新 4 个 pin 哈希（aarch64/x86_64 deb + zip）。Node 用 `NODE_VERSION=24.23.0` 重建（**注意环境变量会覆盖脚本默认值，必须显式传**）。
+- 默认在设备支持时开启 chroot（除非用户已打开直接启动）
+- 某次启动若 chroot 没能让 DSH 起来，记下 `chrootEngineFailedRuntime`，该 runtime 版本下次直接用 tawcroot
+- `safe` 恢复模式一律回到 proot
+- 三个开关互斥；切换必须停引擎
 
-### 6.2 `runtime/locks/ubuntu-noble-arm64.json`（及 amd64）
+### 6.4 启动脚本怎么生成
 
-设 `UPDATE_DEB_LOCK=1` 重新解析，19 个包升到新版本，例如：
-
-| 包 | 旧 | 新 |
-|---|---|---|
-| ca-certificates | 20260816ubuntu0.24.04.1 | **20261130ubuntu0.24.04.1** |
-| tzdata | 2026e-0ubuntu0.24.04.1 | **2026f-0ubuntu0.24.04.1** |
-| openssl | 3.0.13-0ubuntu3.16 | **3.0.13-0ubuntu3.18** |
-| git / git-man | 1:2.43.0-1ubuntu7.4 | **1:2.43.0-1ubuntu7.5** |
-| perl 系列 | 5.38.2-3.2ubuntu0.6 | **5.38.2-3.2ubuntu0.7** |
-| krb5 系列 | 1.20.1-6ubuntu2.10 | **1.20.1-6ubuntu2.12** |
-| libsasl2-2 / -modules-db | 5ubuntu3.1 | **5ubuntu3.2** |
-| libssh-4 | 0.10.6-2ubuntu0.5 | **0.10.6-2ubuntu0.6** |
-| libexpat1 | 2.6.1-2ubuntu0.6 | **2.6.1-2ubuntu0.8** |
-| libnghttp2-14 | 1.59.0-1ubuntu0.4 | **1.59.0-1ubuntu0.5** |
-| libbrotli1 | 1.1.0-2build2 | **1.1.0-2ubuntu0.1** |
-
-### 6.3 `runtime/RuntimeUpgradeCompatibility.kt`
-
-把「base 必须完全一致」放宽为「只比 Ubuntu 的 major.minor」：
+`ChrootLaunch.prepare()` 的输入是上游已经展开占位符的 PRoot argv（`-b host:guest ... /usr/bin/env -i ...`），输出一个 `Plan`：
 
 ```kotlin
-if (!sameBaseRelease(previous.optString("ubuntuVersion"), next.ubuntuVersion)) {
-    throw RuntimeUpgradeBlocked("base")
-}
-
-private fun sameBaseRelease(previous: String, next: String): Boolean {
-    fun release(value: String) = value.trim().split('.').take(2).joinToString(".")
-    return previous.isBlank() || release(previous) == release(next)
-}
+data class Plan(
+    val argv: List<String>,          // su -c "sh chroot-launch.sh <appPid>"
+    val environment: Map<String, String>,
+    val cwd: String,
+    val launchScript: File,
+    val cleanupScript: File,
+    val guestPidFile: File,
+)
 ```
 
-这样 24.04.5 → 24.04.6 这类点版本不再阻断引擎更新；24.04 → 26.04 仍拒绝。旧包收养也不再因 python3 哈希差异被拒（`EngineUpgrade` 保留 `/opt/python`）。
+解析要点：
+
+1. 只保留落在 `/dev`、`/proc`、`/sys`、`/system`、`/apex`、`/sdcard`、`/storage` 的 bind；rootfs 内部的 bind 与 `/dev/null` 跳过
+2. 每个目标先 `mkdir -p`、`chmod 755`（强制停止过的上一轮可能留下 mode 000 的空目录）、`umount -l`，再 `mount -o bind`
+3. `/dev` 的子挂载从 `/proc/self/mounts` 实时枚举（Android 13 有 devpts / binderfs / cgroup / usb-ffs，各 ROM 不同），逐个 flat bind；子挂载失败只告警，不中断启动
+4. 所有挂载目标记进 `mounted`，供 trap 逆序卸载
+
+### 6.5 终端打不开的修复（重点）
+
+只重启引擎（App 进程还在）时，上一轮 guest 可能没完全回收，或它的 lazy umount 还没完成。此时：
+
+- 新的 bind 叠在旧挂载上，看到的是旧的、常常为空的子树
+- `/dev/pts` 没有 `ptmx` 节点，guest 只有 `/dev/ptmx` 这个字符设备却没有 devpts 支撑
+- node-pty 打开 PTY 时报 **ENODEV** → 终端起不来
+
+对应三层修复：
+
+```sh
+# 1) 挂载前先清残留：子挂载先、父挂载后
+umount -l '<rootfs>/dev/pts' 2>/dev/null || :
+umount -l '<rootfs>/dev'     2>/dev/null || :
+# ...
+
+# 2) devpts 自检自愈：没有 ptmx 就重建一个 devpts
+if [ ! -c '<rootfs>/dev/pts/ptmx' ]; then
+  umount -l '<rootfs>/dev/pts' 2>/dev/null || :
+  mount -t devpts -o gid=5,mode=620,ptmxmode=666 devpts '<rootfs>/dev/pts' \
+    2>/dev/null && mounted="<rootfs>/dev/pts $mounted" \
+    || echo '[chroot] devpts fallback failed' >&2
+fi
+
+# 3) /proc 同样自检：bind 成功但树是空的，会让 /proc/self/oom_score_adj 失败
+if [ ! -d '<rootfs>/proc/self' ]; then
+  umount -l '<rootfs>/proc' 2>/dev/null || :
+  mount -t proc proc '<rootfs>/proc' 2>/dev/null || echo '[chroot] proc fallback failed' >&2
+fi
+```
+
+另外两条约束：
+
+- **全部用 `umount -l`**：`/dev` 带着 15 个子挂载，普通 `umount` 返回 EBUSY，整棵子树（含 devpts）都留在原地
+- **顺序不能反**：必须先 bind `/dev`，再 bind `/dev/pts`；反过来会被 `/dev` 的 bind 覆盖
+
+### 6.6 身份映射
+
+guest 以 App uid 运行（PhoneBridge 用 `SO_PEERCRED` 对比 `myUid`），但原版 rootfs 里没有这个账号：
+
+- bash 解析不了 `\u`，提示 `I have no name!`
+- Debian 的 `/etc/bash.bashrc` 调 `groups`，每个 Android gid 打一行 `cannot find name for group ID`
+
+`chroot-identity.sh` 在 chroot 前以 root 运行，幂等写入：
+
+- `/etc/passwd`：确保只有一条 `dsh` 行，uid 与当前 App uid 一致
+- `/etc/group`：给主 gid 和每个附加 gid 补 `aid_<gid>`，不重复
+
+`setpriv` 用 `--groups=<逗号分隔>` 而不是 `--clear-groups`：Android 的 `AID_INET (3003)` 是附加组，清掉后 guest 里 `bind()` 会 EACCES。
+
+### 6.7 三层生命周期
+
+| 层 | 机制 |
+|---|---|
+| 1. watchdog | 启动脚本记录 App pid 与 starttime，每 5 秒检查一次；App 没了就按 starttime 校验 guest 没有被 PID 复用，再 `kill -9` |
+| 2. oom_score_adj | guest 内先把 `oom_score_adj` 置 0（Magisk 下 root 会是 -1000），watchdog 失效时 LMK 仍能回收 |
+| 3. pid 文件 | root 写 `chroot-guest.pid`（pid + starttime）到 App 私有目录，rootfs 的 pid 文件清理不会误删 |
+
+### 6.8 停止：一个 root shell 出一个结论
+
+`ChrootLaunch.killGuest()` 不再由 App 去读 `/proc`（untrusted_app 读不到 magiskd 会话里的进程，EACCES 会被误判成「已退出」，于是从来没杀，下一次启动就起了第二个引擎）。它把读 stat、校验 starttime、kill、轮询、清理全部放进**一个 root 脚本**，只回一行 `VERDICT:<state>`：
+
+| VERDICT | 含义 | 是否清理挂载 |
+|---|---|---|
+| `gone` | pid 槽已空 | 是 |
+| `reused` | starttime 不符，PID 被复用 | 是（不杀） |
+| `killed` | 已杀且 `/proc` 消失 | 是 |
+| `still` | 杀不掉 | **否**（活着的 guest 还在用这些挂载） |
+| `timeout` | root 脚本 30 秒没返回 | 否 |
+
+`su` 路径没有缓存时直接返回失败，不会为了停止去等 120 秒授权。
+
+### 6.9 停止 / 启动竞态
+
+`RuntimeController`：
+
+- `stopInFlight`（`@Volatile`）：停止开始到 umount 结束之间，新的 start 直接拒绝/排队，避免「stop 还没卸完，start 已经 bind」
+- 停止后 `check(p.awaitExit(15_000))`：15 秒内没退干净就报 `runtime stop incomplete; retry reset after cleanup`，不继续往下走
+- `DshProcess` 的 `chroot` 分支不依赖 Java 的 `Process` 句柄（`su` 会 fork 给 magiskd 后立刻退出），一律走 pid 文件
+
+### 6.10 设置页
+
+`direct_engine_settings.dart` 增加「chroot 启动（实验）」开关：
+
+- 设备不支持时置灰，副标题显示 `phoneChrootUnavailable`
+- 引擎运行中不能切，提示先停止
+- 文案明确「默认开启」「chroot → tawcroot → proot」「root 只负责挂载与 chroot」
+
+### 6.11 测试
+
+`ChrootLaunchTest.kt` 11 个用例，覆盖本轮修复：
+
+```
+devIsBoundFlatAndItsChildrenExplicitly
+devptsIsVerifiedAndRebuiltWhenMissing
+procIsVerifiedAndRebuiltWhenEmpty
+leftoversAreUnmountedBeforeTheFirstBind
+bindFailuresAreReportedInsteadOfSwallowed
+devChildrenAreUnmountedBeforeDev
+otherRootsStayPlainBinds
+everyUnmountIsLazyIncludingTheExitTrap
+identityIsMappedBeforeTheGuestStarts
+identityScriptIsKeyedOnTheUidAndNamesEveryGroup
+everyGeneratedScriptIsExecutable
+```
+
+### 6.12 限制
+
+- 必须有 root（Magisk / KernelSU / APatch），且设备内核允许 `chroot`
+- 依赖 rootfs 内的 `setpriv`；没有就退回 tawcroot / proot
+- 只处理 bind 挂载，不做 cgroup / namespace 隔离，不是安全沙箱
+- 部分 ROM 的 toybox `--rbind` 行为不一致，因此全部改成了 flat bind，挂载项会变多
 
 ---
 
-## 7. 构建配置
+## 7. Runtime 更新
 
-### 7.1 `app/android/app/build.gradle.kts`
+### 7.1 `runtime/build-runtime.sh`（修改，6 行）
 
-加「共存版」开关，由 Gradle 属性 `rootTestPackage=true` 触发：
+```sh
+NODE_VERSION="${NODE_VERSION:-24.23.0}"
+
+PIN=(
+  [node-v24.23.0-linux-arm64.tar.xz]=2887a787e600588c0bac69748f8544b5627aff1e6957634225e6f59940297d7b
+  [node-v24.23.0-linux-x64.tar.xz]=2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369
+)
+```
+
+- 两个架构都固定 sha256，来源为 `nodejs.org/dist/v24.23.0/SHASUMS256.txt`，并与 npmmirror 镜像交叉核对
+- `.github/workflows/ci.yml`、`goldens.yml` 的 `NODE_VERSION` 同步改为 24.23.0
+- `THIRD_PARTY_NOTICES.md`、`app/lib/ui/common/third_party_licenses.dart` 的版本号同步
+
+### 7.2 `runtime/locks/ubuntu-noble-{arm64,amd64}.json`
+
+重新解析 noble 24.04.5 的 27 个包：`ca-certificates`、`tzdata`、`openssl`、`git`、`perl`、`krb5`、`libsasl2`、`libssh`、`libexpat`、`libnghttp2`、`libbrotli` 等。
+
+### 7.3 `runtime/RuntimeUpgradeCompatibility.kt`（修改，+28 行）
+
+- 不再用 `baseId`（含 deb pin 与 Python 哈希）判等：日常系统包更新会误伤
+- 新增 `sameBaseRelease()`，只比 Ubuntu 的 `major.minor`：24.04.5 → 24.04.6 放行，24.04 → 26.04 仍拒绝
+- Python 补丁差异不再阻断升级（`EngineUpgrade` 保留 `/opt/python` 与用户的 site-packages）
+
+---
+
+## 8. 构建与 CI
+
+### 8.1 `app/android/app/build.gradle.kts`（+5 行）
 
 ```kotlin
-debug {
-    if (providers.gradleProperty("rootTestPackage").orNull == "true") {
-        applicationIdSuffix = ".roottest"
-        manifestPlaceholders["appLabel"] = "DSH Go (Root共存)"
-    }
-}
-release {
-    if (providers.gradleProperty("rootTestPackage").orNull == "true") {
-        applicationIdSuffix = ".roottest"
-        manifestPlaceholders["appLabel"] = "DSH Go (Root共存)"
-    }
-    signingConfig = signingConfigs.getByName(if (keyProps.isEmpty) "debug" else "release")
+val chrootTest = providers.gradleProperty("chrootTestPackage").orNull == "true"
+check(!(chrootTest && (sideBuild || runBuild))) { ... }
+
+val variantSuffix = when {
+    chrootTest -> ".chroot"
+    runBuild -> ".run"
+    sideBuild -> ".test"
+    else -> ""
 }
 ```
 
-`app/android/key.properties`（本地、不提交）指向你的 keystore：
+- 包名 `.chroot`，应用名带「chroot测试」，可与正式包共存
+- **不是功能开关**：没有 BuildConfig 条件编译，代码完全一样
+- 构建：`./gradlew assembleRelease -PchrootTestPackage=true`
 
-```properties
-storeFile=/绝对路径/debug-current.jks
-storePassword=android
-keyAlias=androiddebugkey
-keyPassword=android
-```
+### 8.2 签名
 
-### 7.2 构建命令
+`app/android/key.properties` 指向自己的 jks；CI 从 secrets 还原：
 
-```bash
-# 环境变量
-export PATH=/path/to/flutter/bin:$PATH
-export JAVA_HOME=/path/to/jdk17
-export ANDROID_HOME=/path/to/android-sdk
+| Secret | 内容 |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | jks 的 base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | store 口令 |
+| `ANDROID_KEY_ALIAS` | 别名 |
+| `ANDROID_KEY_PASSWORD` | key 口令 |
+| `ANDROID_DEBUG_KEYSTORE_BASE64` | debug 包用的同一把 key |
 
-# 共存版 release（arm64）
-ORG_GRADLE_PROJECT_rootTestPackage=true \
-DSH_BETA_TOKEN_FILE='' DSH_MAVEN_MIRRORS=0 \
-GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx1800m -XX:MaxMetaspaceSize=512m \
-  -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false \
-  -Dkotlin.daemon.jvmargs=-Xmx768m" \
-bash tooling/build-apk.sh --release -f arm64 --no-companion -n <versionCode>
-```
+`RELEASE_*` 命名也兼容。缺 keystore 时构建仍成功，但会退回 runner 临时生成的 debug key，**装不上已有安装**。
 
-> 内存不足时 Gradle daemon 会被 OOM 杀掉（报 `daemon disappeared unexpectedly`），此时务必降到 `-Xmx1800m` + 单 worker，不要并发跑 analyze/测试。
+### 8.3 `.github/workflows/release-apk.yml`（重写）
 
-产物：`app/build/app/outputs/flutter-apk/app-arm64-release.apk`。
+- `runs-on: ${{ vars.RELEASE_RUNNER || 'ubuntu-24.04' }}`：没有自托管 runner 时跑 GitHub 托管机
+- hosted 上显式装 Flutter 3.47.7、Temurin 17；删 dotnet/ghc/swift/模拟器腾磁盘
+- 输入：`version`（必填）、`upload_release`、`include_debug`、`chroot_test`
+- 产物：`dsh-go-<ver>-arm64.apk`、`…-debug.apk`、`…-chroot.apk`、`SHA256SUMS`
+- chroot 包只作为 run artifact，不进 Release
+- 超时 120 分钟（首次重建 runtime + Gradle 冷启动约 50–70 分钟）
 
-### 7.3 签名校验
+### 8.4 触发方式
 
-```bash
-apksigner verify --print-certs app-arm64-release.apk | grep SHA-256
-# 应为 2da16a93…808284d9（本 fork 使用的 debug key）
-```
+| 工作流 | 改动 |
+|---|---|
+| `ci.yml` | 删 `push`，只留 `pull_request` + `workflow_dispatch`；Node 24.23.0 |
+| `goldens.yml` | Node 24.23.0 |
+| `ios-compile.yml`、`ios-guest.yml`、`ios-ui-tour.yml` | 删 `push`，只留手动（`ios-compile` 保留 `workflow_call`） |
+| `ohos-compile.yml` | 删 `push`，只留手动 + `workflow_call` |
+| `sync-upstream.yml` | 新增：`safe` / `prefer-fork` 两种策略 + `dry_run`；合并后跑符号检查，失败即 abort |
+
+### 8.5 `scripts/check-fork-symbols.sh`（新增，48 行）
+
+合并上游后检查 21 个必需符号 + 1 个可选符号：ShellGuard、RootShellExecutor、AndroidShellController 的 root 分支、PhoneControl、PhoneToolCatalog、phone_channel、phone_state、RootPill、ShellPermissionsPage、PluginTranslator，以及它们是否真的挂到 `chat_dock`、`settings_screen`、`plugin_detail_sheet`、只读条上。
 
 ---
 
-## 8. 测试与验证
+## 9. 测试与验证
 
-| 检查 | 命令 | 预期 |
+| 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
-| 源码守卫（Android JVM） | `gradle :app:testArm64DebugUnitTest --tests "*ProcessLaunchGuardTest"` | 15/15 通过 |
-| 权限页 golden | `flutter test test/features/features_pages_test.dart` | 全绿 |
-| 静态分析 | `flutter analyze --no-pub` | No issues |
-| 真机 | 装 APK → 设置›终端权限 选 Root → 授权 → 让 AI 跑 `id -u` | 返回 0 |
+| `ChrootLaunchTest.kt` | 11 | chroot 脚本生成、devpts/proc 自愈、卸载顺序、身份映射 |
+| `ShellGuardTest.kt` | 7 | 三档判定、路径规则、脚本确认 |
+| `RootCommandAdmissionTest.kt` | 4 | root 准入与拒绝原因 |
+| `SuPathTest.kt` | 2 | 候选解析与缓存 |
+| `PhoneAndroidShellTest.kt` | 24 | 参数解析、backend 身份校验（含 root） |
+| `RootBackendTest.kt` | 18 | Root 后端状态机 |
+| `ShellProtocolTest.kt` | 8 | 上限与错误信息 |
+| `RuntimeUpgradeCompatibilityTest.kt` | 14 | major.minor 放行/拒绝 |
 
-`ProcessLaunchGuardTest` 要**适配**：v161 的 root 启动点在 `phone/background/RootProcess.kt`（不是旧 main 线的 `PhoneCore.kt`），白名单里换成它，并锁定两个 `ProcessBuilder` 构造 + 文件重定向形态。
+```bash
+cd app/android
+./gradlew testArm64DebugUnitTest
+```
 
 ---
 
-## 9. 完整改动文件清单
+## 10. 完整改动清单
 
-### 新增（17）
+### 新增（19）
+
+| 行数 | 文件 |
+|---:|---|
+| 539 | `app/android/.../phone/ShellGuard.kt` |
+| 578 | `app/android/.../phone/shell/RootShellExecutor.kt` |
+| 516 | `app/android/.../runtime/ChrootLaunch.kt` |
+| 153 | `app/android/.../runtime/SuPath.kt` |
+| 133 | `app/android/.../test/.../ShellGuardTest.kt` |
+| 148 | `app/android/.../test/.../RootCommandAdmissionTest.kt` |
+| 167 | `app/android/.../test/.../ChrootLaunchTest.kt` |
+| 28 | `app/android/.../test/.../SuPathTest.kt` |
+| 450 | `app/lib/ui/phone/shell_permissions_page.dart` |
+| 371 | `app/lib/ui/plugins/plugin_translate.dart` |
+| 78 | `app/lib/ui/chat/dock/root_pill.dart` |
+| 35 | `app/lib/state/chat_pills_state.dart` |
+| 36 | `app/lib/state/session_pill_state.dart` |
+| 48 | `scripts/check-fork-symbols.sh` |
+| 57 | `scripts/patch-readonly-perch.py` |
+| 77 | `scripts/patch-settings.py` |
+| 202 | `.github/workflows/sync-upstream.yml` |
+| — | `app/test/share/goldens/card_long_light.png` |
+| 638 | `docs/fork-root-guide.md` |
+
+> 两个 `scripts/patch-*.py` 是 1.6.x 的「合并后注射」方案。1.7.0 已把设置入口与 `PetPerch` 写进源码，构建链路不再调用它们；保留仅作历史参考。
+
+### 修改（54）
+
+**权限与协议**
 
 ```
-.github/release-notes.md
-.github/workflows/build-apk.yml
-.github/workflows/root-test-apk.yml
-.github/workflows/sync-upstream.yml
-app/android/app/src/main/kotlin/.../phone/ShellGuard.kt
-app/android/app/src/main/kotlin/.../phone/shell/RootShellExecutor.kt
-app/android/app/src/test/kotlin/.../phone/ShellGuardTest.kt
-app/android/app/src/test/kotlin/.../phone/shell/RootCommandAdmissionTest.kt
-app/lib/state/chat_pills_state.dart
-app/lib/state/session_pill_state.dart
-app/lib/ui/chat/dock/root_pill.dart
-app/lib/ui/phone/shell_permissions_page.dart
-app/lib/ui/plugins/plugin_translate.dart
-app/test/share/goldens/card_long_light.png
-scripts/check-fork-symbols.sh
-scripts/patch-readonly-perch.py
-scripts/patch-settings.py
+app/android/.../phone/PhoneAndroidShell.kt               +17
+app/android/.../phone/PhoneControl.kt                    +41
+app/android/.../phone/PhoneCore.kt                        +3
+app/android/.../phone/PhonePlugin.kt                     +42
+app/android/.../phone/PhoneToolCatalog.kt                 +6
+app/android/.../phone/background/RootProcess.kt          +16
+app/android/.../phone/shell/AndroidShellController.kt    +58
+app/android/.../phone/shell/ShellLink.kt                 +12
+app/android/.../phone/shell/ShellProtocol.kt             +19
 ```
 
-### 修改（核心 24 个）
+**Runtime**
 
 ```
-app/android/app/build.gradle.kts
-app/android/.../phone/PhoneAndroidShell.kt
-app/android/.../phone/PhoneControl.kt
-app/android/.../phone/PhoneCore.kt
-app/android/.../phone/PhonePlugin.kt
-app/android/.../phone/PhoneToolCatalog.kt
-app/android/.../phone/background/RootProcess.kt
-app/android/.../phone/shell/AndroidShellController.kt
-app/android/.../phone/shell/ShellLink.kt
-app/android/.../phone/shell/ShellProtocol.kt
-app/android/.../runtime/RuntimeUpgradeCompatibility.kt
-app/lib/main.dart
-app/lib/phone/android_shell_channel.dart
-app/lib/phone/phone_channel.dart
-app/lib/state/phone_state.dart
-app/lib/ui/chat/chat_screen.dart
-app/lib/ui/chat/dock/chat_dock.dart
-app/lib/ui/features/permission_page.dart
-app/lib/ui/phone/android_shell_page.dart
-app/lib/ui/settings/settings_screen.dart
-app/android/app/src/test/kotlin/.../runtime/ProcessLaunchGuardTest.kt
-app/android/app/src/test/kotlin/.../phone/shell/ShellProtocolTest.kt
-app/android/app/src/test/kotlin/.../phone/PhoneAndroidShellTest.kt
-app/android/app/src/test/kotlin/.../runtime/RuntimeUpgradeCompatibilityTest.kt
-runtime/build-runtime.sh
-runtime/locks/ubuntu-noble-arm64.json
-runtime/locks/ubuntu-noble-amd64.json
+app/android/.../runtime/DshProcess.kt                       +140
+app/android/.../runtime/RuntimeController.kt                +139
+app/android/.../runtime/RuntimePlugin.kt                      +8
+app/android/.../runtime/RuntimeUpgradeCompatibility.kt       +28
+runtime/build-runtime.sh                                      +6
+runtime/locks/ubuntu-noble-amd64.json                        +42
+runtime/locks/ubuntu-noble-arm64.json                       +174
 ```
 
-其余约 40 个改动是测试与 golden 图片（`permission_light/dark.png` 等）、插件翻译（`plugin_translate.dart` 及其调用点）和更新检查的配套调整，不影响 root 功能本身，可对照本仓库同步。
+**Flutter**
+
+```
+app/lib/l10n/app_en.arb                         +5
+app/lib/l10n/app_zh.arb                         +5
+app/lib/l10n/gen/app_localizations.dart        +18
+app/lib/l10n/gen/app_localizations_en.dart     +10
+app/lib/l10n/gen/app_localizations_zh.dart     +10
+app/lib/l10n/parts/phone_en.arb                 +5
+app/lib/l10n/parts/phone_zh.arb                 +5
+app/lib/main.dart                              +11
+app/lib/phone/android_shell_channel.dart       +90
+app/lib/phone/phone_channel.dart               +80
+app/lib/runtime/runtime_bridge.dart            +15
+app/lib/state/phone_state.dart                 +52
+app/lib/ui/chat/chat_screen.dart               +53
+app/lib/ui/chat/dock/chat_dock.dart            +24
+app/lib/ui/common/third_party_licenses.dart     +2
+app/lib/ui/features/permission_page.dart       +15
+app/lib/ui/phone/android_shell_page.dart       +61
+app/lib/ui/plugins/plugin_detail_sheet.dart    +13
+app/lib/ui/plugins/plugin_inventory_page.dart   +7
+app/lib/ui/settings/diagnostics_page.dart       +1
+app/lib/ui/settings/direct_engine_settings.dart +29
+app/lib/ui/settings/settings_screen.dart       +12
+app/lib/update/update_config.dart               +4
+```
+
+**构建、测试与文档**
+
+```
+app/android/app/build.gradle.kts                                +5
+app/android/.../test/.../PhoneAndroidShellTest.kt             修改
+app/android/.../test/.../RootBackendTest.kt                   修改
+app/android/.../test/.../ShellProtocolTest.kt                 修改
+app/android/.../test/.../RuntimeUpgradeCompatibilityTest.kt   修改
+.github/workflows/ci.yml
+.github/workflows/goldens.yml
+.github/workflows/ios-compile.yml
+.github/workflows/ios-guest.yml
+.github/workflows/ios-ui-tour.yml
+.github/workflows/ohos-compile.yml
+.github/workflows/release-apk.yml
+README.md / README.en.md / THIRD_PARTY_NOTICES.md
+```
 
 ---
 
-## 10. 提醒
+## 11. 注意
 
-- **三档权限只是静态规则**，挡得住手滑，挡不住蓄意绕过（符号链接、命令语义变体）。别当沙箱用。
-- **高危模式等于把 root 直接给模型**，每条命令仍保留 App 内的确认，但没有白名单和路径限制。
-- Root 授权由 **KernelSU / Magisk / APatch** 管理；本 fork 不申请额外的常驻服务，每条命令独立 `su -c`。
-- 已脱离进程树的后台子进程（`nohup … &` 之后 double-fork 的）无法保证被「停止」全部收回，需真机验证。
+- **顺序**：先做第 2–4 节的 Android 侧（ShellGuard → RootShellExecutor → 协议 → Controller → IPC），再做第 5 节 Flutter 侧。`phone_channel.dart` 与 Kotlin 侧的方法名必须严格一致，否则 `flutter build` 直接失败。
+- **chroot 是增量**：不做第 6 节也能得到可用的 Root 版，只是引擎仍走 tawcroot / proot；做了才需要在真机上验证 PTY、手机工具和停止/重启。
+- **别把 `--rbind` 加回来**：toybox 0.8.6 会返回 0 却只 bind 一层，这是「终端打不开」的根因之一。
+- **改完先跑**：`bash scripts/check-fork-symbols.sh`，再跑 `testArm64DebugUnitTest`。
+- **本文是说明，不是可直接 `git apply` 的 patch**：上游同名文件在持续变化，按「改动点」理解后再改，比套用固定 diff 稳。
