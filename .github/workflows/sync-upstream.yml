@@ -1,0 +1,123 @@
+# Manual upstream sync for this fork.
+#
+# The fork carries source-level changes (runtime, phone control, workflows), so
+# an upstream merge often conflicts. This workflow never guesses: it merges and
+# stops at the first conflict, leaving main untouched, and prints the files that
+# need a human. Nothing is dropped or re-injected automatically, unlike the old
+# 1.6.1 sync that discarded upstream workflows and re-ran the patch scripts.
+#
+# It builds and publishes nothing; use `Release APK` for that.
+name: Sync upstream
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_repo:
+        description: Upstream repository, owner/name
+        required: false
+        default: ccch1mneyyy/dsh-Go
+        type: string
+      dry_run:
+        description: Merge and report only, do not commit or push
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge upstream main into this fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch upstream
+        env:
+          UPSTREAM_REPO: ${{ inputs.upstream_repo }}
+        run: |
+          set -euo pipefail
+          git config user.name "dsh-go-sync"
+          git config user.email "sync@users.noreply.github.com"
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --no-tags upstream main
+
+      - name: How far behind
+        id: check
+        run: |
+          set -euo pipefail
+          behind=$(git rev-list --count HEAD..upstream/main)
+          echo "behind=$behind" >> "$GITHUB_OUTPUT"
+          echo "upstream/main is ${behind} commit(s) ahead of this fork"
+          if [ "$behind" = "0" ]; then
+            echo "Already up to date." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # --no-commit so a conflict leaves nothing half-merged: either the merge
+      # is clean and the next step commits it, or it is aborted here.
+      - name: Merge upstream
+        id: merge
+        if: steps.check.outputs.behind != '0'
+        run: |
+          set -euo pipefail
+          set +e
+          git merge --no-ff --no-commit upstream/main
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            files=$(git diff --name-only --diff-filter=U | sed 's/^/  - /' || true)
+            git merge --abort || true
+            {
+              echo "## Upstream merge stopped on conflicts"
+              echo ""
+              echo "This fork and upstream/main disagree in:"
+              echo ""
+              echo "${files:-  (no file list; check the log)}"
+              echo ""
+              echo "main was left untouched. Resolve locally, then push:"
+              echo ""
+              echo '```'
+              echo "git fetch upstream main"
+              echo "git merge upstream/main"
+              echo "# resolve the files above, then"
+              echo "git push origin main"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::merge conflicts; see the job summary for the file list"
+            exit 1
+          fi
+          echo "Clean merge, ready to commit."
+
+      - name: What will land
+        if: steps.check.outputs.behind != '0'
+        run: |
+          set -euo pipefail
+          git --no-pager diff --stat HEAD
+          echo "---"
+          git --no-pager log --oneline HEAD..upstream/main | head -40
+
+      - name: Commit and push
+        if: steps.check.outputs.behind != '0' && inputs.dry_run == false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git commit --no-edit
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:main
+          echo "Merged $(git rev-parse --short HEAD) into main." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry run summary
+        if: steps.check.outputs.behind != '0' && inputs.dry_run == true
+        run: |
+          echo "Dry run: the merge is clean but nothing was committed or pushed." >> "$GITHUB_STEP_SUMMARY"
