@@ -771,7 +771,7 @@ void main() {
     expect(store.cards().single, card);
     expect(store.tasks(), isEmpty);
     expect(database.select('PRAGMA foreign_key_check'), isEmpty);
-    expect(database.select('PRAGMA busy_timeout').single['timeout'], 1000);
+    expect(database.select('PRAGMA busy_timeout').single['timeout'], 5000);
   });
 
   test('a v11 migration failure rolls back both source columns and its new schema version', () {

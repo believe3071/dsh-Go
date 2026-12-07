@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/method_channel_shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../shell/golden_harness.dart';
 
@@ -39,6 +41,9 @@ class _Secrets extends MemorySecretStore {
 /// updates its cache, encodes the method call, and decodes bool/error replies.
 class _Rig {
   _Rig() {
+    // The suite's default preferences store is in memory; this test drives the
+    // real plugin over a mocked channel, so put that store back first.
+    SharedPreferencesStorePlatform.instance = MethodChannelSharedPreferencesStore();
     SharedPreferences.resetStatic();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_channel, _call);
     addTearDown(() {

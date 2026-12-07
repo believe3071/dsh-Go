@@ -90,18 +90,21 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
             onTap: enabled ? () => _change(false) : null,
           ),
         SettingsSwitchTile(
+          key: const ValueKey('direct-engine'),
           title: l10n.phoneDirectEngine,
           subtitle: hint,
           value: status.directEngineEnabled,
           onChanged: enabled ? _change : null,
         ),
         SettingsSwitchTile(
+          key: const ValueKey('tawc-engine'),
           title: l10n.phoneTawcEngine,
           subtitle: tawcHint,
           value: status.tawcEngineEnabled,
           onChanged: tawcEnabled ? _changeTawc : null,
         ),
         SettingsSwitchTile(
+          key: const ValueKey('chroot-engine'),
           title: l10n.phoneChrootEngine,
           subtitle: chrootHint,
           value: status.chrootEngineEnabled,

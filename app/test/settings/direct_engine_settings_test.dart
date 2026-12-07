@@ -284,7 +284,12 @@ void main() {
   });
 
   SettingsSwitchTile tawcTile(WidgetTester tester) =>
-      tester.widget<SettingsSwitchTile>(find.byType(SettingsSwitchTile).last);
+      tester.widget<SettingsSwitchTile>(find.byKey(const ValueKey('tawc-engine')));
+
+  Finder tawcSwitch() => find.descendant(
+    of: find.byKey(const ValueKey('tawc-engine')),
+    matching: find.byType(Switch),
+  );
 
   testWidgets('tawcroot switch is off by default and turns on through the bridge', (tester) async {
     final bridge = _Bridge();
@@ -292,7 +297,7 @@ void main() {
     final l10n = lookupL10n(AppLocale.zhCN);
     expect(tawcTile(tester).value, isFalse);
     expect(tawcTile(tester).subtitle, l10n.phoneTawcHint);
-    await tester.tap(find.byType(Switch).last);
+    await tester.tap(tawcSwitch());
     await tester.pumpAndSettle();
     expect(bridge.tawcChanges, [true]);
     expect(bridge.changes, isEmpty);

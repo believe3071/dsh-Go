@@ -37,15 +37,24 @@ class _Host extends ActiveHostController {
 }
 
 const _method = MethodChannel('dsh/phone');
+const _events = EventChannel('dsh/phone/events');
 const _revision = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 const _invocation = 'cccccccccccccccccccccccccccccccc';
 const _text = 'Only replay this reviewed route: $_invocation';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  tearDown(() => messenger.setMockMethodCallHandler(_method, null));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    // The page listens for skill events once the listing arrives; a test host
+    // has no PhonePlugin, so give that channel an empty source.
+    messenger.setMockStreamHandler(_events, MockStreamHandler.inline(onListen: (arguments, events) {}));
+  });
+  tearDown(() {
+    messenger.setMockMethodCallHandler(_method, null);
+    messenger.setMockStreamHandler(_events, null);
+  });
 
   Future<void> settleIo(WidgetTester tester, bool Function() ready) async {
     final deadline = Stopwatch()..start();

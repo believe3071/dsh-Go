@@ -64,6 +64,7 @@ const _pages = {
   'page:phoneAppRules',
   'page:phoneAlwaysAllow',
   'page:phoneAndroidShell',
+  'page:phoneShell',
   'page:phoneDnd',
   'page:phoneSkills',
   'page:phoneUnlocks',
@@ -148,7 +149,7 @@ void main() {
     });
 
     test('links to them are known by name', () {
-      for (final id in ['phone', 'phone-unlocks', 'phone-confirm', 'phone-files']) {
+      for (final id in ['phone', 'phone-unlocks', 'phone-confirm', 'phone-files', 'phone-shell']) {
         expect(SettingsIndex.androidOnlyLink(id), isTrue, reason: id);
       }
       for (final id in ['engine', 'appearance', 'dark-mode', 'background', 'system-permissions', 'nope']) {

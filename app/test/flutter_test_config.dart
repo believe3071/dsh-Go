@@ -5,11 +5,17 @@
 
 import 'dart:async';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'support/test_defaults.dart';
 import 'support/test_fonts.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await loadTestFonts();
   applyTestDefaults();
+  // Preferences outlive a single test: without this, a draft one test typed is
+  // restored by the next one and changes the geometry it measures.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   await testMain();
 }
