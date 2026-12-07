@@ -301,9 +301,12 @@ jobs:
           extra=()
           [ "$HAS_COMPANION" = "true" ] || extra+=(--no-companion)
           if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
+          # Both builds emit the same app-arm64-release.apk name. Preserve the
+          # normal APK before the chroot build overwrites it, then park the
+          # chroot APK under its own name for the rename step.
+          mv "$out/app-arm64-release.apk" "$out/app-arm64-normal.apk"
           tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}" \
             -- --android-project-arg=chrootTestPackage=true
-          # Keep it out of the way: the rename step below owns the final names.
           mv "$out/app-arm64-release.apk" "$out/app-arm64-chroot.apk"
 
       # Android generates a fresh debug key when none exists, and a beta build
@@ -346,7 +349,11 @@ jobs:
           out=app/build/app/outputs/flutter-apk
           rm -f "$out"/dsh-go-*.apk "$out/SHA256SUMS"
           release_apk="dsh-go-$VERSION_NAME-arm64.apk"
-          mv "$out/app-arm64-release.apk" "$out/$release_apk"
+          # With a chroot build, the normal APK was parked as app-arm64-normal.apk
+          # so the chroot build could reuse the shared release.apk name.
+          normal_apk="app-arm64-release.apk"
+          if [ "$CHROOT_TEST" = "true" ]; then normal_apk="app-arm64-normal.apk"; fi
+          mv "$out/$normal_apk" "$out/$release_apk"
           debug_apk=""
           if [ "$INCLUDE_DEBUG" = "true" ]; then
             debug_apk="dsh-go-$VERSION_NAME-arm64-debug.apk"
