@@ -35,6 +35,15 @@ part 'companion_host_reply_store.dart';
 part 'companion_host_usage_journal.dart';
 part 'companion_usage_journal_recovery.dart';
 
+const _screenMessage = "m.role='assistant' AND substr(m.id,1,7)='screen:'";
+const _conversationText = '(NOT ($_screenMessage) OR companion_screen_has_text(m.text))';
+
+enum _TranscriptProbe {
+  clear, pending, busy, damaged;
+
+  bool get needsReplay => this == pending || this == damaged;
+}
+
 const _memoryEvidenceSelect = '''
   SELECT s.*, m.role, m.scope, m.first_seq, m.said_at_utc, m.offset_minutes, m.edited_at_utc
   FROM memory_card_sources s
@@ -142,6 +151,11 @@ class CompanionMemoryStore {
       _createId = createId ?? uuidV4 {
     try {
       setRequestBudget(requestBudget);
+      _db.createFunction(functionName: 'companion_screen_has_text', argumentCount: const AllowedArgumentCount(1),
+          deterministic: true, function: (args) {
+            final words = args.single;
+            return words is String && companionScreenHasText(words) ? 1 : 0;
+          });
       _db.execute('PRAGMA foreign_keys = ON');
       // Two processes may open the same archive at once: the loser of the write
       // lock waits here while the winner runs the whole migration ladder, which
@@ -594,7 +608,7 @@ class CompanionMemoryStore {
       if (!screenMemoryEnabled) _retireDisabledScreenMemory();
       _retryDeferredScreenUsage(recoverOriginals: true);
       retryDeferredHostChatUsage();
-      _listenForParkedHostUsage();
+      _listenForHostUsageWrites();
       _recoveringOnOpen = false;
     } catch (_) {
       _db.close();
@@ -605,39 +619,42 @@ class CompanionMemoryStore {
   // A different writer may have journaled a confirmed line since this owner
   // opened. Only inspect receipts visible now; an unrelated locked journal or
   // a redundant copy of an archived line has no bearing on a new opportunity.
-  bool _hasNewTranscriptOriginal({
+  _TranscriptProbe _probeTranscriptOriginal({
     bool verifyReceipts = false, Set<String> pendingEarlierScreenIds = const {}, String? throughId,
   }) {
     _retrySettledReceiptCleanup();
-    var found = false;
+    var result = _TranscriptProbe.clear;
     _withScreenUsageJournal(create: false, waitForLock: false, beforeIsolatingOriginals: (_) => false, onFailure: (error) {
       // A readable catalog may still hold other kinds of confirmations. Settle
       // usage first, then inspect all three under the recovery transaction.
-      found = verifyReceipts
-          ? (_recoveringOnOpen || _originalRecoveryFailure != null) &&
-              (error.resultCode == SqlError.SQLITE_BUSY || error.resultCode == SqlError.SQLITE_LOCKED)
-          : _damagedJournal(error);
+      if (error.resultCode == SqlError.SQLITE_BUSY || error.resultCode == SqlError.SQLITE_LOCKED) {
+        result = _TranscriptProbe.busy;
+      } else if (_damagedJournal(error)) {
+        result = _TranscriptProbe.damaged;
+      }
     }, (journal) {
       final tables = journal.select("""SELECT name FROM sqlite_master WHERE type='table' AND name IN
         ('shown_screen_lines','completed_chat_replies','confirmed_host_replies')""");
+      late final current = archive;
       for (final row in tables) {
         final table = row['name'] as String;
         final messageId = table == 'shown_screen_lines' ? 'source_id' : "'reply:' || source_id || ':' || request_id";
         final ids = verifyReceipts
-            ? _usageReceiptsForArchive(journal, table, archiveId).where((row) => _verifiedOriginalRow(table, row))
+            ? _usageReceiptsForArchive(journal, table, archiveId).where((row) =>
+                _verifiedOriginalRow(table, row) && (table != 'confirmed_host_replies' || _hostReplySource(current, row) != null))
                 .map((row) => table == 'shown_screen_lines' ? row['source_id'] : "reply:${row['source_id']}:${row['request_id']}")
             : journal.select('SELECT $messageId AS id FROM $table WHERE archive_id=?', [archiveId]).map((row) => row['id']);
         for (final id in ids) {
           if (table == 'shown_screen_lines' && id != throughId && pendingEarlierScreenIds.contains(id)) continue;
           if (_db.select('''SELECT 1 FROM memory_messages WHERE id=?
             UNION ALL SELECT 1 FROM memory_deleted_messages WHERE id=? LIMIT 1''', [id, id]).isEmpty) {
-            found = true;
+            result = _TranscriptProbe.pending;
             return;
           }
         }
       }
     });
-    return found;
+    return result;
   }
 
   void _recoverDeferredOriginals({String? throughId, Set<String> pendingEarlierScreenIds = const {}}) {
@@ -830,9 +847,11 @@ class CompanionMemoryStore {
 
   final Database _db;
   bool _hostUsageAwaitingImport = false;
-  StreamSubscription<(String, String)>? _parkedHostUsageWrites;
-  /// Called when another, already closed store finishes persisting a Host observation.
+  StreamSubscription<_HostUsageWrite>? _hostUsageSubscription;
+  /// A sibling persisted a Host observation for this archive's next replay.
   void Function()? onParkedHostChatUsage;
+  /// A sibling replayed Host usage into the shared main archive.
+  void Function()? onHostChatUsageImported;
   late final String _mainFile =
       _db.select('PRAGMA database_list').firstWhere((row) => row['name'] == 'main')['file'] as String;
   final String? Function(String archive, String? character, String session, String id)? _legacyScreenHost;
@@ -875,8 +894,9 @@ class CompanionMemoryStore {
 
   void close() {
     _pendingEarlierPhoneScreens = null;
-    _parkedHostUsageWrites?.cancel();
+    _hostUsageSubscription?.cancel();
     onParkedHostChatUsage = null;
+    onHostChatUsageImported = null;
     _parkUnwrittenHostUsage();
     invalidateRawErase();
     _controlRevisionQuery?.close();
@@ -1346,11 +1366,13 @@ class CompanionMemoryStore {
         id.length > 8 && id.indexOf(':', 8) < 0;
     final pendingEarlier = unboundPhone && !_replayingTranscript
         ? _pendingEarlierPhoneScreens?.call() ?? const <String>{} : const <String>{};
-    if (!_replayingTranscript && (_originalRecoveryFailure != null ||
-        _hasNewTranscriptOriginal(pendingEarlierScreenIds: pendingEarlier, throughId: throughId))) {
+    final probe = _replayingTranscript ? _TranscriptProbe.clear : _originalRecoveryFailure != null
+        ? _TranscriptProbe.pending : _probeTranscriptOriginal(pendingEarlierScreenIds: pendingEarlier, throughId: throughId);
+    if (probe.needsReplay) {
       _pollingRecoveryJournal = true;
       try {
-        _retryDeferredScreenUsage(recoverOriginals: true, throughId: throughId, pendingEarlierScreenIds: pendingEarlier);
+        _retryDeferredScreenUsage(recoverOriginals: true, observedOriginal: probe == _TranscriptProbe.pending,
+            throughId: throughId, pendingEarlierScreenIds: pendingEarlier);
       } finally {
         _pollingRecoveryJournal = false;
       }
@@ -1428,6 +1450,18 @@ class CompanionMemoryStore {
     });
   }
 
+  // A damaged storage type can still have the original UTF-8 bytes. Use
+  // them only when an explicit edit needs the preceding revision's wording.
+  String? _textBeforeEdit(Object? stored) {
+    if (stored is String) return stored;
+    if (stored is! Uint8List) return null;
+    try {
+      return utf8.decode(stored);
+    } on FormatException {
+      return null;
+    }
+  }
+
   MemoryRow editMessage({required String id, required int expectedSourceRev, required String text}) {
     _messageText(text);
     return _transaction(() {
@@ -1443,7 +1477,8 @@ class CompanionMemoryStore {
             SELECT 1 FROM memory_events WHERE state='superseded' AND reason='edited_to_excluded'
               AND message_id=? AND source_rev=? LIMIT 1
           ''', [id, expectedSourceRev - 1]).isNotEmpty);
-      final equivalentText = normalizeMemoryText(rows.single['text'] as String) == normalizeMemoryText(text);
+      final oldText = _textBeforeEdit(rows.single['text']);
+      final equivalentText = oldText != null && normalizeMemoryText(oldText) == normalizeMemoryText(text);
       // A completed extraction can still lose its pending daily use on opt-out.
       final screenOptOut = equivalentText && rows.single['extraction_reason'] == 'screen_memory_disabled';
       final retiredAtCutoff = equivalentText && skippedAtCutoff && !pendingRevision;
@@ -1452,6 +1487,7 @@ class CompanionMemoryStore {
         ..remove('extraction_reason')
         ..remove('excluded_facts');
       if (previous['text'] == text) return Map<String, Object?>.from(previous);
+      previous['text'] = oldText;
       final at = _checkedNow();
       final sequence = _sequence();
       _removeSourceGroups(id, expectedSourceRev);
@@ -1507,6 +1543,7 @@ class CompanionMemoryStore {
     final rows = _db.select('''
       SELECT m.text FROM memory_messages m JOIN memory_archive a ON a.id=?
       WHERE m.id=? AND m.role='assistant' AND m.scope='real' AND m.first_seq>a.history_after_seq
+        AND companion_screen_has_text(m.text)
     ''', [archiveId, id]);
     return rows.isEmpty ? null : rows.single['text'] as String;
   }
@@ -1541,6 +1578,7 @@ class CompanionMemoryStore {
       WHERE m.session_id=? AND m.character_id=? AND m.scope='real'
         AND m.first_seq>? AND m.first_seq<?
         AND m.role='assistant' AND substr(m.id,1,8)='screen::' AND length(m.id)>8 AND instr(substr(m.id,9),':')=0
+        AND companion_screen_has_text(m.text)
       ORDER BY m.first_seq DESC LIMIT 8
     ''',
       [sessionId, characterId, after, beforeSeq],
@@ -1664,7 +1702,7 @@ class CompanionMemoryStore {
       ORDER BY first_seq ASC
     ''', [characterId, hostSessionId, prefix, 'screen:$hostSessionId;', length, length + 1,
       characterId, phoneSessionId, phoneAfterSeq]);
-    return [for (final row in rows) Map<String, Object?>.from(row)];
+    return [for (final row in rows) if (row['text'] is String) Map<String, Object?>.from(row)];
   }
 
   /// Model history is scoped before LIMIT. A missing installed character does
@@ -1738,7 +1776,7 @@ class CompanionMemoryStore {
       }
     }
     if (forModel) {
-      where.add("m.scope='real' AND m.first_seq>?");
+      where.add("m.scope='real' AND m.first_seq>? AND $_conversationText");
       values.add(archive['history_after_seq']);
     }
     // The chronological index would scan old chat just to avoid sorting this short time window.
@@ -1758,8 +1796,7 @@ class CompanionMemoryStore {
     }
 
     if (screenLimit == null) return read(limit);
-    const screen = "m.role='assistant' AND substr(m.id,1,7)='screen:'";
-    return [...read(limit, kind: 'NOT ($screen)'), ...read(screenLimit, kind: screen)]
+    return [...read(limit, kind: 'NOT ($_screenMessage)'), ...read(screenLimit, kind: _screenMessage)]
       ..sort((a, b) => (a['first_seq']! as int).compareTo(b['first_seq']! as int));
   }
 
@@ -2649,8 +2686,8 @@ class CompanionMemoryStore {
           ..['v19_spans'] = _v19Spans(fact, previous['source_rev'] as int).take(start).toList();
     }
     final oldRanges = _v19Spans(fact, previous['source_rev'] as int);
-    if (oldRanges.isNotEmpty) {
-      final raw = previous['text'] as String;
+    final raw = previous['text'];
+    if (oldRanges.isNotEmpty && raw is String) {
       final old = normalizeMemoryText(raw), edited = normalizeMemoryText(text);
       // The same normalized occurrence can have different UTF-16 offsets
       // after a whitespace-only edit. Keep the new raw offsets on the event.
@@ -2672,7 +2709,9 @@ class CompanionMemoryStore {
         suffix++;
       }
       for (final range in oldRanges) {
-        final span = normalizedSpan(raw, range.first as int, range.last as int);
+        final from = range.first as int, to = range.last as int;
+        if (from < 0 || to <= from || to > raw.length) continue;
+        final span = normalizedSpan(raw, from, to);
         final start = span.start, end = span.end;
         int? at;
         if (end <= prefix) {
@@ -2731,7 +2770,7 @@ class CompanionMemoryStore {
     final quotes = <String>[];
     void keep(int start, int end) {
       final quote = text.substring(start, end).trim();
-      if (RegExp(r'[^\p{P}\s]', unicode: true).hasMatch(quote)) quotes.add(quote);
+      if (RegExp(r'[^\p{P}\s\p{Cc}\p{Default_Ignorable_Code_Point}]', unicode: true).hasMatch(quote)) quotes.add(quote);
     }
     var cursor = 0;
     for (final span in spans) {
@@ -2741,6 +2780,8 @@ class CompanionMemoryStore {
     keep(cursor, text.length);
     return quotes;
   }
+
+  bool _hasEmptyExcludedQuotes(MemoryRow source) => (source['quote_parts'] as List?)?.isEmpty == true;
 
   MemoryRow _memorySourceView(MemoryRow source) {
     final excluded = _sourceExcludedFacts(source);
@@ -2966,6 +3007,18 @@ class CompanionMemoryStore {
     int Function(List<MemoryRow> sources, List<MemoryRow> cards)? estimateInputTokens,
   }) => _transaction(() {
     final at = _checkedNow();
+    // A previous version could archive and queue speech made only of format
+    // controls. Keep the original editable, but never spend a model turn on it.
+    _db.execute('''
+      UPDATE memory_events SET state='skipped',batch_id=NULL,
+        reason=CASE WHEN (SELECT typeof(text) FROM memory_messages WHERE id=memory_events.message_id)='text'
+          THEN 'empty_screen_line' ELSE 'unreadable_screen_text' END
+      WHERE seq IN (
+        SELECT e.seq FROM memory_events e JOIN memory_messages m ON m.id=e.message_id AND m.event_seq=e.seq
+        WHERE e.state='pending' AND $_screenMessage AND NOT companion_screen_has_text(m.text)
+      )
+    ''');
+    _advanceCursor();
     for (final claim in _db.select('SELECT * FROM memory_batches')) {
       final restored = _restoreBatch(claim, at);
       if (restored != null &&
@@ -2976,7 +3029,6 @@ class CompanionMemoryStore {
       }
       _dropBatch(claim['id'] as String);
     }
-    _advanceCursor();
     final pending = _db.select('''
       SELECT m.*,e.queued_at_ms,e.format_failures FROM memory_events e JOIN memory_messages m
         ON m.id=e.message_id AND m.source_rev=e.source_rev AND m.event_seq=e.seq
@@ -3013,6 +3065,13 @@ class CompanionMemoryStore {
       final source = _memorySourceView(row)
         ..remove('queued_at_ms')
         ..remove('format_failures');
+      // An older writer may have queued a quotation that now has no evidence.
+      if (_hasEmptyExcludedQuotes(source)) {
+        _db.execute("UPDATE memory_events SET state='skipped',reason='history_cutoff',batch_id=NULL WHERE seq=?", [
+          source['event_seq'],
+        ]);
+        continue;
+      }
       if (size([source], const []) > memoryBatchInputTokens) {
         _db.execute("UPDATE memory_events SET state='skipped',reason='input_too_long' WHERE seq=?", [
           source['event_seq'],
@@ -3061,12 +3120,12 @@ class CompanionMemoryStore {
           row['scope'] != 'real') {
         return null;
       }
-      sources.add(
-        _memorySourceView(row)
-          ..remove('claim_state')
-          ..remove('claim_rev')
-          ..remove('claim_seq'),
-      );
+      final source = _memorySourceView(row)
+        ..remove('claim_state')
+        ..remove('claim_rev')
+        ..remove('claim_seq');
+      if (_hasEmptyExcludedQuotes(source)) return null;
+      sources.add(source);
     }
     return sources;
   }
