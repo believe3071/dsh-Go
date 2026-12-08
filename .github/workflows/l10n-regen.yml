@@ -10,6 +10,9 @@ name: Regen l10n
 
 on:
   workflow_dispatch: {}
+  push:
+    paths:
+      - .github/workflows/l10n-regen.yml
 
 permissions:
   contents: write
