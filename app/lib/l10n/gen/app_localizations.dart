@@ -90,10 +90,7 @@ abstract class L10n {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('zh')
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('zh')];
 
   /// No description provided for @a11yRestoreTitle.
   ///
@@ -12651,7 +12648,15 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'把笔记整理改成：{date}的笔记，存成《{name}》，截止时间：{deadline}；{afterExit}；{queue}；{source}；{output}。'**
-  String companionNotesAmendSource(String date, String name, String deadline, String afterExit, String queue, String source, String output);
+  String companionNotesAmendSource(
+    String date,
+    String name,
+    String deadline,
+    String afterExit,
+    String queue,
+    String source,
+    String output,
+  );
 
   /// No description provided for @companionNotesRetry.
   ///
@@ -12951,7 +12956,14 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'修改找稿：只找这一层在 {date} 改过的 {formats} 文件。截止：{deadline}；{afterExit}；{queue}；{source}。'**
-  String companionFindAmendSource(String date, String formats, String deadline, String afterExit, String queue, String source);
+  String companionFindAmendSource(
+    String date,
+    String formats,
+    String deadline,
+    String afterExit,
+    String queue,
+    String source,
+  );
 
   /// No description provided for @companionFindDate.
   ///
@@ -13707,7 +13719,14 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'把这次票据整理改为新建《{name}》；截止：{deadline}；离开以后：{afterExit}；等待电脑：{queue}；原件：{inputs}；目标文件夹：{output}。'**
-  String companionReceiptAmendSource(String name, String deadline, String afterExit, String queue, String inputs, String output);
+  String companionReceiptAmendSource(
+    String name,
+    String deadline,
+    String afterExit,
+    String queue,
+    String inputs,
+    String output,
+  );
 
   /// No description provided for @companionReceiptNoText.
   ///
@@ -56608,18 +56627,18 @@ class _L10nDelegate extends LocalizationsDelegate<L10n> {
 }
 
 L10n lookupL10n(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en': return L10nEn();
-    case 'zh': return L10nZh();
+    case 'en':
+      return L10nEn();
+    case 'zh':
+      return L10nZh();
   }
 
   throw FlutterError(
     'L10n.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }
