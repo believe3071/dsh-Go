@@ -9,7 +9,7 @@
 name: Regen l10n
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions:
   contents: write
