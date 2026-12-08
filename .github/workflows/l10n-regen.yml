@@ -1,0 +1,67 @@
+# Regenerates the derived l10n tree on the same image CI validates with.
+#
+# `app/lib/l10n/app_*.arb` and `app/lib/l10n/gen/` are build products of
+# `app/lib/l10n/parts/*.arb` through tool/l10n_merge.py + `flutter gen-l10n`.
+# A checkout made outside this image can format them differently (the
+# formatter follows the Dart SDK shipped with the toolchain), which makes
+# `git diff --exit-code -- lib/l10n` fail on a tree that is otherwise correct.
+# Run this when that happens: it commits whatever the image produces.
+name: Regen l10n
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: regen-l10n
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.47.7
+
+jobs:
+  regen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Regenerate
+        run: python3 tool/l10n_merge.py
+      - name: Commit and push when it differs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "dsh-go-l10n"
+          git config user.email "l10n@users.noreply.github.com"
+          git add app/lib/l10n
+          if git diff --cached --quiet; then
+            echo "l10n already matches this image; nothing to commit." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
+          git commit -m "chore(l10n): regenerate the derived ARB and gen tree on the CI image
+
+Tool/l10n_merge.py output follows the Dart formatter shipped with the
+flutter 3.47.7 toolchain; a tree generated elsewhere can be semantically
+identical and still differ line by line, which fails
+\`git diff --exit-code -- lib/l10n\` in the analyze job."
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:main
+          echo "Pushed $(git rev-parse --short HEAD)." >> "$GITHUB_STEP_SUMMARY"
