@@ -60,11 +60,6 @@ jobs:
             exit 0
           fi
           git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
-          git commit -m "chore(l10n): regenerate the derived ARB and gen tree on the CI image
-
-Tool/l10n_merge.py output follows the Dart formatter shipped with the
-flutter 3.47.7 toolchain; a tree generated elsewhere can be semantically
-identical and still differ line by line, which fails
-\`git diff --exit-code -- lib/l10n\` in the analyze job."
+          git commit -m "chore(l10n): regenerate the derived ARB and gen tree on the CI image" -m "gen-l10n output follows the Dart formatter of the toolchain image; a tree generated elsewhere can be semantically identical and still differ line by line, which fails git diff --exit-code -- lib/l10n in the analyze job."
           git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:main
           echo "Pushed $(git rev-parse --short HEAD)." >> "$GITHUB_STEP_SUMMARY"
