@@ -2380,6 +2380,119 @@ void main() {
     });
   }
 
+  for (final action in ['confirmed chat', 'rejected chat', 'classifier receipt', 'classifier source', 'displayed aside']) {
+    test('a changed Light model preserves the dispatched screen $action', () async {
+      final dir = Directory.systemTemp.createTempSync('screen-model-change-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final path = '${dir.path}/memory.sqlite';
+      final writer = sqlite3.open(path);
+      addTearDown(writer.close);
+      final originalModel = companionLightModel;
+      addTearDown(() => companionLightModel = originalModel);
+      final classifier = action.startsWith('classifier');
+      final rejected = action == 'rejected chat';
+      final aside = action == 'displayed aside';
+      late final _Visit visit;
+      late final String requestId;
+      visit = await _Visit.open([
+        if (rejected) http.Response('busy', 429)
+        else _message(words: classifier ? '{"scene":"reading"}' : '我看见船头的鲸了。'),
+      ], memoryPath: path, beforeReply: (body) async {
+        final reservation = visit.memory.store.requests().single;
+        expect([body['model'], reservation['model']], [originalModel, originalModel]);
+        expect(reservation['sent_at_ms'], isNotNull);
+        requestId = reservation['id']! as String;
+        companionLightModel = companionLightModels.firstWhere((model) => model != originalModel);
+        if (action != 'classifier source') writer.execute('BEGIN IMMEDIATE');
+      });
+      visit.database.execute('PRAGMA busy_timeout=0');
+      await _screenStoryResident(visit, _AmbientUi()).openMemory();
+      try {
+        if (classifier) {
+          final result = await visit.agent.classifyScreen(context: {'type': 'screen_observation', 'text': '正在读第八章。'});
+          expect(result?.reading['scene'], 'reading');
+          if (action == 'classifier source') {
+            expect([result?.source.provider, result?.source.model], ['deepseek', originalModel]);
+            return;
+          }
+        } else if (aside) {
+          expect(await visit.agent.observeScreen(
+            context: {'type': 'screen_observation', 'observed_at_ms': _now, 'capture_method': 'tree', 'text': '船长出海。'},
+            isCurrentObservation: () async => true,
+          ), isTrue);
+        } else {
+          expect(await visit.agent.presentScreenQuip(text: '船头那团蓝色在动。', emotion: 'calm', observedAtMs: _now,
+            source: const ModelSelection(provider: 'screen-provider', model: 'screen-model')), isTrue);
+          await visit.attachment.submit('你也看见了吗？');
+        }
+        expect(visit.requests, hasLength(1));
+        expect(visit.memory.store.requests().single['raw_usage'], isNull);
+        // Close the old owner while the archive is still locked, before replaying the side file.
+        await visit.close();
+      } finally {
+        if (!writer.autocommit) writer.execute('ROLLBACK');
+      }
+      for (var opening = 0; opening < 2; opening++) {
+        final fresh = CompanionMemoryStore(sqlite3.open(path), nowMilliseconds: () => _now);
+        try {
+          final row = fresh.requests().single;
+          expect([row['id'], row['provider'], row['model'], row['terminal']],
+              [requestId, 'deepseek', originalModel, rejected ? 'http_error' : 'complete']);
+          if (rejected) {
+            expect((row['raw_usage'] as Map)['http_status'], 429);
+          } else {
+            expect([row['input_uncached'], row['output_tokens']], [12, 8]);
+          }
+          if (aside) {
+            expect(fresh.messages().map((r) => r['text']), ['我看见船头的鲸了。']);
+          } else if (!classifier) {
+            expect(fresh.messages().map((r) => r['text']), [
+              '船头那团蓝色在动。', '你也看见了吗？', if (!rejected) '我看见船头的鲸了。',
+            ]);
+          }
+        } finally {
+          fresh.close();
+        }
+      }
+    });
+  }
+
+  for (final classify in [true, false]) {
+    test('the reserved screen model reaches dispatch across an observation check (classify: $classify)', () async {
+      final originalModel = companionLightModel;
+      addTearDown(() => companionLightModel = originalModel);
+      final visit = await _Visit.open([_message(words: classify ? '{"scene":"reading"}' : '海面有一头鲸。')]);
+      await _screenStoryResident(visit, _AmbientUi()).openMemory();
+      final replacement = companionLightModels.firstWhere((model) => model != originalModel);
+      late final String requestId;
+      var changed = false;
+      Future<bool> stillCurrent() async {
+        if (!changed && visit.memory.store.requests().isNotEmpty) {
+          final reserved = visit.memory.store.requests().single;
+          expect(reserved['model'], originalModel);
+          expect(reserved['sent_at_ms'], isNull);
+          expect(visit.requests, isEmpty);
+          requestId = reserved['id']! as String;
+          changed = true;
+          companionLightModel = replacement;
+        }
+        return true;
+      }
+      final context = {'type': 'screen_observation', 'observed_at_ms': _now, 'capture_method': 'tree', 'text': '海面附近。'};
+      if (classify) {
+        final result = await visit.agent.classifyScreen(context: context, isCurrentObservation: stillCurrent);
+        expect(result?.source.model, originalModel);
+      } else {
+        expect(await visit.agent.observeScreen(context: context, isCurrentObservation: stillCurrent), isTrue);
+      }
+      expect(changed, isTrue);
+      final row = visit.memory.store.requests().single;
+      expect([row['id'], row['model'], visit.requests.single['model'], (row['raw_usage'] as Map)['model']],
+          [requestId, originalModel, originalModel, originalModel]);
+      expect(companionLightModel, replacement);
+    });
+  }
+
   test('a completed screen classification keeps its receipt across a short SQLite write lock', () async {
     final directory = Directory.systemTemp.createTempSync('screen-usage-');
     addTearDown(() => directory.deleteSync(recursive: true));
@@ -5289,15 +5402,17 @@ void main() {
     for (final openAi in [false, true])
       for (final code in ['completed empty', 'no response body', 'interrupted stream']) (openAi, code),
     (true, 'blank message'),
+    for (final openAi in [false, true])
+      for (final code in ['invisible message', 'visible invalid message']) (openAi, code),
     (true, 'thinking only'),
   ]) {
     test('a Full-mode screen classification uses the Host outcome before pacing (${openAi ? 'OpenAI ' : ''}$code)', () async {
       final peer = await NotesPeer.open();
       addTearDown(peer.close);
       final texts = <String>[];
-      final completeMessage = code == 'blank message' || code == 'thinking only';
+      final completeMessage = const {'blank message', 'thinking only', 'invisible message', 'visible invalid message'}.contains(code);
       final terminal = completeMessage ? 'complete' : code == 'interrupted stream' ? 'incomplete' : 'provider_error';
-      final cooldown = completeMessage || code == 'completed empty';
+      final cooldown = code != 'visible invalid message' && (completeMessage || code == 'completed empty');
       final provider = openAi ? 'openai-siwc' : HostModelRoute.provider;
       final model = openAi ? 'siwc-test' : companionLightModel;
       peer.respond = (request, body) async {
@@ -5332,7 +5447,14 @@ void main() {
           {'type': 'accepted', 'instanceId': HostModelRoute.instanceId, 'provider': provider, 'model': model},
           if (!openAi) {'type': 'dispatch', 'atMs': _now, 'boundary': 'fetch-invoked'},
           if (completeMessage) {'type': 'message', 'message': {
-            'content': [if (code == 'thinking only') {'type': 'thinking', 'thinking': 'thinking'} else {'type': 'text', 'text': '  '}],
+            'content': [
+              if (code == 'thinking only') {'type': 'thinking', 'thinking': 'thinking'}
+              else {'type': 'text', 'text': switch (code) {
+                'invisible message' => '\u2068\u200b\ufe0f\u2069',
+                'visible invalid message' => '\u2068♥️\u2069',
+                _ => '  ',
+              }},
+            ],
             'stopReason': 'end_turn', 'source': {'kind': 'model', 'provider': provider, 'model': model},
           }},
           {'type': 'finish', 'dispatched': openAi ? null : true, 'dispatchAtMs': openAi ? null : _now, 'terminal': terminal,
@@ -5340,7 +5462,7 @@ void main() {
             if (openAi && code == 'completed empty') 'emptyResponseCompleted': true,
             'usage': usage, if (!completeMessage) 'error': {'code': code == 'interrupted stream' ? 'STREAM_CLOSED' : openAi && noBody ? 'MALFORMED_RESPONSE' : 'EMPTY_RESPONSE'}},
         ];
-        request.response.headers.contentType = ContentType.parse('application/x-ndjson');
+        request.response.headers.contentType = ContentType('application', 'x-ndjson', charset: 'utf-8');
         for (final frame in frames) {
           request.response.writeln(jsonEncode({'requestId': id, ...frame}));
         }
@@ -5401,44 +5523,52 @@ void main() {
     });
   }
 
-  test('a paid empty text classification waits only for that same tree input', () async {
-    var elapsed = 1000;
-    final visit = await _Visit.open([for (var i = 0; i < 4; i++) _message(words: '')],
-        screenElapsedMilliseconds: () => elapsed);
-    final ambient = _AmbientUi();
-    final resident = _screenStoryResident(visit, ambient);
-    final native = _ScreenSamplePort(frequency: 'normal');
-    native.releaseNote.complete();
-    native.install();
-    final observer = CompanionScreenObserver(agent: visit.agent);
-    try {
-      await resident.openMemory();
-      await visit.container.read(companionPersonaProvider.notifier).ready;
-      observer.start();
-      await _until(() => native.reportedReasons.isNotEmpty);
-      elapsed += 19999;
-      await _until(() => native.samples >= 2);
-      native.text = '换到了另一集。';
-      await _until(() => visit.requests.any((body) => jsonEncode(body).contains(native.text)) &&
-          native.reportedReasons.length == visit.requests.length);
-      expect(visit.requests, hasLength(2),
-          reason: 'a fresh token for the same text stays free; the next sample with changed text is eligible');
-      elapsed += 20000;
-      await _until(() => native.reportedReasons.length >= 3);
-      final receipts = visit.memory.store.requests();
-      expect(receipts, hasLength(3));
-      expect(receipts.every((row) => row['sent_at_ms'] != null && row['terminal'] == 'complete' &&
-          row['raw_usage'] != null), isTrue);
-      expect(native.finishCalls, 0);
-      expect(ambient.presented, isEmpty);
-    } finally {
-      observer.dispose();
-      await pumpEventQueue();
-      native.close();
-      resident.close();
-      await visit.close();
-    }
-  });
+  for (final (label, reply, cooldown) in const [
+    ('empty', '', true),
+    ('invisible', '\u0000\u200d\u2060', true),
+    ('visible invalid', '坏\u2060回复', false),
+  ]) {
+    test('a paid $label text classification uses its outcome to pace the same tree input', () async {
+      var elapsed = 1000;
+      final visit = await _Visit.open([for (var i = 0; i < 4; i++) _message(words: reply)],
+          screenElapsedMilliseconds: () => elapsed);
+      final ambient = _AmbientUi();
+      final resident = _screenStoryResident(visit, ambient);
+      final native = _ScreenSamplePort(frequency: 'normal');
+      native.releaseNote.complete();
+      native.install();
+      final observer = CompanionScreenObserver(agent: visit.agent);
+      try {
+        await resident.openMemory();
+        await visit.container.read(companionPersonaProvider.notifier).ready;
+        observer.start();
+        await _until(() => native.reportedReasons.isNotEmpty);
+        elapsed += 19999;
+        await _until(() => native.samples >= 2);
+        native.text = '换到了另一集。';
+        await _until(() => visit.requests.any((body) => jsonEncode(body).contains(native.text)) &&
+            native.reportedReasons.length == visit.requests.length);
+        expect(visit.requests, hasLength(cooldown ? 2 : 3),
+            reason: 'only a completed invisible answer paces the same input');
+        if (cooldown) {
+          elapsed += 20000;
+          await _until(() => native.reportedReasons.length >= 3);
+        }
+        final receipts = visit.memory.store.requests();
+        expect(receipts, hasLength(3));
+        expect(receipts.every((row) => row['sent_at_ms'] != null && row['terminal'] == 'complete' &&
+            row['raw_usage'] != null), isTrue);
+        expect(native.finishCalls, 0);
+        expect(ambient.presented, isEmpty);
+      } finally {
+        observer.dispose();
+        await pumpEventQueue();
+        native.close();
+        resident.close();
+        await visit.close();
+      }
+    });
+  }
 
   for (final failure in ['no model', 'hourly quota', 'model error', 'invalid reply', 'aside error']) {
     test('screen snapshot explains $failure after the actual observation', () async {

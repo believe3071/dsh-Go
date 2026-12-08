@@ -162,16 +162,22 @@ extension CompanionHostUsageJournal on CompanionMemoryStore {
     return saved == null ? null : saved || prior.changed;
   }
 
+  void _notifyHostUsageImported() {
+    _hostUsageWrites.add((archive: (_mainFile, archiveId), writer: this, imported: true));
+  }
+
   bool? _writeHostChatUsage(
     MemoryRow delivery, Map<String, Object?> snapshot, int observedAt, {required bool mainReady}
   ) {
     if (mainReady) {
       try {
-        return importHostChatUsage(
+        final changed = importHostChatUsage(
           deliveryId: delivery['id']! as String,
           snapshot: snapshot,
           observedAtMs: observedAt,
         );
+        if (changed) _notifyHostUsageImported();
+        return changed;
       } on SqliteException catch (error) {
         if (error.resultCode != SqlError.SQLITE_BUSY && error.resultCode != SqlError.SQLITE_LOCKED &&
             error.resultCode != SqlError.SQLITE_FULL && error.resultCode != SqlError.SQLITE_READONLY) {
@@ -284,7 +290,7 @@ extension CompanionHostUsageJournal on CompanionMemoryStore {
             if (_importSavedHostUsage(archiveId, saved, timed: table == 'observed_host_usage') && !changed) {
               changed = true;
               // One owner wins the replay. Other live rooms can now read the committed receipt.
-              _hostUsageWrites.add((archive: (_mainFile, this.archiveId), writer: this, imported: true));
+              _notifyHostUsageImported();
             }
             imported.add((table, saved['checksum']));
           } on SqliteException {
@@ -489,7 +495,7 @@ extension CompanionHostUsageJournal on CompanionMemoryStore {
         probe.execute('BEGIN EXCLUSIVE');
         locked = true;
         usageTables = probe.select("""SELECT name FROM sqlite_schema WHERE type='table' AND name IN
-          ('receipts','confirmed_receipts','unsent_receipts','host_chat_snapshots','observed_host_usage',
+          ('receipts','confirmed_receipts','unsent_receipts','notice_receipts','host_chat_snapshots','observed_host_usage',
            'wording_receipts','maintenance_receipts','maintenance_unsent_receipts')""");
         final tables = probe.select("""SELECT name FROM sqlite_schema WHERE type='table' AND name IN
           ('shown_screen_lines','completed_chat_replies','confirmed_host_replies','original_receipt_order')""");
@@ -510,8 +516,11 @@ extension CompanionHostUsageJournal on CompanionMemoryStore {
         // A writer can hold RESERVED before its first page write creates a journal.
         if (!locked && !Platform.isWindows) {
           probe?.close();
-          probe = _claimDamagedJournal(path);
-          if (probe == null) return _JournalIsolation.retained;
+          final claim = _claimDamagedJournal(path);
+          probe = claim.probe;
+          if (probe == null) {
+            return claim.otherHandle ? _JournalIsolation.retryAfterRelease : _JournalIsolation.retained;
+          }
         }
       }
       if (usageTables != null && beforeIsolatingOriginals != null && !beforeIsolatingOriginals(probe!)) {
