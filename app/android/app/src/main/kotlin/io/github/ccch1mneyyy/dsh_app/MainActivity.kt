@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.provider.Settings
 import android.view.Display
 import android.view.MotionEvent
@@ -201,9 +202,22 @@ class MainActivity : FlutterActivity() {
         }
         val surface = view.holder.surface
         if (surface.isValid) {
-            val fps = want?.refreshRate
-                ?: if (refreshMode == "auto" && inForeground) normalDisplayMode()?.refreshRate ?: 60f else 0f
-            surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            // auto + no finger: force a fixed 60 fps at the surface layer. DEFAULT is only a
+            // hint that the system drops as soon as decorative frames arrive; FIXED_SOURCE
+            // is the compatibility mode used for fixed-rate content and does not depend on
+            // the device exposing a discrete 60 Hz Display.Mode.
+            val normal = refreshMode == "auto" && inForeground && !touchActive
+            val fps = when {
+                want != null -> want.refreshRate
+                normal -> 60f
+                else -> 0f
+            }
+            val compat = if (normal) Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
+                         else Surface.FRAME_RATE_COMPATIBILITY_DEFAULT
+            surface.setFrameRate(fps, compat)
+            Log.i("dsh-refresh", "apply: mode=$refreshMode fg=$inForeground touch=$touchActive " +
+                "want=${want?.refreshRate ?: 0f} normalMode=${normalDisplayMode()?.refreshRate ?: 0f} " +
+                "target=$target fps=$fps compat=$compat")
         }
     }
 
@@ -218,9 +232,10 @@ class MainActivity : FlutterActivity() {
             return cached
         }
         val best = display.supportedModes
-            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
-            .filter { it.refreshRate in 50f..75f }
+            .filter { it.refreshRate in 45f..75f }
             .minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
+        Log.i("dsh-refresh", "normalDisplayMode: all=${display.supportedModes.map { it.refreshRate }} " +
+            "picked=${best?.refreshRate ?: 0f} id=${best?.modeId ?: 0}")
         normalDisplayId = display.displayId
         normalWidth = now.physicalWidth
         normalHeight = now.physicalHeight
