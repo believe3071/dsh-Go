@@ -4177,7 +4177,7 @@
   "performanceFluid": "Fluid motion",
   "performanceFluidHint": "Springy releases, a soft glow under your finger, cards that open into pages. Costs almost no battery",
   "performanceMotionDetails": "Motion details",
-  "performanceMotionDetailsHint": "Tune progressive blur, shimmer, and text reveal",
+  "performanceMotionDetailsHint": "Individually control interface and chat animations",
   "performanceProgressiveBlur": "Progressive edge blur",
   "performanceProgressiveBlurHint": "Soften content fading under top and bottom bars",
   "performanceTextShimmer": "Thinking text shimmer",
