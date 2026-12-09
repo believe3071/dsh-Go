@@ -35,6 +35,11 @@ void main() {
         expect(policy.textShimmer, full);
         expect(policy.textScramble, isFalse);
         expect(policy.dynamicToolbar, full);
+        expect(policy.thinkingOrb, full);
+        expect(policy.streamedReveal, full);
+        expect(policy.thinkingTicker, full);
+        expect(policy.stallDot, full);
+        expect(policy.listFollow, full);
         expect(policy.petEnabled, full);
         expect(policy.autoStartLocal, full);
         expect(policy.recommendRemote, !full);
@@ -236,6 +241,35 @@ void main() {
       await container.read(performancePrefsProvider.notifier).setMode(PerformanceMode.light);
       expect(container.read(performancePrefsProvider).mode, PerformanceMode.light);
       expect((await SharedPreferences.getInstance()).getString('performance.mode'), 'light');
+    });
+
+    test('chat motion switches persist independently and reset to profile defaults', () async {
+      start(tier: DeviceTier.high);
+      await loaded(container);
+      final notifier = container.read(performancePrefsProvider.notifier);
+      await notifier.setThinkingOrb(false);
+      await notifier.setStreamedReveal(false);
+      await notifier.setThinkingTicker(false);
+      await notifier.setStallDot(false);
+      await notifier.setListFollow(false);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(PerformancePrefsController.thinkingOrbKey), isFalse);
+      expect(prefs.getBool(PerformancePrefsController.streamedRevealKey), isFalse);
+      expect(prefs.getBool(PerformancePrefsController.thinkingTickerKey), isFalse);
+      expect(prefs.getBool(PerformancePrefsController.stallDotKey), isFalse);
+      expect(prefs.getBool(PerformancePrefsController.listFollowKey), isFalse);
+      expect(container.read(performanceDefaultsProvider).thinkingOrb, isFalse);
+      expect(container.read(performanceDefaultsProvider).streamedReveal, isFalse);
+      expect(container.read(performanceDefaultsProvider).thinkingTicker, isFalse);
+      expect(container.read(performanceDefaultsProvider).stallDot, isFalse);
+      expect(container.read(performanceDefaultsProvider).listFollow, isFalse);
+      await notifier.resetEffects();
+      final defaults = container.read(performanceDefaultsProvider);
+      expect(defaults.thinkingOrb, isTrue);
+      expect(defaults.streamedReveal, isTrue);
+      expect(defaults.thinkingTicker, isTrue);
+      expect(defaults.stallDot, isTrue);
+      expect(defaults.listFollow, isTrue);
     });
 
     test('resetting effects removes only their overrides', () async {
