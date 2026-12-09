@@ -430,7 +430,7 @@ void main() {
       await tester.tap(blur);
       await tester.pumpAndSettle();
       expect(scope(tester).progressiveBlur, isFalse);
-      expect(find.descendant(of: details, matching: find.text('3/4')), findsOneWidget);
+      expect(find.descendant(of: details, matching: find.text('8/9')), findsOneWidget);
 
       // Reset returns to profile defaults.
       final reset = find.byKey(const ValueKey('performance-reset-effects'));
@@ -440,7 +440,7 @@ void main() {
       expect(c.read(performancePrefsProvider).hasEffectOverrides, isFalse);
       expect(scope(tester).progressiveBlur, isTrue);
       expect(scope(tester).textScramble, isFalse);
-      expect(find.descendant(of: details, matching: find.text('3/4')), findsOneWidget);
+      expect(find.descendant(of: details, matching: find.text('8/9')), findsOneWidget);
     });
 
     testWidgets('system disableAnimations hides motion details and clears all 9 scope flags', (tester) async {
