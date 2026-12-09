@@ -56,10 +56,12 @@ class StatusDot extends StatefulWidget {
 class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMixin {
   AnimationController? _pulse;
   Animation<double>? _opacity;
+  bool _effects = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _effects = AppMotion.statusDot(context);
     _sync();
   }
 
@@ -70,7 +72,7 @@ class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMix
   }
 
   void _sync() {
-    if (widget.tone == StatusTone.busy && !AppMotion.reduced(context)) {
+    if (widget.tone == StatusTone.busy && !AppMotion.reduced(context) && _effects) {
       final pulse = _pulse ??= AnimationController(
         vsync: this,
         duration: const Duration(milliseconds: 1200),

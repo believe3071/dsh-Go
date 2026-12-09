@@ -9,6 +9,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../theme/motion.dart';
+
 /// DeepSeek 官方蓝。浅色玻璃上约 3.9–4.3:1(图形的 3:1 线以上)。
 const deepSeekBlue = Color(0xFF4D6BFE);
 
@@ -141,6 +143,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   final _repaint = ValueNotifier<int>(0);
   WhaleAtlas? _atlas = WhaleSprites.cached;
   bool _reduced = false;
+  bool _effects = true;
 
   /// 交叉淡变的时长。
   static const _blend = Duration(milliseconds: 320);
@@ -185,6 +188,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _effects = AppMotion.activityWhale(context);
     _sync();
   }
 
@@ -208,7 +212,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
     super.dispose();
   }
 
-  bool get _moving => !widget.still && !_reduced;
+  bool get _moving => !widget.still && !_reduced && _effects;
 
   /// 正在游的那一套;静止时为 1(静止图)。
   @visibleForTesting

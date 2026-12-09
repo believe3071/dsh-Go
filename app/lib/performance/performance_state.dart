@@ -127,6 +127,10 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
   static const thinkingTickerKey = 'performance.thinking_ticker';
   static const stallDotKey = 'performance.stall_dot';
   static const listFollowKey = 'performance.list_follow';
+  static const activityWhaleKey = 'performance.activity_whale';
+  static const statusDotKey = 'performance.status_dot';
+  static const progressHaloKey = 'performance.progress_halo';
+  static const skeletonKey = 'performance.skeleton';
   static const refreshRateKey = 'performance.refresh_rate';
   static const frameCacheKey = 'performance.frame_cache';
   late Future<void> ready;
@@ -155,6 +159,10 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
         thinkingTicker: prefs.getBool(thinkingTickerKey),
         stallDot: prefs.getBool(stallDotKey),
         listFollow: prefs.getBool(listFollowKey),
+        activityWhale: prefs.getBool(activityWhaleKey),
+        statusDot: prefs.getBool(statusDotKey),
+        progressHalo: prefs.getBool(progressHaloKey),
+        skeleton: prefs.getBool(skeletonKey),
         refreshRate: RefreshRateMode.values.asNameMap()[prefs.getString(refreshRateKey)] ?? RefreshRateMode.auto,
         frameCache: prefs.getBool(frameCacheKey) ?? true,
         loaded: true,
@@ -204,6 +212,14 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
       _save((s) => s.copyWith(stallDot: value), (p) => p.setBool(stallDotKey, value));
   Future<void> setListFollow(bool value) =>
       _save((s) => s.copyWith(listFollow: value), (p) => p.setBool(listFollowKey, value));
+  Future<void> setActivityWhale(bool value) =>
+      _save((s) => s.copyWith(activityWhale: value), (p) => p.setBool(activityWhaleKey, value));
+  Future<void> setStatusDot(bool value) =>
+      _save((s) => s.copyWith(statusDot: value), (p) => p.setBool(statusDotKey, value));
+  Future<void> setProgressHalo(bool value) =>
+      _save((s) => s.copyWith(progressHalo: value), (p) => p.setBool(progressHaloKey, value));
+  Future<void> setSkeleton(bool value) =>
+      _save((s) => s.copyWith(skeleton: value), (p) => p.setBool(skeletonKey, value));
   Future<void> setRefreshRate(RefreshRateMode mode) =>
       _save((s) => s.copyWith(refreshRate: mode), (p) => p.setString(refreshRateKey, mode.name));
   Future<void> setFrameCache(bool value) async {
@@ -229,6 +245,10 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
     await p.remove(thinkingTickerKey);
     await p.remove(stallDotKey);
     await p.remove(listFollowKey);
+    await p.remove(activityWhaleKey);
+    await p.remove(statusDotKey);
+    await p.remove(progressHaloKey);
+    await p.remove(skeletonKey);
   });
 }
 
@@ -265,6 +285,10 @@ Map<String, Object?> performanceDiagnostics(Ref ref) {
       'thinkingTickerOverride': prefs.thinkingTicker,
       'stallDotOverride': prefs.stallDot,
       'listFollowOverride': prefs.listFollow,
+      'activityWhaleOverride': prefs.activityWhale,
+      'statusDotOverride': prefs.statusDot,
+      'progressHaloOverride': prefs.progressHalo,
+      'skeletonOverride': prefs.skeleton,
       'refreshRate': prefs.refreshRate.name,
       if (ref.read(operatingSystemProvider) == 'ohos') 'frameCache': prefs.frameCache,
     },

@@ -245,6 +245,10 @@ class AppMotionScope extends InheritedWidget {
     this.thinkingTicker,
     this.stallDot,
     this.listFollow,
+    this.activityWhale,
+    this.statusDot,
+    this.progressHalo,
+    this.skeleton,
     required super.child,
   });
 
@@ -259,6 +263,10 @@ class AppMotionScope extends InheritedWidget {
   final bool? thinkingTicker;
   final bool? stallDot;
   final bool? listFollow;
+  final bool? activityWhale;
+  final bool? statusDot;
+  final bool? progressHalo;
+  final bool? skeleton;
 
   @override
   bool updateShouldNotify(AppMotionScope oldWidget) =>
@@ -271,7 +279,11 @@ class AppMotionScope extends InheritedWidget {
       streamedReveal != oldWidget.streamedReveal ||
       thinkingTicker != oldWidget.thinkingTicker ||
       stallDot != oldWidget.stallDot ||
-      listFollow != oldWidget.listFollow;
+      listFollow != oldWidget.listFollow ||
+      activityWhale != oldWidget.activityWhale ||
+      statusDot != oldWidget.statusDot ||
+      progressHalo != oldWidget.progressHalo ||
+      skeleton != oldWidget.skeleton;
 }
 
 /// 把弹簧换算成曲线,给只认「曲线 + 时长」的接口([AnimatedSwitcher]、

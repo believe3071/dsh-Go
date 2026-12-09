@@ -70,6 +70,10 @@ class PerformancePrefs {
     this.thinkingTicker,
     this.stallDot,
     this.listFollow,
+    this.activityWhale,
+    this.statusDot,
+    this.progressHalo,
+    this.skeleton,
     this.refreshRate = RefreshRateMode.auto,
     this.frameCache = true,
     this.loaded = false,
@@ -98,6 +102,10 @@ class PerformancePrefs {
   final bool? thinkingTicker;
   final bool? stallDot;
   final bool? listFollow;
+  final bool? activityWhale;
+  final bool? statusDot;
+  final bool? progressHalo;
+  final bool? skeleton;
   final RefreshRateMode refreshRate;
 
   /// HarmonyOS's engine holds back one frame to smooth rate changes, at slightly more touch
@@ -118,7 +126,11 @@ class PerformancePrefs {
       streamedReveal != null ||
       thinkingTicker != null ||
       stallDot != null ||
-      listFollow != null;
+      listFollow != null ||
+      activityWhale != null ||
+      statusDot != null ||
+      progressHalo != null ||
+      skeleton != null;
 
   PerformancePrefs copyWith({
     PerformanceMode? mode,
@@ -134,6 +146,10 @@ class PerformancePrefs {
     bool? thinkingTicker,
     bool? stallDot,
     bool? listFollow,
+    bool? activityWhale,
+    bool? statusDot,
+    bool? progressHalo,
+    bool? skeleton,
     RefreshRateMode? refreshRate,
     bool? frameCache,
     bool? loaded,
@@ -152,6 +168,10 @@ class PerformancePrefs {
     thinkingTicker: resetEffects ? null : thinkingTicker ?? this.thinkingTicker,
     stallDot: resetEffects ? null : stallDot ?? this.stallDot,
     listFollow: resetEffects ? null : listFollow ?? this.listFollow,
+    activityWhale: resetEffects ? null : activityWhale ?? this.activityWhale,
+    statusDot: resetEffects ? null : statusDot ?? this.statusDot,
+    progressHalo: resetEffects ? null : progressHalo ?? this.progressHalo,
+    skeleton: resetEffects ? null : skeleton ?? this.skeleton,
     refreshRate: refreshRate ?? this.refreshRate,
     frameCache: frameCache ?? this.frameCache,
     loaded: loaded ?? this.loaded,
@@ -173,6 +193,10 @@ class PerformanceDefaults {
     this.thinkingTicker = false,
     this.stallDot = false,
     this.listFollow = false,
+    this.activityWhale = false,
+    this.statusDot = false,
+    this.progressHalo = false,
+    this.skeleton = false,
     required this.petEnabled,
     required this.autoStartLocal,
     required this.recommendRemote,
@@ -203,6 +227,10 @@ class PerformanceDefaults {
       thinkingTicker: !reduceMotion && (prefs.thinkingTicker ?? fluid),
       stallDot: !reduceMotion && (prefs.stallDot ?? fluid),
       listFollow: !reduceMotion && (prefs.listFollow ?? fluid),
+      activityWhale: !reduceMotion && (prefs.activityWhale ?? fluid),
+      statusDot: !reduceMotion && (prefs.statusDot ?? fluid),
+      progressHalo: !reduceMotion && (prefs.progressHalo ?? fluid),
+      skeleton: !reduceMotion && (prefs.skeleton ?? fluid),
       petEnabled: !light,
       autoStartLocal: !light,
       recommendRemote: light || snapshot.tier == DeviceTier.low,
@@ -232,6 +260,10 @@ class PerformanceDefaults {
   final bool thinkingTicker;
   final bool stallDot;
   final bool listFollow;
+  final bool activityWhale;
+  final bool statusDot;
+  final bool progressHalo;
+  final bool skeleton;
   final bool petEnabled;
   final bool autoStartLocal;
   final bool recommendRemote;
@@ -253,6 +285,10 @@ class PerformanceDefaults {
     'thinkingTicker': thinkingTicker,
     'stallDot': stallDot,
     'listFollow': listFollow,
+    'activityWhale': activityWhale,
+    'statusDot': statusDot,
+    'progressHalo': progressHalo,
+    'skeleton': skeleton,
     'petEnabledDefault': petEnabled,
     'autoStartLocalDefault': autoStartLocal,
     'recommendRemote': recommendRemote,

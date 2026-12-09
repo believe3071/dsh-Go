@@ -37,10 +37,12 @@ class ProgressHalo extends StatefulWidget {
 class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMixin {
   late final AnimationController _breath = AnimationController(vsync: this, duration: AppMotion.breath);
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  bool _effects = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _effects = AppMotion.progressHalo(context);
     _sync();
   }
 
@@ -52,7 +54,7 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
 
   void _sync() {
     final reduced = AppMotion.reduced(context);
-    if (reduced) {
+    if (reduced || !_effects) {
       _breath
         ..stop()
         ..value = 0.5;

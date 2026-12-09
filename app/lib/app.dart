@@ -251,6 +251,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
           thinkingTicker: p.thinkingTicker,
           stallDot: p.stallDot,
           listFollow: p.listFollow,
+          activityWhale: p.activityWhale,
+          statusDot: p.statusDot,
+          progressHalo: p.progressHalo,
+          skeleton: p.skeleton,
         ),
       ),
     );
@@ -314,6 +318,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
             thinkingTicker: performance.thinkingTicker && !reduced,
             stallDot: performance.stallDot && !reduced,
             listFollow: performance.listFollow && !reduced,
+            activityWhale: performance.activityWhale && !reduced,
+            statusDot: performance.statusDot && !reduced,
+            progressHalo: performance.progressHalo && !reduced,
+            skeleton: performance.skeleton && !reduced,
             child: ThemeRevealHost(
               child: Stack(
                 fit: StackFit.expand,
