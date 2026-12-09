@@ -486,9 +486,11 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
     if (_timer != null || !_enabled) return;
     _last = Duration.zero;
     _elapsed = Duration.zero;
-    _timer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+    // 位移插值保持 60fps：文字滚动是唯一对帧率敏感的装饰，30fps 会看出台阶。
+    // 换字仍是 _publishEvery（1/30），每两拍才换一次，节奏和原来一样。
+    _timer = Timer.periodic(const Duration(milliseconds: 16), (_) {
       if (!mounted) return;
-      _elapsed += const Duration(milliseconds: 33);
+      _elapsed += const Duration(milliseconds: 16);
       _tick(_elapsed);
     });
   }
