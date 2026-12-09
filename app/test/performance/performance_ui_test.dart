@@ -393,6 +393,10 @@ void main() {
     testWidgets('folds by default, expands 9 switches, updates AppMotionScope, and resets', (tester) async {
       window(tester);
       final c = await mount(tester, const PerformancePage());
+      // The preferences controller loads asynchronously; wait for it before
+      // tapping a switch so the test observes the persisted override, not a
+      // still-pending startup read racing the user action.
+      await c.read(performancePrefsProvider.notifier).ready;
       await tester.pumpAndSettle();
 
       expect(scope(tester).progressiveBlur, isTrue);
