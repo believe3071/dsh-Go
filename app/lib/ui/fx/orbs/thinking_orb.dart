@@ -122,7 +122,19 @@ class ThinkingOrb extends StatefulWidget {
 class _ThinkingOrbState extends State<ThinkingOrb> with SingleTickerProviderStateMixin {
   final _clock = _OrbClock();
   final _frame = OrbFrame();
-  late final Ticker _ticker = createTicker((_) => _clock.tick());
+
+  /// A repaint every vsync is enough to hold an LTPO panel at 120 Hz for the whole
+  /// conversation: the orb is on screen while thinking, streaming and running tools,
+  /// and each tick asks CustomPaint(repaint: clock) to draw again. The presets are slow
+  /// (a breath is seconds), so ~30 fps is visually identical and stops feeding the
+  /// continuous frame stream that makes the panel lock high.
+  static const _repaintEvery = Duration(milliseconds: 33);
+  Duration _lastRepaint = Duration.zero;
+  late final Ticker _ticker = createTicker((elapsed) {
+    if (elapsed - _lastRepaint < _repaintEvery) return;
+    _lastRepaint = elapsed;
+    _clock.tick();
+  });
   bool _reduced = false;
   double? _frozen;
 
@@ -151,6 +163,7 @@ class _ThinkingOrbState extends State<ThinkingOrb> with SingleTickerProviderStat
         ..tick();
     }
     if (run && !_ticker.isActive) {
+      _lastRepaint = Duration.zero;
       _ticker.start();
     } else if (!run && _ticker.isActive) {
       _ticker.stop();
