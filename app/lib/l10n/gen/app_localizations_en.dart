@@ -14258,7 +14258,7 @@ class L10nEn extends L10n {
   String get performanceMotionDetails => 'Motion details';
 
   @override
-  String get performanceMotionDetailsHint => 'Tune progressive blur, shimmer, and text reveal';
+  String get performanceMotionDetailsHint => 'Individually control interface and chat animations';
 
   @override
   String get performanceProgressiveBlur => 'Progressive edge blur';
