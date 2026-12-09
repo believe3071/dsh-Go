@@ -14285,6 +14285,36 @@ class L10nEn extends L10n {
   String get performanceDynamicToolbarHint => 'Spring transitions when toolbars expand and settle';
 
   @override
+  String get performanceThinkingOrb => 'Thinking orb';
+
+  @override
+  String get performanceThinkingOrbHint => 'Show the animated particle orb while the model is thinking';
+
+  @override
+  String get performanceStreamedReveal => 'Streamed text reveal';
+
+  @override
+  String get performanceStreamedRevealHint => 'Fade new reply text in at a readable pace';
+
+  @override
+  String get performanceThinkingTicker => 'Thinking text scroll';
+
+  @override
+  String get performanceThinkingTickerHint => 'Smoothly scroll thinking text to its newest content';
+
+  @override
+  String get performanceStallDot => 'Reply pause indicator';
+
+  @override
+  String get performanceStallDotHint => 'Show a subtle breathing dot when generation pauses';
+
+  @override
+  String get performanceListFollow => 'Animated list following';
+
+  @override
+  String get performanceListFollowHint => 'Smoothly follow new content while pinned to the bottom';
+
+  @override
   String get performanceFollowMode => 'Follow the performance mode';
 
   @override
