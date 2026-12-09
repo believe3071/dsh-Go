@@ -65,6 +65,11 @@ class PerformancePrefs {
     this.textShimmer,
     this.textScramble,
     this.dynamicToolbar,
+    this.thinkingOrb,
+    this.streamedReveal,
+    this.thinkingTicker,
+    this.stallDot,
+    this.listFollow,
     this.refreshRate = RefreshRateMode.auto,
     this.frameCache = true,
     this.loaded = false,
@@ -88,6 +93,11 @@ class PerformancePrefs {
 
   /// 弹出与展开工具栏弹簧动效(见 `AppMotion.dynamicToolbar`)。
   final bool? dynamicToolbar;
+  final bool? thinkingOrb;
+  final bool? streamedReveal;
+  final bool? thinkingTicker;
+  final bool? stallDot;
+  final bool? listFollow;
   final RefreshRateMode refreshRate;
 
   /// HarmonyOS's engine holds back one frame to smooth rate changes, at slightly more touch
@@ -103,7 +113,12 @@ class PerformancePrefs {
       progressiveBlur != null ||
       textShimmer != null ||
       textScramble != null ||
-      dynamicToolbar != null;
+      dynamicToolbar != null ||
+      thinkingOrb != null ||
+      streamedReveal != null ||
+      thinkingTicker != null ||
+      stallDot != null ||
+      listFollow != null;
 
   PerformancePrefs copyWith({
     PerformanceMode? mode,
@@ -114,6 +129,11 @@ class PerformancePrefs {
     bool? textShimmer,
     bool? textScramble,
     bool? dynamicToolbar,
+    bool? thinkingOrb,
+    bool? streamedReveal,
+    bool? thinkingTicker,
+    bool? stallDot,
+    bool? listFollow,
     RefreshRateMode? refreshRate,
     bool? frameCache,
     bool? loaded,
@@ -127,6 +147,11 @@ class PerformancePrefs {
     textShimmer: resetEffects ? null : textShimmer ?? this.textShimmer,
     textScramble: resetEffects ? null : textScramble ?? this.textScramble,
     dynamicToolbar: resetEffects ? null : dynamicToolbar ?? this.dynamicToolbar,
+    thinkingOrb: resetEffects ? null : thinkingOrb ?? this.thinkingOrb,
+    streamedReveal: resetEffects ? null : streamedReveal ?? this.streamedReveal,
+    thinkingTicker: resetEffects ? null : thinkingTicker ?? this.thinkingTicker,
+    stallDot: resetEffects ? null : stallDot ?? this.stallDot,
+    listFollow: resetEffects ? null : listFollow ?? this.listFollow,
     refreshRate: refreshRate ?? this.refreshRate,
     frameCache: frameCache ?? this.frameCache,
     loaded: loaded ?? this.loaded,
@@ -143,6 +168,11 @@ class PerformanceDefaults {
     this.textShimmer = false,
     this.textScramble = false,
     this.dynamicToolbar = false,
+    this.thinkingOrb = false,
+    this.streamedReveal = false,
+    this.thinkingTicker = false,
+    this.stallDot = false,
+    this.listFollow = false,
     required this.petEnabled,
     required this.autoStartLocal,
     required this.recommendRemote,
@@ -167,6 +197,11 @@ class PerformanceDefaults {
       textShimmer: !reduceMotion && (prefs.textShimmer ?? !light),
       textScramble: !reduceMotion && (prefs.textScramble ?? false),
       dynamicToolbar: !reduceMotion && (prefs.dynamicToolbar ?? !light),
+      thinkingOrb: !reduceMotion && (prefs.thinkingOrb ?? !light),
+      streamedReveal: !reduceMotion && fluid && (prefs.streamedReveal ?? true),
+      thinkingTicker: !reduceMotion && fluid && (prefs.thinkingTicker ?? true),
+      stallDot: !reduceMotion && fluid && (prefs.stallDot ?? true),
+      listFollow: !reduceMotion && fluid && (prefs.listFollow ?? true),
       petEnabled: !light,
       autoStartLocal: !light,
       recommendRemote: light || snapshot.tier == DeviceTier.low,
@@ -191,6 +226,11 @@ class PerformanceDefaults {
 
   /// 弹出与展开工具栏弹簧过渡。
   final bool dynamicToolbar;
+  final bool thinkingOrb;
+  final bool streamedReveal;
+  final bool thinkingTicker;
+  final bool stallDot;
+  final bool listFollow;
   final bool petEnabled;
   final bool autoStartLocal;
   final bool recommendRemote;
@@ -207,6 +247,11 @@ class PerformanceDefaults {
     'textShimmer': textShimmer,
     'textScramble': textScramble,
     'dynamicToolbar': dynamicToolbar,
+    'thinkingOrb': thinkingOrb,
+    'streamedReveal': streamedReveal,
+    'thinkingTicker': thinkingTicker,
+    'stallDot': stallDot,
+    'listFollow': listFollow,
     'petEnabledDefault': petEnabled,
     'autoStartLocalDefault': autoStartLocal,
     'recommendRemote': recommendRemote,
