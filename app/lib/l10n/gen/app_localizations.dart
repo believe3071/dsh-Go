@@ -25234,70 +25234,80 @@ abstract class L10n {
   /// **'思考光球'**
   /// No description provided for @performanceThinkingOrb.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'思考光球'**
   String get performanceThinkingOrb;
 
   /// In zh, this message translates to:
   /// **'思考期间显示动态点阵光球'**
   /// No description provided for @performanceThinkingOrbHint.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'思考期间显示动态点阵光球'**
   String get performanceThinkingOrbHint;
 
   /// In zh, this message translates to:
   /// **'正文流式渐显'**
   /// No description provided for @performanceStreamedReveal.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'正文流式渐显'**
   String get performanceStreamedReveal;
 
   /// In zh, this message translates to:
   /// **'新生成的正文按阅读节奏逐步淡入'**
   /// No description provided for @performanceStreamedRevealHint.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'新生成的正文按阅读节奏逐步淡入'**
   String get performanceStreamedRevealHint;
 
   /// In zh, this message translates to:
   /// **'思考文字滚动'**
   /// No description provided for @performanceThinkingTicker.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'思考文字滚动'**
   String get performanceThinkingTicker;
 
   /// In zh, this message translates to:
   /// **'思考内容更新时平滑滚动到最新文字'**
   /// No description provided for @performanceThinkingTickerHint.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'思考内容更新时平滑滚动到最新文字'**
   String get performanceThinkingTickerHint;
 
   /// In zh, this message translates to:
   /// **'回复停顿呼吸点'**
   /// No description provided for @performanceStallDot.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'回复停顿呼吸点'**
   String get performanceStallDot;
 
   /// In zh, this message translates to:
   /// **'模型暂时没有新内容时显示轻微呼吸提示'**
   /// No description provided for @performanceStallDotHint.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'模型暂时没有新内容时显示轻微呼吸提示'**
   String get performanceStallDotHint;
 
   /// In zh, this message translates to:
   /// **'列表自动跟随动画'**
   /// No description provided for @performanceListFollow.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'列表自动跟随动画'**
   String get performanceListFollow;
 
   /// In zh, this message translates to:
   /// **'贴底阅读时平滑跟随新生成的内容'**
   /// No description provided for @performanceListFollowHint.
   ///
-  /// In zh, this message translates to the localized label or hint.
+  /// In zh, this message translates to:
+  /// **'贴底阅读时平滑跟随新生成的内容'**
   String get performanceListFollowHint;
 
   /// No description provided for @performanceFollowMode.
