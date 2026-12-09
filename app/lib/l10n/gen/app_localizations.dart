@@ -25179,7 +25179,7 @@ abstract class L10n {
   /// No description provided for @performanceMotionDetailsHint.
   ///
   /// In zh, this message translates to:
-  /// **'按需开启渐进模糊、扫光与文字出场'**
+  /// **'按需控制界面与聊天中的各项动效'**
   String get performanceMotionDetailsHint;
 
   /// No description provided for @performanceProgressiveBlur.
