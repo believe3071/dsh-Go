@@ -13528,7 +13528,7 @@ class L10nZh extends L10n {
   String get performanceMotionDetails => '动效细节';
 
   @override
-  String get performanceMotionDetailsHint => '按需开启渐进模糊、扫光与文字出场';
+  String get performanceMotionDetailsHint => '按需控制界面与聊天中的各项动效';
 
   @override
   String get performanceProgressiveBlur => '渐进边缘模糊';
