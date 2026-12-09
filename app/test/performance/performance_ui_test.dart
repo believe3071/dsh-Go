@@ -420,7 +420,12 @@ void main() {
       await tester.pumpAndSettle();
       final scramble = find.byKey(const ValueKey('performance-text-scramble'));
       expect(scramble, findsOneWidget);
-      await tester.ensureVisible(scramble);
+      await tester.scrollUntilVisible(
+        scramble,
+        240,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(scramble);
       await tester.pumpAndSettle();
 
