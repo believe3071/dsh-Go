@@ -150,7 +150,7 @@ class _ThinkingPillState extends State<ThinkingPill> {
             child: Center(
               // 思考中是一颗慢慢变形的点阵小光球(Libraries.dev 思考光球),想完换回静止的图形
               // (和标签一样直接换,不叠着淡入淡出)。
-              child: active
+              child: active && AppMotion.thinkingOrb(context)
                   ? ThinkingOrb(state: OrbState.breathing, size: OrbSize.px20, displaySize: 18, ink: OrbInk.tint(brand))
                   : ThinkGlyph(size: 15, color: brand),
             ),
@@ -335,7 +335,7 @@ class ThinkingTicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (AppMotion.fluid(context)) return _FluidTicker(text: text);
+    if (AppMotion.fluid(context) && AppMotion.thinkingTicker(context)) return _FluidTicker(text: text);
     final style = StreamRow.detail(context);
     final scaler = MediaQuery.textScalerOf(context);
     final lineHeight = scaler.scale(style?.fontSize ?? 13) * (style?.height ?? 1.3);
@@ -363,7 +363,7 @@ class ThinkingTicker extends StatelessWidget {
           height: height,
           child: ClipRect(
             child: AnimatedContainer(
-              duration: AppMotion.of(context, AppMotion.quick),
+              duration: AppMotion.thinkingTicker(context) ? AppMotion.of(context, AppMotion.quick) : Duration.zero,
               // 匀速上移:每次换行都重新给目标，缓动会在每一行开头重新缓起、结尾
               // 重新缓停，连起来就是一顿一顿的。
               curve: Curves.linear,
