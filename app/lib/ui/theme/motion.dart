@@ -222,7 +222,7 @@ abstract final class AppMotion {
   static Duration of(BuildContext context, Duration duration) => reduced(context) ? Duration.zero : duration;
 }
 
-/// 告诉子树当前的动效开关（[AppMotion.fluid] 及 4 项精细动效）。挂在 `MaterialApp.builder` 里；
+/// 告诉子树当前的动效开关（灵动档、界面细节及聊天动效）。挂在 `MaterialApp.builder` 里；
 /// 树上没有它（测试、独立预览）就是标准档且精细动效全关。
 class AppMotionScope extends InheritedWidget {
   const AppMotionScope({
