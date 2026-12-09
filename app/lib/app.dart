@@ -246,6 +246,11 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
           textShimmer: p.textShimmer,
           textScramble: p.textScramble,
           dynamicToolbar: p.dynamicToolbar,
+          thinkingOrb: p.thinkingOrb,
+          streamedReveal: p.streamedReveal,
+          thinkingTicker: p.thinkingTicker,
+          stallDot: p.stallDot,
+          listFollow: p.listFollow,
         ),
       ),
     );
@@ -304,6 +309,11 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
             textShimmer: performance.textShimmer && !reduced,
             textScramble: performance.textScramble && !reduced,
             dynamicToolbar: performance.dynamicToolbar && !reduced,
+            thinkingOrb: performance.thinkingOrb && !reduced,
+            streamedReveal: performance.streamedReveal && !reduced,
+            thinkingTicker: performance.thinkingTicker && !reduced,
+            stallDot: performance.stallDot && !reduced,
+            listFollow: performance.listFollow && !reduced,
             child: ThemeRevealHost(
               child: Stack(
                 fit: StackFit.expand,
