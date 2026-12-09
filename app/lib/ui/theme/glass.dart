@@ -160,7 +160,9 @@ class GlassSurface extends StatelessWidget {
     );
 
     if (useBlur) {
-      final config = _filterFor(s.blurs ? s.blurSigma : 14, s.saturation);
+      // 模糊的代价 ≈ 面积 × sigma × 帧数，是对话页最大的一项固定开销。
+      // 打折 sigma 换 GPU 时间：玻璃感还在，只是没那么糊。
+      final config = _filterFor((s.blurs ? s.blurSigma : 14) * _blurScale, s.saturation);
       final sampling = settled != 0;
       content = grouped
           ? BackdropFilter.grouped(filterConfig: config, enabled: sampling, child: content)
@@ -190,6 +192,9 @@ class GlassSurface extends StatelessWidget {
     }
     return ClipPath(clipper: ShapeBorderClipper(shape: shape), child: child);
   }
+
+  /// 模糊半径的折扣。1 = 原样。
+  static const _blurScale = 0.6;
 
   static final _filters = <(double, double), ImageFilterConfig>{};
 
