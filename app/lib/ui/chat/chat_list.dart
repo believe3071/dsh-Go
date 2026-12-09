@@ -242,9 +242,9 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
   /// The next follow overrides the user: they asked for the bottom, or just sent something.
   bool _followNow = false;
 
-  /// The fluid tier: following glides to a new line instead of snapping to it. Real
-  /// scrolling, so everything else about the list is as it was; the new line only starts
-  /// a little lower, behind the composer.
+  /// Independently enabled animated following: glide to a new line instead of snapping.
+  /// This is real scrolling, so everything else about the list stays as it was; the new
+  /// line only starts a little lower, behind the composer.
   bool _fluid = false;
 
   /// The glide is ours: its scroll updates say nothing about what the user wants.
