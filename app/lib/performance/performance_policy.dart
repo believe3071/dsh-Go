@@ -188,11 +188,12 @@ class PerformanceDefaults {
         };
     final blur = prefs.blur ?? !light;
     final reduceMotion = !(prefs.animations ?? !light);
+    final fluid = !reduceMotion && (prefs.fluid ?? !light);
     return PerformanceDefaults(
       lightweight: light,
       blur: blur,
       reduceMotion: reduceMotion,
-      fluidMotion: !reduceMotion && (prefs.fluid ?? !light),
+      fluidMotion: fluid,
       progressiveBlur: blur && !reduceMotion && (prefs.progressiveBlur ?? !light),
       textShimmer: !reduceMotion && (prefs.textShimmer ?? !light),
       textScramble: !reduceMotion && (prefs.textScramble ?? false),
