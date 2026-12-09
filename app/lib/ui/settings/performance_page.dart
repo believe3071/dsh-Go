@@ -43,7 +43,17 @@ class PerformancePage extends ConsumerStatefulWidget {
 }
 
 class _PerformancePageState extends ConsumerState<PerformancePage> {
-  static const _detailSpotIds = {'progressive-blur', 'text-shimmer', 'text-scramble', 'dynamic-toolbar', 'thinking-orb', 'streamed-reveal', 'thinking-ticker', 'stall-dot', 'list-follow'};
+  static const _detailSpotIds = {
+    'progressive-blur',
+    'text-shimmer',
+    'text-scramble',
+    'dynamic-toolbar',
+    'thinking-orb',
+    'streamed-reveal',
+    'thinking-ticker',
+    'stall-dot',
+    'list-follow',
+  };
 
   bool _detailsOpen = false;
 
