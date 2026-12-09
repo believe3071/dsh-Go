@@ -195,6 +195,26 @@ abstract final class AppMotion {
   static ScrollPhysics? scrollPhysics(BuildContext context) =>
       fluid(context) ? const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()) : null;
 
+  /// 聊天思考光球独立开关。
+  static bool thinkingOrb(BuildContext context) =>
+      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.thinkingOrb ?? true);
+
+  /// 正文流式渐显独立开关。
+  static bool streamedReveal(BuildContext context) =>
+      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.streamedReveal ?? fluid(context));
+
+  /// 思考文字滚动独立开关。
+  static bool thinkingTicker(BuildContext context) =>
+      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.thinkingTicker ?? fluid(context));
+
+  /// 回复停顿呼吸点独立开关。
+  static bool stallDot(BuildContext context) =>
+      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.stallDot ?? fluid(context));
+
+  /// 列表自动跟随动画独立开关。
+  static bool listFollow(BuildContext context) =>
+      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.listFollow ?? fluid(context));
+
   /// 系统是否要求减少动画。
   static bool reduced(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -212,6 +232,11 @@ class AppMotionScope extends InheritedWidget {
     this.textShimmer = false,
     this.textScramble = false,
     this.dynamicToolbar = false,
+    this.thinkingOrb = true,
+    this.streamedReveal = false,
+    this.thinkingTicker = false,
+    this.stallDot = false,
+    this.listFollow = false,
     required super.child,
   });
 
@@ -220,6 +245,11 @@ class AppMotionScope extends InheritedWidget {
   final bool textShimmer;
   final bool textScramble;
   final bool dynamicToolbar;
+  final bool thinkingOrb;
+  final bool streamedReveal;
+  final bool thinkingTicker;
+  final bool stallDot;
+  final bool listFollow;
 
   @override
   bool updateShouldNotify(AppMotionScope oldWidget) =>
@@ -227,7 +257,12 @@ class AppMotionScope extends InheritedWidget {
       progressiveBlur != oldWidget.progressiveBlur ||
       textShimmer != oldWidget.textShimmer ||
       textScramble != oldWidget.textScramble ||
-      dynamicToolbar != oldWidget.dynamicToolbar;
+      dynamicToolbar != oldWidget.dynamicToolbar ||
+      thinkingOrb != oldWidget.thinkingOrb ||
+      streamedReveal != oldWidget.streamedReveal ||
+      thinkingTicker != oldWidget.thinkingTicker ||
+      stallDot != oldWidget.stallDot ||
+      listFollow != oldWidget.listFollow;
 }
 
 /// 把弹簧换算成曲线,给只认「曲线 + 时长」的接口([AnimatedSwitcher]、
