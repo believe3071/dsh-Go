@@ -47,9 +47,13 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
     period: const Duration(milliseconds: 17),
   );
 
+  /// 独立开关:关掉时连驱动一起停,不产生任何帧。
+  bool _effects = true;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _effects = AppMotion.progressHalo(context);
     _sync();
   }
 
@@ -61,7 +65,7 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
 
   void _sync() {
     final reduced = AppMotion.reduced(context);
-    if (reduced) {
+    if (reduced || !_effects) {
       _breathDriver.setEnabled(false);
       _spinDriver.setEnabled(false);
       _breath

@@ -123,7 +123,7 @@ class _DshUiSkeletonState extends State<DshUiSkeleton> with SingleTickerProvider
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+    if (AppMotion.reduced(context) || !AppMotion.skeleton(context)) {
       _driver.setEnabled(false);
       _pulse
         ..stop()

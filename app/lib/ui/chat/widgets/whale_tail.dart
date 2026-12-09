@@ -144,6 +144,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   final _repaint = ValueNotifier<int>(0);
   WhaleAtlas? _atlas = WhaleSprites.cached;
   bool _reduced = false;
+  bool _effects = true;
 
   /// 交叉淡变的时长。
   static const _blend = Duration(milliseconds: 320);
@@ -188,6 +189,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _effects = AppMotion.activityWhale(context);
     _enabled = TickerMode.valuesOf(context).enabled;
     _sync();
   }
@@ -212,7 +214,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
     super.dispose();
   }
 
-  bool get _moving => !widget.still && !_reduced;
+  bool get _moving => !widget.still && !_reduced && _effects;
 
   /// 正在游的那一套;静止时为 1(静止图)。
   @visibleForTesting
