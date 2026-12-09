@@ -200,20 +200,28 @@ abstract final class AppMotion {
       !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.thinkingOrb ?? true);
 
   /// 正文流式渐显独立开关。
-  static bool streamedReveal(BuildContext context) =>
-      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.streamedReveal ?? fluid(context));
+  static bool streamedReveal(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.streamedReveal ?? fluid(context));
+  }
 
   /// 思考文字滚动独立开关。
-  static bool thinkingTicker(BuildContext context) =>
-      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.thinkingTicker ?? fluid(context));
+  static bool thinkingTicker(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.thinkingTicker ?? fluid(context));
+  }
 
   /// 回复停顿呼吸点独立开关。
-  static bool stallDot(BuildContext context) =>
-      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.stallDot ?? fluid(context));
+  static bool stallDot(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.stallDot ?? fluid(context));
+  }
 
   /// 列表自动跟随动画独立开关。
-  static bool listFollow(BuildContext context) =>
-      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.listFollow ?? fluid(context));
+  static bool listFollow(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.listFollow ?? fluid(context));
+  }
 
   /// 系统是否要求减少动画。
   static bool reduced(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -233,10 +241,10 @@ class AppMotionScope extends InheritedWidget {
     this.textScramble = false,
     this.dynamicToolbar = false,
     this.thinkingOrb = true,
-    this.streamedReveal = false,
-    this.thinkingTicker = false,
-    this.stallDot = false,
-    this.listFollow = false,
+    this.streamedReveal,
+    this.thinkingTicker,
+    this.stallDot,
+    this.listFollow,
     required super.child,
   });
 
@@ -246,10 +254,11 @@ class AppMotionScope extends InheritedWidget {
   final bool textScramble;
   final bool dynamicToolbar;
   final bool thinkingOrb;
-  final bool streamedReveal;
-  final bool thinkingTicker;
-  final bool stallDot;
-  final bool listFollow;
+  /// Null preserves the historical fluid-tier behavior for isolated previews/tests.
+  final bool? streamedReveal;
+  final bool? thinkingTicker;
+  final bool? stallDot;
+  final bool? listFollow;
 
   @override
   bool updateShouldNotify(AppMotionScope oldWidget) =>
