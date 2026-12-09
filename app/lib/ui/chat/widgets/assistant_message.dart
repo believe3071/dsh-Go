@@ -150,7 +150,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
   /// 同一段文字只建一次 Markdown 子树:列表每 32ms 重建一次时,
   /// 没变的消息直接复用同一个 widget 实例,Flutter 不会再往下走。
   Widget _markdown(String text, bool streaming) {
-    final reveal = _reveal = _reveal || (streaming && _startedEmpty && AppMotion.streamedReveal(context));
+    final reveal = _reveal = AppMotion.streamedReveal(context) && (_reveal || (streaming && _startedEmpty));
     if (_body == null || _bodyText != text || _bodyStreaming != streaming || _bodyReveal != reveal) {
       // Selection is the message's own (MessageSelection around the text).
       // repairBareViews: a model that forgets the ```dsh-ui fence still gets
