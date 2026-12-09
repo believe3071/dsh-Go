@@ -62,6 +62,26 @@ void main() {
       expect(light.autoStartLocal, isFalse);
     });
 
+    test('chat motion overrides remain independent of fluid motion', () {
+      final policy = PerformanceDefaults.resolve(
+        snapshot(DeviceTier.high),
+        const PerformancePrefs(
+          fluid: false,
+          thinkingOrb: false,
+          streamedReveal: true,
+          thinkingTicker: true,
+          stallDot: false,
+          listFollow: true,
+        ),
+      );
+      expect(policy.fluidMotion, isFalse);
+      expect(policy.thinkingOrb, isFalse);
+      expect(policy.streamedReveal, isTrue);
+      expect(policy.thinkingTicker, isTrue);
+      expect(policy.stallDot, isFalse);
+      expect(policy.listFollow, isTrue);
+    });
+
     test('a temporary thermal profile does not rewrite explicit effect choices', () {
       final policy = PerformanceDefaults.resolve(
         snapshot(DeviceTier.high, hot: true),
