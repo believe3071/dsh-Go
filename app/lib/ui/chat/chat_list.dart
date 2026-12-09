@@ -1175,7 +1175,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
     }
     final rows = _rows;
     final split = _split;
-    _fluid = AppMotion.fluid(context) && AppMotion.listFollow(context);
+    _fluid = AppMotion.listFollow(context);
     final motion = AppMotion.of(context, AppMotion.quick);
     // A language switch rebuilds every element (app.dart) without an
     // inherited change; rows hold [appL10n] strings in their arguments.
