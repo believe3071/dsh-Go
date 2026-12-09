@@ -335,7 +335,7 @@ class ThinkingTicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (AppMotion.fluid(context) && AppMotion.thinkingTicker(context)) return _FluidTicker(text: text);
+    if (AppMotion.thinkingTicker(context)) return _FluidTicker(text: text);
     final style = StreamRow.detail(context);
     final scaler = MediaQuery.textScalerOf(context);
     final lineHeight = scaler.scale(style?.fontSize ?? 13) * (style?.height ?? 1.3);
