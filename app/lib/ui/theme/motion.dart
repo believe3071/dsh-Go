@@ -223,6 +223,30 @@ abstract final class AppMotion {
     return !reduced(context) && (scope?.listFollow ?? fluid(context));
   }
 
+  /// 活动条鲸尾独立开关。
+  static bool activityWhale(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.activityWhale ?? fluid(context));
+  }
+
+  /// 状态圆点呼吸独立开关。
+  static bool statusDot(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.statusDot ?? fluid(context));
+  }
+
+  /// 进度光环独立开关。
+  static bool progressHalo(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.progressHalo ?? fluid(context));
+  }
+
+  /// 卡片骨架呼吸独立开关。
+  static bool skeleton(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.skeleton ?? fluid(context));
+  }
+
   /// 系统是否要求减少动画。
   static bool reduced(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
