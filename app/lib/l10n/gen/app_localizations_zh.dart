@@ -13555,6 +13555,36 @@ class L10nZh extends L10n {
   String get performanceDynamicToolbarHint => '工具栏展开与回落使用弹簧过渡';
 
   @override
+  String get performanceThinkingOrb => '思考光球';
+
+  @override
+  String get performanceThinkingOrbHint => '思考期间显示动态点阵光球';
+
+  @override
+  String get performanceStreamedReveal => '正文流式渐显';
+
+  @override
+  String get performanceStreamedRevealHint => '新生成的正文按阅读节奏逐步淡入';
+
+  @override
+  String get performanceThinkingTicker => '思考文字滚动';
+
+  @override
+  String get performanceThinkingTickerHint => '思考内容更新时平滑滚动到最新文字';
+
+  @override
+  String get performanceStallDot => '回复停顿呼吸点';
+
+  @override
+  String get performanceStallDotHint => '模型暂时没有新内容时显示轻微呼吸提示';
+
+  @override
+  String get performanceListFollow => '列表自动跟随动画';
+
+  @override
+  String get performanceListFollowHint => '贴底阅读时平滑跟随新生成的内容';
+
+  @override
   String get performanceFollowMode => '效果跟随性能模式';
 
   @override
