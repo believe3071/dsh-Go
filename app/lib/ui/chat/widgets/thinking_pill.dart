@@ -7,7 +7,6 @@ import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart' show CotTranslationLimits;
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
@@ -439,7 +438,10 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
   static const _minSettle = 0.09;
   static const _maxSettle = 0.45;
 
-  late final Ticker _ticker = createTicker(_tick);
+  /// 逐帧走的话，Ticker 会一直向调度器要帧，LTPO 就把面板钉在 120Hz；
+  /// 改成 ~30fps 的定时推进：帧与帧之间留空档，面板才有机会降频。
+  Timer? _timer;
+  Duration _elapsed = Duration.zero;
   // Not lazily: made at the first growth, it would take that growth as already shown.
   late final StreamPacer _pacer;
 
@@ -465,6 +467,37 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
     PaintingBinding.instance.systemFonts.addListener(_painter.markNeedsLayout);
   }
 
+  bool _enabled = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = TickerMode.valuesOf(context).enabled;
+    if (enabled == _enabled) return;
+    _enabled = enabled;
+    if (!enabled) {
+      _stop();
+    } else if (!_pacer.caughtUp(widget.text.length)) {
+      _start();
+    }
+  }
+
+  void _start() {
+    if (_timer != null || !_enabled) return;
+    _last = Duration.zero;
+    _elapsed = Duration.zero;
+    _timer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+      if (!mounted) return;
+      _elapsed += const Duration(milliseconds: 33);
+      _tick(_elapsed);
+    });
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
   @override
   void didUpdateWidget(_FluidTicker old) {
     super.didUpdateWidget(old);
@@ -474,9 +507,8 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
       // Different text, not more of it: nothing to rise.
       _height = -1;
     }
-    if (!_ticker.isActive) {
-      _last = Duration.zero;
-      unawaited(_ticker.start());
+    if (_timer == null) {
+      _start();
     }
   }
 
@@ -484,7 +516,7 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
   void dispose() {
     PaintingBinding.instance.systemFonts.removeListener(_painter.markNeedsLayout);
     _painter.dispose();
-    _ticker.dispose();
+    _stop();
     _behind.dispose();
     super.dispose();
   }
@@ -510,7 +542,7 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
         if (next != _shown) setState(() => _shown = next);
       }
     }
-    if (_pacer.caughtUp(widget.text.length) && _behind.value == 0) _ticker.stop();
+    if (_pacer.caughtUp(widget.text.length) && _behind.value == 0) _stop();
   }
 
   /// Text height at [width], with what growing by a line means for the motion.

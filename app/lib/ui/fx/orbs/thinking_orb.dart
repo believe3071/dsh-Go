@@ -5,6 +5,7 @@
 // ports' `displaySize`. Plain circles and lines on a CustomPainter: no shader,
 // no filters, drawn as vectors at the device pixel ratio.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,11 @@ import 'orb_modes.dart';
 import 'orb_presets.dart';
 
 export 'orb_presets.dart' show OrbSize, OrbState;
+
+/// 测试用：光球走到第几拍。动画改成定时推进后不再有 transient callback，
+/// 只能数拍子来证明它在动、或者停了。
+@visibleForTesting
+int debugOrbTickCount = 0;
 
 /// The instant shown under reduced motion and before a paused orb has ever run;
 /// the web build freezes at the same raw engine time.
@@ -123,24 +129,26 @@ class _ThinkingOrbState extends State<ThinkingOrb> with SingleTickerProviderStat
   final _clock = _OrbClock();
   final _frame = OrbFrame();
 
-  /// A repaint every vsync is enough to hold an LTPO panel at 120 Hz for the whole
-  /// conversation: the orb is on screen while thinking, streaming and running tools,
-  /// and each tick asks CustomPaint(repaint: clock) to draw again. The presets are slow
-  /// (a breath is seconds), so ~30 fps is visually identical and stops feeding the
-  /// continuous frame stream that makes the panel lock high.
-  static const _repaintEvery = Duration(milliseconds: 33);
-  Duration _lastRepaint = Duration.zero;
-  late final Ticker _ticker = createTicker((elapsed) {
-    if (elapsed - _lastRepaint < _repaintEvery) return;
-    _lastRepaint = elapsed;
-    _clock.tick();
-  });
+  /// 不用 Ticker：活跃的 Ticker 每帧都会向调度器要帧，哪怕这一帧什么都没变，
+  /// 合成的帧流会让 LTPO 一直顶在 120Hz。定时推进只在自己需要的节拍上要一帧。
+  Timer? _timer;
   bool _reduced = false;
+  bool _enabled = true;
   double? _frozen;
+
+  void _startMotion() {
+    _timer ??= Timer.periodic(const Duration(milliseconds: 33), (_) => _clock.tick());
+  }
+
+  void _stopMotion() {
+    _timer?.cancel();
+    _timer = null;
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _enabled = TickerMode.valuesOf(context).enabled;
     _reduced = AppMotion.reduced(context);
     _frozen = context.dependOnInheritedWidgetOfExactType<OrbFrozenTime>()?.t;
     _sync();
@@ -155,24 +163,23 @@ class _ThinkingOrbState extends State<ThinkingOrb> with SingleTickerProviderStat
   void _sync() {
     _clock.speed = resolvePreset(widget.state, widget.size).speed * widget.speed;
     final still = _frozen ?? (_reduced ? _stillT : null);
-    final run = still == null && !widget.paused;
+    final run = still == null && !widget.paused && _enabled;
     _clock.running = run;
     if (still != null && still != _clock.t) {
       _clock
         ..t = still
         ..tick();
     }
-    if (run && !_ticker.isActive) {
-      _lastRepaint = Duration.zero;
-      _ticker.start();
-    } else if (!run && _ticker.isActive) {
-      _ticker.stop();
+    if (run) {
+      _startMotion();
+    } else {
+      _stopMotion();
     }
   }
 
   @override
   void dispose() {
-    _ticker.dispose();
+    _stopMotion();
     _clock.dispose();
     super.dispose();
   }
@@ -237,7 +244,10 @@ class _OrbClock extends ChangeNotifier {
     return t;
   }
 
-  void tick() => notifyListeners();
+  void tick() {
+    debugOrbTickCount++;
+    notifyListeners();
+  }
 }
 
 class _OrbPainter extends CustomPainter {

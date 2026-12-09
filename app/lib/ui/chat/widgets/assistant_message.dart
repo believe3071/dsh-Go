@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../performance/low_fps_repeat.dart';
 import '../../../speech/read_aloud.dart';
 import '../../speech/speech_ui.dart';
 import '../../common/expand_reveal.dart';
@@ -520,6 +521,8 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
     begin: 0.25,
     end: 1.0,
   ).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut));
+  /// 呼吸用定时驱动的稀疏帧:悬在 vsync 上的 Ticker 会把面板一直顶在 120Hz。
+  late final LowFpsRepeat _driver = LowFpsRepeat(_breath, enabled: false);
   Timer? _wait;
   bool _shown = false;
 
@@ -532,10 +535,12 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
   void _syncBreath() {
     if (!_shown) return;
     if (AppMotion.reduced(context)) {
-      _breath.stop();
-      _breath.value = 1;
-    } else if (!_breath.isAnimating) {
-      unawaited(_breath.repeat(reverse: true));
+      _driver.setEnabled(false);
+      _breath
+        ..stop()
+        ..value = 1;
+    } else {
+      _driver.setEnabled(true);
     }
   }
 
@@ -558,6 +563,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
   void didUpdateWidget(_StallDot old) {
     super.didUpdateWidget(old);
     if (old.text == widget.text) return;
+    _driver.setEnabled(false);
     _breath.stop();
     if (_shown) setState(() => _shown = false);
     _arm();
@@ -566,6 +572,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
   @override
   void dispose() {
     _wait?.cancel();
+    _driver.dispose();
     _breath.dispose();
     super.dispose();
   }

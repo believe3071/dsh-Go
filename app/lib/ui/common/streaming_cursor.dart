@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../performance/low_fps_repeat.dart';
 import '../theme/motion.dart';
 
 /// 流式输出末尾的呼吸竖线光标。
@@ -35,20 +36,24 @@ class _StreamingCursorState extends State<StreamingCursor> with SingleTickerProv
     Tween(begin: 1.0, end: 0.25).chain(CurveTween(curve: AppMotion.std)),
   );
 
+  late final LowFpsRepeat _driver = LowFpsRepeat(_controller);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (AppMotion.reduced(context)) {
+      _driver.setEnabled(false);
       _controller
         ..stop()
         ..value = 0;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
+    } else {
+      _driver.setEnabled(true);
     }
   }
 
   @override
   void dispose() {
+    _driver.dispose();
     _controller.dispose();
     super.dispose();
   }

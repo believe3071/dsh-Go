@@ -49,9 +49,10 @@ void main() {
               brightness: brightness,
             ),
           );
+          final before = debugOrbTickCount;
           await tester.pump(const Duration(milliseconds: 40));
           expect(tester.getSize(find.byType(ThinkingOrb)), Size.square(size.px));
-          expect(tester.binding.transientCallbackCount, greaterThan(0), reason: '${state.name} ticks');
+          expect(debugOrbTickCount, greaterThan(before), reason: '${state.name} ticks');
         }
       }
     }
@@ -79,19 +80,31 @@ void main() {
     expect(await _pixels(tester), equals(c));
   });
 
-  testWidgets('paused, frozen and hidden orbs stop their ticker', (tester) async {
+  testWidgets('paused, frozen and hidden orbs stop ticking', (tester) async {
+    Future<void> settles(Finder _) async {
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+
     await tester.pumpWidget(_host(const ThinkingOrb(paused: true)));
-    expect(tester.binding.transientCallbackCount, 0);
+    var before = debugOrbTickCount;
+    await settles(find.byType(ThinkingOrb));
+    expect(debugOrbTickCount, before, reason: 'paused');
 
     await tester.pumpWidget(_host(const ThinkingOrb()));
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    before = debugOrbTickCount;
+    await settles(find.byType(ThinkingOrb));
+    expect(debugOrbTickCount, greaterThan(before), reason: 'running');
 
     await tester.pumpWidget(_host(const TickerMode(enabled: false, child: ThinkingOrb())));
-    expect(tester.binding.transientCallbackCount, 0);
+    before = debugOrbTickCount;
+    await settles(find.byType(ThinkingOrb));
+    expect(debugOrbTickCount, before, reason: 'hidden');
 
     await tester.pumpWidget(_host(const OrbFrozenTime(t: 2, child: ThinkingOrb())));
-    await tester.pumpAndSettle();
-    expect(tester.binding.transientCallbackCount, 0);
+    before = debugOrbTickCount;
+    await settles(find.byType(ThinkingOrb));
+    expect(debugOrbTickCount, before, reason: 'frozen');
   });
 
   testWidgets('displaySize scales the tuned geometry into a different box', (tester) async {

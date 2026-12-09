@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../performance/low_fps_repeat.dart';
 import '../theme/motion.dart';
 
 /// 安静的进度光环:**细环 + 渐变弧 + 背后一团缓慢呼吸的光**。
@@ -38,6 +39,14 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
   late final AnimationController _breath = AnimationController(vsync: this, duration: AppMotion.breath);
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
 
+  late final LowFpsRepeat _breathDriver = LowFpsRepeat(_breath);
+  // 旋转最容易看出低帧:给 60fps 的稀疏帧流,面板留在 60Hz 而不是 120。
+  late final LowFpsRepeat _spinDriver = LowFpsRepeat(
+    _spin,
+    pingPong: false,
+    period: const Duration(milliseconds: 17),
+  );
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -53,22 +62,27 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
   void _sync() {
     final reduced = AppMotion.reduced(context);
     if (reduced) {
+      _breathDriver.setEnabled(false);
+      _spinDriver.setEnabled(false);
       _breath
         ..stop()
         ..value = 0.5;
       _spin.stop();
       return;
     }
-    if (!_breath.isAnimating) _breath.repeat(reverse: true);
+    _breathDriver.setEnabled(true);
     if (widget.value == null) {
-      if (!_spin.isAnimating) _spin.repeat();
+      _spinDriver.setEnabled(true);
     } else {
+      _spinDriver.setEnabled(false);
       _spin.stop();
     }
   }
 
   @override
   void dispose() {
+    _breathDriver.dispose();
+    _spinDriver.dispose();
     _breath.dispose();
     _spin.dispose();
     super.dispose();
