@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Display
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -90,9 +91,38 @@ class MainActivity : FlutterActivity() {
         LaunchThemeSync.syncAsync(this, preReadVariant = launchVariant)
     }
 
+    /** True only while a finger is down; auto mode pins 120 Hz for the duration of a gesture. */
+    private var touchActive = false
+    private val releaseTouch = Runnable {
+        if (!touchActive) return@Runnable
+        touchActive = false
+        applyRefreshRate()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (refreshMode == "auto" && inForeground) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    assistantMain.removeCallbacks(releaseTouch)
+                    if (!touchActive) {
+                        touchActive = true
+                        applyRefreshRate()
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    // Keep 120 Hz through the finger's fling tail, then drop to normal.
+                    assistantMain.removeCallbacks(releaseTouch)
+                    assistantMain.postDelayed(releaseTouch, 700L)
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         cachedMaxMode = null
+        cachedNormalMode = null
         // Light / dark: a custom launch screen's plain splash colour (the page's) may change with it.
         LaunchThemeSync.syncAsync(this)
         // The language: other apps' text actions are named in it.
@@ -132,13 +162,23 @@ class MainActivity : FlutterActivity() {
      * 90 Hz on some 120 Hz phones (OriginOS, HyperOS, ColorOS); once an app does ask, those
      * systems show their per-app switch as an in-app setting – hence the setting in 设置 › 性能.
      *
-     * auto: fastest mode while Flutter is producing frames, released after the last one.
-     * max: pinned. system: never declared.
+     * max: pinned fastest. system: never declared.
+     *
+     * auto: fastest only while a finger is actually on the screen (scroll/gesture), and a
+     * normal ~60 Hz mode otherwise. A continuous stream of decorative animation frames is
+     * deliberately NOT a reason to pin the panel: it would keep 120 Hz alive for the whole
+     * conversation, and on LTPO panels the system happily follows those frames even when we
+     * vote for 0. Pinning a concrete mode is the only way to stop that. Touch is detected
+     * natively in [dispatchTouchEvent], not from Flutter's frame cadence.
      */
     private fun applyRefreshRate() {
-        val want = if (inForeground && (refreshMode == "max" || (refreshMode != "system" && framesActive))) {
-            maxDisplayMode()
-        } else null
+        val want = when {
+            !inForeground -> null
+            refreshMode == "max" -> maxDisplayMode()
+            refreshMode == "system" -> null
+            touchActive -> maxDisplayMode()
+            else -> normalDisplayMode()
+        }
         val target = want?.modeId ?: 0
         if (window.attributes.preferredDisplayModeId != target) {
             window.attributes = window.attributes.apply { preferredDisplayModeId = target }
@@ -160,7 +200,32 @@ class MainActivity : FlutterActivity() {
             })
         }
         val surface = view.holder.surface
-        if (surface.isValid) surface.setFrameRate(want?.refreshRate ?: 0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+        if (surface.isValid) {
+            val fps = want?.refreshRate
+                ?: if (refreshMode == "auto" && inForeground) normalDisplayMode()?.refreshRate ?: 60f else 0f
+            surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+        }
+    }
+
+    /** A fixed ~60 Hz mode at the current resolution; null when the device has none. */
+    private fun normalDisplayMode(): Display.Mode? {
+        @Suppress("DEPRECATION")
+        val display = windowManager.defaultDisplay
+        val now = display.mode
+        val cached = cachedNormalMode
+        if (cached != null && display.displayId == normalDisplayId &&
+            now.physicalWidth == normalWidth && now.physicalHeight == normalHeight) {
+            return cached
+        }
+        val best = display.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .filter { it.refreshRate in 50f..75f }
+            .minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
+        normalDisplayId = display.displayId
+        normalWidth = now.physicalWidth
+        normalHeight = now.physicalHeight
+        cachedNormalMode = best
+        return best
     }
 
     private fun maxDisplayMode(): Display.Mode? {
@@ -183,6 +248,10 @@ class MainActivity : FlutterActivity() {
     }
 
     private var cachedMaxMode: Display.Mode? = null
+    private var cachedNormalMode: Display.Mode? = null
+    private var normalDisplayId: Int = Display.INVALID_DISPLAY
+    private var normalWidth: Int = 0
+    private var normalHeight: Int = 0
     private var cachedDisplayId: Int = Display.INVALID_DISPLAY
     private var cachedWidth: Int = 0
     private var cachedHeight: Int = 0
@@ -289,7 +358,10 @@ class MainActivity : FlutterActivity() {
         appChannel = null
         textActions = null
         votedView = null
+        assistantMain.removeCallbacks(releaseTouch)
+        touchActive = false
         cachedMaxMode = null
+        cachedNormalMode = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
