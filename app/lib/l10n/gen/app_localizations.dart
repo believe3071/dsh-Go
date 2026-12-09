@@ -25290,6 +25290,54 @@ abstract class L10n {
   /// **'贴底阅读时平滑跟随新生成的内容'**
   String get performanceListFollowHint;
 
+  /// No description provided for @performanceActivityWhale.
+  ///
+  /// In zh, this message translates to:
+  /// **'活动条鲸尾'**
+  String get performanceActivityWhale;
+
+  /// No description provided for @performanceActivityWhaleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行工具时活动条里的游动鲸尾'**
+  String get performanceActivityWhaleHint;
+
+  /// No description provided for @performanceStatusDot.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态圆点呼吸'**
+  String get performanceStatusDot;
+
+  /// No description provided for @performanceStatusDotHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎与工具状态变化时圆点的呼吸'**
+  String get performanceStatusDotHint;
+
+  /// No description provided for @performanceProgressHalo.
+  ///
+  /// In zh, this message translates to:
+  /// **'进度光环'**
+  String get performanceProgressHalo;
+
+  /// No description provided for @performanceProgressHaloHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'有明确进度时缓慢转动的光环'**
+  String get performanceProgressHaloHint;
+
+  /// No description provided for @performanceSkeleton.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片骨架'**
+  String get performanceSkeleton;
+
+  /// No description provided for @performanceSkeletonHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具结果生成前灰块骨架的呼吸'**
+  String get performanceSkeletonHint;
+
   /// No description provided for @performanceFollowMode.
   ///
   /// In zh, this message translates to:

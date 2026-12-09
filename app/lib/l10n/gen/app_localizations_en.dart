@@ -14315,6 +14315,30 @@ class L10nEn extends L10n {
   String get performanceListFollowHint => 'Smoothly follow new content while pinned to the bottom';
 
   @override
+  String get performanceActivityWhale => 'Activity whale tail';
+
+  @override
+  String get performanceActivityWhaleHint => 'Show the swimming whale tail in the activity strip while tools run';
+
+  @override
+  String get performanceStatusDot => 'Status dot pulse';
+
+  @override
+  String get performanceStatusDotHint => 'Pulse the status dot when engine or tool state changes';
+
+  @override
+  String get performanceProgressHalo => 'Progress halo';
+
+  @override
+  String get performanceProgressHaloHint => 'Show the slowly spinning halo while a step has measurable progress';
+
+  @override
+  String get performanceSkeleton => 'Card skeleton';
+
+  @override
+  String get performanceSkeletonHint => 'Breathe the placeholder blocks before a tool result arrives';
+
+  @override
   String get performanceFollowMode => 'Follow the performance mode';
 
   @override

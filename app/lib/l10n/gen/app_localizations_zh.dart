@@ -13585,6 +13585,30 @@ class L10nZh extends L10n {
   String get performanceListFollowHint => '贴底阅读时平滑跟随新生成的内容';
 
   @override
+  String get performanceActivityWhale => '活动条鲸尾';
+
+  @override
+  String get performanceActivityWhaleHint => '执行工具时活动条里的游动鲸尾';
+
+  @override
+  String get performanceStatusDot => '状态圆点呼吸';
+
+  @override
+  String get performanceStatusDotHint => '引擎与工具状态变化时圆点的呼吸';
+
+  @override
+  String get performanceProgressHalo => '进度光环';
+
+  @override
+  String get performanceProgressHaloHint => '有明确进度时缓慢转动的光环';
+
+  @override
+  String get performanceSkeleton => '卡片骨架';
+
+  @override
+  String get performanceSkeletonHint => '工具结果生成前灰块骨架的呼吸';
+
+  @override
   String get performanceFollowMode => '效果跟随性能模式';
 
   @override
