@@ -433,9 +433,9 @@ class _FluidTicker extends StatefulWidget {
 }
 
 class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderStateMixin {
-  /// 每隔多久放出一段文字。必须略小于 tick 的 33ms，否则一拍推不出字，
-  /// 要等两拍，换字率就从 30fps 掉到 15fps，看着是一块一块地跳。
-  static const _publishEvery = 0.03;
+  /// 每隔多久放出一段文字。必须略小于 tick 的 25ms，保证每拍都推；
+  /// 否则要等两拍，换字率直接砍半，看着是一块一块地跳。
+  static const _publishEvery = 0.024;
   static const _minSettle = 0.09;
   static const _maxSettle = 0.45;
 
@@ -487,11 +487,11 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
     if (_timer != null || !_enabled) return;
     _last = Duration.zero;
     _elapsed = Duration.zero;
-    // 30fps：60fps 的持续帧流会让 LTPO 判定 App 活跃，直接把面板顶回 120。
-    // 换字必须每拍都推，见 _publishEvery。
-    _timer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+    // 25ms = 40fps，在 120Hz 上正好 3 个 vsync，落点不漂。60fps 会被 LTPO
+    // 判为活跃并顶回 120，30fps 又明显能看出台阶，40fps 是这一档的折中。
+    _timer = Timer.periodic(const Duration(milliseconds: 25), (_) {
       if (!mounted) return;
-      _elapsed += const Duration(milliseconds: 33);
+      _elapsed += const Duration(milliseconds: 25);
       _tick(_elapsed);
     });
   }
