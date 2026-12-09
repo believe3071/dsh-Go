@@ -223,7 +223,7 @@ abstract final class AppMotion {
 }
 
 /// 告诉子树当前的动效开关（灵动档、界面细节及聊天动效）。挂在 `MaterialApp.builder` 里；
-/// 树上没有它（测试、独立预览）就是标准档且精细动效全关。
+/// 树上没有它（测试、独立预览）就按各 getter 的兼容默认值运行。
 class AppMotionScope extends InheritedWidget {
   const AppMotionScope({
     super.key,
