@@ -24,6 +24,16 @@ fi
 check app/lib/phone/phone_channel.dart 'setShellMode'
 check app/lib/phone/phone_channel.dart 'PhoneShellStatus'
 check app/lib/state/phone_state.dart 'shell'
+# chroot 启动引擎与 su 路径解析（KSU/Magisk/APatch 全靠 SuPath 的候选表）
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'object ChrootLaunch'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'SuPath.cached'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/SuPath.kt 'object SuPath'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/SuPath.kt '/data/adb/ksu/bin/su'
+# 两个胶囊开关（终端胶囊 / 会话胶囊，各自独立）
+check app/lib/state/chat_pills_state.dart 'chatPillsVisibleProvider'
+check app/lib/state/chat_pills_state.dart 'class ChatPillsNotifier'
+check app/lib/state/session_pill_state.dart 'sessionPillVisibleProvider'
+check app/lib/state/session_pill_state.dart 'class SessionPillNotifier'
 check app/lib/ui/chat/dock/root_pill.dart 'class RootPill'
 check app/lib/ui/phone/shell_permissions_page.dart 'class ShellPermissionsPage'
 check app/lib/ui/plugins/plugin_translate.dart 'class PluginTranslator'
