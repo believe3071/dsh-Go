@@ -5671,6 +5671,18 @@ class L10nEn extends L10n {
   String get companionLogCollapse => 'Back to the room';
 
   @override
+  String get companionLogHalf => 'Half-screen log';
+
+  @override
+  String get companionOrbFrameHint => 'Drag to move her, pinch to resize';
+
+  @override
+  String get companionOrbFrameReset => 'Reset';
+
+  @override
+  String get companionOrbFrameDone => 'Done';
+
+  @override
   String get companionMenuHistory => 'View chat history';
 
   @override
@@ -6015,7 +6027,7 @@ class L10nEn extends L10n {
   String get companionModelTitle => 'Her model';
 
   @override
-  String get companionModelFullHint => 'Her conversation\'s model; her screen remarks and memory use it too';
+  String get companionModelFullHint => 'Screen remarks and memory use it too';
 
   @override
   String get companionModelFlash => 'DeepSeek Flash';
@@ -25631,13 +25643,14 @@ class L10nEn extends L10n {
   String get tavernNext => 'Next reply';
 
   @override
-  String get tavernErrorNoKey => 'Add a DeepSeek API key in Settings first';
+  String get tavernErrorNoKey =>
+      'Set up a model in Tavern settings first: a DeepSeek API key, or a channel of your own';
 
   @override
-  String get tavernKeyMissing => 'No DeepSeek API key yet';
+  String get tavernKeyMissing => 'No model yet: add a DeepSeek key, or a channel';
 
   @override
-  String get tavernKeyMissingAction => 'Add key';
+  String get tavernKeyMissingAction => 'Set up';
 
   @override
   String get tavernErrorBadKey => 'The API key was refused; check it in Settings';
@@ -27565,7 +27578,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get tavernComposerNoKey => 'Add a key to begin';
+  String get tavernComposerNoKey => 'Set up a model to begin';
 
   @override
   String get tavernWriteOwn => 'Write your own character';
@@ -28692,6 +28705,17 @@ class L10nEn extends L10n {
 
   @override
   String get tavernChannelCopyFromApp => 'Copy from the app\'s channels';
+
+  @override
+  String get tavernSetupDeepSeek => 'Add a DeepSeek API key';
+
+  @override
+  String get tavernSetupChannelNote => 'A third-party, relay or local model';
+
+  @override
+  String tavernChannelFromApp(String name) {
+    return 'The tavern now uses “$name” from the app';
+  }
 
   @override
   String get tavernModelName => 'Model name';
@@ -31390,6 +31414,70 @@ class L10nEn extends L10n {
 
   @override
   String get viewPlaybackSpeed => 'Playback speed';
+
+  @override
+  String get visitCalendarTitle => 'Days you came by';
+
+  @override
+  String get visitStreakLabel => 'In a row';
+
+  @override
+  String visitDaysUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'days', one: 'day');
+    return '$_temp0';
+  }
+
+  @override
+  String get visitThisMonth => 'This month';
+
+  @override
+  String get visitInAll => 'In all';
+
+  @override
+  String get visitMonthPrevious => 'Previous month';
+
+  @override
+  String get visitMonthNext => 'Next month';
+
+  @override
+  String visitDayCame(String date) {
+    return '$date, came by';
+  }
+
+  @override
+  String get visitMilestoneFirst => 'Your first bubble — welcome to the sea';
+
+  @override
+  String get visitMilestone3 => 'Three days in a row — the whale remembers you';
+
+  @override
+  String get visitMilestone7 => 'A whole week — a familiar face by the sea';
+
+  @override
+  String get visitMilestone14 => 'Two weeks straight — even the waves know you';
+
+  @override
+  String get visitMilestone30 => 'Thirty days — a month of bubbles';
+
+  @override
+  String get visitMilestone100 => 'A hundred days — part of this sea is yours';
+
+  @override
+  String get visitMilestone365 => 'A whole year — thank you for every day';
+
+  @override
+  String visitTopLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days here', one: '$count day here');
+    return '$_temp0';
+  }
+
+  @override
+  String visitStarsLine(int stars) {
+    final intl.NumberFormat starsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String starsString = starsNumberFormat.format(stars);
+
+    return '$starsString stars on GitHub';
+  }
 
   @override
   String get voiceSettingsTitle => 'Voice';

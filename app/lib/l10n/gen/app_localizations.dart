@@ -9854,6 +9854,30 @@ abstract class L10n {
   /// **'回到小屋'**
   String get companionLogCollapse;
 
+  /// No description provided for @companionLogHalf.
+  ///
+  /// In zh, this message translates to:
+  /// **'半屏看记录'**
+  String get companionLogHalf;
+
+  /// No description provided for @companionOrbFrameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖动挪她，双指缩放'**
+  String get companionOrbFrameHint;
+
+  /// No description provided for @companionOrbFrameReset.
+  ///
+  /// In zh, this message translates to:
+  /// **'复位'**
+  String get companionOrbFrameReset;
+
+  /// No description provided for @companionOrbFrameDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get companionOrbFrameDone;
+
   /// No description provided for @companionMenuHistory.
   ///
   /// In zh, this message translates to:
@@ -10517,7 +10541,7 @@ abstract class L10n {
   /// No description provided for @companionModelFullHint.
   ///
   /// In zh, this message translates to:
-  /// **'她这个会话的模型，看屏吐槽和整理记忆也跟着用'**
+  /// **'看屏吐槽、整理记忆也用它'**
   String get companionModelFullHint;
 
   /// No description provided for @companionModelFlash.
@@ -44733,19 +44757,19 @@ abstract class L10n {
   /// No description provided for @tavernErrorNoKey.
   ///
   /// In zh, this message translates to:
-  /// **'先在设置里填 DeepSeek API Key'**
+  /// **'先在酒馆设置里配好模型：填 DeepSeek API Key，或加一个渠道'**
   String get tavernErrorNoKey;
 
   /// No description provided for @tavernKeyMissing.
   ///
   /// In zh, this message translates to:
-  /// **'还没填 DeepSeek API Key'**
+  /// **'还没配模型：填 DeepSeek Key，或加一个渠道'**
   String get tavernKeyMissing;
 
   /// No description provided for @tavernKeyMissingAction.
   ///
   /// In zh, this message translates to:
-  /// **'去填写'**
+  /// **'去配置'**
   String get tavernKeyMissingAction;
 
   /// No description provided for @tavernErrorBadKey.
@@ -48039,7 +48063,7 @@ abstract class L10n {
   /// No description provided for @tavernComposerNoKey.
   ///
   /// In zh, this message translates to:
-  /// **'填好 Key 就能开始'**
+  /// **'配好模型就能开始'**
   String get tavernComposerNoKey;
 
   /// No description provided for @tavernWriteOwn.
@@ -50045,6 +50069,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'从 App 的渠道复制'**
   String get tavernChannelCopyFromApp;
+
+  /// No description provided for @tavernSetupDeepSeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'填 DeepSeek API Key'**
+  String get tavernSetupDeepSeek;
+
+  /// No description provided for @tavernSetupChannelNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方、中转站或自己电脑上的模型'**
+  String get tavernSetupChannelNote;
+
+  /// No description provided for @tavernChannelFromApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'酒馆改用 App 里的「{name}」'**
+  String tavernChannelFromApp(String name);
 
   /// No description provided for @tavernModelName.
   ///
@@ -54455,6 +54497,108 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'播放速度'**
   String get viewPlaybackSpeed;
+
+  /// No description provided for @visitCalendarTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'来过的日子'**
+  String get visitCalendarTitle;
+
+  /// No description provided for @visitStreakLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'连续来了'**
+  String get visitStreakLabel;
+
+  /// No description provided for @visitDaysUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{天}}'**
+  String visitDaysUnit(int count);
+
+  /// No description provided for @visitThisMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'本月'**
+  String get visitThisMonth;
+
+  /// No description provided for @visitInAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'一共'**
+  String get visitInAll;
+
+  /// No description provided for @visitMonthPrevious.
+  ///
+  /// In zh, this message translates to:
+  /// **'上个月'**
+  String get visitMonthPrevious;
+
+  /// No description provided for @visitMonthNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下个月'**
+  String get visitMonthNext;
+
+  /// No description provided for @visitDayCame.
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}，来过'**
+  String visitDayCame(String date);
+
+  /// No description provided for @visitMilestoneFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一个泡泡，欢迎来海边'**
+  String get visitMilestoneFirst;
+
+  /// No description provided for @visitMilestone3.
+  ///
+  /// In zh, this message translates to:
+  /// **'连续 3 天，鲸鱼记住你了'**
+  String get visitMilestone3;
+
+  /// No description provided for @visitMilestone7.
+  ///
+  /// In zh, this message translates to:
+  /// **'整整一周，海边多了张熟面孔'**
+  String get visitMilestone7;
+
+  /// No description provided for @visitMilestone14.
+  ///
+  /// In zh, this message translates to:
+  /// **'两周没断，浪都认得你了'**
+  String get visitMilestone14;
+
+  /// No description provided for @visitMilestone30.
+  ///
+  /// In zh, this message translates to:
+  /// **'连续 30 天，攒满一个月的泡泡'**
+  String get visitMilestone30;
+
+  /// No description provided for @visitMilestone100.
+  ///
+  /// In zh, this message translates to:
+  /// **'100 天了，这片海有你一份'**
+  String get visitMilestone100;
+
+  /// No description provided for @visitMilestone365.
+  ///
+  /// In zh, this message translates to:
+  /// **'一整年，谢谢你每天都来'**
+  String get visitMilestone365;
+
+  /// No description provided for @visitTopLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'来过 {count} 天'**
+  String visitTopLine(int count);
+
+  /// No description provided for @visitStarsLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'{stars} 人在 GitHub 点了 Star'**
+  String visitStarsLine(int stars);
 
   /// No description provided for @voiceSettingsTitle.
   ///

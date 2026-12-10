@@ -395,6 +395,7 @@ void main() {
     old.execute('DROP TABLE pending_pairs');
     old.execute('ALTER TABLE invites DROP COLUMN expired');
     old.execute('ALTER TABLE invites DROP COLUMN accepted_by');
+    old.execute('ALTER TABLE outbox DROP COLUMN pair_token');
     old.execute('UPDATE invites SET used=1');
     old.userVersion = 2;
     old.close();
@@ -437,6 +438,42 @@ void main() {
     expect(store.snapshot(morning).postcards, hasLength(2));
   });
 
+  test('stable roster reconciliation does not contend with another writer', () {
+    final writer = sqlite3.open('${root.path}/social.sqlite');
+    addTearDown(writer.close);
+    void locked(void Function() check) {
+      writer.execute('BEGIN IMMEDIATE');
+      try {
+        check();
+      } finally {
+        writer.execute('ROLLBACK');
+      }
+    }
+
+    void unchanged(String? key, int generation) {
+      locked(() {
+        expect(store.reconcileRoster(key), isFalse);
+        expect(() => store.reconcileRoster(key == null ? 'first' : null), throwsA(isA<SqliteException>()));
+        expect(store.rosterGeneration, generation);
+        expect(store.snapshot(_at).card?.fishId, _me.fishId);
+      });
+    }
+
+    store.savePublished(_me, _wire);
+    // An unobserved null owner must still be persisted before it can be a no-op.
+    locked(() {
+      expect(() => store.reconcileRoster(null), throwsA(isA<SqliteException>()));
+      expect(store.rosterGeneration, 0);
+      expect(store.snapshot(_at).card?.fishId, _me.fishId);
+    });
+    expect(store.reconcileRoster(null), isFalse);
+    unchanged(null, 0);
+    expect(store.reconcileRoster('first'), isTrue);
+    expect(store.snapshot(_at).card, isNull);
+    store.savePublished(_me, _wire);
+    unchanged('first', 1);
+  });
+
   test('roster switch cancels outstanding invitations, retains journal, and records withdrawal', () {
     const scanned = SocialCard(fishId: 'scanned', fishName: '星', ownerAlias: '');
     store.bindIdentity(_me.fishId);
@@ -456,12 +493,12 @@ void main() {
     expect(store.reconcileRoster('second'), isTrue);
     expect(store.hasPendingMail(scanner), isFalse);
     expect(store.snapshot(_at).pendingPairs, isEmpty);
-    expect(store.hasPendingMail(reply), isFalse);
+    expect(store.hasPendingMail(reply), isTrue);
     expect(store.hasPendingMail(delivery), isTrue);
-    expect(store.pendingMail(), hasLength(1));
+    expect(store.pendingMail(), hasLength(2));
     expect(store.redeemInvite('hosted', scanned, _wire, _at, _frame, rejection: _rejection), isFalse);
     expect(store.pendingMail().last.frame, orderedEquals(_rejection(SocialFailure.inviteInvalid)));
-    expect(store.redeemInvite('reply', _friend, _wire, _at, _frame, rejection: _rejection), isFalse);
+    expect(store.redeemInvite('reply', _friend, _wire, _at, _frame, rejection: _rejection), isTrue);
     expect(store.needsRosterDraft, isTrue);
     expect(store.ownWire, isNull);
     expect(store.journalHost!.fishId, _me.fishId);

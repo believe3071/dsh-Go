@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../../diagnostics/ansi.dart';
 import '../../diagnostics/redact.dart';
+import '../../diagnostics/secret_mask.dart' show findSecrets;
 import 'social_types.dart' show SocialException, SocialFailure;
 
 typedef SocialModel = Future<String> Function({
@@ -18,11 +19,12 @@ class SocialReplyUnavailable implements Exception {
   const SocialReplyUnavailable();
 }
 
-final _email = RegExp(
-  r"[\p{L}\p{M}\p{N}_.!#$%&'*+/=?^`{|}~-]+@[\p{L}\p{M}\p{N}_-]+(?:\.[\p{L}\p{M}\p{N}_-]+)+",
-  unicode: true,
-);
-final _urlMarker = RegExp(r'://|www[.．｡]', caseSensitive: false);
+const _emailLocal = r"[\p{L}\p{M}\p{N}_.!#$%&'*+/=?^`{|}~-]";
+const _emailTail = r'@[\p{L}\p{M}\p{N}_-]+(?:\.[\p{L}\p{M}\p{N}_-]+)+';
+final _email = RegExp('$_emailLocal+$_emailTail', unicode: true);
+// One local character is enough to check for a match without retrying a long prefix.
+final _emailMarker = RegExp('$_emailLocal$_emailTail', unicode: true);
+final _urlMarker = RegExp(r'://|\bwww[.．｡]', caseSensitive: false);
 final _url = RegExp(r'''(?:[a-z][\w+.-]*://|\bwww[.．｡])[^\s<>"'，。！？；、]+''', caseSensitive: false);
 // A host and slash together distinguish a written web link from notes.md.
 // Domains can use fullwidth and halfwidth dots as label separators.
@@ -60,7 +62,9 @@ String _maskWithPunctuation(Match match) => '$redactionMark${_trailingPunctuatio
 String _maskContacts(String text) {
   var cleaned = text.replaceAll(_privateKey, redactionMark);
   final at = cleaned.indexOf('@');
-  if (at >= 0 && cleaned.indexOf('.', at + 1) >= 0) cleaned = cleaned.replaceAll(_email, redactionMark);
+  if (at >= 0 && cleaned.indexOf('.', at + 1) >= 0 && _emailMarker.hasMatch(cleaned)) {
+    cleaned = cleaned.replaceAll(_email, redactionMark);
+  }
   if (_urlMarker.hasMatch(cleaned)) cleaned = cleaned.replaceAllMapped(_url, _maskWithPunctuation);
   // A host/path link needs a dot before a slash. A local filename may end in .txt.
   final dot = cleaned.indexOf(_hostDot);
@@ -98,7 +102,7 @@ String socialInput(String text) {
 
 String socialOutput(String text) {
   final value = socialInput(text);
-  if ((value == redactionMark && _residual.hasMatch(text)) || (value != text && socialInput(value) != value)) {
+  if (value == redactionMark ? _residual.hasMatch(text) : value != text && socialInput(value) != value) {
     throw const SocialException(SocialFailure.privateText);
   }
   return value;
@@ -106,11 +110,27 @@ String socialOutput(String text) {
 
 /// A required name or sentence must keep some visible content after masking and clipping.
 String socialVisibleField(String text, [int? limit]) {
-  final shown = limit == null ? text : socialClip(text, limit);
+  var shown = limit == null ? text : socialClip(text, limit);
   if (text.contains(redactionMark)) {
     // A clip may stop in the middle of a mask or discard the mark at a punctuation boundary.
     // Preserve offsets so only the surviving prefix can count as visible writing.
-    final words = text.replaceAllMapped(_credentialMarks, (m) => ' ' * (m.end - m.start));
+    var end = shown.length;
+    final words = text.replaceAllMapped(_credentialMarks, (m) {
+      if (m.end - redactionMark.length < end &&
+          end < m.end &&
+          redactDiagnostics(shown, truncateLongLines: false) != shown) {
+        // Keep the assignment head, but drop the partial value that the guard would rewrite.
+        end = m.start + (m[1]?.length ?? 0);
+      }
+      return ' ' * (m.end - m.start);
+    });
+    if (end < shown.length) {
+      var units = 0;
+      shown = text.characters.takeWhile((grapheme) {
+        units += grapheme.length;
+        return units <= end;
+      }).join();
+    }
     if (!_visibleCharacter.hasMatch(words.substring(0, shown.length))) {
       throw const SocialException(SocialFailure.privateText);
     }
@@ -119,18 +139,27 @@ String socialVisibleField(String text, [int? limit]) {
 }
 
 /// Empty means the clipped model text consists entirely of whitespace or invisible characters.
+/// [text] must already be cleaned by [socialOutput].
 String socialWrittenField(String text, [int? limit]) {
   var shown = socialVisibleField(text, limit);
-  // Clipping an identifier can leave a suffix that now matches the phone rule.
   if (shown.length < text.length) {
+    // Clipping clean text can expose only one bounded credential, at the end.
+    final secret = findSecrets(shown).firstOrNull;
+    if (secret != null) {
+      final masked = redactDiagnostics(shown.substring(secret.start, secret.end), truncateLongLines: false);
+      shown = socialVisibleField(shown.replaceRange(secret.start, secret.end, masked));
+    }
+    // Clipping an identifier can leave a suffix that now matches the phone rule.
     final masked = shown.replaceAll(_phone, redactionMark);
     if (masked != shown) shown = socialVisibleField(masked);
   }
   return _writing.hasMatch(shown) ? shown : '';
 }
 
+// The head covers every name the diagnostic redactor masks, so a clipped
+// `password=` with nothing else visible is still a private field.
 final _credentialMarks = RegExp(
-  r'(?:\b(?:api[_-]?key|authorization)[ \t]*[:=][ \t]*)?'
+  '($diagnosticSecretFieldName' r'"?[^\S\r\n]*[:=][^\S\r\n]*)?'
   '(?:${diagnosticCredentialPrefixes.map(RegExp.escape).join('|')}|(?:Bearer|Basic)\\s+)?$redactionMark',
   caseSensitive: false,
 );
@@ -152,7 +181,8 @@ String _clipAtPunctuation(List<String> head) {
 
 Map<String, dynamic> socialJson(String text) {
   final trimmed = text.trim();
-  final fenced = RegExp(r'^```(?:json)?\s*\n([\s\S]*?)\n[ \t]*```$', caseSensitive: false).firstMatch(trimmed);
+  // Excluding LF here prevents retrying the body from each opening blank line.
+  final fenced = RegExp(r'^```(?:json)?[^\S\n]*\n([\s\S]*?)\n[ \t]*```$', caseSensitive: false).firstMatch(trimmed);
   final value = jsonDecode(fenced?.group(1)?.trim() ?? trimmed);
   if (value is! Map<String, dynamic>) throw const FormatException('Expected an object');
   return value;
