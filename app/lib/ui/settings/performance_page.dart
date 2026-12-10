@@ -43,7 +43,17 @@ class PerformancePage extends ConsumerStatefulWidget {
 }
 
 class _PerformancePageState extends ConsumerState<PerformancePage> {
-  static const _detailSpotIds = {'progressive-blur', 'text-shimmer', 'text-scramble', 'dynamic-toolbar'};
+  static const _detailSpotIds = {
+    'progressive-blur',
+    'text-shimmer',
+    'text-scramble',
+    'dynamic-toolbar',
+    'thinking-orb',
+    'streamed-reveal',
+    'thinking-ticker',
+    'stall-dot',
+    'list-follow',
+  };
 
   bool _detailsOpen = false;
 
@@ -64,12 +74,22 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
     final thermal = ref.watch(performanceProvider.select((s) => s.thermalLightweight));
     final notifier = ref.read(performancePrefsProvider.notifier);
     final ohos = ref.watch(operatingSystemProvider) == 'ohos';
-    final detailCount = [
+    final detailFlags = [
       defaults.progressiveBlur,
       defaults.textShimmer,
       defaults.textScramble,
       defaults.dynamicToolbar,
-    ].where((on) => on).length;
+      defaults.thinkingOrb,
+      defaults.streamedReveal,
+      defaults.thinkingTicker,
+      defaults.stallDot,
+      defaults.listFollow,
+      defaults.activityWhale,
+      defaults.statusDot,
+      defaults.progressHalo,
+      defaults.skeleton,
+    ];
+    final detailCount = detailFlags.where((on) => on).length;
     return AppPage.list(
       title: l10n.performanceTitle,
       children: [
@@ -162,7 +182,7 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
                       title: l10n.performanceMotionDetails,
                       subtitle: l10n.performanceMotionDetailsHint,
                       value: Text(
-                        '$detailCount/4',
+                        '$detailCount/${detailFlags.length}',
                         style: AppType.tabular(
                           Theme.of(context).textTheme.bodyMedium!
                               .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
@@ -180,6 +200,69 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
                         mainAxisSize: MainAxisSize.min,
                         spacing: 2,
                         children: [
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-thinking-orb'),
+                            title: l10n.performanceThinkingOrb,
+                            subtitle: l10n.performanceThinkingOrbHint,
+                            value: defaults.thinkingOrb,
+                            onChanged: (value) => unawaited(notifier.setThinkingOrb(value)),
+                          ),
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-streamed-reveal'),
+                            title: l10n.performanceStreamedReveal,
+                            subtitle: l10n.performanceStreamedRevealHint,
+                            value: defaults.streamedReveal,
+                            onChanged: (value) => unawaited(notifier.setStreamedReveal(value)),
+                          ),
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-thinking-ticker'),
+                            title: l10n.performanceThinkingTicker,
+                            subtitle: l10n.performanceThinkingTickerHint,
+                            value: defaults.thinkingTicker,
+                            onChanged: (value) => unawaited(notifier.setThinkingTicker(value)),
+                          ),
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-stall-dot'),
+                            title: l10n.performanceStallDot,
+                            subtitle: l10n.performanceStallDotHint,
+                            value: defaults.stallDot,
+                            onChanged: (value) => unawaited(notifier.setStallDot(value)),
+                          ),
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-list-follow'),
+                            title: l10n.performanceListFollow,
+                            subtitle: l10n.performanceListFollowHint,
+                            value: defaults.listFollow,
+                            onChanged: (value) => unawaited(notifier.setListFollow(value)),
+                          ),
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-activity-whale'),
+                            title: l10n.performanceActivityWhale,
+                            subtitle: l10n.performanceActivityWhaleHint,
+                            value: defaults.activityWhale,
+                            onChanged: (value) => unawaited(notifier.setActivityWhale(value)),
+                          ),
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-status-dot'),
+                            title: l10n.performanceStatusDot,
+                            subtitle: l10n.performanceStatusDotHint,
+                            value: defaults.statusDot,
+                            onChanged: (value) => unawaited(notifier.setStatusDot(value)),
+                          ),
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-progress-halo'),
+                            title: l10n.performanceProgressHalo,
+                            subtitle: l10n.performanceProgressHaloHint,
+                            value: defaults.progressHalo,
+                            onChanged: (value) => unawaited(notifier.setProgressHalo(value)),
+                          ),
+                          SettingsSwitchTile(
+                            key: const ValueKey('performance-skeleton'),
+                            title: l10n.performanceSkeleton,
+                            subtitle: l10n.performanceSkeletonHint,
+                            value: defaults.skeleton,
+                            onChanged: (value) => unawaited(notifier.setSkeleton(value)),
+                          ),
                           SettingsSwitchTile(
                             key: const ValueKey('performance-progressive-blur'),
                             spot: Spots.progressiveBlur,

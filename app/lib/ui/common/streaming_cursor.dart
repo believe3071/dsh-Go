@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../performance/low_fps_repeat.dart';
 import '../../performance/refresh_rate.dart';
 import '../theme/motion.dart';
 
@@ -37,21 +38,27 @@ class _StreamingCursorState extends State<StreamingCursor> with SingleTickerProv
   );
   final _passive = PassiveMotionHandle();
 
+  late final LowFpsRepeat _driver = LowFpsRepeat(_controller);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (AppMotion.reduced(context)) {
+      _driver.setEnabled(false);
       _controller
         ..stop()
         ..value = 0;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
+    } else {
+      _driver.setEnabled(true);
     }
-    _passive.setActive(_controller.isAnimating && TickerMode.valuesOf(context).enabled);
+    // LowFpsRepeat drives the controller from a Timer, so isAnimating stays false;
+    // gate on the driver's own state instead or the passive handle never registers.
+    _passive.setActive(_driver.enabled && TickerMode.valuesOf(context).enabled);
   }
 
   @override
   void dispose() {
+    _driver.dispose();
     _passive.dispose();
     _controller.dispose();
     super.dispose();

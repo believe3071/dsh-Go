@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../performance/low_fps_repeat.dart';
 import '../../../performance/refresh_rate.dart';
 import '../../../speech/read_aloud.dart';
 import '../../speech/speech_ui.dart';
@@ -161,7 +162,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
   /// 同一段文字只建一次 Markdown 子树:列表每 32ms 重建一次时,
   /// 没变的消息直接复用同一个 widget 实例,Flutter 不会再往下走。
   Widget _markdown(String text, bool streaming) {
-    final reveal = _reveal = _reveal || (streaming && _startedEmpty && AppMotion.fluid(context));
+    final reveal = _reveal = _reveal || (streaming && _startedEmpty && AppMotion.streamedReveal(context));
     if (_body == null || _bodyText != text || _bodyStreaming != streaming || _bodyReveal != reveal) {
       // Selection is the message's own (MessageSelection around the text).
       // repairBareViews: a model that forgets the ```dsh-ui fence still gets
@@ -184,7 +185,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
       clipBehavior: Clip.none,
       children: [
         _body!,
-        if (streaming)
+        if (streaming && AppMotion.stallDot(context))
           PositionedDirectional(
             start: 1,
             bottom: -_StallDot.size - 6,
@@ -533,6 +534,8 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
     begin: 0.25,
     end: 1.0,
   ).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut));
+  /// 呼吸用定时驱动的稀疏帧:悬在 vsync 上的 Ticker 会把面板一直顶在 120Hz。
+  late final LowFpsRepeat _driver = LowFpsRepeat(_breath, enabled: false);
   Timer? _wait;
   bool _shown = false;
   final _passive = PassiveMotionHandle();
@@ -550,11 +553,16 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
       return;
     }
     if (AppMotion.reduced(context)) {
-      _breath.stop();
-      _breath.value = 1;
+      _driver.setEnabled(false);
       _passive.setActive(false);
+      _breath
+        ..stop()
+        ..value = 1;
     } else {
-      if (!_breath.isAnimating) unawaited(_breath.repeat(reverse: true));
+      // 融合：LowFpsRepeat 以 ~25fps 稀疏推进（不产生连续帧流，LTPO 才能降频），
+      // 同时 PassiveMotionHandle 告诉 RefreshRateService「这是环境动效」，
+      // 避免它被算作 motion 去申请 120Hz。
+      _driver.setEnabled(true);
       _passive.setActive(tickersEnabled);
     }
   }
@@ -578,6 +586,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
   void didUpdateWidget(_StallDot old) {
     super.didUpdateWidget(old);
     if (old.text == widget.text) return;
+    _driver.setEnabled(false);
     _breath.stop();
     _passive.setActive(false);
     if (_shown) setState(() => _shown = false);
@@ -587,6 +596,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
   @override
   void dispose() {
     _wait?.cancel();
+    _driver.dispose();
     _passive.dispose();
     _breath.dispose();
     super.dispose();

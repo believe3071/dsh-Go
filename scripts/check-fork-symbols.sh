@@ -64,5 +64,20 @@ check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/Runt
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'chroot'
 # stage pin：Companion stage contracts 的 Node 测试硬编码 SHA（上游也有但值不同，漂了就 fail-closed）
 check tooling/companion/replay-model-corpus.mjs 'defaultStageSha256'
+# 30fps 动效：定时稀疏帧的驱动器，以及 9 个独立开关的键/入口
+check app/lib/performance/low_fps_repeat.dart 'class LowFpsRepeat'
+check app/lib/performance/performance_state.dart "performance.thinking_orb"
+check app/lib/performance/performance_state.dart "performance.thinking_ticker"
+check app/lib/performance/performance_state.dart "performance.streamed_reveal"
+check app/lib/performance/performance_state.dart "performance.stall_dot"
+check app/lib/performance/performance_state.dart "performance.list_follow"
+check app/lib/performance/performance_state.dart "performance.activity_whale"
+check app/lib/performance/performance_state.dart "performance.status_dot"
+check app/lib/performance/performance_state.dart "performance.progress_halo"
+check app/lib/performance/performance_state.dart "performance.skeleton"
+check app/lib/ui/theme/motion.dart 'bool thinkingOrb('
+check app/lib/ui/theme/motion.dart 'bool thinkingTicker('
+check app/lib/ui/chat/widgets/thinking_pill.dart 'Timer.periodic(const Duration(milliseconds: 33)'
+check app/lib/ui/settings/performance_page.dart 'performanceSkeleton'
 if [ $fail -ne 0 ]; then echo "FORK FEATURES MISSING"; exit 1; fi
 echo "fork features intact"

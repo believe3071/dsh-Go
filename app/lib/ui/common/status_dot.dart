@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../performance/low_fps_repeat.dart';
 import '../../performance/refresh_rate.dart';
 import '../theme/motion.dart';
 import '../theme/semantic_colors.dart';
@@ -57,11 +58,14 @@ class StatusDot extends StatefulWidget {
 class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMixin {
   AnimationController? _pulse;
   Animation<double>? _opacity;
+  LowFpsRepeat? _driver;
   final _passive = PassiveMotionHandle();
+  bool _effects = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _effects = AppMotion.statusDot(context);
     _sync();
   }
 
@@ -73,16 +77,19 @@ class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMix
 
   void _sync() {
     final tickersEnabled = TickerMode.valuesOf(context).enabled;
-    if (widget.tone == StatusTone.busy && !AppMotion.reduced(context)) {
+    if (widget.tone == StatusTone.busy && !AppMotion.reduced(context) && _effects) {
       final pulse = _pulse ??= AnimationController(
         vsync: this,
         duration: const Duration(milliseconds: 1200),
       );
       _opacity ??= pulse.drive(Tween(begin: 1.0, end: 0.35).chain(CurveTween(curve: AppMotion.std)));
-      if (!pulse.isAnimating) pulse.repeat(reverse: true);
+      // 融合：LowFpsRepeat 稀疏帧（真正省电）+ passive 标记（不申请高刷）
+      _driver ??= LowFpsRepeat(pulse);
+      _driver!.setEnabled(true);
       _passive.setActive(tickersEnabled);
     } else {
       if (_pulse case final pulse?) {
+        _driver?.setEnabled(false);
         pulse
           ..stop()
           ..value = 0;
@@ -93,6 +100,7 @@ class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    _driver?.dispose();
     _passive.dispose();
     _pulse?.dispose();
     super.dispose();

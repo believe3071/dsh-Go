@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../performance/low_fps_repeat.dart';
 import '../theme/motion.dart';
 
 /// 思考的图标:官方 Web 的"原子"(两道交叉轨道 + 中心点),与官方界面一致。
@@ -28,11 +29,14 @@ class ThinkGlyph extends StatefulWidget {
 
 class _ThinkGlyphState extends State<ThinkGlyph> with SingleTickerProviderStateMixin {
   AnimationController? _spin;
+  LowFpsRepeat? _driver;
 
   void _sync(bool animate, {required bool reduced}) {
     if (animate) {
-      (_spin ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 7200))).repeat();
+      _spin ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 7200));
+      (_driver ??= LowFpsRepeat(_spin!, pingPong: false)).setEnabled(true);
     } else {
+      _driver?.setEnabled(false);
       _spin?.stop();
       if (reduced) _spin?.value = 0;
     }
@@ -56,6 +60,7 @@ class _ThinkGlyphState extends State<ThinkGlyph> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _driver?.dispose();
     _spin?.dispose();
     super.dispose();
   }

@@ -195,6 +195,58 @@ abstract final class AppMotion {
   static ScrollPhysics? scrollPhysics(BuildContext context) =>
       fluid(context) ? const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()) : null;
 
+  /// 聊天思考光球独立开关。
+  static bool thinkingOrb(BuildContext context) =>
+      !reduced(context) && (context.dependOnInheritedWidgetOfExactType<AppMotionScope>()?.thinkingOrb ?? true);
+
+  /// 正文流式渐显独立开关。
+  static bool streamedReveal(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.streamedReveal ?? fluid(context));
+  }
+
+  /// 思考文字滚动独立开关。
+  static bool thinkingTicker(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.thinkingTicker ?? fluid(context));
+  }
+
+  /// 回复停顿呼吸点独立开关。
+  static bool stallDot(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.stallDot ?? fluid(context));
+  }
+
+  /// 列表自动跟随动画独立开关。
+  static bool listFollow(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.listFollow ?? fluid(context));
+  }
+
+  /// 活动条鲸尾独立开关。
+  static bool activityWhale(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.activityWhale ?? true);
+  }
+
+  /// 状态圆点呼吸独立开关。
+  static bool statusDot(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.statusDot ?? true);
+  }
+
+  /// 进度光环独立开关。
+  static bool progressHalo(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.progressHalo ?? true);
+  }
+
+  /// 卡片骨架呼吸独立开关。
+  static bool skeleton(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppMotionScope>();
+    return !reduced(context) && (scope?.skeleton ?? true);
+  }
+
   /// 系统是否要求减少动画。
   static bool reduced(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -202,8 +254,8 @@ abstract final class AppMotion {
   static Duration of(BuildContext context, Duration duration) => reduced(context) ? Duration.zero : duration;
 }
 
-/// 告诉子树当前的动效开关（[AppMotion.fluid] 及 4 项精细动效）。挂在 `MaterialApp.builder` 里；
-/// 树上没有它（测试、独立预览）就是标准档且精细动效全关。
+/// 告诉子树当前的动效开关（灵动档、界面细节及聊天动效）。挂在 `MaterialApp.builder` 里；
+/// 树上没有它（测试、独立预览）就按各 getter 的兼容默认值运行。
 class AppMotionScope extends InheritedWidget {
   const AppMotionScope({
     super.key,
@@ -212,6 +264,15 @@ class AppMotionScope extends InheritedWidget {
     this.textShimmer = false,
     this.textScramble = false,
     this.dynamicToolbar = false,
+    this.thinkingOrb = true,
+    this.streamedReveal,
+    this.thinkingTicker,
+    this.stallDot,
+    this.listFollow,
+    this.activityWhale,
+    this.statusDot,
+    this.progressHalo,
+    this.skeleton,
     required super.child,
   });
 
@@ -220,6 +281,16 @@ class AppMotionScope extends InheritedWidget {
   final bool textShimmer;
   final bool textScramble;
   final bool dynamicToolbar;
+  final bool thinkingOrb;
+  /// Null preserves the historical fluid-tier behavior for isolated previews/tests.
+  final bool? streamedReveal;
+  final bool? thinkingTicker;
+  final bool? stallDot;
+  final bool? listFollow;
+  final bool? activityWhale;
+  final bool? statusDot;
+  final bool? progressHalo;
+  final bool? skeleton;
 
   @override
   bool updateShouldNotify(AppMotionScope oldWidget) =>
@@ -227,7 +298,16 @@ class AppMotionScope extends InheritedWidget {
       progressiveBlur != oldWidget.progressiveBlur ||
       textShimmer != oldWidget.textShimmer ||
       textScramble != oldWidget.textScramble ||
-      dynamicToolbar != oldWidget.dynamicToolbar;
+      dynamicToolbar != oldWidget.dynamicToolbar ||
+      thinkingOrb != oldWidget.thinkingOrb ||
+      streamedReveal != oldWidget.streamedReveal ||
+      thinkingTicker != oldWidget.thinkingTicker ||
+      stallDot != oldWidget.stallDot ||
+      listFollow != oldWidget.listFollow ||
+      activityWhale != oldWidget.activityWhale ||
+      statusDot != oldWidget.statusDot ||
+      progressHalo != oldWidget.progressHalo ||
+      skeleton != oldWidget.skeleton;
 }
 
 /// 把弹簧换算成曲线,给只认「曲线 + 时长」的接口([AnimatedSwitcher]、

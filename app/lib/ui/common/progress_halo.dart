@@ -73,6 +73,9 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
   late final AnimationController _breath = AnimationController(vsync: this, duration: AppMotion.breath);
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
 
+  /// 独立开关:关掉时连追进度的 Ticker 一起停。
+  bool _effects = true;
+
   /// 环填满时往外散开的那一圈光。
   late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
 
@@ -97,6 +100,7 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _effects = AppMotion.progressHalo(context);
     _sync();
   }
 
@@ -129,7 +133,7 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
 
   void _sync() {
     final reduced = AppMotion.reduced(context);
-    if (reduced) {
+    if (reduced || !_effects) {
       _breath
         ..stop()
         ..value = 0.5;
