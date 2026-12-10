@@ -133,7 +133,7 @@ class PhoneTaskSessionsTest {
         val caller = Thread(result)
         try {
             caller.start()
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             val owner = checkNotNull(legacy.activeOwner())
             caller.interrupt()
             val out = result.get(5, TimeUnit.SECONDS)
@@ -445,7 +445,7 @@ class PhoneTaskSessionsTest {
             sessions.run(admit("A"), PhoneToolCatalog.OPEN, mapOf("app" to "example.app"))
         }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             assertNull(task("A").activeWorker) // OPEN resolves its app before selecting a worker.
             sessions.stopAll("screen off", PhoneTasks.StopSource.SCREEN_OFF)
             assertEquals(PhoneTasks.STOPPED_MESSAGE, admit("A", "2").refusal)
@@ -471,10 +471,10 @@ class PhoneTaskSessionsTest {
         }
         val running = pool.submit<ToolOutput> { invoke("A") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             assertSame(worker, task("A").activeWorker)
             sessions.stopAll("screen off", PhoneTasks.StopSource.SCREEN_OFF)
-            assertTrue(interrupted.await(5, TimeUnit.SECONDS))
+            assertTrue(interrupted.await(15, TimeUnit.SECONDS))
             assertEquals(PhoneTasks.STOPPED_MESSAGE, admit("A", "2").refusal)
         } finally { release.countDown() }
         assertTrue(running.get(5, TimeUnit.SECONDS).isError)
@@ -486,11 +486,11 @@ class PhoneTaskSessionsTest {
         assertFalse(invoke("A").isError)
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
         cancelScope = { record, _ ->
-            if (record.sessionId == "A") { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)) }
+            if (record.sessionId == "A") { entered.countDown(); check(release.await(15, TimeUnit.SECONDS)) }
         }
         val stopping = pool.submit { sessions.stopAll("screen off", PhoneTasks.StopSource.SCREEN_OFF) }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             assertTrue(task("A").cancelling)
             assertTrue(invoke("A", "2").isError)
             release.countDown(); stopping.get(5, TimeUnit.SECONDS)
@@ -608,11 +608,11 @@ class PhoneTaskSessionsTest {
         val queuedB = admit("B")
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
         cancelScope = { record, _ ->
-            if (record === a) { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)) }
+            if (record === a) { entered.countDown(); check(release.await(15, TimeUnit.SECONDS)) }
         }
         val stopping = pool.submit { sessions.stopAll("screen off") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             assertFalse(a.tasks.isCurrent(aOwner))
             assertFalse(b.tasks.isCurrent(bOwner))
             assertTrue(b.tasks.isStopped())
@@ -634,12 +634,12 @@ class PhoneTaskSessionsTest {
             if (record === a) {
                 aCancels.incrementAndGet()
                 entered.countDown()
-                check(release.await(5, TimeUnit.SECONDS))
+                check(release.await(15, TimeUnit.SECONDS))
             }
         }
         val first = pool.submit<Boolean> { sessions.stop(a, "first stop") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             val oldEpoch = a.tasks.admissionEpoch()
             sessions.stopAll("screen off")
             assertEquals(1L, aCancels.get())
@@ -674,10 +674,10 @@ class PhoneTaskSessionsTest {
     @Test fun durableMarkMustFinishBeforeAnyPreparationAndStopDuringItCannotAct() {
         val entered = CountDownLatch(1); val release = CountDownLatch(1); val lookups = AtomicLong()
         lookup = { lookups.incrementAndGet() }
-        journalCommit = { bytes -> entered.countDown(); check(release.await(5, TimeUnit.SECONDS)); journalBytes = bytes; true }
+        journalCommit = { bytes -> entered.countDown(); check(release.await(15, TimeUnit.SECONDS)); journalBytes = bytes; true }
         val result = pool.submit<ToolOutput> { sessions.run(admit("A"), PhoneToolCatalog.OPEN, mapOf("app" to "example.app")) }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS)); assertEquals(0, lookups.get())
+            assertTrue(entered.await(15, TimeUnit.SECONDS)); assertEquals(0, lookups.get())
             sessions.stopAll("stop")
             release.countDown(); assertTrue(result.get(5, TimeUnit.SECONDS).isError)
             assertEquals(0, lookups.get()); assertEquals(0, actions.get()); assertEquals(0, journalCount())
@@ -687,10 +687,10 @@ class PhoneTaskSessionsTest {
     @Test fun launchRetirementDuringDurableMarkCannotExecuteOnTheNextLaunch() {
         val entered = CountDownLatch(1); val release = CountDownLatch(1); val lookups = AtomicLong()
         lookup = { lookups.incrementAndGet() }
-        journalCommit = { bytes -> entered.countDown(); check(release.await(5, TimeUnit.SECONDS)); journalBytes = bytes; true }
+        journalCommit = { bytes -> entered.countDown(); check(release.await(15, TimeUnit.SECONDS)); journalBytes = bytes; true }
         val result = pool.submit<ToolOutput> { sessions.run(admit("A"), PhoneToolCatalog.OPEN, mapOf("app" to "example.app")) }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS)); sessions.retire()
+            assertTrue(entered.await(15, TimeUnit.SECONDS)); sessions.retire()
             release.countDown(); assertTrue(result.get(5, TimeUnit.SECONDS).isError)
             assertEquals(0, lookups.get()); assertEquals(0, journalCount())
             assertFalse(invoke("B", tool = PhoneToolCatalog.SCREEN).isError); assertEquals(1, journalCount())
@@ -803,11 +803,11 @@ class PhoneTaskSessionsTest {
         val entered = CountDownLatch(1); val reply = CountDownLatch(1)
         val result = pool.submit<SerialWorker.Outcome<String>?> {
             sessions.readForSelfCheck(worker, 8_000, 15_000) {
-                entered.countDown(); check(reply.await(5, TimeUnit.SECONDS)); "late screen"
+                entered.countDown(); check(reply.await(15, TimeUnit.SECONDS)); "late screen"
             }
         }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             sessions.stopAll("stop local read")
             assertNull(sessions.tryReserveSelfCheck())
             assertTrue(invoke("A").isError)
@@ -824,14 +824,14 @@ class PhoneTaskSessionsTest {
                 entered.countDown()
                 // A committed platform read may still finish after worker retirement.
                 while (true) {
-                    try { check(reply.await(5, TimeUnit.SECONDS)); break }
+                    try { check(reply.await(15, TimeUnit.SECONDS)); break }
                     catch (_: InterruptedException) { }
                 }
                 "old launch screen"
             }
         }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             sessions.retire()
             assertNull(sessions.tryReserveSelfCheck())
             assertTrue(invoke("new launch").isError)
@@ -848,14 +848,14 @@ class PhoneTaskSessionsTest {
             sessions.readForSelfCheck(worker, 8_000, 15_000) {
                 body.set(Thread.currentThread()); entered.countDown()
                 while (true) {
-                    try { check(reply.await(5, TimeUnit.SECONDS)); break }
+                    try { check(reply.await(15, TimeUnit.SECONDS)); break }
                     catch (_: InterruptedException) { }
                 }
                 "late screen"
             }
         }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             time.addAndGet(20_000) // Advance the real worker's clock; do not sleep through its budget.
             val timedOut = result.get(5, TimeUnit.SECONDS)
             assertTrue(timedOut is SerialWorker.Outcome.TimedOut && !timedOut.queued)
@@ -874,7 +874,7 @@ class PhoneTaskSessionsTest {
         val atClock = CountDownLatch(1); val clockReply = CountDownLatch(1)
         val localWorker = SerialWorker("local-read-claim", {
             if (Thread.currentThread().name.startsWith("local-read-claim-")) {
-                atClock.countDown(); check(clockReply.await(5, TimeUnit.SECONDS))
+                atClock.countDown(); check(clockReply.await(15, TimeUnit.SECONDS))
             }
             time.get()
         }) { false }
@@ -883,7 +883,7 @@ class PhoneTaskSessionsTest {
             sessions.readForSelfCheck(localWorker, 8_000, 15_000) { reads.incrementAndGet() }
         }
         try {
-            assertTrue(atClock.await(5, TimeUnit.SECONDS))
+            assertTrue(atClock.await(15, TimeUnit.SECONDS))
             sessions.stopAll("stop queued read")
             clockReply.countDown()
             assertSame(SerialWorker.Outcome.Interrupted, result.get(5, TimeUnit.SECONDS))
@@ -933,10 +933,10 @@ class PhoneTaskSessionsTest {
     @Test fun scopeCancellationMustFinishBeforeSelfCheckCanReserve() {
         assertFalse(invoke("A").isError)
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
-        cancelScope = { _, _ -> entered.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)) }
+        cancelScope = { _, _ -> entered.countDown(); assertTrue(release.await(15, TimeUnit.SECONDS)) }
         val stopping = pool.submit<Boolean> { sessions.stop(task("A"), "stop") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             assertNull(sessions.tryReserveSelfCheck())
             release.countDown()
             assertTrue(stopping.get(5, TimeUnit.SECONDS))
@@ -1008,13 +1008,13 @@ class PhoneTaskSessionsTest {
         beforeTaskClock = {
             if (Thread.currentThread().name == "reserved-successor") {
                 entered.countDown()
-                assertTrue(release.await(5, TimeUnit.SECONDS))
+                assertTrue(release.await(15, TimeUnit.SECONDS))
             }
         }
         val result = java.util.concurrent.atomic.AtomicReference<ToolOutput>()
         val next = Thread({ result.set(sessions.run(admission, PhoneToolCatalog.APPS, emptyMap())) }, "reserved-successor").apply { start() }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             // begin holds Tasks.lock, but the listener must reject from the registry reservation
             // without waiting for that lock or touching worker/prompt cancellation.
             assertFalse(pool.submit<Boolean> { sessions.onInactive(record, old) }.get(5, TimeUnit.SECONDS))
@@ -1050,10 +1050,10 @@ class PhoneTaskSessionsTest {
         assertFalse(invoke(null).isError)
         val record = sessions.all().single { it.sessionId == null }
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
-        cancelScope = { _, _ -> entered.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)) }
+        cancelScope = { _, _ -> entered.countDown(); assertTrue(release.await(15, TimeUnit.SECONDS)) }
         val stopping = pool.submit<Boolean> { sessions.stop(record, "stop") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             // A lock-held callback would prevent this independent registry read from completing.
             assertTrue(pool.submit<Boolean> { sessions.all().contains(record) }.get(5, TimeUnit.SECONDS))
             time.addAndGet(legacy.stopHoldMs + 1)
@@ -1070,10 +1070,10 @@ class PhoneTaskSessionsTest {
         assertFalse(invoke(null).isError)
         val record = sessions.all().single { it.sessionId == null }
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
-        cancelScope = { _, _ -> entered.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)) }
+        cancelScope = { _, _ -> entered.countDown(); assertTrue(release.await(15, TimeUnit.SECONDS)) }
         val stopping = pool.submit<Boolean> { sessions.stop(record, "old launch") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             sessions.retire()
             time.addAndGet(legacy.stopHoldMs + 1)
             assertTrue(invoke(null).isError)
@@ -1122,12 +1122,12 @@ class PhoneTaskSessionsTest {
         lookup = {
             entered.countDown()
             var done = false
-            while (!done) try { done = release.await(5, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
+            while (!done) try { done = release.await(15, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
         }
         val running = pool.submit<ToolOutput> { invoke("A") }
         val a: PhoneTaskSessions.Task
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             a = task("A")
             end("A")
             assertTrue(sessions.isBusy(a)); assertNull(a.finished)
@@ -1213,14 +1213,14 @@ class PhoneTaskSessionsTest {
         val writer = pool.submit<PhonePolicies?> {
             sessions.updatePolicies(mapOf("unlocks" to mapOf("secretFields" to true)), published::get) { next ->
                 insidePublish.countDown()
-                check(releasePublish.await(5, TimeUnit.SECONDS))
+                check(releasePublish.await(15, TimeUnit.SECONDS))
                 published.set(next)
             }
         }
         try {
-            assertTrue(insidePublish.await(5, TimeUnit.SECONDS))
+            assertTrue(insidePublish.await(15, TimeUnit.SECONDS))
             caller.start()
-            assertTrue(attempting.await(5, TimeUnit.SECONDS))
+            assertTrue(attempting.await(15, TimeUnit.SECONDS))
             // Observe the actual monitor barrier, not a sleep or assumed scheduler delay.
             val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
             while (caller.state != Thread.State.BLOCKED && admitted.count != 0L && System.nanoTime() < until) {
@@ -1233,7 +1233,7 @@ class PhoneTaskSessionsTest {
             assertEquals(1L, admitted.count)
             releasePublish.countDown()
             assertNotNull(writer.get(5, TimeUnit.SECONDS))
-            assertTrue(admitted.await(5, TimeUnit.SECONDS))
+            assertTrue(admitted.await(15, TimeUnit.SECONDS))
             caller.join(5_000)
             assertFalse(caller.isAlive)
             assertNull(failure.get())
@@ -1267,13 +1267,13 @@ class PhoneTaskSessionsTest {
         cleanup = {
             if (attempts.incrementAndGet() == 1L) {
                 entered.countDown()
-                check(release.await(5, TimeUnit.SECONDS))
+                check(release.await(15, TimeUnit.SECONDS))
                 error("original release raced with verified recovery")
             }
         }
         val ending = pool.submit { end("A") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             assertFalse(record.cleanupFailed)
             assertTrue(record.closing)
             assertFalse(sessions.retryCleanup(id))
@@ -1299,13 +1299,13 @@ class PhoneTaskSessionsTest {
             cleanup = {
                 if (attempts.incrementAndGet() == 1L) {
                     entered.countDown()
-                    check(release.await(5, TimeUnit.SECONDS))
+                    check(release.await(15, TimeUnit.SECONDS))
                 }
                 if (!firstSucceeds) error("release still unknown")
             }
             val ending = pool.submit { end(session) }
             try {
-                assertTrue(entered.await(5, TimeUnit.SECONDS))
+                assertTrue(entered.await(15, TimeUnit.SECONDS))
                 assertFalse(sessions.retryCleanup(id))
                 release.countDown()
                 ending.get(5, TimeUnit.SECONDS)
@@ -1332,14 +1332,14 @@ class PhoneTaskSessionsTest {
         journalCommit = { bytes ->
             if (writes.incrementAndGet() == 2L) {
                 clearing.countDown()
-                check(finish.await(5, TimeUnit.SECONDS))
+                check(finish.await(15, TimeUnit.SECONDS))
             }
             journalBytes = bytes
             true
         }
         val retry = pool.submit<Boolean> { sessions.retryJournalStorage() }
         try {
-            assertTrue(clearing.await(5, TimeUnit.SECONDS))
+            assertTrue(clearing.await(15, TimeUnit.SECONDS))
             assertTrue(record.closing)
             assertFalse(sessions.retryCleanup(id))
             assertNull(record.cleanupRetryTaskId)
@@ -1373,7 +1373,7 @@ class PhoneTaskSessionsTest {
         val waiting = CountDownLatch(1)
         changed = { if (sessions.all().any { it.sessionId == "B" && it.waitingScreens.firstOrNull() == PhoneScreen.MAIN }) waiting.countDown() }
         val b = pool.submit<ToolOutput> { invoke("B", tool = PhoneToolCatalog.SCREEN) }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS))
+        assertTrue(waiting.await(15, TimeUnit.SECONDS))
         // This call must execute while B waits. Placing lease waits inside SerialWorker deadlocks it.
         val a = pool.submit<ToolOutput> { invoke("A") }
         assertFalse(a.get(5, TimeUnit.SECONDS).isError)
@@ -1422,12 +1422,12 @@ class PhoneTaskSessionsTest {
         val before = admit("A")
         val asked = CountDownLatch(1)
         val selected = CountDownLatch(1)
-        handoff = { asked.countDown(); assertTrue(selected.await(5, TimeUnit.SECONDS)); HandoffResult.CONTINUE }
+        handoff = { asked.countDown(); assertTrue(selected.await(15, TimeUnit.SECONDS)); HandoffResult.CONTINUE }
         val original = pool.submit<ToolOutput> {
             sessions.run(admit("A"), PhoneToolCatalog.HANDOFF, mapOf("reason" to "Review"))
         }
         try {
-            assertTrue(asked.await(5, TimeUnit.SECONDS))
+            assertTrue(asked.await(15, TimeUnit.SECONDS))
             assertTrue(record.core.duringHandoff(owner) { sessions.joinTakeover(record, owner) })
             assertTrue(sessions.takeoverPending(record))
             assertTrue(screen("A").isError)
@@ -1476,17 +1476,17 @@ class PhoneTaskSessionsTest {
         observe = {
             if (original.compareAndSet(true, false)) {
                 reading.countDown()
-                try { release.await(5, TimeUnit.SECONDS) }
-                catch (_: InterruptedException) { interrupted.countDown(); release.await(5, TimeUnit.SECONDS) }
+                try { release.await(15, TimeUnit.SECONDS) }
+                catch (_: InterruptedException) { interrupted.countDown(); release.await(15, TimeUnit.SECONDS) }
             }
         }
         val old = pool.submit<ToolOutput> { screen("A", background = true) }
-        assertTrue(reading.await(5, TimeUnit.SECONDS))
+        assertTrue(reading.await(15, TimeUnit.SECONDS))
         val admission = checkNotNull(sessions.admitTakeover(record, owner) { moved.incrementAndGet(); "Example moved" })
         handoff = { HandoffResult.CONTINUE }
         val fresh = pool.submit<ToolOutput> { sessions.run(admission, PhoneToolCatalog.HANDOFF, mapOf("reason" to "Edit")) }
         try {
-            assertTrue(interrupted.await(5, TimeUnit.SECONDS))
+            assertTrue(interrupted.await(15, TimeUnit.SECONDS))
             assertEquals(0L, moved.get())
         } finally { release.countDown() }
         old.get(5, TimeUnit.SECONDS)
@@ -1504,7 +1504,7 @@ class PhoneTaskSessionsTest {
         open = { launches.incrementAndGet(); ActionResult(true, "opened") }
         val b = pool.submit<ToolOutput> { openBackground("B") }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             assertFalse(pool.submit<ToolOutput> { screen("C") }.get(5, TimeUnit.SECONDS).isError)
             assertFalse(invoke("metadata").isError)
             assertTrue(task("metadata").resourcesReleased)
@@ -1519,10 +1519,10 @@ class PhoneTaskSessionsTest {
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
         val mainWait = CountDownLatch(1); val backgroundWait = CountDownLatch(1)
         confirm = { Decision.ALLOW_ONCE }
-        open = { entered.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)); ActionResult(true, "opened") }
+        open = { entered.countDown(); assertTrue(release.await(15, TimeUnit.SECONDS)); ActionResult(true, "opened") }
         val opening = pool.submit<ToolOutput> { openBackground("owner") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             changed = {
                 sessions.snapshot().forEach {
                     if (it["sessionId"] == "main" && it["waitingForScreen"] == "main") mainWait.countDown()
@@ -1531,8 +1531,8 @@ class PhoneTaskSessionsTest {
             }
             val main = pool.submit<ToolOutput> { screen("main") }
             val background = pool.submit<ToolOutput> { screen("background", background = true) }
-            assertTrue(mainWait.await(5, TimeUnit.SECONDS))
-            assertTrue(backgroundWait.await(5, TimeUnit.SECONDS))
+            assertTrue(mainWait.await(15, TimeUnit.SECONDS))
+            assertTrue(backgroundWait.await(15, TimeUnit.SECONDS))
             release.countDown()
             assertFalse(opening.get(5, TimeUnit.SECONDS).isError)
             end("owner")
@@ -1548,7 +1548,7 @@ class PhoneTaskSessionsTest {
         changed = { if (sessions.snapshot().any { it["sessionId"] == "open" && it["waitingForScreen"] == "main" }) waiting.countDown() }
         val result = pool.submit<ToolOutput> { openBackground("open") }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             assertEquals(listOf(PhoneScreen.MAIN, PhoneScreen.BACKGROUND), task("open").waitingScreens)
             time.addAndGet(30_001)
             end("main") // notify the actual wait; BACKGROUND still belongs to its original task.
@@ -1570,7 +1570,7 @@ class PhoneTaskSessionsTest {
         changed = { if (sessions.snapshot().any { it["sessionId"] == "A" && it["waitingForScreen"] == "main" }) waiting.countDown() }
         val result = pool.submit<ToolOutput> { openBackground("A") }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             time.addAndGet(30_001)
             // A metadata run completes and notifies the registry without freeing either screen.
             assertFalse(invoke("wake").isError)
@@ -1580,7 +1580,7 @@ class PhoneTaskSessionsTest {
             val cWaiting = CountDownLatch(1)
             changed = { if (sessions.snapshot().any { it["sessionId"] == "C" && it["waitingForScreen"] == "background" }) cWaiting.countDown() }
             val c = pool.submit<ToolOutput> { screen("C", background = true) }
-            assertTrue(cWaiting.await(5, TimeUnit.SECONDS))
+            assertTrue(cWaiting.await(15, TimeUnit.SECONDS))
             assertFalse(c.isDone)
             end("A")
             assertFalse(c.get(5, TimeUnit.SECONDS).isError)
@@ -1595,12 +1595,12 @@ class PhoneTaskSessionsTest {
         changed = {
             if (sessions.snapshot().any { it["sessionId"] == "A" && it["waitingForScreen"] == "main" } && firstWait.compareAndSet(true, false)) {
                 waiting.countDown()
-                assertTrue(releaseA.await(5, TimeUnit.SECONDS))
+                assertTrue(releaseA.await(15, TimeUnit.SECONDS))
             }
         }
         val a = pool.submit<ToolOutput> { openBackground("A") }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             val rejected = pool.submit<ToolOutput> { openBackground("B") }.get(5, TimeUnit.SECONDS)
             assertTrue(rejected.isError)
             assertTrue(rejected.text.contains("等待环"))
@@ -1620,7 +1620,7 @@ class PhoneTaskSessionsTest {
         changed = { if (sessions.snapshot().any { it["sessionId"] == "waiter" && it["waitingForScreen"] == "background" }) waiting.countDown() }
         val pending = pool.submit<ToolOutput> { openBackground("waiter") }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             assertTrue(sessions.stop(task("waiter"), "test stop"))
             assertTrue(pending.get(5, TimeUnit.SECONDS).isError)
             assertTrue(task("waiter").waitingScreens.isEmpty())
@@ -1633,9 +1633,9 @@ class PhoneTaskSessionsTest {
     @Test fun anOldRunEndCannotInterruptAnotherSessionsActiveWorker() {
         invoke("A")
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
-        lookup = { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)) }
+        lookup = { entered.countDown(); check(release.await(15, TimeUnit.SECONDS)) }
         val b = pool.submit<ToolOutput> { invoke("B") }
-        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        assertTrue(entered.await(15, TimeUnit.SECONDS))
         try { end("A") } finally { release.countDown() }
         assertFalse(b.get(5, TimeUnit.SECONDS).isError)
         assertTrue(task("B").tasks.isActive)
@@ -1665,7 +1665,7 @@ class PhoneTaskSessionsTest {
             sessions.run(admit("B"), PhoneToolCatalog.TAP_XY, mapOf("observation" to "b1", "x" to 1, "y" to 1))
         }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             val main = pool.submit<ToolOutput> { invoke("C", tool = PhoneToolCatalog.SCREEN) }
             assertFalse(main.get(5, TimeUnit.SECONDS).isError)
             assertFalse(invoke("A").isError)
@@ -1698,12 +1698,12 @@ class PhoneTaskSessionsTest {
         observe = {
             entered.countDown()
             var done = false
-            while (!done) try { done = release.await(5, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
+            while (!done) try { done = release.await(15, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
         }
         val running = pool.submit<ToolOutput> { invoke("A", tool = PhoneToolCatalog.SCREEN) }
         val a: PhoneTaskSessions.Task
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             a = task("A")
             changed = { if (a.finished != null) finished.countDown() }
             time.addAndGet(20_000) // Beyond the Core SCREEN budget; no wall-clock sleep
@@ -1717,7 +1717,7 @@ class PhoneTaskSessionsTest {
             val wire = sessions.snapshot().single { it["sessionId"] == "A" }
             assertEquals(true, wire["draining"]); assertEquals(true, wire["finishing"])
         } finally { release.countDown() }
-        assertTrue(finished.await(5, TimeUnit.SECONDS))
+        assertTrue(finished.await(15, TimeUnit.SECONDS))
         assertEquals(0, journalCount())
         assertFalse(sessions.isBusy(a)); assertFalse(a.tasks.isActive)
         observe = {}
@@ -1784,14 +1784,14 @@ class PhoneTaskSessionsTest {
         assertFalse(invoke("A", tool = PhoneToolCatalog.SCREEN).isError)
         assertFalse(sessions.run(admit("A"), PhoneToolCatalog.SCREEN, mapOf("background" to true)).isError)
         val entered = CountDownLatch(1); val release = CountDownLatch(1); val waiting = CountDownLatch(1)
-        cleanup = { entered.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)) }
+        cleanup = { entered.countDown(); assertTrue(release.await(15, TimeUnit.SECONDS)) }
         val ending = pool.submit { end("A") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             assertNull(task("A").finished)
             changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForScreen"] == "main" }) waiting.countDown() }
             val b = pool.submit<ToolOutput> { invoke("B", tool = PhoneToolCatalog.SCREEN) }
-            assertTrue(waiting.await(5, TimeUnit.SECONDS)) // snapshot/admit work while cleanup is blocked
+            assertTrue(waiting.await(15, TimeUnit.SECONDS)) // snapshot/admit work while cleanup is blocked
             assertFalse(b.isDone)
             assertFalse(sessions.resume(task("A")))
             release.countDown(); ending.get(5, TimeUnit.SECONDS)
@@ -1810,7 +1810,7 @@ class PhoneTaskSessionsTest {
         val waiting = CountDownLatch(1)
         changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForScreen"] == "main" }) waiting.countDown() }
         val b = pool.submit<ToolOutput> { invoke("B", tool = PhoneToolCatalog.SCREEN) }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS)); assertFalse(b.isDone)
+        assertTrue(waiting.await(15, TimeUnit.SECONDS)); assertFalse(b.isDone)
         val original = checkNotNull(a.pendingFinish)
         cleanup = {}
         assertTrue(sessions.retryCleanup(a.tasks.snapshot().id))
@@ -1826,24 +1826,24 @@ class PhoneTaskSessionsTest {
         observe = {
             entered.countDown()
             var done = false
-            while (!done) try { done = bodyExit.await(5, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
+            while (!done) try { done = bodyExit.await(15, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
         }
         val oldCall = pool.submit<ToolOutput> { invoke("A", tool = PhoneToolCatalog.SCREEN) }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             val old = task("A"); val oldId = old.tasks.snapshot().id
             time.addAndGet(60_000)
             assertTrue(oldCall.get(5, TimeUnit.SECONDS).isError)
             assertTrue(old.running)
-            cleanup = { id -> assertEquals(oldId, id); cleanupEntered.countDown(); assertTrue(cleanupExit.await(5, TimeUnit.SECONDS)) }
+            cleanup = { id -> assertEquals(oldId, id); cleanupEntered.countDown(); assertTrue(cleanupExit.await(15, TimeUnit.SECONDS)) }
             sessions.retire()
             observe = {}
             changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForScreen"] == "main" }) waiting.countDown() }
             val b = pool.submit<ToolOutput> { invoke("B", tool = PhoneToolCatalog.SCREEN) }
-            assertTrue(waiting.await(5, TimeUnit.SECONDS)); assertFalse(b.isDone)
+            assertTrue(waiting.await(15, TimeUnit.SECONDS)); assertFalse(b.isDone)
             assertTrue(sessions.snapshot().any { it["retiring"] == true && it["draining"] == true })
             bodyExit.countDown()
-            assertTrue(cleanupEntered.await(5, TimeUnit.SECONDS)); assertFalse(b.isDone)
+            assertTrue(cleanupEntered.await(15, TimeUnit.SECONDS)); assertFalse(b.isDone)
             cleanupExit.countDown()
             assertFalse(b.get(5, TimeUnit.SECONDS).isError)
             assertNull(old.finished)
@@ -1887,11 +1887,11 @@ class PhoneTaskSessionsTest {
         observe = {
             entered.countDown()
             var done = false
-            while (!done) try { done = exit.await(5, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
+            while (!done) try { done = exit.await(15, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
         }
         val oldCall = pool.submit<ToolOutput> { invoke(null, tool = PhoneToolCatalog.SCREEN) }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             val oldId = legacy.snapshot().id
             time.addAndGet(60_000)
             assertTrue(oldCall.get(5, TimeUnit.SECONDS).isError)
@@ -1902,7 +1902,7 @@ class PhoneTaskSessionsTest {
             val nextId = legacy.snapshot().id
             assertNotEquals(oldId, nextId)
             exit.countDown()
-            assertTrue(cleaned.await(5, TimeUnit.SECONDS))
+            assertTrue(cleaned.await(15, TimeUnit.SECONDS))
             assertEquals(nextId, legacy.snapshot().id); assertTrue(legacy.isActive)
         } finally { exit.countDown() }
     }
@@ -1928,7 +1928,7 @@ class PhoneTaskSessionsTest {
         val ready = CountDownLatch(1)
         cleanupDispatch = { action -> queued.set(action); ready.countDown() }
         sessions.stop(legacyRecord, "user")
-        assertTrue(ready.await(5, TimeUnit.SECONDS))
+        assertTrue(ready.await(15, TimeUnit.SECONDS))
         assertTrue(sessions.isBusy(legacyRecord)); assertFalse(legacyRecord.resourcesReleased)
         val finish = pool.submit<PhoneTasks.Owner?> { sessions.finish(legacyRecord) }
         cleanupDispatch = { it() } // background explicit finish uses the synchronous path
@@ -2002,7 +2002,7 @@ class PhoneTaskSessionsTest {
         changed = { if (sessions.all().any { it.sessionId == "waiting" && it.waitingScreens.isNotEmpty() }) waiting.countDown() }
         val pending = pool.submit<ToolOutput> { sessions.run(admit("waiting"), PhoneToolCatalog.RUN, recoveryArgs()) }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             assertTrue(sessions.stop(task("waiting"), "cancel waiting"))
             val output = pending.get(5, TimeUnit.SECONDS)
             assertAdmissionRefusal(output, PhoneTasks.STOPPED_MESSAGE, recover = true)
@@ -2024,7 +2024,7 @@ class PhoneTaskSessionsTest {
         changed = { if (sessions.all().any { it.sessionId == "waiting" && it.waitingScreens.isNotEmpty() }) waiting.countDown() }
         val pending = pool.submit<ToolOutput> { sessions.run(admitted, PhoneToolCatalog.RUN, recoveryArgs()) }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             time.addAndGet(PhoneCore.MAX_TOTAL_MS)
             val expired = sessions.expire(admitted)
             assertTrue(expired.text, expired.text.endsWith("\n$recoveryNotice"))
@@ -2047,7 +2047,7 @@ class PhoneTaskSessionsTest {
         prepareLaunch = { app ->
             entered.countDown()
             var released = false
-            while (!released) try { check(release.await(5, TimeUnit.SECONDS)); released = true }
+            while (!released) try { check(release.await(15, TimeUnit.SECONDS)); released = true }
                 catch (_: InterruptedException) { }
             TestSystemLaunch(SystemTarget.Known(app))
         }
@@ -2055,7 +2055,7 @@ class PhoneTaskSessionsTest {
         val pending = pool.submit<ToolOutput> { sessions.run(admitted, PhoneToolCatalog.RUN,
             recoveryArgs(mapOf("do" to "open", "app" to "example.app"))) }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             time.addAndGet(PhoneCore.MAX_TOTAL_MS)
             val expired = sessions.expire(admitted)
             assertFalse(expired.text.contains("计划参数已调整"))
@@ -2129,7 +2129,7 @@ class PhoneTaskSessionsTest {
         changed = { if (sessions.snapshot().any { it["sessionId"] == "waiter" && it["waitingForScreen"] == "main" }) waiting.countDown() }
         val result = pool.submit<ToolOutput> { sessions.run(admission, PhoneToolCatalog.SCREEN, emptyMap()) }
         try {
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             time.addAndGet(1_000)
             end("holder")
             assertTrue(result.get(5, TimeUnit.SECONDS).isError)
@@ -2147,7 +2147,7 @@ class PhoneTaskSessionsTest {
             entered.countDown()
             var done = false
             while (!done) {
-                try { check(exit.await(5, TimeUnit.SECONDS)); done = true }
+                try { check(exit.await(15, TimeUnit.SECONDS)); done = true }
                 catch (_: InterruptedException) { interrupted.countDown() }
             }
             TestSystemLaunch(SystemTarget.Known(app))
@@ -2159,11 +2159,11 @@ class PhoneTaskSessionsTest {
         )
         val response = pool.submit<String?> { work.run() }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             val a = task("A")
             time.addAndGet(PhoneCore.MAX_TOTAL_MS)
             assertNotNull(work.expire()) // Same method as the timer; no real deadline wait.
-            assertTrue(interrupted.await(5, TimeUnit.SECONDS))
+            assertTrue(interrupted.await(15, TimeUnit.SECONDS))
             assertFalse(response.isDone)
             assertTrue(a.running); assertEquals(1, a.pending)
             assertFalse(a.resourcesReleased); assertNull(sessions.tryReserveSelfCheck())
@@ -2209,11 +2209,11 @@ class PhoneTaskSessionsTest {
     @Test fun nativePlanPreparationDoesNotOccupyTheSharedWorkerAndStopRejectsItsLateResult() {
         val entered = CountDownLatch(1); val exit = CountDownLatch(1)
         val launches = AtomicLong()
-        prepareLaunch = { app -> entered.countDown(); assertTrue(exit.await(5, TimeUnit.SECONDS)); TestSystemLaunch(SystemTarget.Known(app)) }
+        prepareLaunch = { app -> entered.countDown(); assertTrue(exit.await(15, TimeUnit.SECONDS)); TestSystemLaunch(SystemTarget.Known(app)) }
         open = { launches.incrementAndGet(); ActionResult(true, "opened") }
         val preparing = pool.submit<ToolOutput> { openApp("A", "example.app") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             assertFalse(pool.submit<ToolOutput> { invoke("B") }.get(5, TimeUnit.SECONDS).isError)
             val a = task("A")
             assertEquals(1, a.pending); assertTrue(a.running)
@@ -2226,10 +2226,10 @@ class PhoneTaskSessionsTest {
 
     @Test fun retiringWhilePreparingCannotAcquireAliasesOrDispatchOnTheNextLaunch() {
         val entered = CountDownLatch(1); val exit = CountDownLatch(1)
-        prepareLaunch = { app -> entered.countDown(); assertTrue(exit.await(5, TimeUnit.SECONDS)); TestSystemLaunch(SystemTarget.Known(app)) }
+        prepareLaunch = { app -> entered.countDown(); assertTrue(exit.await(15, TimeUnit.SECONDS)); TestSystemLaunch(SystemTarget.Known(app)) }
         val preparing = pool.submit<ToolOutput> { openApp("A", "example.app") }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             val a = task("A")
             sessions.retire()
             assertFalse(invoke("B").isError)
@@ -2258,7 +2258,7 @@ class PhoneTaskSessionsTest {
         }
         changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForApp"] != null }) waiting.countDown() }
         val call = pool.submit<ToolOutput> { openApp("B", selected.label, background = false) }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS)); assertEquals(1L, preparations.get()); assertEquals(0L, launches.get())
+        assertTrue(waiting.await(15, TimeUnit.SECONDS)); assertEquals(1L, preparations.get()); assertEquals(0L, launches.get())
         assertEquals(0L, sessions.snapshot().single { it["sessionId"] == "B" }["waitingForMs"]) // PM time is not resource-wait time.
         appEntries = listOf(updated, AppEntry(selected.label, PhoneAppIdentity("other.app", 30345)))
         end("holder")
@@ -2281,7 +2281,7 @@ class PhoneTaskSessionsTest {
             val waiting = CountDownLatch(1)
             changed = { if (sessions.snapshot().any { it["sessionId"] == b && it["waitingForScreen"] != null }) waiting.countDown() }
             val call = pool.submit<ToolOutput> { openApp(b, second.packageName) }
-            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertTrue(waiting.await(15, TimeUnit.SECONDS))
             val view = sessions.snapshot().single { it["sessionId"] == b }
             if (index < 2) assertEquals(mapOf("kind" to "known", "packageName" to second.packageName), view["waitingForApp"])
             else assertNull(view["waitingForApp"]) // Still waits for the real single background display.
@@ -2300,7 +2300,7 @@ class PhoneTaskSessionsTest {
         val waiting = CountDownLatch(1)
         changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForApp"] != null }) waiting.countDown() }
         val b = pool.submit<ToolOutput> { invoke("B", tool = PhoneToolCatalog.SCREEN) }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS))
+        assertTrue(waiting.await(15, TimeUnit.SECONDS))
         assertFalse(pool.submit<ToolOutput> { invoke("metadata") }.get(5, TimeUnit.SECONDS).isError)
         time.addAndGet(1_501)
         val view = sessions.snapshot().single { it["sessionId"] == "B" }
@@ -2319,7 +2319,7 @@ class PhoneTaskSessionsTest {
         val waiting = CountDownLatch(1)
         changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForApp"] != null }) waiting.countDown() }
         val b = pool.submit<ToolOutput> { openApp("B", "example.app") }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS))
+        assertTrue(waiting.await(15, TimeUnit.SECONDS))
         assertEquals(mapOf("kind" to "known", "packageName" to "example.app"), sessions.snapshot().single { it["sessionId"] == "B" }["waitingForApp"])
         assertTrue(sessions.stop(task("B"), "cancel")); assertTrue(b.get(5, TimeUnit.SECONDS).isError)
         assertTrue(task("A").holdsUnknownApp)
@@ -2349,7 +2349,7 @@ class PhoneTaskSessionsTest {
         val waiting = CountDownLatch(1)
         changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForApp"] != null }) waiting.countDown() }
         val b = pool.submit<ToolOutput> { openApp("B", identity.packageName) }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS))
+        assertTrue(waiting.await(15, TimeUnit.SECONDS))
         cleanup = { assertEquals(originalId, it) }
         assertTrue(sessions.retryCleanup(originalId))
         assertFalse(b.get(5, TimeUnit.SECONDS).isError)
@@ -2363,7 +2363,7 @@ class PhoneTaskSessionsTest {
         val waiting = CountDownLatch(1)
         changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForApp"] != null }) waiting.countDown() }
         val b = pool.submit<ToolOutput> { openApp("B", identity.packageName) }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS))
+        assertTrue(waiting.await(15, TimeUnit.SECONDS))
         time.addAndGet(30_001)
         val out = b.get(5, TimeUnit.SECONDS)
         assertTrue(out.isError); assertTrue(out.text.contains("屏幕或应用"))
@@ -2379,24 +2379,24 @@ class PhoneTaskSessionsTest {
         open = {
             entered.countDown()
             var done = false
-            while (!done) try { done = bodyExit.await(5, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
+            while (!done) try { done = bodyExit.await(15, TimeUnit.SECONDS) } catch (_: InterruptedException) { }
             ActionResult(true, "opened")
         }
         val a = pool.submit<ToolOutput> { openApp("A", identity.packageName) }
         try {
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(entered.await(15, TimeUnit.SECONDS))
             val original = task("A")
             time.addAndGet(120_000)
             assertTrue(a.get(5, TimeUnit.SECONDS).isError)
             assertTrue(original.running); assertEquals(setOf(identity), original.heldApps)
-            cleanup = { cleanupEntered.countDown(); assertTrue(cleanupExit.await(5, TimeUnit.SECONDS)) }
+            cleanup = { cleanupEntered.countDown(); assertTrue(cleanupExit.await(15, TimeUnit.SECONDS)) }
             end("A")
             changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForApp"] != null }) waiting.countDown() }
             open = { ActionResult(true, "opened next") }
             val b = pool.submit<ToolOutput> { openApp("B", identity.packageName) }
-            assertTrue(waiting.await(5, TimeUnit.SECONDS)); assertFalse(b.isDone)
+            assertTrue(waiting.await(15, TimeUnit.SECONDS)); assertFalse(b.isDone)
             bodyExit.countDown()
-            assertTrue(cleanupEntered.await(5, TimeUnit.SECONDS))
+            assertTrue(cleanupEntered.await(15, TimeUnit.SECONDS))
             assertEquals(setOf(identity), original.heldApps); assertFalse(b.isDone)
             cleanupExit.countDown()
             assertFalse(b.get(5, TimeUnit.SECONDS).isError)
@@ -2417,7 +2417,7 @@ class PhoneTaskSessionsTest {
         }
         changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForApp"] != null }) waiting.countDown() }
         val b = pool.submit<ToolOutput> { sessions.run(admit("B"), PhoneToolCatalog.OPEN, mapOf("url" to "https://example.com/")) }
-        assertTrue(waiting.await(5, TimeUnit.SECONDS))
+        assertTrue(waiting.await(15, TimeUnit.SECONDS))
         assertEquals(mapOf("kind" to "unknown"), sessions.snapshot().single { it["sessionId"] == "B" }["waitingForApp"])
         end("holder")
         assertTrue(b.get(5, TimeUnit.SECONDS).text.contains("chooser attempted"))

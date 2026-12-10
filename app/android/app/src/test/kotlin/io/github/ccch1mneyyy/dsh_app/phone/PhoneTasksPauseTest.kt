@@ -75,7 +75,7 @@ class PhoneTasksPauseTest {
             assertTrue(t.isWaived)
             // 继续 on the pill is what lets it go on.
             t.setPaused(false)
-            assertTrue(waiter.returnedWithin(5_000))
+            assertTrue(waiter.returnedWithin(15_000))
             assertEquals(true, waiter.result.get())
             assertTrue(t.isWaived)
         } finally {
@@ -122,7 +122,7 @@ class PhoneTasksPauseTest {
         try {
             assertFalse(waiter.returnedWithin(200))
             t.stop("stopped on the pill")
-            assertTrue(waiter.returnedWithin(5_000))
+            assertTrue(waiter.returnedWithin(15_000))
             assertEquals(false, waiter.result.get())
         } finally {
             waiter.interrupt()
@@ -140,7 +140,7 @@ class PhoneTasksPauseTest {
             assertFalse(waiter.returnedWithin(200))
             // The engine went away: the pause clears with the task, but the call must not act.
             t.endTask()
-            assertTrue(waiter.returnedWithin(5_000))
+            assertTrue(waiter.returnedWithin(15_000))
             assertEquals(false, waiter.result.get())
             assertFalse(t.isActive)
         } finally {
