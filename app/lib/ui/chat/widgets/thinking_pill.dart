@@ -7,7 +7,6 @@ import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart' show CotTranslationLimits;
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
@@ -150,7 +149,7 @@ class _ThinkingPillState extends State<ThinkingPill> {
             child: Center(
               // 思考中是一颗慢慢变形的点阵小光球(Libraries.dev 思考光球),想完换回静止的图形
               // (和标签一样直接换,不叠着淡入淡出)。
-              child: active
+              child: active && AppMotion.thinkingOrb(context)
                   ? ThinkingOrb(state: OrbState.breathing, size: OrbSize.px20, displaySize: 18, ink: OrbInk.tint(brand))
                   : ThinkGlyph(size: 15, color: brand),
             ),
@@ -335,7 +334,7 @@ class ThinkingTicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (AppMotion.fluid(context)) return _FluidTicker(text: text);
+    if (AppMotion.thinkingTicker(context)) return _FluidTicker(text: text);
     final style = StreamRow.detail(context);
     final scaler = MediaQuery.textScalerOf(context);
     final lineHeight = scaler.scale(style?.fontSize ?? 13) * (style?.height ?? 1.3);
@@ -363,7 +362,7 @@ class ThinkingTicker extends StatelessWidget {
           height: height,
           child: ClipRect(
             child: AnimatedContainer(
-              duration: AppMotion.of(context, AppMotion.quick),
+              duration: AppMotion.thinkingTicker(context) ? AppMotion.of(context, AppMotion.quick) : Duration.zero,
               // 匀速上移:每次换行都重新给目标，缓动会在每一行开头重新缓起、结尾
               // 重新缓停，连起来就是一顿一顿的。
               curve: Curves.linear,
@@ -434,12 +433,16 @@ class _FluidTicker extends StatefulWidget {
 }
 
 class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderStateMixin {
-  /// Text to show at most this often; the motion in between runs every frame.
-  static const _publishEvery = 1 / 30;
+  /// 每隔多久放出一段文字。必须略小于 tick 的 33ms，保证每拍都推；
+  /// 否则要等两拍，换字率直接砍半，看着是一块一块地跳。
+  static const _publishEvery = 0.03;
   static const _minSettle = 0.09;
   static const _maxSettle = 0.45;
 
-  late final Ticker _ticker = createTicker(_tick);
+  /// 逐帧走的话，Ticker 会一直向调度器要帧，LTPO 就把面板钉在 120Hz；
+  /// 改成 ~30fps 的定时推进：帧与帧之间留空档，面板才有机会降频。
+  Timer? _timer;
+  Duration _elapsed = Duration.zero;
   // Not lazily: made at the first growth, it would take that growth as already shown.
   late final StreamPacer _pacer;
 
@@ -465,6 +468,39 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
     PaintingBinding.instance.systemFonts.addListener(_painter.markNeedsLayout);
   }
 
+  bool _enabled = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = TickerMode.valuesOf(context).enabled;
+    if (enabled == _enabled) return;
+    _enabled = enabled;
+    if (!enabled) {
+      _stop();
+    } else if (!_pacer.caughtUp(widget.text.length)) {
+      _start();
+    }
+  }
+
+  void _start() {
+    if (_timer != null || !_enabled) return;
+    _last = Duration.zero;
+    _elapsed = Duration.zero;
+    // 33ms = 30fps。实测 40fps(25ms) 仍被判为活跃，面板在 80-120 之间跳；
+    // 只有 30fps 这一档能稳定落到 60Hz 以下。
+    _timer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+      if (!mounted) return;
+      _elapsed += const Duration(milliseconds: 33);
+      _tick(_elapsed);
+    });
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
   @override
   void didUpdateWidget(_FluidTicker old) {
     super.didUpdateWidget(old);
@@ -474,9 +510,8 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
       // Different text, not more of it: nothing to rise.
       _height = -1;
     }
-    if (!_ticker.isActive) {
-      _last = Duration.zero;
-      unawaited(_ticker.start());
+    if (_timer == null) {
+      _start();
     }
   }
 
@@ -484,7 +519,7 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
   void dispose() {
     PaintingBinding.instance.systemFonts.removeListener(_painter.markNeedsLayout);
     _painter.dispose();
-    _ticker.dispose();
+    _stop();
     _behind.dispose();
     super.dispose();
   }
@@ -510,7 +545,7 @@ class _FluidTickerState extends State<_FluidTicker> with SingleTickerProviderSta
         if (next != _shown) setState(() => _shown = next);
       }
     }
-    if (_pacer.caughtUp(widget.text.length) && _behind.value == 0) _ticker.stop();
+    if (_pacer.caughtUp(widget.text.length) && _behind.value == 0) _stop();
   }
 
   /// Text height at [width], with what growing by a line means for the motion.

@@ -222,10 +222,11 @@ void main() {
       expect(whale().frame, isNot(start), reason: 'still swimming');
       expect(whale().rate, moreOrLessEquals(0.5, epsilon: 0.01));
 
-      // Faster: the speed eases up instead of jumping.
+      // Faster: the speed eases up instead of jumping. The tail advances on a
+      // ~25fps timer, so give it one tick.
       set(() => level = 2);
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
       expect(whale().rate, inExclusiveRange(0.5, 0.6));
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -244,7 +245,13 @@ void main() {
       }
       expect(whale().shownForm, 2);
       expect(whale().rate, moreOrLessEquals(0.3, epsilon: 0.01));
-      expect(tester.binding.hasScheduledFrame, isTrue, reason: 'ticking');
+      // It advances on a ~25fps timer rather than a vsync ticker, so a scheduled
+      // frame isn't always pending; the frame counter still moves.
+      final before = whale().frame;
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(whale().frame, isNot(before), reason: 'ticking');
     });
 
     testWidgets('still: the still frame, no ticker', (tester) async {

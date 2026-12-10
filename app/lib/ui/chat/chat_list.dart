@@ -251,9 +251,9 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
   /// The next follow overrides the user: they asked for the bottom, or just sent something.
   bool _followNow = false;
 
-  /// The fluid tier: following glides to a new line instead of snapping to it. Real
-  /// scrolling, so everything else about the list is as it was; the new line only starts
-  /// a little lower, behind the composer.
+  /// Independently enabled animated following: glide to a new line instead of snapping.
+  /// This is real scrolling, so everything else about the list stays as it was; the new
+  /// line only starts a little lower, behind the composer.
   bool _fluid = false;
 
   /// The glide is ours: its scroll updates say nothing about what the user wants.
@@ -1209,7 +1209,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     }
     final rows = _rows;
     final split = _split;
-    _fluid = AppMotion.fluid(context);
+    _fluid = AppMotion.listFollow(context);
     final motion = AppMotion.of(context, AppMotion.quick);
     // A language switch rebuilds every element (app.dart) without an
     // inherited change; rows hold [appL10n] strings in their arguments.

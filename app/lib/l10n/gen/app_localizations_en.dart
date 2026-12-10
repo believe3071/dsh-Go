@@ -14447,7 +14447,7 @@ class L10nEn extends L10n {
   String get performanceMotionDetails => 'Motion details';
 
   @override
-  String get performanceMotionDetailsHint => 'Tune progressive blur, shimmer, and text reveal';
+  String get performanceMotionDetailsHint => 'Individually control interface and chat animations';
 
   @override
   String get performanceProgressiveBlur => 'Progressive edge blur';
@@ -14472,6 +14472,60 @@ class L10nEn extends L10n {
 
   @override
   String get performanceDynamicToolbarHint => 'Spring transitions when toolbars expand and settle';
+
+  @override
+  String get performanceThinkingOrb => 'Thinking orb';
+
+  @override
+  String get performanceThinkingOrbHint => 'Show the animated particle orb while the model is thinking';
+
+  @override
+  String get performanceStreamedReveal => 'Streamed text reveal';
+
+  @override
+  String get performanceStreamedRevealHint => 'Fade new reply text in at a readable pace';
+
+  @override
+  String get performanceThinkingTicker => 'Thinking text scroll';
+
+  @override
+  String get performanceThinkingTickerHint => 'Smoothly scroll thinking text to its newest content';
+
+  @override
+  String get performanceStallDot => 'Reply pause indicator';
+
+  @override
+  String get performanceStallDotHint => 'Show a subtle breathing dot when generation pauses';
+
+  @override
+  String get performanceListFollow => 'Animated list following';
+
+  @override
+  String get performanceListFollowHint => 'Smoothly follow new content while pinned to the bottom';
+
+  @override
+  String get performanceActivityWhale => 'Activity whale tail';
+
+  @override
+  String get performanceActivityWhaleHint => 'Show the swimming whale tail in the activity strip while tools run';
+
+  @override
+  String get performanceStatusDot => 'Status dot pulse';
+
+  @override
+  String get performanceStatusDotHint => 'Pulse the status dot when engine or tool state changes';
+
+  @override
+  String get performanceProgressHalo => 'Progress halo';
+
+  @override
+  String get performanceProgressHaloHint => 'Show the slowly spinning halo while a step has measurable progress';
+
+  @override
+  String get performanceSkeleton => 'Card skeleton';
+
+  @override
+  String get performanceSkeletonHint => 'Breathe the placeholder blocks before a tool result arrives';
 
   @override
   String get performanceFollowMode => 'Follow the performance mode';
