@@ -139,7 +139,7 @@ jobs:
           # Not --check: this also writes site/build/share, which the share worker builds from.
           python3 app/tool/make_replay_viewer.py
           git diff --exit-code -- app/lib/share_code/replay_viewer.g.dart
-      - name: Docs hygiene (fork: skip upstream legacy violations)
+      - name: "Docs hygiene (fork - skip upstream legacy violations)"
         continue-on-error: true
         run: |
           python3 -m unittest tooling/test_check_docs_hygiene.py
