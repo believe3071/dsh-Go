@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart' show SqlError, SqliteException;
 
 import '../../state/easter_egg_state.dart';
 import '../../state/workshop_account_state.dart';
@@ -17,6 +18,7 @@ import '../companion_float.dart' show companionPackNameProvider;
 import '../companion_state.dart' show companionNameProvider, companionPersonaProvider;
 import 'social_card_codec.dart';
 import 'social_client.dart';
+import 'social_generation.dart' show socialInput;
 import 'social_identity.dart';
 import 'social_invite_code.dart';
 import 'social_mail.dart';
@@ -270,6 +272,7 @@ class RealCompanionSocialController extends CompanionSocialController {
       _drafting = false;
       rethrow;
     }
+    var saved = false;
     try {
       await Future.wait([
         ref.read(companionNameProvider.notifier).ready,
@@ -280,11 +283,13 @@ class RealCompanionSocialController extends CompanionSocialController {
       final name = ref.read(companionNameProvider) ?? await ref.read(companionPackNameProvider.future) ?? '';
       _checkLive(epoch);
       if (ticket != _draftTicket) return;
-      final alias = ref.read(workshopAccountProvider).login;
+      final login = ref.read(workshopAccountProvider).login;
+      // Account handles are only a default: keep redacted ones off the public card.
+      final alias = login != null && socialInput(socialPublicText(login)) == login ? login : null;
       final base = SocialCard(
         fishId: _self.fishId,
         fishName: socialPublicText(name),
-        ownerAlias: socialPublicText(alias ?? ''),
+        ownerAlias: alias ?? '',
         githubLogin: alias,
       );
       final persona = socialPublicText(ref.read(companionPersonaProvider).custom);
@@ -302,6 +307,7 @@ class RealCompanionSocialController extends CompanionSocialController {
           greetingLine: socialPublicText(card.greetingLine),
         ),
       );
+      saved = true;
     } catch (error) {
       if (ticket != _draftTicket || !_isCurrent(epoch)) return;
       if (error is UnimplementedError) throw const SocialException(SocialFailure.noModel);
@@ -309,7 +315,11 @@ class RealCompanionSocialController extends CompanionSocialController {
     } finally {
       if (ticket == _draftTicket) {
         _drafting = false;
-        _render();
+        if (saved) {
+          _render();
+        } else if (ref.mounted) {
+          _updateState(state, hostingPending: state.hostingPending);
+        }
       }
     }
   }
@@ -419,7 +429,6 @@ class RealCompanionSocialController extends CompanionSocialController {
       if (code.fishId == _self.fishId) throw const SocialException(SocialFailure.ownInvite);
       if (_db.scannedInviteUsed(code.fishId, code.token)) throw const SocialException(SocialFailure.inviteUsed);
       if (_db.isBlocked(code.fishId)) throw const SocialException(SocialFailure.neighborGone);
-      if (_db.hasNeighbor(code.fishId)) throw const SocialException(SocialFailure.alreadyNeighbors);
       final to = await _client.getCard(code.fishId);
       _checkLive(epoch);
       if (to == null) throw const SocialException(SocialFailure.neighborGone);
@@ -655,7 +664,7 @@ class RealCompanionSocialController extends CompanionSocialController {
     _db.updateNeighbor(hosted.card, hosted.json);
     final wire = _db.neighborWire(fishId);
     if (wire == null) throw const SocialException(SocialFailure.neighborGone);
-    final cached = await _client.codec.verify(wire);
+    final cached = canonicalSocialJson(wire) == hosted.canonical ? hosted : await _client.codec.verify(wire);
     _checkLive(epoch);
     // Reconciliation may withdraw the card without advancing the notifier epoch.
     if (_own != from) return;
@@ -736,7 +745,15 @@ class RealCompanionSocialController extends CompanionSocialController {
         _db.finishVisit(postcard, frame);
         _outing = null;
         _homecoming = postcard;
-        _render();
+        try {
+          _render();
+        } on SqliteException catch (error) {
+          // The committed result can still be read while another writer holds a reservation.
+          if (error.resultCode == SqlError.SQLITE_BUSY && ref.mounted) {
+            _updateState(_db.snapshot(_now), hostingPending: _db.pendingHosting != null);
+          }
+          rethrow;
+        }
         await _drainOutbox();
       });
     } catch (e) {
@@ -857,9 +874,12 @@ class RealCompanionSocialController extends CompanionSocialController {
   }
 
   @override
-  Future<void> removeNeighbor(String fishId, {bool block = false}) => _local(() async {
-    _db.removeNeighbor(fishId, block: block);
-    if (_outing?.neighbor.card.fishId == fishId) _cancelVisit();
-    _render();
-  });
+  Future<void> removeNeighbor(String fishId, {bool block = false}) {
+    _withdrawals.update(fishId, (n) => n + 1, ifAbsent: () => 1);
+    return _local(() async {
+      _db.removeNeighbor(fishId, block: block);
+      if (_outing?.neighbor.card.fishId == fishId) _cancelVisit();
+      _render();
+    });
+  }
 }

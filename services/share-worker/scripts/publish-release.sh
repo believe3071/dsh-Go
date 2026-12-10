@@ -149,8 +149,9 @@ fi
 if [[ $RUN_MODE == 1 && $DL_ON == 0 ]]; then
   problems+=("--run requires DL_BUCKET and DL_BASE_URL (do not pass --no-dl)")
 fi
-if [[ $VERIFY == 1 && $RUN_MODE == 0 ]]; then
-  [[ -s "$TOKEN_FILE" ]] || problems+=("no channel token at $TOKEN_FILE (BETA_TOKEN_FILE; scripts/beta-keys.sh channel-add): R2 is read back with it")
+# Skipping the readback still requires checking existing beta files before upload.
+if [[ $RUN_MODE == 0 && ( $VERIFY == 1 || $DRY == 0 ) ]]; then
+  [[ -s "$TOKEN_FILE" ]] || problems+=("no channel token at $TOKEN_FILE (BETA_TOKEN_FILE): required to check R2 before uploading")
 fi
 if [[ $DL_ON == 1 ]]; then
   [[ "$DL_BUCKET" =~ ^[a-z0-9][a-z0-9-]{1,62}$ ]] || problems+=("DL_BUCKET is odd ($DL_BUCKET)")
@@ -655,6 +656,7 @@ if [[ $GITHUB == 1 ]]; then
       name=$(basename "$path")
       have=$(jq -r --arg n "$name" '[.assets[] | select(.name == $n) | .size][0] // empty' <<<"$info")
       digest=$(jq -r --arg n "$name" '[.assets[] | select(.name == $n) | .digest][0] // empty' <<<"$info")
+      want_digest="sha256:${SHA[$name]:-$(sha256sum "$path" | cut -d' ' -f1)}"
       if [[ -z "$have" ]]; then missing+=("$path")
       elif [[ $GH_DRAFT == 0 && -n "${SHA[$name]:-}" && -z "$digest" ]]; then
         die "$TAG: no digest for the published $name, so it can't be checked before update.json is replaced (older gh such as 2.65 leaves asset digests out of \`release view --json assets\`: upgrade gh)"
@@ -662,7 +664,8 @@ if [[ $GITHUB == 1 ]]; then
         # update.json only carries metadata (notes, routes): a published release always takes the current one.
         replace+=("$path")
       elif [[ "$have" != "$(stat -c %s "$path")" ]] ||
-           [[ $GH_DRAFT == 0 && -n "${SHA[$name]:-}" && -n "$digest" && "$digest" != "sha256:${SHA[$name]}" ]]; then
+           [[ $GH_DRAFT == 1 && -z "$digest" ]] ||
+           [[ -n "$digest" && "$digest" != "$want_digest" ]]; then
         [[ $GH_DRAFT == 1 ]] || die "$TAG is published with another $name; publish a new version"
         replace+=("$path")
       else note "already there: $name"
