@@ -11017,6 +11017,12 @@ class L10nZh extends L10n {
   String get hubSessionLoadEarlier => '加载更早的轮次';
 
   @override
+  String get hubSessionShowInChat => '在对话中查看';
+
+  @override
+  String get hubSessionShowSteps => '查看步骤';
+
+  @override
   String get hubSessionError => '出错';
 
   @override
@@ -21339,6 +21345,29 @@ class L10nZh extends L10n {
   String get shellGetStarted => '开始';
 
   @override
+  String get shellOfficialChannelsTitle => '认准官方下载渠道';
+
+  @override
+  String get shellOfficialChannelsMessage => '近期出现冒充 DSH Go 的盗版网站和改版安装包，存在投毒风险。请仅通过下方唯一官方渠道下载，切勿从第三方获取。';
+
+  @override
+  String get shellOfficialDownloadSection => '唯一官方下载渠道';
+
+  @override
+  String get shellOfficialGithubRepo => 'GitHub 仓库';
+
+  @override
+  String get shellOfficialWebsite => '官方网站';
+
+  @override
+  String shellOfficialAuthorSection(String author) {
+    return '作者本人主页 · $author';
+  }
+
+  @override
+  String get shellOfficialChannelsContinue => '我已了解，继续';
+
+  @override
   String get shellUsagePrivacyNotice => '使用与隐私说明';
 
   @override
@@ -22456,8 +22485,33 @@ class L10nZh extends L10n {
 
   @override
   String porchPairExpiry(int minutes) {
-    return '$minutes 分钟内有效 · 用一次就失效';
+    return '$minutes 分钟内有效 · 可以发给好几位朋友';
   }
+
+  @override
+  String porchPairArrived(String names) {
+    return '刚结成邻居：$names';
+  }
+
+  @override
+  String get porchNeighborSearch => '找邻居：名字、称呼或标签';
+
+  @override
+  String porchNeighborSearchEmpty(String query) {
+    return '没有对得上「$query」的邻居';
+  }
+
+  @override
+  String get porchNeighborPin => '置顶';
+
+  @override
+  String get porchNeighborUnpin => '取消置顶';
+
+  @override
+  String get porchNeighborPinned => '已置顶';
+
+  @override
+  String get porchNeighborUnpinned => '已取消置顶';
 
   @override
   String get porchPairCopy => '复制口令';

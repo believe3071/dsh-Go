@@ -11628,6 +11628,12 @@ class L10nEn extends L10n {
   String get hubSessionLoadEarlier => 'Load earlier turns';
 
   @override
+  String get hubSessionShowInChat => 'Show in chat';
+
+  @override
+  String get hubSessionShowSteps => 'Show steps';
+
+  @override
   String get hubSessionError => 'Error';
 
   @override
@@ -22465,6 +22471,30 @@ class L10nEn extends L10n {
   String get shellGetStarted => 'Start';
 
   @override
+  String get shellOfficialChannelsTitle => 'Download only from official channels';
+
+  @override
+  String get shellOfficialChannelsMessage =>
+      'Unofficial websites and modified builds posing as DSH Go have appeared and may contain malware. Download only from the official channels below, never from third-party sources.';
+
+  @override
+  String get shellOfficialDownloadSection => 'Official download channels';
+
+  @override
+  String get shellOfficialGithubRepo => 'GitHub repository';
+
+  @override
+  String get shellOfficialWebsite => 'Official website';
+
+  @override
+  String shellOfficialAuthorSection(String author) {
+    return 'Author profiles · $author';
+  }
+
+  @override
+  String get shellOfficialChannelsContinue => 'I understand, continue';
+
+  @override
   String get shellUsagePrivacyNotice => 'Use and privacy notice';
 
   @override
@@ -23672,8 +23702,33 @@ class L10nEn extends L10n {
 
   @override
   String porchPairExpiry(int minutes) {
-    return 'Valid for $minutes min · works once';
+    return 'Valid for $minutes min · share it with several friends';
   }
+
+  @override
+  String porchPairArrived(String names) {
+    return 'New neighbors: $names';
+  }
+
+  @override
+  String get porchNeighborSearch => 'Find a neighbor by name, owner or tag';
+
+  @override
+  String porchNeighborSearchEmpty(String query) {
+    return 'No neighbor matches “$query”';
+  }
+
+  @override
+  String get porchNeighborPin => 'Pin';
+
+  @override
+  String get porchNeighborUnpin => 'Unpin';
+
+  @override
+  String get porchNeighborPinned => 'Pinned';
+
+  @override
+  String get porchNeighborUnpinned => 'Unpinned';
 
   @override
   String get porchPairCopy => 'Copy link';

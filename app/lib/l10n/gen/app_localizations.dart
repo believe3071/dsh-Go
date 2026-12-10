@@ -20454,6 +20454,18 @@ abstract class L10n {
   /// **'加载更早的轮次'**
   String get hubSessionLoadEarlier;
 
+  /// No description provided for @hubSessionShowInChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'在对话中查看'**
+  String get hubSessionShowInChat;
+
+  /// No description provided for @hubSessionShowSteps.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看步骤'**
+  String get hubSessionShowSteps;
+
   /// No description provided for @hubSessionError.
   ///
   /// In zh, this message translates to:
@@ -39282,6 +39294,48 @@ abstract class L10n {
   /// **'开始'**
   String get shellGetStarted;
 
+  /// No description provided for @shellOfficialChannelsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'认准官方下载渠道'**
+  String get shellOfficialChannelsTitle;
+
+  /// No description provided for @shellOfficialChannelsMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'近期出现冒充 DSH Go 的盗版网站和改版安装包，存在投毒风险。请仅通过下方唯一官方渠道下载，切勿从第三方获取。'**
+  String get shellOfficialChannelsMessage;
+
+  /// No description provided for @shellOfficialDownloadSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'唯一官方下载渠道'**
+  String get shellOfficialDownloadSection;
+
+  /// No description provided for @shellOfficialGithubRepo.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 仓库'**
+  String get shellOfficialGithubRepo;
+
+  /// No description provided for @shellOfficialWebsite.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方网站'**
+  String get shellOfficialWebsite;
+
+  /// No description provided for @shellOfficialAuthorSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'作者本人主页 · {author}'**
+  String shellOfficialAuthorSection(String author);
+
+  /// No description provided for @shellOfficialChannelsContinue.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已了解，继续'**
+  String get shellOfficialChannelsContinue;
+
   /// No description provided for @shellUsagePrivacyNotice.
   ///
   /// In zh, this message translates to:
@@ -41265,8 +41319,50 @@ abstract class L10n {
   /// No description provided for @porchPairExpiry.
   ///
   /// In zh, this message translates to:
-  /// **'{minutes} 分钟内有效 · 用一次就失效'**
+  /// **'{minutes} 分钟内有效 · 可以发给好几位朋友'**
   String porchPairExpiry(int minutes);
+
+  /// No description provided for @porchPairArrived.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚结成邻居：{names}'**
+  String porchPairArrived(String names);
+
+  /// No description provided for @porchNeighborSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'找邻居：名字、称呼或标签'**
+  String get porchNeighborSearch;
+
+  /// No description provided for @porchNeighborSearchEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有对得上「{query}」的邻居'**
+  String porchNeighborSearchEmpty(String query);
+
+  /// No description provided for @porchNeighborPin.
+  ///
+  /// In zh, this message translates to:
+  /// **'置顶'**
+  String get porchNeighborPin;
+
+  /// No description provided for @porchNeighborUnpin.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消置顶'**
+  String get porchNeighborUnpin;
+
+  /// No description provided for @porchNeighborPinned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已置顶'**
+  String get porchNeighborPinned;
+
+  /// No description provided for @porchNeighborUnpinned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消置顶'**
+  String get porchNeighborUnpinned;
 
   /// No description provided for @porchPairCopy.
   ///

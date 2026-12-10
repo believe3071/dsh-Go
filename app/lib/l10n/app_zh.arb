@@ -6552,6 +6552,8 @@
   "hubSessionChangedFiles": "改动文件",
   "hubSessionTrajectoryHint": "每一轮的步骤和用时会排在这里",
   "hubSessionLoadEarlier": "加载更早的轮次",
+  "hubSessionShowInChat": "在对话中查看",
+  "hubSessionShowSteps": "查看步骤",
   "hubSessionError": "出错",
   "hubSessionInterrupted": "被中断",
   "hubSessionOutputLimit": "达到输出上限",
@@ -12675,6 +12677,20 @@
   "shellEngineLogs": "引擎日志",
   "shellWelcomeMessage": "把 DeepSeek 智能体\n装进口袋",
   "shellGetStarted": "开始",
+  "shellOfficialChannelsTitle": "认准官方下载渠道",
+  "shellOfficialChannelsMessage": "近期出现冒充 DSH Go 的盗版网站和改版安装包，存在投毒风险。请仅通过下方唯一官方渠道下载，切勿从第三方获取。",
+  "shellOfficialDownloadSection": "唯一官方下载渠道",
+  "shellOfficialGithubRepo": "GitHub 仓库",
+  "shellOfficialWebsite": "官方网站",
+  "shellOfficialAuthorSection": "作者本人主页 · {author}",
+  "@shellOfficialAuthorSection": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "shellOfficialChannelsContinue": "我已了解，继续",
   "shellUsagePrivacyNotice": "使用与隐私说明",
   "shellUsageTermsTitle": "开源许可与使用",
   "shellUsageTermsBody": "DSH Go 是基于 DeepSeek Harness 的非官方开源应用（AGPL-3.0）。你所选的模型、远程主机和插件适用各自条款。",
@@ -13463,7 +13479,7 @@
   "porchPairTitle": "结契",
   "porchPairMine": "我的结契码",
   "porchPairScan": "扫一扫",
-  "porchPairExpiry": "{minutes} 分钟内有效 · 用一次就失效",
+  "porchPairExpiry": "{minutes} 分钟内有效 · 可以发给好几位朋友",
   "@porchPairExpiry": {
     "placeholders": {
       "minutes": {
@@ -13471,6 +13487,27 @@
       }
     }
   },
+  "porchPairArrived": "刚结成邻居：{names}",
+  "@porchPairArrived": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "porchNeighborSearch": "找邻居：名字、称呼或标签",
+  "porchNeighborSearchEmpty": "没有对得上「{query}」的邻居",
+  "@porchNeighborSearchEmpty": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "porchNeighborPin": "置顶",
+  "porchNeighborUnpin": "取消置顶",
+  "porchNeighborPinned": "已置顶",
+  "porchNeighborUnpinned": "已取消置顶",
   "porchPairCopy": "复制口令",
   "porchPairCopied": "已复制，发给朋友就好",
   "porchPairPasteHint": "或者粘贴朋友发来的口令",
