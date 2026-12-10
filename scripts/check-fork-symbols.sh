@@ -56,5 +56,13 @@ check_optional() {
 # update_config 的 updateRepo 由 build-apk.yml 在构建时按 GITHUB_REPOSITORY
 # 重写，源码里是上游的值属正常。这里只确认常量还在，具体值交给构建期的 grep。
 check_optional app/lib/update/update_config.dart "const updateRepo = "
+# ShellProtocol.kt 两个增量常量：Root 后端独立的命令字节/超时上限（上游同文件但值不同）
+check $K/shell/ShellProtocol.kt 'ROOT_MAX_TIMEOUT_MS'
+check $K/shell/ShellProtocol.kt 'ROOT_MAX_COMMAND_BYTES'
+# chroot 降级链的关键竞态保护：RuntimeController 停/起不并行、DshProcess 不依赖 Java Process 句柄
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt 'stopInFlight'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'chroot'
+# stage pin：Companion stage contracts 的 Node 测试硬编码 SHA（上游也有但值不同，漂了就 fail-closed）
+check tooling/companion/replay-model-corpus.mjs 'defaultStageSha256'
 if [ $fail -ne 0 ]; then echo "FORK FEATURES MISSING"; exit 1; fi
 echo "fork features intact"
