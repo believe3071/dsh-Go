@@ -42,7 +42,6 @@ import '../features/permission_page.dart';
 import '../onboarding/api_key_page.dart' show maskApiKey;
 import '../pets/pet_settings_page.dart';
 import '../phone/phone_control_screen.dart';
-import '../phone/shell_permissions_page.dart';
 import '../phone/system_actions_page.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_settings_tiles.dart';
@@ -83,7 +82,7 @@ abstract final class SettingsHues {
 
 /// Settings hub: search, the overview card (account, balance, engine), then
 /// six groups by what people come to do — AI, 能力, 外观, 通用, 主机, 帮助与
-/// 关于 (docs/design/settings-ia.md §4.2). Every row that opens a page says
+/// 关于. Every row that opens a page says
 /// where it stands; nothing here loosens a safeguard or deletes anything:
 /// those live on their own pages.
 class SettingsScreen extends ConsumerWidget {
@@ -196,17 +195,6 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onTap: () => _push(context, const SystemActionsPage()),
               ),
-            SettingsTile(
-              icon: AppIcons.terminal,
-              tint: SettingsHues.abilities,
-              spot: SettingsIndex.entry(SettingsPageId.phoneShell),
-              value: Text(switch (phone?.status.shell.mode ?? 'original') {
-                'safe' => '安全模式',
-                'full' => '高危模式',
-                _ => '原版模式',
-              }),
-              onTap: () => _push(context, const ShellPermissionsPage()),
-            ),
             SettingsTile(
               icon: AppIcons.webSearch,
               tint: SettingsHues.abilities,

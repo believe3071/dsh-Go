@@ -1,4 +1,4 @@
-// The star prompt (docs/design/star-prompt.md): half an hour with the app in
+// The star prompt: half an hour with the app in
 // front (29 minutes no, 30 yes), counted only while it is resumed and kept
 // across launches; 「下次再说」 (or back) asks again at 2, 5, 10 and 20 hours
 // of use (an hour after a late one at least), each time in other words with
@@ -22,7 +22,6 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
-import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/state/phone_state.dart' show phoneChannelProvider;
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/star_prompt.dart';
@@ -112,7 +111,7 @@ const _halfHour = Duration(minutes: 30);
 /// Half an hour in: due.
 const _due = StarPromptRecord(used: _halfHour);
 
-final _github = Uri.parse('https://github.com/$updateRepo');
+final _github = Uri.parse('https://github.com/ccch1mneyyy/dsh-go');
 
 String _title(int hours) => lookupL10n(AppLocale.zhCN).starPromptTitle(hours);
 

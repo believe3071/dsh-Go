@@ -2,16 +2,6 @@
   <a href="README.md">简体中文</a> · <b>English</b>
 </p>
 
-> ## ⚠️ This is a modified build
->
-> This repository is a **personal fork** based on upstream v1.7.0. It adds a **Root execution backend**, **three-tier AI shell permissions** (original / advanced / full), **pill visibility switches**, **relaxed Root limits (120 s / 8 KiB)**, an **experimental chroot launch engine**, and ships a **`chroot` test variant**. You decide which commands the AI may run; it is off by default. The **three-tier shell permission model** and the **plugin-description translator** are ported from [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go).
->
-> **Advanced mode has a whitelist and path guards; full mode has none — it can brick the phone, erase data, or expose private information.**
->
-> **For testing and learning only. Do not install on a phone with important data, or on your only phone.**
->
-> 👉 **Original project: [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)**
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.webp">
@@ -26,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
-  <a href="https://forum.dshtui.com"><img alt="Forum" src="https://img.shields.io/badge/forum-forum.dshtui.com-4B67B4?style=flat-square&labelColor=2B3245"></a>
+  <a href="https://forum.chimneys.ai"><img alt="Forum" src="https://img.shields.io/badge/forum-forum.chimneys.ai-4B67B4?style=flat-square&labelColor=2B3245"></a>
   <a href="https://qm.qq.com/q/OEy2RqZnqY"><img alt="QQ group 1132118290" src="https://img.shields.io/badge/QQ%20group-1132118290-4B67B4?style=flat-square&logo=tencentqq&logoColor=white&labelColor=2B3245"></a>
 </p>
 
@@ -54,10 +44,10 @@
 <a id="download"></a>
 <h3 align="center">Download DSH Go</h3>
 
-<p align="center">Get the latest APK from GitHub Releases or the download page at go.dshtui.com. Most phones need the arm64 package.</p>
+<p align="center">Get the latest APK from GitHub Releases or the download page at go.chimneys.ai. Most phones need the arm64 package.</p>
 
 <p align="center">
-  <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Download from GitHub Releases" src="https://img.shields.io/badge/GitHub%20Releases-Download%20APK-4B67B4?style=for-the-badge&logo=github&logoColor=white&labelColor=2B3245"></a>&emsp;<a href="https://go.dshtui.com/download"><img alt="Download from go.dshtui.com" src="https://img.shields.io/badge/go.dshtui.com-Download%20page-4B67B4?style=for-the-badge&labelColor=2B3245"></a>
+  <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Download from GitHub Releases" src="https://img.shields.io/badge/GitHub%20Releases-Download%20APK-4B67B4?style=for-the-badge&logo=github&logoColor=white&labelColor=2B3245"></a>&emsp;<a href="https://go.chimneys.ai/download"><img alt="Download from go.chimneys.ai" src="https://img.shields.io/badge/go.chimneys.ai-Download%20page-4B67B4?style=for-the-badge&labelColor=2B3245"></a>
 </p>
 
 <p align="center">
@@ -196,7 +186,7 @@ Capabilities depend on the host and connection. DSHarness Remote currently accep
 
 Installation requires Android 8.0 (API 26) or later. The **arm64** package on the Releases page is for typical 64-bit Android phones; the x64 package for x86_64 devices and emulators is under “Other builds” at the end of the release notes. This repository has no 32-bit ARM build.
 
-1. Download the APK for your device architecture from [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) or the [download page](https://go.dshtui.com/download), and follow Android's prompt to allow that installation source.
+1. Download the APK for your device architecture from [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) or the [download page](https://go.chimneys.ai/download), and follow Android's prompt to allow that installation source.
 2. On first launch, choose an on-device runtime or a remote host.
 3. Configure a model and its credentials for the selected host, then start a conversation. Some remote providers must be configured on the host itself.
 
@@ -262,17 +252,9 @@ Yes. The code is in this repository under [AGPL-3.0](LICENSE); `sdk/` and `examp
 
 </details>
 
-## Fork builds and upstream sync
-
-Nothing is built on push in this fork. `ci.yml` runs on pull requests or on demand, the iOS and OHOS workflows have no `push` trigger, and PR Gate is disabled on forks by GitHub.
-
-**Release APK** (Actions → Release APK → Run workflow). `version` is required; `include_debug`, `chroot_test` and `upload_release` are optional. It produces `dsh-go-<version>-arm64.apk`, `…-debug.apk`, `…-chroot.apk` and `SHA256SUMS`. Signing comes from `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and `ANDROID_DEBUG_KEYSTORE_BASE64`; the `RELEASE_*` names also work. Without the keystore secret the build still succeeds but is signed by a throwaway debug key, so the result cannot install over an existing build. The first run rebuilds the runtime (Node 24.23.0, Ubuntu packages, pnpm) and takes roughly 50–70 minutes.
-
-**Sync upstream** (Actions → Sync upstream → Run workflow). This is a plain `git merge`: files only this fork has are untouched, and edits in different parts of the same file are kept from both sides. `strategy: safe` stops on overlapping hunks and leaves `main` alone; `prefer-fork` keeps the fork side of those hunks and lists every overridden file in the job summary. Both paths run `scripts/check-fork-symbols.sh` after the merge and abort if a fork feature is missing. `dry_run` reports without committing or pushing.
-
 ## Build from source
 
-The following workflow targets **Linux x86_64**. The toolchain script currently defaults to JDK 17, Flutter 3.47.7 and the Android SDK/NDK. The app requires Dart `^3.13.5`. Prepare Bash, Git, curl, tar, unzip, xz, Python 3, zstd (for unpacking zstd-compressed deb archives when Python does not provide `compression.zstd`), file and standard GNU utilities. Resolving Ubuntu package locks again also requires gpgv.
+The following workflow targets **Linux x86_64**. The toolchain script currently defaults to JDK 17, Flutter 3.47.7 and the Android SDK/NDK. The app requires Dart `^3.13.4`. Prepare Bash, Git, curl, tar, unzip, xz, Python 3, zstd (for unpacking zstd-compressed deb archives when Python does not provide `compression.zstd`), file and standard GNU utilities. Resolving Ubuntu package locks again also requires gpgv.
 
 Start with the complete source tree and project assets. Fonts, images and other files declared in `app/pubspec.yaml` are build inputs. The following script generates the runtime bundle.
 
@@ -312,16 +294,16 @@ DSH_BETA_TOKEN_FILE= bash tooling/build-apk.sh --dry-run -f all
 
 | Path | Contents |
 | --- | --- |
-| `app/` | Flutter interface, Android Kotlin code, and iOS Swift/WidgetKit code under development |
-| `packages/dsh_client/` | Dart client for the DSH Web API |
-| `packages/dsh_remote/` | Dart client for DSH Remote |
-| `runtime/` | Android Linux runtime assembly, iOS runtime specialization, engine patches and the app bridge |
+| `app/` | Flutter interface, plus Android (Kotlin), iOS (Swift/WidgetKit), and HarmonyOS (ArkTS) native hosts |
+| `packages/` | Pure-Dart packages: `dsh_client` (DSH Web API), `dsh_remote` (DSH Remote), `dsh_tavern` (tavern engine), and `dartssh2` (vendored patches) |
+| `runtime/` | Android/iOS/HarmonyOS runtime assembly, engine patches, the app bridge, and the host media plugin (`runtime/media/`) |
 | `sdk/plugin-kit/` | Native plugin authoring kit, used from the repository and not published to npm |
 | `examples/plugins/` | Example plugins |
-| `docs/guide/`, `docs/plugins/`, `docs/pets/`, `docs/live2d/` | User guides, plugin development, pet packs and Live2D companion authoring |
+| `market/` | Plugin market catalog and static compatibility scanner |
+| `docs/guide/`, `docs/plugins/`, `docs/pets/`, `docs/live2d/` | User guides, plugin development, pet packs and Live2D companion authoring (architecture map: [docs/architecture.md](docs/architecture.md)) |
 | `docs/assets/` | Showcase images, pet animations and community QR codes used on this page |
-| `tooling/` | Toolchain, Android APK/iOS development build, and diagnostic scripts |
-| `services/`, `site/`, `infra/` | Companion sharing service, website and deployment materials |
+| `tooling/` | Toolchain, Android/iOS/HarmonyOS build, gate, and diagnostic scripts |
+| `services/`, `site/`, `infra/` | Companion sharing/workshop Worker service, website and deployment materials |
 
 ## Contribute
 
@@ -333,7 +315,7 @@ Report security issues through [SECURITY.en.md](SECURITY.en.md). Keep vulnerabil
 
 ## Community
 
-- **Forum**: [forum.dshtui.com](https://forum.dshtui.com)
+- **Forum**: [forum.chimneys.ai](https://forum.chimneys.ai)
 - **QQ group**: `1132118290` ([join](https://qm.qq.com/q/OEy2RqZnqY))
 - **WeChat group**: scan the code below; if it has expired, join the QQ group
 <!-- Telegram: link to come, add a line here -->
@@ -348,7 +330,7 @@ Report security issues through [SECURITY.en.md](SECURITY.en.md). Keep vulnerabil
 
 ## Friends' Links
 
-- **[DSH-TUI](https://dshtui.com/)**: the interactive terminal UI for DeepSeek Harness by the same author — the desktop counterpart to DSH Go, with a pixel whale, live status and time travel ([GitHub](https://github.com/ccch1mneyyy/dsh-TUI)).
+- **[DSH-TUI](https://tui.chimneys.ai/)**: the interactive terminal UI for DeepSeek Harness by the same author — the desktop counterpart to DSH Go, with a pixel whale, live status and time travel ([GitHub](https://github.com/ccch1mneyyy/dsh-TUI)).
 
 ## License scope and redistribution
 
@@ -367,7 +349,6 @@ This project is licensed under [AGPL-3.0](LICENSE). `sdk/` and `examples/` remai
 
 - [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): the agent DSH Go runs and connects to.
 - [DSH-TUI](https://github.com/ccch1mneyyy/dsh-TUI): home of the mascots, Deepy and Whale girl.
-- [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go): source of the three-tier shell permission model (`ShellGuard` and the permissions page) and of the plugin-description translator. This fork adapts both to its per-command `su -c` Root backend and does not include that repository's later sensitive-app list.
 
 Code derived from Phase is used under the MIT License with the author's permission. DeepSeek Harness, PiPilot, DS Bot, DSH Remote and other third-party components and assets retain their own licenses and attribution. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for sources and terms.
 

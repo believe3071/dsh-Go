@@ -1,4 +1,4 @@
-// The official plugin market (docs/design/plugin-market.md): the sidecar read
+// The official plugin market (docs/design/plugin-seams.md): the sidecar read
 // leniently, the official entry winning over dshfind's, the three sections,
 // risk tags and the confirm before a risky install, the integrity check, the
 // minimum app version, 有更新 and withdrawn versions, and 提交插件. Fixtures
@@ -395,10 +395,6 @@ void main() {
       carrier.handlers['pluginManager/installBundle'] = (_) => installResult(target: '@someone/dsh-weather');
       await pumpScreen(tester);
       await openSheet(tester, '天气');
-      // The detail is a lazy ListView: the fork's translate button makes the
-      // description taller than upstream's, pushing the risk card past the
-      // build cache. Scroll it into range before asserting (same as 锁定版本).
-      await tester.scrollUntilVisible(find.text('自动检查'), 200, scrollable: sheetList);
       // The detail: every flag in plain words, and the note.
       expect(find.text('自动检查'), findsOneWidget);
       expect(find.text('代码里会调用系统命令（child_process）'), findsOneWidget);

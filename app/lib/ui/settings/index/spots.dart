@@ -2,7 +2,7 @@
 // person may look for, in one table. A row takes its title from here (the
 // `spot:` of SettingsTile and friends), so the page and the index can't drift
 // apart; search, page links (`dshgo://open/<id>`) and the guide's paths all
-// read the same entries. docs/design/settings-ia.md §4.5.
+// read the same entries.
 //
 // Pure data: no page widgets here (they are in settings_pages.dart), so any
 // row can import it.
@@ -78,7 +78,6 @@ enum SettingsPageId {
   phoneAppRules,
   phoneAlwaysAllow,
   phoneAndroidShell,
-  phoneShell,
   phoneDnd,
   phoneSkills,
   phoneUnlocks,
@@ -378,7 +377,7 @@ const pluginFormPrefix = 'plugin:';
 
 // ── Pages ────────────────────────────────────────────────────────────────────
 
-// The hub's groups, by intent (docs/design/settings-ia.md §4.2).
+// The hub's groups, by intent.
 String _ai(L10n l) => l.hubGroupAi;
 String _abilities(L10n l) => l.hubGroupCapabilities;
 String _look(L10n l) => l.hubSettingsAppearance;
@@ -472,15 +471,6 @@ final _pages = <SettingsPageMeta>[
     title: (l) => l.androidShellTitle,
     parent: SettingsPageId.phone,
     keywords: (l) => l.androidShellEntryHint,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneShell,
-    title: (l) => l.phoneShellPermissions,
-    group: _abilities,
-    keywords: (l) => l.searchKwPhoneShell,
-    freq: Freq.medium,
-    links: const ['phone-shell'],
-    androidOnly: true,
   ),
   SettingsPageMeta(
     SettingsPageId.phoneDnd,

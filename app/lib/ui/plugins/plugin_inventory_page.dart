@@ -1,5 +1,4 @@
-// 插件清单 (page-design.md §1 C, list page, read-only): every Loader entry
-// of the active host with its state, grouped by the bundle that brings it,
+// 插件清单 (list page, read-only): every Loader entry of the active host with its state, grouped by the bundle that brings it,
 // and — when an agent-preset roster is composed — each preset's own
 // composition. Mirrors `dsh-client-ui-settings-plugin-inventory` over
 // `pluginInventory/list`; switches stay on the 插件 page.
@@ -32,7 +31,6 @@ import '../theme/theme.dart';
 import 'config/plugin_config_entries.dart';
 import 'plugin_detail_sheet.dart' show PluginHero;
 import 'plugin_widgets.dart';
-import 'plugin_translate.dart';
 import 'voice_scribe_settings_page.dart';
 
 /// Dot colour of a row's state.
@@ -383,8 +381,7 @@ class InventorySheet extends ConsumerWidget {
     final pluginForm = hasPluginConfig(config, item.rowId);
     final configurable =
         (curatedNamespaces.contains(item.rowId) && (config?.entries.containsKey(item.rowId) ?? false)) || pluginForm;
-    // A plugin's form on a bridge R7 Host opens under the name it is listed
-    // by elsewhere; otherwise as before.
+    // Use bundle-based title when the Host supplies ownership metadata.
     final formTitle = pluginForm && pluginConfigNamedByBundle(config, item.rowId)
         ? pluginConfigTitle(
             item.rowId,
@@ -424,11 +421,7 @@ class InventorySheet extends ConsumerWidget {
                 ),
                 if (item.description case final description?) ...[
                   const SizedBox(height: 16),
-                  TranslatableDescription(
-                    text: description,
-                    cacheKey: '${description.hashCode}',
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.7),
-                  ),
+                  SelectableText(description, style: theme.textTheme.bodyMedium?.copyWith(height: 1.7)),
                 ],
                 if (item.metaError case final error?) ...[
                   const SizedBox(height: 12),

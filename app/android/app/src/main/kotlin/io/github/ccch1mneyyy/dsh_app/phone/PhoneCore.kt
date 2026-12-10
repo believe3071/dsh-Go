@@ -293,7 +293,7 @@ class PhoneCore(
                     return stop("路线结果记录暂不可写，未开始下一动作。") // l10n:keep replay result
                 if (!plan.alreadySatisfied) skillTrace.markIncomplete(owner, PhoneTaskTrace.Gap.UNSUPPORTED_EFFECT)
                 // Replay accounting owns this typed route; do not silently omit it from an otherwise
-                // complete Phase1 recording and later certify that shortened recording as reusable.
+                // complete skill recording and later certify that shortened recording as reusable.
                 try {
                     val result = plan.perform(::allowed)
                     if (plan.attempted) selections.dispatched(selection)
@@ -2584,7 +2584,7 @@ class PhoneCore(
                 return stoppedOut(summary)
             }
             if (!tasks.setAppIfCurrent(owner, app)) return stoppedOut(summary)
-            // Selection insertion has no verified Phase1 action/parameter witness.
+            // Selection insertion has no verified replay action/parameter witness.
             skillTrace.markIncomplete(owner)
             val result = plan.perform(text, ::allowed)
             if (!current(owner)) return stoppedOut(summary)
@@ -3233,8 +3233,7 @@ class PhoneCore(
 
         /** The call's own time, not counting waits for the person. */
         fun budgetMs(tool: String): Long = when (tool) {
-            // Root may sit in the su dialog for up to 120 s and then run a 120 s command.
-            PhoneToolCatalog.ANDROID_SHELL -> 300_000L
+            PhoneToolCatalog.ANDROID_SHELL -> 120_000L
             PhoneToolCatalog.APPS -> 15_000L
             PhoneToolCatalog.NOTIFY, PhoneToolCatalog.CLIPBOARD -> 10_000L
             PhoneToolCatalog.OPEN, PhoneToolCatalog.INTENT -> 25_000L
