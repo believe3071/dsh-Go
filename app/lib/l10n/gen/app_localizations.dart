@@ -25203,7 +25203,7 @@ abstract class L10n {
   /// No description provided for @performanceMotionDetailsHint.
   ///
   /// In zh, this message translates to:
-  /// **'按需开启渐进模糊、扫光与文字出场'**
+  /// **'按需控制界面与聊天中的各项动效'**
   String get performanceMotionDetailsHint;
 
   /// No description provided for @performanceProgressiveBlur.
@@ -25253,6 +25253,114 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'工具栏展开与回落使用弹簧过渡'**
   String get performanceDynamicToolbarHint;
+
+  /// No description provided for @performanceThinkingOrb.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考光球'**
+  String get performanceThinkingOrb;
+
+  /// No description provided for @performanceThinkingOrbHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考期间显示动态点阵光球'**
+  String get performanceThinkingOrbHint;
+
+  /// No description provided for @performanceStreamedReveal.
+  ///
+  /// In zh, this message translates to:
+  /// **'正文流式渐显'**
+  String get performanceStreamedReveal;
+
+  /// No description provided for @performanceStreamedRevealHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'新生成的正文按阅读节奏逐步淡入'**
+  String get performanceStreamedRevealHint;
+
+  /// No description provided for @performanceThinkingTicker.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考文字滚动'**
+  String get performanceThinkingTicker;
+
+  /// No description provided for @performanceThinkingTickerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考内容更新时平滑滚动到最新文字'**
+  String get performanceThinkingTickerHint;
+
+  /// No description provided for @performanceStallDot.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复停顿呼吸点'**
+  String get performanceStallDot;
+
+  /// No description provided for @performanceStallDotHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型暂时没有新内容时显示轻微呼吸提示'**
+  String get performanceStallDotHint;
+
+  /// No description provided for @performanceListFollow.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表自动跟随动画'**
+  String get performanceListFollow;
+
+  /// No description provided for @performanceListFollowHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'贴底阅读时平滑跟随新生成的内容'**
+  String get performanceListFollowHint;
+
+  /// No description provided for @performanceActivityWhale.
+  ///
+  /// In zh, this message translates to:
+  /// **'活动条鲸尾'**
+  String get performanceActivityWhale;
+
+  /// No description provided for @performanceActivityWhaleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行工具时活动条里的游动鲸尾'**
+  String get performanceActivityWhaleHint;
+
+  /// No description provided for @performanceStatusDot.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态圆点呼吸'**
+  String get performanceStatusDot;
+
+  /// No description provided for @performanceStatusDotHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎与工具状态变化时圆点的呼吸'**
+  String get performanceStatusDotHint;
+
+  /// No description provided for @performanceProgressHalo.
+  ///
+  /// In zh, this message translates to:
+  /// **'进度光环'**
+  String get performanceProgressHalo;
+
+  /// No description provided for @performanceProgressHaloHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'有明确进度时缓慢转动的光环'**
+  String get performanceProgressHaloHint;
+
+  /// No description provided for @performanceSkeleton.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片骨架'**
+  String get performanceSkeleton;
+
+  /// No description provided for @performanceSkeletonHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具结果生成前灰块骨架的呼吸'**
+  String get performanceSkeletonHint;
 
   /// No description provided for @performanceFollowMode.
   ///

@@ -13540,7 +13540,7 @@ class L10nZh extends L10n {
   String get performanceMotionDetails => '动效细节';
 
   @override
-  String get performanceMotionDetailsHint => '按需开启渐进模糊、扫光与文字出场';
+  String get performanceMotionDetailsHint => '按需控制界面与聊天中的各项动效';
 
   @override
   String get performanceProgressiveBlur => '渐进边缘模糊';
@@ -13565,6 +13565,60 @@ class L10nZh extends L10n {
 
   @override
   String get performanceDynamicToolbarHint => '工具栏展开与回落使用弹簧过渡';
+
+  @override
+  String get performanceThinkingOrb => '思考光球';
+
+  @override
+  String get performanceThinkingOrbHint => '思考期间显示动态点阵光球';
+
+  @override
+  String get performanceStreamedReveal => '正文流式渐显';
+
+  @override
+  String get performanceStreamedRevealHint => '新生成的正文按阅读节奏逐步淡入';
+
+  @override
+  String get performanceThinkingTicker => '思考文字滚动';
+
+  @override
+  String get performanceThinkingTickerHint => '思考内容更新时平滑滚动到最新文字';
+
+  @override
+  String get performanceStallDot => '回复停顿呼吸点';
+
+  @override
+  String get performanceStallDotHint => '模型暂时没有新内容时显示轻微呼吸提示';
+
+  @override
+  String get performanceListFollow => '列表自动跟随动画';
+
+  @override
+  String get performanceListFollowHint => '贴底阅读时平滑跟随新生成的内容';
+
+  @override
+  String get performanceActivityWhale => '活动条鲸尾';
+
+  @override
+  String get performanceActivityWhaleHint => '执行工具时活动条里的游动鲸尾';
+
+  @override
+  String get performanceStatusDot => '状态圆点呼吸';
+
+  @override
+  String get performanceStatusDotHint => '引擎与工具状态变化时圆点的呼吸';
+
+  @override
+  String get performanceProgressHalo => '进度光环';
+
+  @override
+  String get performanceProgressHaloHint => '有明确进度时缓慢转动的光环';
+
+  @override
+  String get performanceSkeleton => '卡片骨架';
+
+  @override
+  String get performanceSkeletonHint => '工具结果生成前灰块骨架的呼吸';
 
   @override
   String get performanceFollowMode => '效果跟随性能模式';
