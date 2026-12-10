@@ -11,7 +11,7 @@ const replayViewerPage = r'''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SQx9DjHcIv7KDXzxussj4x+ZyUAaCegGkYXT1lOZc8A='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wAn2o87FivPfhIueqFe/69/2qykSIyTLG01qHtDZp3M='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <title>__DSHGO_TITLE__</title>
 <style>/* dsh-go conversation viewer (viewer.js). Shared by the landing page and the
@@ -244,7 +244,7 @@ const replayViewerPage = r'''<!doctype html>
 <body class="dv-page">
 <div id="dv-root"></div>
 <script type="application/json" id="dshgo-data">__DSHGO_DATA__</script>
-<script>// dsh-go conversation viewer (docs/design/share-codes.md). One source,
+<script>// dsh-go conversation viewer. One source,
 // three ways a conversation arrives ([boot]):
 //
 //   - a `.dshgo` file picked or dropped on the landing page (site/share/);
@@ -1891,4 +1891,4 @@ DshgoViewer.boot();
 ''';
 
 /// What the page was built from (test/share_code/replay_viewer_sync_test.dart).
-const replayViewerSourceHash = '676f55f8a99ddb882587d2a928116e5ee77900c9c399b08085815875c23b881b';
+const replayViewerSourceHash = '9580b3d7903085864c1cf5c1b223a98c6ff2eca1ea23096112c79612cd2ad911';

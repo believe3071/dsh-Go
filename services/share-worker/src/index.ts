@@ -1,4 +1,4 @@
-// dshgo-share: hosted conversation links for dsh-go (docs/design/share-links.md).
+// dshgo-share: hosted conversation links for dsh-go.
 //
 //   POST   /api/v1/c?ttl=7d|30d|forever   store a ciphertext → {id, deleteToken, expiresAt}
 //   GET    /api/v1/c/<id>                 the ciphertext

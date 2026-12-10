@@ -87,6 +87,6 @@ Android's capabilities or register Android-only additions on iOS.
 
 A desktop DVT screenshot or a fixture pass does not establish on-device
 RPPairing/PiP/input operation. Record device results separately in
-[DEVICE_TEST_PROGRESS.md](../phone-self-runner/DEVICE_TEST_PROGRESS.md). Never
+your own notes. Never
 publish pairing records, credentials, user screenshots, clipboard contents or
 conversation logs as test evidence.

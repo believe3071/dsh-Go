@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the conversation viewer pages from one source (docs/design/share-codes.md).
+"""Builds the conversation viewer pages from one source.
 
 Sources (site/share/): viewer.js, viewer.css, viewer.html (the page skeleton).
 

@@ -28,7 +28,7 @@
 #
 # The version name comes from app/pubspec.yaml; its `+N` is only a placeholder.
 # Public release builds ask GitHub only, and ask for a star (DSH_STAR_PROMPT,
-# docs/design/star-prompt.md); --beta, --side, --run and --no-star builds don't. `--beta` embeds the beta channel token
+#; --beta, --side, --run and --no-star builds don't. `--beta` embeds the beta channel token
 # (lib/update/update_config.dart) for internal builds; the token file is
 # ~/keys/dshgo-beta-channel.token (mode 600), DSH_BETA_TOKEN_FILE points
 # elsewhere. Never printed, never part of a public release.
