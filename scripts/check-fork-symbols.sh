@@ -32,6 +32,8 @@ check app/lib/ui/plugins/plugin_translate.dart 'class TranslatableDescription'
 check app/lib/ui/chat/dock/chat_dock.dart 'root_pill.dart'
 check app/lib/ui/chat/chat_screen.dart 'root_pill.dart'
 check app/lib/ui/settings/settings_screen.dart 'shell_permissions_page.dart'
+check app/lib/ui/settings/index/spots.dart 'phoneShell'
+check app/lib/ui/settings/index/settings_pages.dart 'SettingsPageId.phoneShell'
 check app/lib/ui/plugins/plugin_detail_sheet.dart 'plugin_translate.dart'
 # 只读条也挂在 PetPerch 上（由 patch-readonly-perch.py 注射，宠物不再悬空）
 check app/lib/ui/chat/chat_screen.dart 'PerchKind.composer, child: ReadOnlyBar'
