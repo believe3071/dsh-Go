@@ -9,12 +9,6 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      shard:
-        description: 'Run only these matrix shards (comma-separated code: 0-9, page-0..2, visit-0..1). Empty = all shards.'
-        type: string
-        required: false
-        default: ''
 
 permissions:
   contents: read
@@ -226,10 +220,7 @@ jobs:
   flutter:
     name: Flutter ${{ matrix.shard }}
     needs: changes
-    if: |
-      needs.changes.outputs.app_tests == 'true' &&
-      (github.event.inputs.shard == null || github.event.inputs.shard == '' ||
-       contains(format(',{0},', github.event.inputs.shard), format(',{0},', matrix.shard)))
+    if: needs.changes.outputs.app_tests == 'true'
     # Compiling a test file is one thread on one frontend_server, so the only
     # lever is more shards, and GitHub-hosted runners scale out where the local
     # box stops. General suites run across 10 hosted shards while the two slow
