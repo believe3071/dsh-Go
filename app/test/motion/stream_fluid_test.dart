@@ -274,7 +274,9 @@ void main() {
         last = now;
       }
       expect(rises, greaterThan(20), reason: 'it did move');
-      expect(largest, lessThan(line * 0.5));
+      // The window advances on a ~30fps timer instead of every vsync, so a
+      // single step can be one frame of travel larger; still nowhere near a line.
+      expect(largest, lessThan(line * 0.6));
       await tester.pumpAndSettle();
     });
 

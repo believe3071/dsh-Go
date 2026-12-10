@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../performance/low_fps_repeat.dart';
 import '../../theme/theme.dart';
 import 'dsh_ui_style.dart';
 import '../../common/smooth_size.dart';
@@ -117,21 +118,24 @@ class DshUiSkeleton extends StatefulWidget {
 
 class _DshUiSkeletonState extends State<DshUiSkeleton> with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(vsync: this, duration: AppMotion.breath);
+  late final LowFpsRepeat _driver = LowFpsRepeat(_pulse, pingPong: false);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+    if (AppMotion.reduced(context) || !AppMotion.skeleton(context)) {
+      _driver.setEnabled(false);
       _pulse
         ..stop()
         ..value = 1;
-    } else if (!_pulse.isAnimating) {
-      _pulse.repeat();
+    } else {
+      _driver.setEnabled(true);
     }
   }
 
   @override
   void dispose() {
+    _driver.dispose();
     _pulse.dispose();
     super.dispose();
   }

@@ -65,6 +65,15 @@ class PerformancePrefs {
     this.textShimmer,
     this.textScramble,
     this.dynamicToolbar,
+    this.thinkingOrb,
+    this.streamedReveal,
+    this.thinkingTicker,
+    this.stallDot,
+    this.listFollow,
+    this.activityWhale,
+    this.statusDot,
+    this.progressHalo,
+    this.skeleton,
     this.refreshRate = RefreshRateMode.auto,
     this.frameCache = true,
     this.loaded = false,
@@ -88,6 +97,15 @@ class PerformancePrefs {
 
   /// 弹出与展开工具栏弹簧动效(见 `AppMotion.dynamicToolbar`)。
   final bool? dynamicToolbar;
+  final bool? thinkingOrb;
+  final bool? streamedReveal;
+  final bool? thinkingTicker;
+  final bool? stallDot;
+  final bool? listFollow;
+  final bool? activityWhale;
+  final bool? statusDot;
+  final bool? progressHalo;
+  final bool? skeleton;
   final RefreshRateMode refreshRate;
 
   /// HarmonyOS's engine holds back one frame to smooth rate changes, at slightly more touch
@@ -103,7 +121,16 @@ class PerformancePrefs {
       progressiveBlur != null ||
       textShimmer != null ||
       textScramble != null ||
-      dynamicToolbar != null;
+      dynamicToolbar != null ||
+      thinkingOrb != null ||
+      streamedReveal != null ||
+      thinkingTicker != null ||
+      stallDot != null ||
+      listFollow != null ||
+      activityWhale != null ||
+      statusDot != null ||
+      progressHalo != null ||
+      skeleton != null;
 
   PerformancePrefs copyWith({
     PerformanceMode? mode,
@@ -114,6 +141,15 @@ class PerformancePrefs {
     bool? textShimmer,
     bool? textScramble,
     bool? dynamicToolbar,
+    bool? thinkingOrb,
+    bool? streamedReveal,
+    bool? thinkingTicker,
+    bool? stallDot,
+    bool? listFollow,
+    bool? activityWhale,
+    bool? statusDot,
+    bool? progressHalo,
+    bool? skeleton,
     RefreshRateMode? refreshRate,
     bool? frameCache,
     bool? loaded,
@@ -127,6 +163,15 @@ class PerformancePrefs {
     textShimmer: resetEffects ? null : textShimmer ?? this.textShimmer,
     textScramble: resetEffects ? null : textScramble ?? this.textScramble,
     dynamicToolbar: resetEffects ? null : dynamicToolbar ?? this.dynamicToolbar,
+    thinkingOrb: resetEffects ? null : thinkingOrb ?? this.thinkingOrb,
+    streamedReveal: resetEffects ? null : streamedReveal ?? this.streamedReveal,
+    thinkingTicker: resetEffects ? null : thinkingTicker ?? this.thinkingTicker,
+    stallDot: resetEffects ? null : stallDot ?? this.stallDot,
+    listFollow: resetEffects ? null : listFollow ?? this.listFollow,
+    activityWhale: resetEffects ? null : activityWhale ?? this.activityWhale,
+    statusDot: resetEffects ? null : statusDot ?? this.statusDot,
+    progressHalo: resetEffects ? null : progressHalo ?? this.progressHalo,
+    skeleton: resetEffects ? null : skeleton ?? this.skeleton,
     refreshRate: refreshRate ?? this.refreshRate,
     frameCache: frameCache ?? this.frameCache,
     loaded: loaded ?? this.loaded,
@@ -143,6 +188,15 @@ class PerformanceDefaults {
     this.textShimmer = false,
     this.textScramble = false,
     this.dynamicToolbar = false,
+    this.thinkingOrb = false,
+    this.streamedReveal = false,
+    this.thinkingTicker = false,
+    this.stallDot = false,
+    this.listFollow = false,
+    this.activityWhale = true,
+    this.statusDot = true,
+    this.progressHalo = true,
+    this.skeleton = true,
     required this.petEnabled,
     required this.autoStartLocal,
     required this.recommendRemote,
@@ -158,15 +212,26 @@ class PerformanceDefaults {
         };
     final blur = prefs.blur ?? !light;
     final reduceMotion = !(prefs.animations ?? !light);
+    final fluid = !reduceMotion && (prefs.fluid ?? !light);
     return PerformanceDefaults(
       lightweight: light,
       blur: blur,
       reduceMotion: reduceMotion,
-      fluidMotion: !reduceMotion && (prefs.fluid ?? !light),
+      fluidMotion: fluid,
       progressiveBlur: blur && !reduceMotion && (prefs.progressiveBlur ?? !light),
       textShimmer: !reduceMotion && (prefs.textShimmer ?? !light),
       textScramble: !reduceMotion && (prefs.textScramble ?? false),
       dynamicToolbar: !reduceMotion && (prefs.dynamicToolbar ?? !light),
+      thinkingOrb: !reduceMotion && (prefs.thinkingOrb ?? !light),
+      streamedReveal: !reduceMotion && (prefs.streamedReveal ?? fluid),
+      thinkingTicker: !reduceMotion && (prefs.thinkingTicker ?? fluid),
+      stallDot: !reduceMotion && (prefs.stallDot ?? fluid),
+      listFollow: !reduceMotion && (prefs.listFollow ?? fluid),
+      // 这四处原本不受灵动档控制，默认保持开启，只提供关闭能力。
+      activityWhale: !reduceMotion && (prefs.activityWhale ?? true),
+      statusDot: !reduceMotion && (prefs.statusDot ?? true),
+      progressHalo: !reduceMotion && (prefs.progressHalo ?? true),
+      skeleton: !reduceMotion && (prefs.skeleton ?? true),
       petEnabled: !light,
       autoStartLocal: !light,
       recommendRemote: light || snapshot.tier == DeviceTier.low,
@@ -191,6 +256,15 @@ class PerformanceDefaults {
 
   /// 弹出与展开工具栏弹簧过渡。
   final bool dynamicToolbar;
+  final bool thinkingOrb;
+  final bool streamedReveal;
+  final bool thinkingTicker;
+  final bool stallDot;
+  final bool listFollow;
+  final bool activityWhale;
+  final bool statusDot;
+  final bool progressHalo;
+  final bool skeleton;
   final bool petEnabled;
   final bool autoStartLocal;
   final bool recommendRemote;
@@ -207,6 +281,15 @@ class PerformanceDefaults {
     'textShimmer': textShimmer,
     'textScramble': textScramble,
     'dynamicToolbar': dynamicToolbar,
+    'thinkingOrb': thinkingOrb,
+    'streamedReveal': streamedReveal,
+    'thinkingTicker': thinkingTicker,
+    'stallDot': stallDot,
+    'listFollow': listFollow,
+    'activityWhale': activityWhale,
+    'statusDot': statusDot,
+    'progressHalo': progressHalo,
+    'skeleton': skeleton,
     'petEnabledDefault': petEnabled,
     'autoStartLocalDefault': autoStartLocal,
     'recommendRemote': recommendRemote,
