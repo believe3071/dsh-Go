@@ -40,12 +40,17 @@ on:
         required: false
         default: feat/root-engine
         type: string
+      branch:
+        description: Fork branch to merge upstream/main into and push (default main; e.g. feat/root-engine)
+        required: false
+        default: main
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: sync-upstream
+  group: sync-upstream-${{ inputs.branch }}
   cancel-in-progress: false
 
 jobs:
@@ -56,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ inputs.branch }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -232,7 +237,7 @@ jobs:
         run: |
           set -euo pipefail
           git commit --no-edit
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:main
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:${{ inputs.branch }}
           echo "Merged $(git rev-parse --short HEAD) into main." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Dry run summary
