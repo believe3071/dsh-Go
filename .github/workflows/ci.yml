@@ -9,6 +9,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      job:
+        description: 'Run only this one job (changes, checks, analyze, flutter, dart, runtime, android, startup-policy, ios-runtime). Empty = all.'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -95,7 +101,7 @@ jobs:
   ios-runtime:
     name: iOS runtime regression
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'ios-runtime')
     uses: ./.github/workflows/ios-compile.yml
     with:
       regression_only: true
@@ -103,7 +109,7 @@ jobs:
   checks:
     name: Generated files, tooling, SDK, web
     needs: changes
-    if: ${{ !startsWith(github.head_ref, 'pro/') }}
+    if: ${{ !startsWith(github.head_ref, 'pro/') && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'checks') }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
@@ -178,7 +184,7 @@ jobs:
   analyze:
     name: Flutter analyze
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'analyze')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     defaults:
@@ -219,7 +225,7 @@ jobs:
   flutter:
     name: Flutter ${{ matrix.shard }}
     needs: changes
-    if: needs.changes.outputs.app_tests == 'true'
+    if: needs.changes.outputs.app_tests == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'flutter')
     # Compiling a test file is one thread on one frontend_server, so the only
     # lever is more shards, and GitHub-hosted runners scale out where the local
     # box stops. General suites run across 10 hosted shards while the two slow
@@ -378,7 +384,7 @@ jobs:
   dart:
     name: Dart packages
     needs: changes
-    if: needs.changes.outputs.packages == 'true'
+    if: needs.changes.outputs.packages == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'dart')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -461,7 +467,7 @@ jobs:
   runtime:
     name: Runtime, bridge and memory replay
     needs: changes
-    if: needs.changes.outputs.runtime == 'true'
+    if: needs.changes.outputs.runtime == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'runtime')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 40
     env:
@@ -659,7 +665,7 @@ jobs:
     # Gradle starts several JVMs (~4.5 GB). On the hosted runner it runs beside
     # the Flutter shards instead of after them, and costs this machine no memory.
     needs: changes
-    if: needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.android == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'android')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -726,7 +732,7 @@ jobs:
   startup-policy:
     name: Android startup policy
     needs: changes
-    if: needs.changes.outputs.startup_policy == 'true'
+    if: needs.changes.outputs.startup_policy == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'startup-policy')
     runs-on: ubuntu-24.04  # needs kotlinc, which the local runner does not have
     timeout-minutes: 10
     steps:
