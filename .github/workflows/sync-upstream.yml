@@ -118,7 +118,7 @@ jobs:
       # upstream so we see whether upstream changes would collide with them. This
       # never affects the main merge decision above.
       - name: Probe extra branches (informational)
-        if: steps.check.outputs.behind != '0' && inputs.extra_probe_refs != ''
+        if: inputs.extra_probe_refs != ''
         continue-on-error: true
         env:
           EXTRA_REFS: ${{ inputs.extra_probe_refs }}
