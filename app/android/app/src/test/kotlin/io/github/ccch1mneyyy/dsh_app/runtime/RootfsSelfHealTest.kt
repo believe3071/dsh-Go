@@ -22,7 +22,8 @@ class RootfsSelfHealTest {
         val root = Files.createTempDirectory("selfheal-root").toFile()
         listOf("bin", "sbin", "usr/bin", "usr/sbin", "usr/local/bin", "usr/local/sbin",
             "opt/node/bin", "etc/init.d", "etc/cron.d", "etc/cron.daily", "etc/cron.hourly",
-            "home", "tmp", "root/.dsh", "var/lib/dsh-app").forEach { File(root, it).mkdirs() }
+            "home", "tmp", "root/.dsh", "var/lib/dsh-app", "usr/lib/aarch64-linux-gnu")
+            .forEach { File(root, it).mkdirs() }
         File(root, "root/.dsh/.credentials.yaml").writeText("token: x")
         return root
     }
@@ -108,7 +109,8 @@ class RootfsSelfHealTest {
 
     @Test
     fun aLostExecBitOnNodeOrShellAlsoDefeatsTheStamp() {
-        for (broken in listOf("opt/node/bin/node", "usr/bin/env", "bin/sh")) {
+        for (broken in listOf("opt/node/bin/node", "usr/bin/env", "bin/sh",
+                "usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1")) {
             val root = rootfs()
             File(root, "var/lib/dsh-app/.selfheal-r15-old").writeText("r15-old")
             val dsh = File(root, "usr/local/bin/dsh").apply { writeText("binary") }
@@ -119,6 +121,31 @@ class RootfsSelfHealTest {
             val chmod = Recorder()
             assertTrue("$broken broken must force a re-repair", RootfsSelfHeal.run(root, "r15-old", chmod).repaired)
         }
+    }
+
+    @Test
+    fun removedBindSourcesAreRecreated() {
+        val root = rootfs()
+        File(root, "var/lib/dsh-app/empty").deleteRecursively()
+        File(root, "var/lib/dsh-app/shm").deleteRecursively()
+        val result = RootfsSelfHeal.run(root, "r15-x", Recorder())
+        assertTrue(result.failed.none { it.startsWith("var/lib/dsh-app/") })
+        assertTrue(File(root, "var/lib/dsh-app/empty").isDirectory)
+        assertTrue(File(root, "var/lib/dsh-app/shm").isDirectory)
+    }
+
+    @Test
+    fun missingX86LoaderDoesNotTriggerAnythingOnAnArm64Rootfs() {
+        val root = rootfs()
+        File(root, "var/lib/dsh-app/.selfheal-r15-old").writeText("r15-old")
+        val dsh = File(root, "usr/local/bin/dsh").apply { writeText("binary") }
+        java.nio.file.Files.setPosixFilePermissions(
+            dsh.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"),
+        )
+        val chmod = Recorder()
+        // The x86_64 loader does not exist in an arm64 rootfs and must not force a repair.
+        assertFalse(RootfsSelfHeal.run(root, "r15-old", chmod).repaired)
+        assertTrue(chmod.calls.none { it.first == "755 -R" })
     }
 
     @Test

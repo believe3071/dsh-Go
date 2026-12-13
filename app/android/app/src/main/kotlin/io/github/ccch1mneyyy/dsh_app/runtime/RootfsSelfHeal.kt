@@ -51,11 +51,18 @@ object RootfsSelfHeal {
     /**
      * Entrypoints every launch mode executes before any payload runs. The stamp is only
      * trusted when all of these are still executable, so breaking any one of them (a
-     * re-unpack, a copy that drops bits) forces the expensive repair again.
+     * re-unpack, a copy that drops bits) forces the expensive repair again. Both ABI
+     * spellings are listed because RootfsSelfHeal does not know the build ABI; the other
+     * one simply does not exist in a single-ABI rootfs.
      */
     private val entrypoints = listOf(
         "usr/local/bin/dsh", "opt/node/bin/node", "usr/bin/env", "bin/sh",
+        "usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+        "usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
     )
+
+    /** Bind-mount sources the launchers reference; a cleanup tool may have removed them. */
+    private val bindSources = listOf("var/lib/dsh-app/empty", "var/lib/dsh-app/shm")
 
     /**
      * Directories a uid-0 guest can leave root-owned. Kept in sync with ChrootLaunch's
@@ -165,6 +172,10 @@ object RootfsSelfHeal {
         if (credentials.isFile && !chmod.run(credentials, "600", false)) failed += "credentials"
         val tmp = File(rootfs, "tmp")
         if (tmp.isDirectory && !chmod.run(tmp, "1777", false)) failed += "tmp"
+        bindSources.forEach { relative ->
+            val dir = File(rootfs, relative)
+            if (!dir.isDirectory && !runCatching { dir.mkdirs() }.getOrDefault(false)) failed += relative
+        }
         return Result(repaired, failed)
     }
 }
