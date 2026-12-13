@@ -107,6 +107,21 @@ class RootfsSelfHealTest {
     }
 
     @Test
+    fun aLostExecBitOnNodeOrShellAlsoDefeatsTheStamp() {
+        for (broken in listOf("opt/node/bin/node", "usr/bin/env", "bin/sh")) {
+            val root = rootfs()
+            File(root, "var/lib/dsh-app/.selfheal-r15-old").writeText("r15-old")
+            val dsh = File(root, "usr/local/bin/dsh").apply { writeText("binary") }
+            File(root, broken).apply { writeText("binary") }
+            java.nio.file.Files.setPosixFilePermissions(
+                dsh.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"),
+            )
+            val chmod = Recorder()
+            assertTrue("$broken broken must force a re-repair", RootfsSelfHeal.run(root, "r15-old", chmod).repaired)
+        }
+    }
+
+    @Test
     fun failedRepairDoesNotWriteTheStamp() {
         val root = rootfs()
         val chmod = Recorder { it != "755" }

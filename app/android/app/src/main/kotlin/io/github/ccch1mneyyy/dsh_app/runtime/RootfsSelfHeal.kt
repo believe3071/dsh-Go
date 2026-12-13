@@ -49,6 +49,15 @@ object RootfsSelfHeal {
     data class Result(val repaired: Boolean, val failed: List<String>)
 
     /**
+     * Entrypoints every launch mode executes before any payload runs. The stamp is only
+     * trusted when all of these are still executable, so breaking any one of them (a
+     * re-unpack, a copy that drops bits) forces the expensive repair again.
+     */
+    private val entrypoints = listOf(
+        "usr/local/bin/dsh", "opt/node/bin/node", "usr/bin/env", "bin/sh",
+    )
+
+    /**
      * Directories a uid-0 guest can leave root-owned. Kept in sync with ChrootLaunch's
      * exit cleanup, which is the same list minus the mount-sensitive prefixes.
      */
@@ -129,10 +138,12 @@ object RootfsSelfHeal {
         val stamp = File(rootfs, "var/lib/dsh-app/.selfheal-$safeVersion")
         // A stamp from a previous repair cannot be trusted blindly: the bin tree can lose
         // its executable bits again after the stamp was written (a runtime re-unpack that
-        // keeps var/lib/dsh-app, or a copy that drops permission bits). The entrypoint is
-        // one access(X_OK) away, so probe it before letting the stamp suppress the -R.
-        val entrypoint = File(rootfs, "usr/local/bin/dsh")
-        val stampUsable = stamp.isFile && (!entrypoint.isFile || entrypoint.canExecute())
+        // keeps var/lib/dsh-app, or a copy that drops permission bits). Each entrypoint is
+        // one access(X_OK) away, so probe them before letting the stamp suppress the -R.
+        val stampUsable = stamp.isFile && entrypoints.none { p ->
+            val f = File(rootfs, p)
+            f.isFile && !f.canExecute()
+        }
         val repaired: Boolean
         if (stampUsable) {
             repaired = false
