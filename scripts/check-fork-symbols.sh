@@ -79,5 +79,13 @@ check app/lib/ui/theme/motion.dart 'bool thinkingOrb('
 check app/lib/ui/theme/motion.dart 'bool thinkingTicker('
 check app/lib/ui/chat/widgets/thinking_pill.dart 'Timer.periodic(const Duration(milliseconds: 33)'
 check app/lib/ui/settings/performance_page.dart 'performanceSkeleton'
+# rootfs 权限自愈（任何启动模式前修复 exec 位/凭据/tmp 权限；按 runtime 版本打 stamp）
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt 'object RootfsSelfHeal'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt 'fun interface Chmod'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt 'fun reclaim('
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt 'fun resetTmp('
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt '.selfheal-'
+# 自愈被真正接进启动链（DshProcess 启动前调用）
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'RootfsSelfHeal.run('
 if [ $fail -ne 0 ]; then echo "FORK FEATURES MISSING"; exit 1; fi
 echo "fork features intact"
