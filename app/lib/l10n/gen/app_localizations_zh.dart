@@ -3968,6 +3968,9 @@ class L10nZh extends L10n {
   String get chatRegeneratedInNewChat => '正在重新回答';
 
   @override
+  String get chatRegenerateQueueUnknown => '没能确认新对话里有没有带过来的排队消息，问题已放回输入框，确认后再发';
+
+  @override
   String get chatOpenedInNewChatReattach => '发送后保留为新版本，附件需重新添加';
 
   @override
@@ -4572,6 +4575,27 @@ class L10nZh extends L10n {
   String get chatCommandCompactionCancelled => '已取消压缩';
 
   @override
+  String get chatCommandCompactionRunning => '正在压缩上下文…';
+
+  @override
+  String get chatCommandCompactionCancelling => '正在取消压缩，等待主机确认…';
+
+  @override
+  String get chatCommandCompactionUnconfirmed => '暂时无法确认压缩状态';
+
+  @override
+  String get chatCommandCompactionPrevious => '上次结果未确认，请先查看对话';
+
+  @override
+  String get chatCommandCompactionCheck => '查询状态';
+
+  @override
+  String get chatCommandCompactionResume => '恢复';
+
+  @override
+  String get chatCommandCompactionStorage => '无法保存压缩请求，未提交';
+
+  @override
   String get chatCommandCompactionBusy => '正在忙，稍后再压缩';
 
   @override
@@ -5164,6 +5188,169 @@ class L10nZh extends L10n {
 
   @override
   String get chatTimelineMsgUserNote => '用户留言';
+
+  @override
+  String get chatTimelineChronicle => '时间脉络';
+
+  @override
+  String get chatTimelineChronicleAll => '全部';
+
+  @override
+  String get chatTimelineChronicleReports => '周期报告';
+
+  @override
+  String get chatTimelineChronicleMilestones => '任务演进';
+
+  @override
+  String get chatTimelineChronicleDiscussions => '讨论';
+
+  @override
+  String get chatTimelineChronicleEmpty => '这里还没有记录';
+
+  @override
+  String chatTimelineCalls(int count) {
+    return '$count 次调用';
+  }
+
+  @override
+  String chatTimelineMoved(int count) {
+    return '推进 $count 项任务';
+  }
+
+  @override
+  String chatTimelineHiatus(String span) {
+    return '休止 $span';
+  }
+
+  @override
+  String chatTimelineShowMore(int count) {
+    return '展开其余 $count 项';
+  }
+
+  @override
+  String get chatTimelineShowLess => '收起';
+
+  @override
+  String get chatTimelineReadMore => '展开全文';
+
+  @override
+  String get chatTimelineChildReports => '下级汇总';
+
+  @override
+  String chatTimelineInspectRollup(String levels) {
+    return '查看下级汇总（$levels）';
+  }
+
+  @override
+  String get chatTimelineAwaitingReply => '等 DSH 回复';
+
+  @override
+  String get chatTimelineOpenDetails => '详情';
+
+  @override
+  String get chatTimelineHistory => '演进记录';
+
+  @override
+  String get chatTimelineRelatedReports => '相关报告';
+
+  @override
+  String get chatTimelineSubtasks => '子任务';
+
+  @override
+  String get chatTimelineDescription => '说明';
+
+  @override
+  String get chatTimelineDetailsText => '详细记录';
+
+  @override
+  String get chatTimelineLatestNote => '最新备注';
+
+  @override
+  String get chatTimelineUnits => '完成量';
+
+  @override
+  String get chatTimelineWeight => '权重';
+
+  @override
+  String get chatTimelineMode => '执行方式';
+
+  @override
+  String get chatTimelineSerial => '依次进行';
+
+  @override
+  String get chatTimelineParallel => '同时进行';
+
+  @override
+  String get chatTimelineCreated => '创建于';
+
+  @override
+  String get chatTimelineLastUpdate => '更新于';
+
+  @override
+  String get chatTimelineActiveWindow => '活跃时段';
+
+  @override
+  String get chatTimelineCoverage => '覆盖时段';
+
+  @override
+  String get chatTimelineWorked => '工作时长';
+
+  @override
+  String chatTimelineWorkedFor(String span) {
+    return '工作 $span';
+  }
+
+  @override
+  String get chatTimelineToolCalls => '工具调用';
+
+  @override
+  String get chatTimelineCadence => '周期';
+
+  @override
+  String get chatTimelineProgressLines => '进展';
+
+  @override
+  String get chatTimelineWindowTasks => '这段时间推进的任务';
+
+  @override
+  String chatTimelineAllNotes(int count) {
+    return '全部 $count 条讨论';
+  }
+
+  @override
+  String chatTimelineReportError(String error) {
+    return '最近一份报告没写成：$error';
+  }
+
+  @override
+  String get chatTimelineGone => '这一项已不在时间线里';
+
+  @override
+  String chatTimelineRenamed(String title) {
+    return '当时叫「$title」';
+  }
+
+  @override
+  String get chatTimelineMsgReport => '报告';
+
+  @override
+  String get chatTimelineMsgProgress => '进度';
+
+  @override
+  String get chatTimelineMsgUncertain => '待定事项';
+
+  @override
+  String get chatTimelineMsgUserActions => '你可以做的事';
+
+  @override
+  String chatTimelineSpanDays(int days, int hours) {
+    return '$days 天 $hours 小时';
+  }
+
+  @override
+  String chatTimelineSpanDaysOnly(int days) {
+    return '$days 天';
+  }
 
   @override
   String get chatRetrying => '正在重试…';
@@ -20718,7 +20905,7 @@ class L10nZh extends L10n {
   String get execHostLocalHint => '命令和文件读写都在 DSH 所在的机器上';
 
   @override
-  String get execHostHint => '这个会话的命令和文件读写在哪台机器上进行。远程主机通过 SSH 连接，选好主机再选目录。';
+  String get execHostHint => '这个会话的命令和文件读写在哪台机器上进行。其他电脑通过 SSH 连接，选好电脑再选目录。';
 
   @override
   String get execHostPickFolder => '选一个目录';
@@ -20727,7 +20914,7 @@ class L10nZh extends L10n {
   String get execHostFailed => '没换成，请重试';
 
   @override
-  String get execHostListFailed => '读不了这台主机的目录';
+  String get execHostListFailed => '读不了这台电脑的目录';
 
   @override
   String get execHostNoFolders => '这里没有子目录';
@@ -20742,6 +20929,79 @@ class L10nZh extends L10n {
 
   @override
   String get execHostRunHereEmpty => '在这里执行';
+
+  @override
+  String get execHostLocalPhone => '这台手机';
+
+  @override
+  String get execHostLocalPhoneHint => '命令和文件读写都在这台手机上';
+
+  @override
+  String get execHostEmptyTitle => '还没有可以用来执行的电脑';
+
+  @override
+  String get execHostEmptyRemote => '在 DSH 所在电脑的 ~/.ssh/config 里写一个 Host，它就会出现在这里。';
+
+  @override
+  String get execHostEmptyLocal => '在「远程」里添加的电脑会出现在这里。选中之后，命令在那台电脑上跑，对话还留在手机上。';
+
+  @override
+  String get execHostAdd => '添加电脑';
+
+  @override
+  String execHostConnecting(String host) {
+    return '正在连接 $host…';
+  }
+
+  @override
+  String get execHostPreparing => '第一次连接要在这台电脑上准备执行环境，可能要半分钟';
+
+  @override
+  String get execHostHome => '主目录';
+
+  @override
+  String get execHostEnterPath => '输入路径';
+
+  @override
+  String get execHostPathHint => '完整路径';
+
+  @override
+  String execHostHiddenCount(int count) {
+    return '还有 $count 个隐藏文件夹';
+  }
+
+  @override
+  String get execHostShowHidden => '显示';
+
+  @override
+  String get execHostErrNoFolder => '这台电脑上没有这个目录';
+
+  @override
+  String get execHostErrUnknownHost => '这台电脑已经不在可选列表里了';
+
+  @override
+  String get execHostErrRefused => '这个会话现在不能换执行的地方';
+
+  @override
+  String get execHostErrHostKey => '这台电脑的主机指纹和记下的对不上，没有连接';
+
+  @override
+  String get execHostErrAuth => '登录被拒绝，检查用户名和密钥';
+
+  @override
+  String get execHostErrNoHost => '找不到这台电脑，检查地址';
+
+  @override
+  String get execHostErrConnRefused => '这台电脑拒绝了连接，确认 SSH 服务开着';
+
+  @override
+  String get execHostErrNetwork => '连不上这台电脑，检查网络';
+
+  @override
+  String get execHostErrPrepare => '没能在这台电脑上准备好执行环境';
+
+  @override
+  String get execHostErrUnavailable => '连不上这台电脑';
 
   @override
   String get remotePairEntry => '扫码配对电脑';
@@ -21578,6 +21838,11 @@ class L10nZh extends L10n {
 
   @override
   String get backupUnknown => '恢复结果未知，不会自动重导。请连回目标主机查询，或直接去目标端确认。';
+
+  @override
+  String backupPartial(String id) {
+    return '目标主机已创建对话（ID：$id），但历史可能不完整。请先核对，别重复导入。';
+  }
 
   @override
   String backupFailed(String code) {
@@ -31602,6 +31867,24 @@ class L10nZh extends L10n {
 
   @override
   String get voiceModeEngineHint => '用引擎里的语音模型识别';
+
+  @override
+  String get voiceRemoteHint => '录音会发到当前远程主机，由主机上的模型或云端服务识别';
+
+  @override
+  String get voiceRemoteNotReady => '远程主机的语音识别尚未就绪，请检查语音设置或更换识别方式';
+
+  @override
+  String get voiceRemoteUnavailable => '这台主机不支持或尚未启用语音识别';
+
+  @override
+  String get voiceRemoteFooter => '在主机上下载模型或更改默认识别服务，不会切换上面的识别方式。';
+
+  @override
+  String get voiceRemoteCloud => '云端服务';
+
+  @override
+  String get voiceRemoteUse => '设为默认';
 
   @override
   String get voiceFallbackStarted => '已改用语音模型，请再说一次';

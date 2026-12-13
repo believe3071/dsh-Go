@@ -7388,6 +7388,12 @@ abstract class L10n {
   /// **'正在重新回答'**
   String get chatRegeneratedInNewChat;
 
+  /// No description provided for @chatRegenerateQueueUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能确认新对话里有没有带过来的排队消息，问题已放回输入框，确认后再发'**
+  String get chatRegenerateQueueUnknown;
+
   /// No description provided for @chatOpenedInNewChatReattach.
   ///
   /// In zh, this message translates to:
@@ -8456,6 +8462,48 @@ abstract class L10n {
   /// **'已取消压缩'**
   String get chatCommandCompactionCancelled;
 
+  /// No description provided for @chatCommandCompactionRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在压缩上下文…'**
+  String get chatCommandCompactionRunning;
+
+  /// No description provided for @chatCommandCompactionCancelling.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在取消压缩，等待主机确认…'**
+  String get chatCommandCompactionCancelling;
+
+  /// No description provided for @chatCommandCompactionUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认压缩状态'**
+  String get chatCommandCompactionUnconfirmed;
+
+  /// No description provided for @chatCommandCompactionPrevious.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次结果未确认，请先查看对话'**
+  String get chatCommandCompactionPrevious;
+
+  /// No description provided for @chatCommandCompactionCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询状态'**
+  String get chatCommandCompactionCheck;
+
+  /// No description provided for @chatCommandCompactionResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get chatCommandCompactionResume;
+
+  /// No description provided for @chatCommandCompactionStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法保存压缩请求，未提交'**
+  String get chatCommandCompactionStorage;
+
   /// No description provided for @chatCommandCompactionBusy.
   ///
   /// In zh, this message translates to:
@@ -9523,6 +9571,288 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'用户留言'**
   String get chatTimelineMsgUserNote;
+
+  /// No description provided for @chatTimelineChronicle.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间脉络'**
+  String get chatTimelineChronicle;
+
+  /// No description provided for @chatTimelineChronicleAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get chatTimelineChronicleAll;
+
+  /// No description provided for @chatTimelineChronicleReports.
+  ///
+  /// In zh, this message translates to:
+  /// **'周期报告'**
+  String get chatTimelineChronicleReports;
+
+  /// No description provided for @chatTimelineChronicleMilestones.
+  ///
+  /// In zh, this message translates to:
+  /// **'任务演进'**
+  String get chatTimelineChronicleMilestones;
+
+  /// No description provided for @chatTimelineChronicleDiscussions.
+  ///
+  /// In zh, this message translates to:
+  /// **'讨论'**
+  String get chatTimelineChronicleDiscussions;
+
+  /// No description provided for @chatTimelineChronicleEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'这里还没有记录'**
+  String get chatTimelineChronicleEmpty;
+
+  /// No description provided for @chatTimelineCalls.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 次调用'**
+  String chatTimelineCalls(int count);
+
+  /// No description provided for @chatTimelineMoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'推进 {count} 项任务'**
+  String chatTimelineMoved(int count);
+
+  /// No description provided for @chatTimelineHiatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'休止 {span}'**
+  String chatTimelineHiatus(String span);
+
+  /// No description provided for @chatTimelineShowMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开其余 {count} 项'**
+  String chatTimelineShowMore(int count);
+
+  /// No description provided for @chatTimelineShowLess.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起'**
+  String get chatTimelineShowLess;
+
+  /// No description provided for @chatTimelineReadMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开全文'**
+  String get chatTimelineReadMore;
+
+  /// No description provided for @chatTimelineChildReports.
+  ///
+  /// In zh, this message translates to:
+  /// **'下级汇总'**
+  String get chatTimelineChildReports;
+
+  /// No description provided for @chatTimelineInspectRollup.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看下级汇总（{levels}）'**
+  String chatTimelineInspectRollup(String levels);
+
+  /// No description provided for @chatTimelineAwaitingReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'等 DSH 回复'**
+  String get chatTimelineAwaitingReply;
+
+  /// No description provided for @chatTimelineOpenDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'详情'**
+  String get chatTimelineOpenDetails;
+
+  /// No description provided for @chatTimelineHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'演进记录'**
+  String get chatTimelineHistory;
+
+  /// No description provided for @chatTimelineRelatedReports.
+  ///
+  /// In zh, this message translates to:
+  /// **'相关报告'**
+  String get chatTimelineRelatedReports;
+
+  /// No description provided for @chatTimelineSubtasks.
+  ///
+  /// In zh, this message translates to:
+  /// **'子任务'**
+  String get chatTimelineSubtasks;
+
+  /// No description provided for @chatTimelineDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'说明'**
+  String get chatTimelineDescription;
+
+  /// No description provided for @chatTimelineDetailsText.
+  ///
+  /// In zh, this message translates to:
+  /// **'详细记录'**
+  String get chatTimelineDetailsText;
+
+  /// No description provided for @chatTimelineLatestNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新备注'**
+  String get chatTimelineLatestNote;
+
+  /// No description provided for @chatTimelineUnits.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成量'**
+  String get chatTimelineUnits;
+
+  /// No description provided for @chatTimelineWeight.
+  ///
+  /// In zh, this message translates to:
+  /// **'权重'**
+  String get chatTimelineWeight;
+
+  /// No description provided for @chatTimelineMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行方式'**
+  String get chatTimelineMode;
+
+  /// No description provided for @chatTimelineSerial.
+  ///
+  /// In zh, this message translates to:
+  /// **'依次进行'**
+  String get chatTimelineSerial;
+
+  /// No description provided for @chatTimelineParallel.
+  ///
+  /// In zh, this message translates to:
+  /// **'同时进行'**
+  String get chatTimelineParallel;
+
+  /// No description provided for @chatTimelineCreated.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建于'**
+  String get chatTimelineCreated;
+
+  /// No description provided for @chatTimelineLastUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新于'**
+  String get chatTimelineLastUpdate;
+
+  /// No description provided for @chatTimelineActiveWindow.
+  ///
+  /// In zh, this message translates to:
+  /// **'活跃时段'**
+  String get chatTimelineActiveWindow;
+
+  /// No description provided for @chatTimelineCoverage.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖时段'**
+  String get chatTimelineCoverage;
+
+  /// No description provided for @chatTimelineWorked.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作时长'**
+  String get chatTimelineWorked;
+
+  /// No description provided for @chatTimelineWorkedFor.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作 {span}'**
+  String chatTimelineWorkedFor(String span);
+
+  /// No description provided for @chatTimelineToolCalls.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具调用'**
+  String get chatTimelineToolCalls;
+
+  /// No description provided for @chatTimelineCadence.
+  ///
+  /// In zh, this message translates to:
+  /// **'周期'**
+  String get chatTimelineCadence;
+
+  /// No description provided for @chatTimelineProgressLines.
+  ///
+  /// In zh, this message translates to:
+  /// **'进展'**
+  String get chatTimelineProgressLines;
+
+  /// No description provided for @chatTimelineWindowTasks.
+  ///
+  /// In zh, this message translates to:
+  /// **'这段时间推进的任务'**
+  String get chatTimelineWindowTasks;
+
+  /// No description provided for @chatTimelineAllNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部 {count} 条讨论'**
+  String chatTimelineAllNotes(int count);
+
+  /// No description provided for @chatTimelineReportError.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近一份报告没写成：{error}'**
+  String chatTimelineReportError(String error);
+
+  /// No description provided for @chatTimelineGone.
+  ///
+  /// In zh, this message translates to:
+  /// **'这一项已不在时间线里'**
+  String get chatTimelineGone;
+
+  /// No description provided for @chatTimelineRenamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'当时叫「{title}」'**
+  String chatTimelineRenamed(String title);
+
+  /// No description provided for @chatTimelineMsgReport.
+  ///
+  /// In zh, this message translates to:
+  /// **'报告'**
+  String get chatTimelineMsgReport;
+
+  /// No description provided for @chatTimelineMsgProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'进度'**
+  String get chatTimelineMsgProgress;
+
+  /// No description provided for @chatTimelineMsgUncertain.
+  ///
+  /// In zh, this message translates to:
+  /// **'待定事项'**
+  String get chatTimelineMsgUncertain;
+
+  /// No description provided for @chatTimelineMsgUserActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'你可以做的事'**
+  String get chatTimelineMsgUserActions;
+
+  /// No description provided for @chatTimelineSpanDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天 {hours} 小时'**
+  String chatTimelineSpanDays(int days, int hours);
+
+  /// No description provided for @chatTimelineSpanDaysOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天'**
+  String chatTimelineSpanDaysOnly(int days);
 
   /// No description provided for @chatRetrying.
   ///
@@ -38067,7 +38397,7 @@ abstract class L10n {
   /// No description provided for @execHostHint.
   ///
   /// In zh, this message translates to:
-  /// **'这个会话的命令和文件读写在哪台机器上进行。远程主机通过 SSH 连接，选好主机再选目录。'**
+  /// **'这个会话的命令和文件读写在哪台机器上进行。其他电脑通过 SSH 连接，选好电脑再选目录。'**
   String get execHostHint;
 
   /// No description provided for @execHostPickFolder.
@@ -38085,7 +38415,7 @@ abstract class L10n {
   /// No description provided for @execHostListFailed.
   ///
   /// In zh, this message translates to:
-  /// **'读不了这台主机的目录'**
+  /// **'读不了这台电脑的目录'**
   String get execHostListFailed;
 
   /// No description provided for @execHostNoFolders.
@@ -38111,6 +38441,144 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'在这里执行'**
   String get execHostRunHereEmpty;
+
+  /// No description provided for @execHostLocalPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台手机'**
+  String get execHostLocalPhone;
+
+  /// No description provided for @execHostLocalPhoneHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'命令和文件读写都在这台手机上'**
+  String get execHostLocalPhoneHint;
+
+  /// No description provided for @execHostEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可以用来执行的电脑'**
+  String get execHostEmptyTitle;
+
+  /// No description provided for @execHostEmptyRemote.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 DSH 所在电脑的 ~/.ssh/config 里写一个 Host，它就会出现在这里。'**
+  String get execHostEmptyRemote;
+
+  /// No description provided for @execHostEmptyLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'在「远程」里添加的电脑会出现在这里。选中之后，命令在那台电脑上跑，对话还留在手机上。'**
+  String get execHostEmptyLocal;
+
+  /// No description provided for @execHostAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加电脑'**
+  String get execHostAdd;
+
+  /// No description provided for @execHostConnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在连接 {host}…'**
+  String execHostConnecting(String host);
+
+  /// No description provided for @execHostPreparing.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次连接要在这台电脑上准备执行环境，可能要半分钟'**
+  String get execHostPreparing;
+
+  /// No description provided for @execHostHome.
+  ///
+  /// In zh, this message translates to:
+  /// **'主目录'**
+  String get execHostHome;
+
+  /// No description provided for @execHostEnterPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入路径'**
+  String get execHostEnterPath;
+
+  /// No description provided for @execHostPathHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整路径'**
+  String get execHostPathHint;
+
+  /// No description provided for @execHostHiddenCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {count} 个隐藏文件夹'**
+  String execHostHiddenCount(int count);
+
+  /// No description provided for @execHostShowHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示'**
+  String get execHostShowHidden;
+
+  /// No description provided for @execHostErrNoFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑上没有这个目录'**
+  String get execHostErrNoFolder;
+
+  /// No description provided for @execHostErrUnknownHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑已经不在可选列表里了'**
+  String get execHostErrUnknownHost;
+
+  /// No description provided for @execHostErrRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个会话现在不能换执行的地方'**
+  String get execHostErrRefused;
+
+  /// No description provided for @execHostErrHostKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑的主机指纹和记下的对不上，没有连接'**
+  String get execHostErrHostKey;
+
+  /// No description provided for @execHostErrAuth.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录被拒绝，检查用户名和密钥'**
+  String get execHostErrAuth;
+
+  /// No description provided for @execHostErrNoHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到这台电脑，检查地址'**
+  String get execHostErrNoHost;
+
+  /// No description provided for @execHostErrConnRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑拒绝了连接，确认 SSH 服务开着'**
+  String get execHostErrConnRefused;
+
+  /// No description provided for @execHostErrNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'连不上这台电脑，检查网络'**
+  String get execHostErrNetwork;
+
+  /// No description provided for @execHostErrPrepare.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能在这台电脑上准备好执行环境'**
+  String get execHostErrPrepare;
+
+  /// No description provided for @execHostErrUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'连不上这台电脑'**
+  String get execHostErrUnavailable;
 
   /// No description provided for @remotePairEntry.
   ///
@@ -39731,6 +40199,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'恢复结果未知，不会自动重导。请连回目标主机查询，或直接去目标端确认。'**
   String get backupUnknown;
+
+  /// No description provided for @backupPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标主机已创建对话（ID：{id}），但历史可能不完整。请先核对，别重复导入。'**
+  String backupPartial(String id);
 
   /// No description provided for @backupFailed.
   ///
@@ -57523,6 +57997,42 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'用引擎里的语音模型识别'**
   String get voiceModeEngineHint;
+
+  /// No description provided for @voiceRemoteHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'录音会发到当前远程主机，由主机上的模型或云端服务识别'**
+  String get voiceRemoteHint;
+
+  /// No description provided for @voiceRemoteNotReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程主机的语音识别尚未就绪，请检查语音设置或更换识别方式'**
+  String get voiceRemoteNotReady;
+
+  /// No description provided for @voiceRemoteUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台主机不支持或尚未启用语音识别'**
+  String get voiceRemoteUnavailable;
+
+  /// No description provided for @voiceRemoteFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'在主机上下载模型或更改默认识别服务，不会切换上面的识别方式。'**
+  String get voiceRemoteFooter;
+
+  /// No description provided for @voiceRemoteCloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端服务'**
+  String get voiceRemoteCloud;
+
+  /// No description provided for @voiceRemoteUse.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为默认'**
+  String get voiceRemoteUse;
 
   /// No description provided for @voiceFallbackStarted.
   ///
