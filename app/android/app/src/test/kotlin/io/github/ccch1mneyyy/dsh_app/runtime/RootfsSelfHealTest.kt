@@ -22,7 +22,7 @@ class RootfsSelfHealTest {
         val root = Files.createTempDirectory("selfheal-root").toFile()
         listOf("bin", "sbin", "usr/bin", "usr/sbin", "usr/local/bin", "usr/local/sbin",
             "opt/node/bin", "etc/init.d", "etc/cron.d", "etc/cron.daily", "etc/cron.hourly",
-            "tmp", "root/.dsh", "var/lib/dsh-app").forEach { File(root, it).mkdirs() }
+            "home", "tmp", "root/.dsh", "var/lib/dsh-app").forEach { File(root, it).mkdirs() }
         File(root, "root/.dsh/.credentials.yaml").writeText("token: x")
         return root
     }
