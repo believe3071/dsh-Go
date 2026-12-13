@@ -536,6 +536,12 @@ jobs:
             echo "DSH_FS_LOCAL_ORIGINAL_JS=$prefix/fs-local-original.js"
           } >> "$GITHUB_ENV"
       - name: Unit tests
+        # Force the Linux systemd-scope probe to fall back: the GitHub-hosted runner
+        # has a reachable user systemd manager, but upstream's dsh-go-local runner does
+        # not, and the direct-mode PTY test only exercises the fallback spawn path.
+        # Pointing XDG_RUNTIME_DIR at a non-existent dir makes `systemd-run --user` fail.
+        env:
+          XDG_RUNTIME_DIR: /tmp/dsh-no-user-systemd
         run: |
           node --test --test-reporter=spec --test-reporter=junit \
             --test-reporter-destination=stdout --test-reporter-destination="$RUNNER_TEMP/companion-engine.xml" \
