@@ -130,6 +130,10 @@ class ProcessLaunchGuardTest {
         // exec.
         "app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt",
         "app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/SuPath.kt",
+        // [fork] The pre-launch rootfs repair: one fixed `/system/bin/chmod` argv, no shell,
+        // no user input. It must run before any launcher (including PRoot), so it cannot be
+        // folded into ChrootLaunch, and it uses the same fd-closing Java ProcessBuilder.
+        "app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt",
     )
     private val localHelper = "app/lib/remote/ssh/remote_shell.dart"
 

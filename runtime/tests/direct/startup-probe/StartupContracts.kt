@@ -6,6 +6,9 @@ import java.io.File
 // code. These adjacent services are absent; SafeMode only marks the harmless
 // fixture command as selected. It does not test rescue-profile rewriting.
 class RuntimeManifest(
+    // DshProcess feeds this to RootfsSelfHeal's per-version stamp; the probe rootfs
+    // is a throwaway directory, so any stable value is enough here.
+    val runtimeVersion: String = "startup-probe",
     val abi: String = "x86_64",
     val launchArgv: List<String> = emptyList(),
     val launchEnv: Map<String, String> = emptyMap(),
