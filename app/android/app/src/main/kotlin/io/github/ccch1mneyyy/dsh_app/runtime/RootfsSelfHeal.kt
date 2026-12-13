@@ -174,7 +174,13 @@ object RootfsSelfHeal {
         if (tmp.isDirectory && !chmod.run(tmp, "1777", false)) failed += "tmp"
         bindSources.forEach { relative ->
             val dir = File(rootfs, relative)
-            if (!dir.isDirectory && !runCatching { dir.mkdirs() }.getOrDefault(false)) failed += relative
+            if (!dir.isDirectory && !runCatching { dir.mkdirs() }.getOrDefault(false)) {
+                failed += relative
+                return@forEach
+            }
+            // mkdirs inherits the process umask (077 → 700); the unpacked originals are
+            // world-readable, and a non-app-uid guest may need /dev/shm inside a chroot.
+            chmod.run(dir, "755", false)
         }
         return Result(repaired, failed)
     }

@@ -128,10 +128,14 @@ class RootfsSelfHealTest {
         val root = rootfs()
         File(root, "var/lib/dsh-app/empty").deleteRecursively()
         File(root, "var/lib/dsh-app/shm").deleteRecursively()
-        val result = RootfsSelfHeal.run(root, "r15-x", Recorder())
+        val chmod = Recorder()
+        val result = RootfsSelfHeal.run(root, "r15-x", chmod)
         assertTrue(result.failed.none { it.startsWith("var/lib/dsh-app/") })
         assertTrue(File(root, "var/lib/dsh-app/empty").isDirectory)
         assertTrue(File(root, "var/lib/dsh-app/shm").isDirectory)
+        // Recreated under umask 077 the mkdirs would land at 700; the repair normalizes.
+        assertTrue(chmod.calls.any { it.first == "755" && it.second == "empty" })
+        assertTrue(chmod.calls.any { it.first == "755" && it.second == "shm" })
     }
 
     @Test
