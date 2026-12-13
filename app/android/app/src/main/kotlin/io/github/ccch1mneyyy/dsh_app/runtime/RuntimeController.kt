@@ -294,9 +294,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     /**
-     * Experimental chroot launch, on by default where available. Root is used only for
-     * mounts and chroot(2); the guest drops to the app uid (keeping its supplemental
-     * groups, including AID_INET) before exec so SO_PEERCRED keeps the phone bridge safe.
+     * Experimental chroot launch, on by default where available. Root is used for mounts,
+     * chroot(2) and — when rootEngine is also on — the guest itself. By default the guest
+     * drops to the app uid (keeping AID_INET) so SO_PEERCRED keeps the phone bridge safe.
+     * chroot is the master switch: toggling it also toggles rootEngine. While chroot is on,
+     * rootEngine can still be turned off on its own via [setRootEngine].
      * At most one of chroot / tawcroot / Direct is on; a failed start falls through.
      */
     @Synchronized fun setChrootEngine(enabled: Boolean) {
@@ -307,6 +309,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             edit.putBoolean(K_DIRECT_ENGINE, false)
             edit.putBoolean(K_TAWC_ENGINE, false)
         }
+        // chroot is the master switch: turning it on arms root mode too, turning it
+        // off disarms it. While chroot stays on, root mode can still be switched off
+        // on its own via setRootEngine(false).
+        edit.putBoolean(K_ROOT_ENGINE, enabled)
         edit.apply()
         emitStatus()
     }
