@@ -53,7 +53,9 @@ object RootfsSelfHeal {
      * exit cleanup, which is the same list minus the mount-sensitive prefixes.
      */
     private val ownerDirs = listOf(
-        "root", "home", "opt", "var", "tmp", "etc", "usr", "local", "sbin", "bin",
+        // "usr" already covers "usr/local" recursively; a separate "local" entry pointed at
+        // a directory that does not exist in the rootfs.
+        "root", "home", "opt", "var", "tmp", "etc", "usr", "sbin", "bin",
     )
 
     /** The `su -c` payload: hand every uid-0 entry back to the app, then restore `/tmp`. */

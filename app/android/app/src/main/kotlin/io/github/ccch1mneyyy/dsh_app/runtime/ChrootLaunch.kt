@@ -365,7 +365,7 @@ object ChrootLaunch {
                 // A uid-0 guest leaves root-owned files behind; the next tawcroot/proot
                 // start runs as the app uid and could not write them. Hand them back on exit.
                 append("_c_root=").append(shellQuote(root)).append('\n')
-                append("for _c_d in root home opt var tmp etc usr local sbin bin; do\n")
+                append("for _c_d in root home opt var tmp etc usr sbin bin; do\n")
                 append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -user 0 -exec chown ")
                     .append(appUid).append(':').append(appUid).append(" {} + 2>/dev/null || :\n")
                 append("done\n")

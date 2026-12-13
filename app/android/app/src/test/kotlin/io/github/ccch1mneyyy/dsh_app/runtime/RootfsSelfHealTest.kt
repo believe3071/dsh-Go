@@ -68,8 +68,9 @@ class RootfsSelfHealTest {
         val script = RootfsSelfHeal.reclaimScript(root, 10123)
         assertTrue(script.contains("-user 0 -exec chown 10123:10123 {} +"))
         assertTrue(script.contains("chmod 1777 '${root.absolutePath}/tmp'"))
-        // Every uid-0 subtree the chroot guest can write is covered...
-        for (dir in listOf("root", "home", "opt", "var", "tmp", "etc", "usr", "local", "sbin", "bin")) {
+        // Every uid-0 subtree the chroot guest can write is covered ("usr" covers
+        // "usr/local" recursively; there is no top-level /local in the rootfs).
+        for (dir in listOf("root", "home", "opt", "var", "tmp", "etc", "usr", "sbin", "bin")) {
             assertTrue("missing $dir", script.contains("'${root.absolutePath}/$dir'"))
         }
         // ...but never a bind-mounted Android tree.
