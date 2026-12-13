@@ -168,9 +168,18 @@ class DshProcess(
         // Before any launcher: a fresh/tampered rootfs can lose its executable bits,
         // which would fail as exit 126 in proot, tawcroot and chroot alike. The stamp
         // is per runtime version, so an engine upgrade re-runs the repair.
-        val healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
+        var healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
         if (healed.failed.isNotEmpty()) {
-            listener.onLog("[dsh-app] rootfs self-heal failed on: ${healed.failed.joinToString(", ")}", "system")
+            // A root-owned bin tree defeats the app-uid chmod; su is usually available in
+            // exactly the setups that produced the root-owned files, so retry once.
+            listener.onLog("[dsh-app] rootfs self-heal failed on: ${healed.failed.joinToString(", ")}; asking su to repair", "system")
+            val su = SuPath.resolve(context) { line -> listener.onLog(line, "system") }
+            if (su != null && RootfsSelfHeal.reclaim(rootfs, context.applicationInfo.uid, su)) {
+                healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
+            }
+            if (healed.failed.isNotEmpty()) {
+                listener.onLog("[dsh-app] rootfs self-heal still failing on: ${healed.failed.joinToString(", ")}", "system")
+            }
         }
         check(pidGone) { "cannot remove stale runtime pid file: ${pidFile.absolutePath}" }
         port = pickPort()

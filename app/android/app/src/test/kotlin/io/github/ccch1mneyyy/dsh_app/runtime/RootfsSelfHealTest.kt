@@ -81,6 +81,40 @@ class RootfsSelfHealTest {
     }
 
     @Test
+    fun staleStampIsIgnoredWhenTheEntrypointLostItsExecBit() {
+        val root = rootfs()
+        // The stamp survived (var/lib/dsh-app is kept across a runtime re-unpack), but the
+        // freshly unpacked entrypoint has no x bit. A temp file is 644, so canExecute is false.
+        File(root, "var/lib/dsh-app/.selfheal-r15-old").writeText("r15-old")
+        File(root, "usr/local/bin/dsh").writeText("binary")
+        val chmod = Recorder()
+        val result = RootfsSelfHeal.run(root, "r15-old", chmod)
+        assertTrue(result.repaired)
+        assertEquals(11, chmod.calls.count { it.first == "755 -R" })
+    }
+
+    @Test
+    fun stampIsHonoredOnlyWhenTheEntrypointIsExecutable() {
+        val root = rootfs()
+        File(root, "var/lib/dsh-app/.selfheal-r15-old").writeText("r15-old")
+        val dsh = File(root, "usr/local/bin/dsh").apply { writeText("binary") }
+        java.nio.file.Files.setPosixFilePermissions(
+            dsh.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"),
+        )
+        val chmod = Recorder()
+        assertFalse(RootfsSelfHeal.run(root, "r15-old", chmod).repaired)
+        assertTrue(chmod.calls.none { it.first == "755 -R" })
+    }
+
+    @Test
+    fun failedRepairDoesNotWriteTheStamp() {
+        val root = rootfs()
+        val chmod = Recorder { it != "755" }
+        RootfsSelfHeal.run(root, "r15-x", chmod)
+        assertFalse(File(root, "var/lib/dsh-app/.selfheal-r15-x").exists())
+    }
+
+    @Test
     fun reclaimScriptEscapesQuotesInTheRootPath() {
         val parent = Files.createTempDirectory("selfheal-quote").toFile()
         val root = File(parent, "it's").apply { mkdirs() }

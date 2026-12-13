@@ -127,18 +127,28 @@ object RootfsSelfHeal {
         // Runtime versions come from the manifest; keep the stamp name filesystem-safe.
         val safeVersion = runtimeVersion.replace(Regex("[^A-Za-z0-9._-]"), "_").take(120)
         val stamp = File(rootfs, "var/lib/dsh-app/.selfheal-$safeVersion")
-        val repaired = if (stamp.isFile) {
-            false
+        // A stamp from a previous repair cannot be trusted blindly: the bin tree can lose
+        // its executable bits again after the stamp was written (a runtime re-unpack that
+        // keeps var/lib/dsh-app, or a copy that drops permission bits). The entrypoint is
+        // one access(X_OK) away, so probe it before letting the stamp suppress the -R.
+        val entrypoint = File(rootfs, "usr/local/bin/dsh")
+        val stampUsable = stamp.isFile && (!entrypoint.isFile || entrypoint.canExecute())
+        val repaired: Boolean
+        if (stampUsable) {
+            repaired = false
         } else {
             binDirs.forEach { relative ->
                 val dir = File(rootfs, relative)
                 if (dir.isDirectory && !chmod.run(dir, "755", true)) failed += relative
             }
-            runCatching {
-                stamp.parentFile?.mkdirs()
-                stamp.writeText(runtimeVersion)
-            }.onFailure { failed += "stamp" }
-            true
+            // A failed repair must not stamp itself as done, or the next start would skip.
+            if (failed.isEmpty()) {
+                runCatching {
+                    stamp.parentFile?.mkdirs()
+                    stamp.writeText(runtimeVersion)
+                }.onFailure { failed += "stamp" }
+            }
+            repaired = true
         }
         val credentials = File(rootfs, "root/.dsh/.credentials.yaml")
         if (credentials.isFile && !chmod.run(credentials, "600", false)) failed += "credentials"
