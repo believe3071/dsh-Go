@@ -79,6 +79,13 @@ check app/lib/ui/theme/motion.dart 'bool thinkingOrb('
 check app/lib/ui/theme/motion.dart 'bool thinkingTicker('
 check app/lib/ui/chat/widgets/thinking_pill.dart 'Timer.periodic(const Duration(milliseconds: 33)'
 check app/lib/ui/settings/performance_page.dart 'performanceSkeleton'
+# root 引擎：chroot 内以 uid 0 运行引擎（rootMode 关掉 setpriv 降权），由设置页开关控制
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'rootMode'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'if (!rootMode)'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'rootMode = rootEngine'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'rootEngine: Boolean'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt 'rootEngineEnabled'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt 'K_ROOT_ENGINE'
 # rootfs 权限自愈（任何启动模式前修复 exec 位/凭据/tmp 权限；按 runtime 版本打 stamp）
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt 'object RootfsSelfHeal'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt 'fun interface Chmod'
