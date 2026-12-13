@@ -109,6 +109,13 @@ class DshProcess(
         // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
         val cleanup = reapStrays(allowObservationGap = true)
+        // Before any launcher: a fresh/tampered rootfs can lose its executable bits,
+        // which would fail as exit 126 in proot, tawcroot and chroot alike. The stamp
+        // is per runtime version, so an engine upgrade re-runs the repair.
+        val healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
+        if (healed.failed.isNotEmpty()) {
+            listener.onLog("[dsh-app] rootfs self-heal failed on: ${healed.failed.joinToString(", ")}", "system")
+        }
         if (tidy && cleanup.complete) selection = tidyLinks(binds)
         chroot = chrootReady && selection.direct
         tawc = tawcReady && !chroot && selection.direct

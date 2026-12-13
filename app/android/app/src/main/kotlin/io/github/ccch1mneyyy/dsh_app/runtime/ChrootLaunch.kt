@@ -288,21 +288,6 @@ object ChrootLaunch {
             // `unshare -m`: plain umount -> exit 1, 15 left; umount -l -> 0 left.
             append("cleanup() { for m in \$mounted; do umount -l \"\$m\" 2>/dev/null || :; done; rm -f $guestPidQ 2>/dev/null || :; }\n")
             append("trap cleanup EXIT INT TERM\n")
-            // Self-heal, before any bind. A re-unpacked rootfs can lose its executable bits
-            // (exit 126), a too-wide credentials file makes the credentials plugin refuse to
-            // start (exit 1), and 0777 /tmp is rejected as unsafe by DSH's spill store. The
-            // expensive chmod -R is stamped once per rootfs; the other two are cheap every time.
-            append("_sh_root=").append(shellQuote(root)).append('\n')
-            append("_sh_stamp=\"\$_sh_root/var/lib/dsh-app/.chroot-selfheal\"\n")
-            append("if [ ! -f \"\$_sh_stamp\" ]; then\n")
-            append("  for _sh_d in bin sbin usr/bin usr/sbin usr/local/bin usr/local/sbin opt/node/bin etc/init.d etc/cron.d etc/cron.daily etc/cron.hourly; do\n")
-            append("    [ -d \"\$_sh_root/\$_sh_d\" ] && chmod -R 755 \"\$_sh_root/\$_sh_d\" 2>/dev/null || :\n")
-            append("  done\n")
-            append("  mkdir -p \"\$_sh_root/var/lib/dsh-app\" 2>/dev/null || :\n")
-            append("  echo ok > \"\$_sh_stamp\" 2>/dev/null || :\n")
-            append("fi\n")
-            append("[ -f \"\$_sh_root/root/.dsh/.credentials.yaml\" ] && chmod 600 \"\$_sh_root/root/.dsh/.credentials.yaml\" 2>/dev/null || :\n")
-            append("chmod 1777 \"\$_sh_root/tmp\" 2>/dev/null || :\n")
             // Unmount leftovers before mounting anything. An engine-only restart reuses
             // the app's mount namespace; if the previous guest was not fully reaped, or
             // its lazy umount had not completed, the old binds are still there. Stacking
