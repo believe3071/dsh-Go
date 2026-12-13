@@ -92,7 +92,10 @@ jobs:
             echo "::error::git merge-tree failed with $rc"
             exit "$rc"
           fi
-          conflicts=$(tail -n +2 /tmp/mt.txt | sed '/^$/d' || true)
+          # merge-tree prints "Auto-merging …", "CONFLICT …" and "warning: …" progress
+          # lines after the real conflicted paths on stdout; keep only the paths.
+          conflicts=$(tail -n +2 /tmp/mt.txt | sed '/^$/d' \
+            | grep -vE '^(Auto-merging|CONFLICT|warning:)' || true)
           count=$(printf '%s' "$conflicts" | grep -c . || true)
           if [ "$rc" -eq 1 ] && [ "$count" -eq 0 ]; then
             conflicts="(merge-tree reported a conflict but named no file; read the log above)"
