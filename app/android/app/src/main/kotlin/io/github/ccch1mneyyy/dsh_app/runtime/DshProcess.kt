@@ -109,13 +109,6 @@ class DshProcess(
         // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
         val cleanup = reapStrays(allowObservationGap = true)
-        // Before any launcher: a fresh/tampered rootfs can lose its executable bits,
-        // which would fail as exit 126 in proot, tawcroot and chroot alike. The stamp
-        // is per runtime version, so an engine upgrade re-runs the repair.
-        val healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
-        if (healed.failed.isNotEmpty()) {
-            listener.onLog("[dsh-app] rootfs self-heal failed on: ${healed.failed.joinToString(", ")}", "system")
-        }
         if (tidy && cleanup.complete) selection = tidyLinks(binds)
         chroot = chrootReady && selection.direct
         tawc = tawcReady && !chroot && selection.direct
@@ -131,9 +124,55 @@ class DshProcess(
         launchDiagnostics.selected(if (chroot) ChrootLaunch.MODE else if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
         check(!cleanup.ownedRemaining) { "runtime cleanup incomplete; stop the engine and retry" }
         if (!cleanup.complete) listener.onLog("[dsh-app] starting with incomplete process observation; no captured runtime identities remain", "system")
-        val pidFile = File(rootfs, "tmp/dsh-web.pid")
-        pidFile.delete() // also removes a stale/dangling symlink; never reuse a previous run's PID
-        check(!java.nio.file.Files.exists(pidFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) { "cannot remove stale runtime pid file" }
+        val tmpDir = File(rootfs, "tmp")
+        val pidFile = File(tmpDir, "dsh-web.pid")
+        fun present(file: File) =
+            java.nio.file.Files.exists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        // A uid-0 guest (or a kill during one) can leave `/tmp`, the pid file and part of
+        // `/etc` owned by root. The app uid then cannot unlink the pid file, and every
+        // launcher fails here before it starts. Two cheap probes cover both shapes: an
+        // unremovable pid file, and a `/tmp` we cannot write into.
+        var pidGone = pidFile.delete() || !present(pidFile)
+        fun tmpWritableNow(): Boolean = !tmpDir.isDirectory || runCatching {
+            val probe = File(tmpDir, ".dsh-write-probe")
+            probe.writeText("")
+            probe.delete()
+        }.getOrDefault(false)
+        var tmpUsable = tmpWritableNow()
+        if (!pidGone || !tmpUsable) {
+            val appUid = context.applicationInfo.uid
+            listener.onLog("[dsh-app] rootfs is root-owned; asking su to hand it back", "system")
+            val su = SuPath.resolve(context) { line -> listener.onLog(line, "system") }
+            if (su != null && RootfsSelfHeal.reclaim(rootfs, appUid, su)) {
+                listener.onLog("[dsh-app] rootfs ownership handed back to uid $appUid", "system")
+                pidGone = pidFile.delete() || !present(pidFile)
+                tmpUsable = tmpWritableNow()
+            }
+            if (!pidGone || !tmpUsable) {
+                // Root revoked, or the prompt was refused. Replacing the directory needs no
+                // privilege: rename(2) is checked against rootfs, which the app itself created,
+                // while the sticky bit only blocks deleting another owner's entries inside it.
+                val reset = RootfsSelfHeal.resetTmp(rootfs)
+                if (reset.replaced) {
+                    listener.onLog(
+                        "[dsh-app] /tmp was root-owned; replaced it with a fresh directory" +
+                            (reset.stale?.let { old -> "; the old tree stays at ${old.absolutePath}" } ?: ""),
+                        "system",
+                    )
+                    pidGone = pidFile.delete() || !present(pidFile)
+                    tmpUsable = tmpWritableNow()
+                }
+            }
+            if (!tmpUsable) listener.onLog("[dsh-app] /tmp is not writable and could not be replaced", "system")
+        }
+        // Before any launcher: a fresh/tampered rootfs can lose its executable bits,
+        // which would fail as exit 126 in proot, tawcroot and chroot alike. The stamp
+        // is per runtime version, so an engine upgrade re-runs the repair.
+        val healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
+        if (healed.failed.isNotEmpty()) {
+            listener.onLog("[dsh-app] rootfs self-heal failed on: ${healed.failed.joinToString(", ")}", "system")
+        }
+        check(pidGone) { "cannot remove stale runtime pid file: ${pidFile.absolutePath}" }
         port = pickPort()
         val tmp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
         if (cleanup.canPruneTemp) {

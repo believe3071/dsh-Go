@@ -48,6 +48,78 @@ object RootfsSelfHeal {
 
     data class Result(val repaired: Boolean, val failed: List<String>)
 
+    /**
+     * Directories a uid-0 guest can leave root-owned. Kept in sync with ChrootLaunch's
+     * exit cleanup, which is the same list minus the mount-sensitive prefixes.
+     */
+    private val ownerDirs = listOf(
+        "root", "home", "opt", "var", "tmp", "etc", "usr", "local", "sbin", "bin",
+    )
+
+    /** The `su -c` payload: hand every uid-0 entry back to the app, then restore `/tmp`. */
+    internal fun reclaimScript(rootfs: File, appUid: Int): String {
+        val tmp = shellQuote(File(rootfs, "tmp").absolutePath)
+        val roots = ownerDirs.map { File(rootfs, it) }
+            .filter { it.isDirectory }
+            .joinToString(" ") { shellQuote(it.absolutePath) }
+        if (roots.isEmpty()) return "chmod 1777 $tmp 2>/dev/null || :"
+        // `|| :` keeps a find warning (a path we did not create) from failing the repair.
+        return "find $roots -user 0 -exec chown $appUid:$appUid {} + 2>/dev/null || :; " +
+            "chmod 1777 $tmp 2>/dev/null || :"
+    }
+
+    /**
+     * Runs [reclaimScript] through `su`. Blocking; only called when the rootfs is actually
+     * dirty, so a normal start never waits on an authorization prompt.
+     */
+    fun reclaim(rootfs: File, appUid: Int, suPath: String, timeoutMs: Long = 30_000L): Boolean {
+        val command = listOf(suPath, "-c", reclaimScript(rootfs, appUid))
+        return try {
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            process.outputStream.close()
+            process.inputStream.use { it.readBytes() }
+            if (process.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                process.exitValue() == 0
+            } else {
+                process.destroyForcibly()
+                false
+            }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    private fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+
+    /** [replaced] is false when even the parent directory refused the rename. */
+    data class TmpReset(val replaced: Boolean, val stale: File?)
+
+    /**
+     * Last resort when [reclaim] cannot run (no `su`, or the prompt was refused).
+     *
+     * A `1777` `/tmp` blocks deletion of another user's entry, not a rename of the whole
+     * directory: `rename(2)` is checked against the parent, and `rootfs` itself is created
+     * by the app install. So the app uid can move the root-owned tree aside and build a
+     * fresh `/tmp` without any privilege. The stale tree keeps its owner and is only
+     * readable by root, so it must be removed by hand (or by a data wipe); the caller
+     * reports its path instead of pretending the space came back.
+     */
+    fun resetTmp(rootfs: File, chmod: Chmod = hostChmod): TmpReset {
+        val tmp = File(rootfs, "tmp")
+        val stale = File(rootfs, "tmp.rootowned-${System.currentTimeMillis()}")
+        val present = java.nio.file.Files.exists(tmp.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        if (present && !tmp.renameTo(stale)) return TmpReset(replaced = false, stale = null)
+        if (!tmp.mkdirs() && !tmp.isDirectory) {
+            // Put the old tree back rather than leaving the runtime without a /tmp.
+            if (stale.exists()) stale.renameTo(tmp)
+            return TmpReset(replaced = false, stale = null)
+        }
+        // A fresh directory is app-owned, so this chmod is expected to work; a failure is
+        // reported by [run]'s own /tmp check on the next start.
+        chmod.run(tmp, "1777", false)
+        return TmpReset(replaced = true, stale = stale.takeIf { it.exists() })
+    }
+
     fun run(rootfs: File, runtimeVersion: String, chmod: Chmod = hostChmod): Result {
         val failed = mutableListOf<String>()
         // Runtime versions come from the manifest; keep the stamp name filesystem-safe.

@@ -2,7 +2,7 @@ package android.content
 
 import java.io.File
 
-class ApplicationInfo(val nativeLibraryDir: String)
+class ApplicationInfo(val nativeLibraryDir: String, val uid: Int = 65534)
 
 /**
  * Just enough of `SharedPreferences` for the runtime sources the probe compiles:

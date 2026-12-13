@@ -61,4 +61,54 @@ class RootfsSelfHealTest {
         assertTrue(result.failed.contains("bin"))
         assertTrue(result.failed.none { it == "credentials" || it == "tmp" })
     }
+
+    @Test
+    fun reclaimHandsRootOwnedTreesBackToTheAppUid() {
+        val root = rootfs()
+        val script = RootfsSelfHeal.reclaimScript(root, 10123)
+        assertTrue(script.contains("-user 0 -exec chown 10123:10123 {} +"))
+        assertTrue(script.contains("chmod 1777 '${root.absolutePath}/tmp'"))
+        // Every uid-0 subtree the chroot guest can write is covered...
+        for (dir in listOf("root", "home", "opt", "var", "tmp", "etc", "usr", "local", "sbin", "bin")) {
+            assertTrue("missing $dir", script.contains("'${root.absolutePath}/$dir'"))
+        }
+        // ...but never a bind-mounted Android tree.
+        assertFalse(script.contains("/system"))
+        assertFalse(script.contains("/apex"))
+        // A find warning about a path we did not create must not fail the repair.
+        assertTrue(script.endsWith("|| :") || script.contains("|| :;"))
+    }
+
+    @Test
+    fun reclaimScriptEscapesQuotesInTheRootPath() {
+        val parent = Files.createTempDirectory("selfheal-quote").toFile()
+        val root = File(parent, "it's").apply { mkdirs() }
+        val script = RootfsSelfHeal.reclaimScript(root, 7)
+        assertTrue(script.contains("'${parent.absolutePath}/it'\\''s/tmp'"))
+    }
+
+    @Test
+    fun resetTmpMovesTheOldTreeAsideAndRecreatesA1777Directory() {
+        val root = rootfs()
+        File(root, "tmp/old.sock").writeText("x")
+        val chmod = Recorder()
+        val reset = RootfsSelfHeal.resetTmp(root, chmod)
+        assertTrue(reset.replaced)
+        val stale = reset.stale
+        assertTrue("the old tree must be kept, not deleted", stale != null && File(stale, "old.sock").isFile)
+        // The old tree is outside the live /tmp, so a stale pid file cannot block a start.
+        assertFalse(File(root, "tmp/old.sock").exists())
+        assertTrue(File(root, "tmp").isDirectory)
+        assertTrue(chmod.calls.any { it.first == "1777" && it.second == "tmp" })
+    }
+
+    @Test
+    fun resetTmpCreatesAMissingDirectoryWithoutAStaleTree() {
+        val root = rootfs()
+        File(root, "tmp").deleteRecursively()
+        val reset = RootfsSelfHeal.resetTmp(root, Recorder())
+        assertTrue(reset.replaced)
+        assertEquals(null, reset.stale)
+        assertTrue(File(root, "tmp").isDirectory)
+    }
 }
