@@ -35,12 +35,17 @@ on:
         required: false
         default: false
         type: boolean
+      extra_probe_refs:
+        description: Extra branches to conflict-probe against upstream (informational, space-separated)
+        required: false
+        default: feat/root-engine
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: sync-upstream
+  group: sync-upstream-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -51,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -108,6 +113,37 @@ jobs:
             echo "CONFLICT_EOF"
           } >> "$GITHUB_OUTPUT"
           echo "${count} conflicting file(s)"
+
+      # Informational: also probe feature branches (e.g. feat/root-engine) against
+      # upstream so we see whether upstream changes would collide with them. This
+      # never affects the main merge decision above.
+      - name: Probe extra branches (informational)
+        if: inputs.extra_probe_refs != ''
+        continue-on-error: true
+        env:
+          EXTRA_REFS: ${{ inputs.extra_probe_refs }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Extra branch conflict probes (vs upstream/main)"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+          for ref in $EXTRA_REFS; do
+            if ! git fetch --no-tags origin "$ref" >/dev/null 2>&1; then
+              echo "- \`$ref\`: could not fetch (skipped)" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            set +e
+            git merge-tree --write-tree --name-only "origin/$ref" upstream/main > /tmp/emt.txt 2>/dev/null
+            efiles=$(tail -n +2 /tmp/emt.txt | sed '/^$/d' | grep -vE '^(Auto-merging|CONFLICT|warning:)' || true)
+            set -e
+            ecount=$(printf '%s' "$efiles" | grep -c . || true)
+            echo "### \`$ref\` ↔ upstream/main: ${ecount} conflicting file(s)" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$ecount" -gt 0 ]; then
+              printf '%s\n' "$efiles" | sed 's/^/  - /' >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "\`$ref\` vs upstream/main: ${ecount} conflicting file(s)"
+          done
 
       - name: Stop on conflicts
         if: steps.check.outputs.behind != '0' && inputs.strategy == 'safe' && steps.probe.outputs.count != '0'
@@ -196,7 +232,7 @@ jobs:
         run: |
           set -euo pipefail
           git commit --no-edit
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:main
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:${{ github.ref_name }}
           echo "Merged $(git rev-parse --short HEAD) into main." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Dry run summary
