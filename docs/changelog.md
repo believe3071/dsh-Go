@@ -2,6 +2,16 @@
 
 每个版本先中文、后英文。发版时把对应版本的正文（不含版本标题）作为 Release 正文，见 `docs/release.md`。
 
+## 未发布 · Unreleased
+
+### 中文
+
+- **内置引擎。** 升级到 DSH `0.3.0-rc.1`，Android 运行时的 Node.js 同步更新到 `24.22.3`。
+
+### English
+
+- **Bundled engine.** Upgrade to DSH `0.3.0-rc.1`, with the Android runtime updated to Node.js `24.22.3`.
+
 ## 1.8.2 · 2026-12-11
 
 ### 中文

@@ -31,7 +31,7 @@ export function observeDirectoryCalls(LocalFileSystem, WorkspaceFiles) {
     observe(WorkspaceFiles.prototype, 'api', 'confine', args => ({ workspaceRoot: args[1], path: args[2] }));
     for (const method of ['resolve', 'lstat']) observe(LocalFileSystem.prototype, 'provider', method,
       args => ({ path: args[0], cwd: args[1]?.cwd ?? null }));
-    observe(LocalFileSystem.prototype, 'provider', 'listDir',
+    for (const method of ['listDir', 'watch']) observe(LocalFileSystem.prototype, 'provider', method,
       args => ({ targetKey: String(args[0].targetKey), displayPath: args[0].displayPath }));
   } catch (error) {
     for (const restore of restorers.reverse()) restore();

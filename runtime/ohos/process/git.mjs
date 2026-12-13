@@ -36,8 +36,8 @@ function splitPaths(args) {
   const separator = args.indexOf('--');
   return separator < 0 ? { flags: args, paths: [] } : { flags: args.slice(0, separator), paths: args.slice(separator + 1) };
 }
-function filePath(ctx, options, path) {
-  if (path.startsWith(':') || /[*?\[\]]/.test(path)) unsupported('Git pathspec 目前只支持字面路径/目录和快照专用 exclude；shell glob 请先展开');
+function filePath(ctx, options, path, literal = false) {
+  if (!literal && (path.startsWith(':') || /[*?\[\]]/.test(path))) unsupported('Git pathspec 目前只支持字面路径/目录和快照专用 exclude；shell glob 请先展开');
   const absolute = resolve(ctx.cwd, path);
   if (!below(options.dir, absolute)) fault('Git path is outside this repository');
   const result = relative(options.dir, absolute).split(sep).join('/') || '.';
@@ -383,7 +383,8 @@ export async function executeGit(input, context) {
       const input = String(ctx.stdin ?? '').split(delimiter).filter(Boolean), ignored = [];
       const tracked = new Set((await readIndex(options)).map(entry => entry.path));
       for (const path of input) {
-        const rel = filePath(ctx, options, path);
+        // check-ignore --stdin supplies pathnames, not pathspec expressions.
+        const rel = filePath(ctx, options, path, true);
         if (!tracked.has(rel) && await git.isIgnored({ ...options, filepath: rel })) ignored.push(path);
       }
       return output(ignored.length ? ignored.join(delimiter) + delimiter : '', '', ignored.length ? 0 : 1);

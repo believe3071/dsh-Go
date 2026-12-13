@@ -23,6 +23,7 @@ import '../../state/connection_state.dart';
 import '../../state/provider_keys.dart';
 import '../../state/providers_state.dart';
 import '../../state/settings_state.dart';
+import '../../state/talk_days_state.dart';
 import '../../state/voice_model_state.dart';
 import '../../state/voice_settings.dart';
 import '../../state/voice_state.dart';
@@ -292,7 +293,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
   Stream<TavernEvent> _sendAfterMvu(String text) {
     Stream<TavernEvent> send() {
       _waitingMvuDraft = null;
-      _countMessage();
+      _countMessage(said: text.trim().isNotEmpty);
       return _tavern.send(widget.chatId, text);
     }
 
@@ -1157,14 +1158,17 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
     Feel.tick();
     final text = _input.text;
     _input.clear();
-    _countMessage();
+    _countMessage(said: text.trim().isNotEmpty);
     _runGroup(() => _tavern.sendGroup(widget.chatId, text, speakerCharacterId: characterId), draft: text);
   }
 
-  /// Anonymous usage statistics (lib/usage/usage_stats.dart): one more
-  /// message the person sent here. Not in the preview.
-  void _countMessage() {
-    if (_tavern is! TavernPreview) ref.read(usageStatsProvider.notifier).count(UsageCount.tavern);
+  /// One more message the person sent here: in the anonymous usage statistics
+  /// (lib/usage/usage_stats.dart), and in today's square of 过去一年的对话 when
+  /// they [said] something. Not in the preview.
+  void _countMessage({required bool said}) {
+    if (_tavern is TavernPreview) return;
+    ref.read(usageStatsProvider.notifier).count(UsageCount.tavern);
+    if (said) ref.read(talkDaysProvider.notifier).count();
   }
 
   /// The tokens [message]'s provider reported, when it did; never estimated.
@@ -1341,7 +1345,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
   void _sendDraft(String text) {
     // A group: the line goes to all of them, who answer in turn.
     if (_groupChat) {
-      _countMessage();
+      _countMessage(said: text.trim().isNotEmpty);
       _runGroup(() => _tavern.sendGroup(widget.chatId, text), draft: text);
       return;
     }
@@ -1448,6 +1452,9 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
   Future<void> _sendAside(String text, {required bool narrate}) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    // Yours with no reply still counts in 过去一年的对话, even if the page has
+    // gone by the time it is kept; narration isn't a turn.
+    final talk = narrate || _tavern is TavernPreview ? null : ref.read(talkDaysProvider.notifier);
     _input.clear();
     try {
       if (narrate) {
@@ -1461,6 +1468,8 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
       messenger.showBriefNotice(l10n.tavernSendFailed);
       return;
     }
+    talk?.count();
+    if (!mounted) return;
     _vnFollowRequest++;
     unawaited(_reload());
   }

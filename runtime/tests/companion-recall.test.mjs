@@ -524,3 +524,76 @@ test('HTTP recall lifecycle uses one store, exact envelope, strict bodies and pr
   assert.equal(off.body.status, 'retired');
   assert.equal((await request('/recall')).body.supported, false);
 });
+
+test('recall presentation requires the exact engine-proven assembly, never matching diagnostic fields', async (t) => {
+  const f = await fixture(t);
+  await f.save(item(1));
+  await f.bind();
+  const signal = new AbortController().signal;
+  const value = await f.coordinator.prepare({ ...prep(f.first), signal });
+  const proofs = new WeakMap();
+  f.adapter.assemblySection = (context) => proofs.get(context);
+  const context = { agent: f.first, scope: f.first, session: f.first.session, signal };
+  proofs.set(context, { ...value.section, order: 100 });
+  assert.deepEqual(f.coordinator.sectionForAssembly(context), { ...value.section, order: 100 });
+  assert.equal(f.coordinator.sectionForAssembly({ ...context }), undefined);
+  assert.equal(f.coordinator.sectionForAssembly({ agent: f.first, scope: f.first }), undefined);
+  // rc.1 assembleContextFor omits the optional public Session field.
+  const legacy = { agent: f.first, scope: f.first, signal };
+  proofs.set(legacy, { ...value.section, order: 100 });
+  assert.deepEqual(f.coordinator.sectionForAssembly(legacy), { ...value.section, order: 100 });
+  const reads = f.state.reads;
+  f.coordinator.sectionForAssembly(context);
+  assert.equal(f.state.reads, reads, 'presentation consumes prepared memory without a new store read');
+});
+
+test('a proven recall assembly still requires its prepared identities, signal and unchanged literal section', async (t) => {
+  const f = await fixture(t);
+  await f.save(item(1));
+  await f.bind();
+  const control = new AbortController();
+  const value = await f.coordinator.prepare({ ...prep(f.first), signal: control.signal });
+  const context = { agent: f.first, scope: f.first, session: f.first.session, signal: control.signal };
+  const proofs = new WeakMap();
+  f.adapter.assemblySection = (candidate) => proofs.get(candidate);
+  proofs.set(context, { ...value.section, order: 100 });
+  assert.deepEqual(f.coordinator.sectionForAssembly(context), { ...value.section, order: 100 });
+  for (const change of [
+    { agent: f.agent('UNBOUND') }, { scope: {} }, { session: { id: f.first.id } },
+    { signal: new AbortController().signal },
+  ]) {
+    const candidate = { ...context, ...change };
+    proofs.set(candidate, { ...value.section, order: 100 });
+    assert.throws(() => f.coordinator.sectionForAssembly(candidate), code('recall-retired'));
+  }
+  for (const change of [
+    { name: 'other' }, { text: 'unprepared text' }, { interpolate: true }, { order: 99 },
+  ]) {
+    proofs.set(context, { ...value.section, order: 100, ...change });
+    assert.throws(() => f.coordinator.sectionForAssembly(context), code('recall-retired'));
+  }
+  proofs.set(context, { ...value.section, order: 100 });
+  control.abort();
+  assert.throws(() => f.coordinator.sectionForAssembly(context), code('recall-retired'));
+});
+
+for (const cause of ['revoke', 'memory', 'provider', 'dispose']) {
+  test(`prepared recall presentation cannot survive ${cause}`, async (t) => {
+    const f = await fixture(t);
+    await f.save(item(1));
+    const binding = await f.bind();
+    const signal = new AbortController().signal;
+    const value = await f.coordinator.prepare({ ...prep(f.first), signal });
+    const context = { agent: f.first, scope: f.first, session: f.first.session, signal };
+    f.adapter.assemblySection = (candidate) => candidate === context ? { ...value.section, order: 100 } : undefined;
+    assert.deepEqual(f.coordinator.sectionForAssembly(context), { ...value.section, order: 100 });
+    if (cause === 'revoke') {
+      await f.coordinator.revoke({ v: 1, operationId: randomUUID(), bindingId: binding.bindingId, reason: 'user-off' });
+    } else if (cause === 'memory') {
+      await f.coordinator.mutateMemory('clearMemories', version(await f.baseStore.getSnapshot()));
+    } else if (cause === 'provider') f.first.supported = false;
+    else f.coordinator.dispose();
+    assert.throws(() => f.coordinator.sectionForAssembly(context),
+      code(cause === 'provider' ? 'recall-adapter-unavailable' : 'recall-retired'));
+  });
+}

@@ -129,7 +129,7 @@ SOFTWARE.
 ''';
 const _nodeMit =
     '''
-Node.js 24.23.0
+Node.js 24.22.3 (Android) / 24.22.1 (iOS, HarmonyOS)
 Copyright Node.js contributors. All rights reserved.
 
 $_mitTerms

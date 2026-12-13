@@ -6,20 +6,23 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { installMedia, Config } from '../src/index.js';
 
-// Actual rc.1 service lifecycle; no GC timing, HTTP supplier or Android action.
+// Actual host service lifecycle; the Agent and media producer are controlled.
 const load = name => import(pathToFileURL(join(resolve(process.env.DSH_PREFIX), 'node_modules/@deepseek-ai', name, 'lib/index.js')));
 const enabled = Boolean(process.env.DSH_PREFIX);
 const value = { meta: { rid: 'synthetic-lifecycle-result', status: 'done' }, text: 'synthetic completed video' };
 async function fixture(t, generate = async () => value) {
   const { Context } = await load('cordis');
-  const { Session } = await load('dsh-session');
+  const legacySession = (await load('dsh-session')).Session;
+  const Session = legacySession ?? (await load('dsh-session-store')).Session;
   const ctx = new Context();
   const home = await mkdtemp(join(tmpdir(), 'media-owner-lifecycle-'));
   t.after(async () => { await ctx.fiber.dispose(); await rm(home, { recursive: true, force: true }); });
+  if (!legacySession) await ctx.plugin((await load('dsh-session-data-persisted')).PersistedSessionDataService);
   for (const [pkg, name] of [
     ['dsh-session-projection', 'SessionProjectionRegistry'], ['dsh-agent', 'AgentRegistry'],
     ['dsh-jobs-local', 'LocalJobRegistry'], ['dsh-system-prompt', 'SystemPrompt'], ['dsh-tools', 'ToolsService'],
   ]) await ctx.plugin((await load(pkg))[name]);
+  if (!legacySession) await ctx.plugin(await load('dsh-tool-registry-native'));
   ctx.jobs.attachController();
   ctx.provide('credentials', { describe: async () => ({ configured: true }) });
   let cache;
@@ -40,15 +43,20 @@ async function fixture(t, generate = async () => value) {
     baseUrl: 'https://ark.cn-beijing.volces.com', models: 'doubao-seedance-2-5-260628',
   }] }), { generate });
   await installed.ready;
-  const tools = new Map(ctx.tools.definitions().map(tool => [tool.name, tool]));
+  const definitions = () => legacySession ? ctx.tools.definitions() : ctx.tools.getAll();
+  const tools = new Map(definitions().map(tool => [tool.name, tool]));
   async function owner(suffix) {
     let ownerCtx;
-    const fiber = ctx.plugin({ name: `synthetic-agent-${suffix}`, apply(c) { ownerCtx = c; } });
+    const fiber = ctx.plugin({ name: `synthetic-agent-${suffix}`, inject: ['agents'], apply(c) { ownerCtx = c; } });
     await fiber.await();
-    const session = Session.create(`media-lifecycle-${suffix}`);
+    const id = `media-lifecycle-${suffix}`;
+    const session = legacySession ? Session.create(id)
+      : Session.fromData(await ctx.sessionData.create(id), { mode: 'create' });
     const agent = { id: session.id, session, ctx: ownerCtx };
-    const detach = ctx.agents.enter(agent, undefined);
-    ownerCtx.effect(() => detach);
+    if (legacySession) {
+      const detach = ctx.agents.enter(agent, undefined);
+      ownerCtx.effect(() => detach);
+    } else await ownerCtx.agents.register(agent);
     const exec = { agent, callId: `synthetic-call-${suffix}`, signal: new AbortController().signal };
     await tools.get('generate_video').execute({ prompt: 'synthetic video' }, exec);
     const job = ctx.jobs.list(session.id)[0];
@@ -57,7 +65,7 @@ async function fixture(t, generate = async () => value) {
   }
   const read = owner => tools.get('get_media_result').execute({ job_id: owner.job.id }, owner.exec);
   const wait = owner => ctx.jobs.wait(owner.job.id, 1000, owner.session.id); // Immediate completion / watchdog only.
-  return { ctx, provider, owner, read, wait, cache: () => cache, tools };
+  return { ctx, provider, owner, read, wait, cache: () => cache, tools, definitions };
 }
 
 test('completed owner removal frees its media entry while another owner remains readable', { skip: !enabled }, async t => {
@@ -117,7 +125,7 @@ test('provider disposal drains a late producer and clears its cache even while j
   await f.wait(a);
   assert.equal(f.ctx.jobs.list(a.session.id).length, 1);
   assert.equal(f.cache().size, 0);
-  assert.equal(f.ctx.tools.definitions().some(tool => tool.name === 'generate_video'), false);
+  assert.equal(f.definitions().some(tool => tool.name === 'generate_video'), false);
   await a.fiber.dispose();
   assert.equal(f.cache().size, 0);
 });

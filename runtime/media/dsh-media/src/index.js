@@ -387,7 +387,7 @@ export function installMedia(ctx, config, { generate, admit = admitGeneration, e
           }, snapshot, services, 'generate_video');
           // A catalog upgrade may change the provider payload; do not silently resume with a new identity.
           if (JSON.stringify(selected.request) !== JSON.stringify(saved.request)) throw new MediaError('permission');
-          checkAbort(exec.signal);
+          checkAbort(exec.signal); checkAbort(signal);
           if (saved.completed) return validateResult(saved.completed);
           context.admission = saved.admission;
           context.resumeTaskId = saved.providerTaskId;

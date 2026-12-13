@@ -9,7 +9,10 @@ const base = join(resolve(process.env.DSH_PREFIX), 'node_modules/@deepseek-ai');
 const load = name => import(pathToFileURL(join(base, name, 'lib/index.js')));
 const { Context } = await load('cordis');
 const { SystemPrompt } = await load('dsh-system-prompt');
+const { PersistedSessionDataService } = await load('dsh-session-data-persisted');
+const { SessionProjectionRegistry } = await load('dsh-session-projection');
 const { ToolRuntime } = await load('dsh-tools');
+const native = await load('dsh-tool-registry-native');
 const { ToolExecutionPipeline } = await import(pathToFileURL(join(base, 'dsh-tools/lib/pipeline.js')));
 const { applyGrepTool } = await load('dsh-tool-fs-search');
 const { ItemRetainer, TextRetainer } = await load('dsh-output-retention');
@@ -17,11 +20,14 @@ const { LocalSpillStore } = await load('dsh-spill-local');
 
 async function fixture(t, maxMatches = 250, maxLineBytes = 128) {
   const ctx = new Context();
-  await ctx.plugin(SystemPrompt, {});
-  await ctx.plugin(ToolRuntime, {});
+  await ctx.plugin(PersistedSessionDataService).await();
+  await ctx.plugin(SessionProjectionRegistry).await();
+  await ctx.plugin(SystemPrompt, {}).await();
+  await ctx.plugin(ToolRuntime, {}).await();
+  await ctx.plugin(native).await();
   await ctx.plugin({ inject: ['systemPrompt', 'tools'], apply(ctx) {
     applyGrepTool(ctx, { maxMatches, maxLineBytes, maxMetaBytes: 1e7, timeoutMs: 30000 });
-  } });
+  } }).await();
   t.after(() => ctx.fiber.dispose());
   return { ctx, tool: ctx.tools.get('grep') };
 }
@@ -94,7 +100,7 @@ test('actual post-execute spill saves every previewed match while inline stays c
   const { ctx } = await fixture(t, 2, 7);
   const root = await mkdtemp(join(tmpdir(), 'grep-retention-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await ctx.plugin(LocalSpillStore, { root, cleanupPeriodDays: 0 });
+  await ctx.plugin(LocalSpillStore, { root, cleanupPeriodDays: 0 }).await();
   const saveText = ctx.spillStore.saveText.bind(ctx.spillStore);
   let saved;
   t.mock.method(ctx.spillStore, 'saveText', async input => saved = await saveText(input));
@@ -103,13 +109,15 @@ test('actual post-execute spill saves every previewed match while inline stays c
   })));
   const counts = observe(t), before = JSON.stringify(matches);
   const definition = ctx.tools.get('grep');
-  const pipeline = new ToolExecutionPipeline(ctx, { get: () => ({ ...definition, execute: () => ({ matches }) }) });
+  t.mock.method(definition, 'execute', () => ({ matches }));
+  const pipeline = new ToolExecutionPipeline(ctx, { get: () => definition });
   const prepared = await pipeline.prepare({
     name: 'grep', arguments: { pattern: 'needle' }, callId: 'fixture-call',
     signal: new AbortController().signal, agent: { session: { header: { id: 'fixture-session' } } },
   });
   assert.equal(prepared.kind, 'dispatch');
   const result = await pipeline.complete(prepared.exec, await pipeline.dispatch(prepared.exec));
+  assert.notEqual(result.isError, true, JSON.stringify(result));
   assert.ok(saved);
   assert.equal(await readFile(saved.locator, 'utf8'),
     `Found 8 matches\n\nall.txt\n${matches.map(m => `Line ${m.lineNumber}: 你好 (line truncated)`).join('\n')}`);

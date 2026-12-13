@@ -1,5 +1,5 @@
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { RE2JS } from './build/re2js-unicode.mjs';
+import { RE2JS, RE2JSSyntaxException } from './build/re2js-unicode.mjs';
 
 const escape = character => character.replace(/[\\.*+?()[\]{}|^$]/g, '\\$&');
 // rg's glob engine matches bytes; this bijection keeps one regex scalar per UTF-8 byte.
@@ -24,10 +24,10 @@ function globRule(pattern, ignoreFile = false) {
     let out = '';
     while (i < pattern.length) {
       const char = pattern[i++];
-      if (char === '}') { if (!inBrace) throw new Error('rg: glob 有未配对的 }'); i--; break; }
+      if (char === '}') { if (!inBrace) throw new Error('rg: error parsing glob: 有未配对的 }'); i--; break; }
       if (char === ',' && inBrace) { i--; break; }
       if (char === '\\') {
-        if (i === pattern.length) throw new Error('rg: glob 有不完整的转义');
+        if (i === pattern.length) throw new Error('rg: error parsing glob: 有不完整的转义');
         out += escape(pattern[i++]);
       } else if (char === '*') {
         const before = i - 2;
@@ -50,14 +50,14 @@ function globRule(pattern, ignoreFile = false) {
           else if (c === '[' || c === '^') cls += '\\' + c;
           else cls += c;
         }
-        if (!closed) throw new Error('rg: glob 有未闭合的字符类');
+        if (!closed) throw new Error('rg: error parsing glob: 有未闭合的字符类');
         out += '[' + cls + ']';
       } else if (char === '{') {
         const parts = [];
         while (true) {
           parts.push(sequence(true));
           if (pattern[i] === '}') { i++; break; }
-          if (pattern[i] !== ',') throw new Error('rg: glob 有未闭合的花括号');
+          if (pattern[i] !== ',') throw new Error('rg: error parsing glob: 有未闭合的花括号');
           i++;
         }
         out += '(?:' + parts.join('|') + ')';
@@ -65,7 +65,13 @@ function globRule(pattern, ignoreFile = false) {
     }
     return out;
   }
-  const regex = RE2JS.compile('^(?:' + sequence() + ')$', RE2JS.DOTALL);
+  let regex;
+  try { regex = RE2JS.compile('^(?:' + sequence() + ')$', RE2JS.DOTALL); }
+  catch (error) {
+    // The search tool classifies glob syntax separately from I/O failures.
+    if (!(error instanceof RE2JSSyntaxException)) throw error;
+    throw new Error(`rg: error parsing glob: ${error.message}`, { cause: error });
+  }
   return { negative, matches(path, directory) { return (!directoryOnly || directory) && regex.matches(byteString(basenameOnly ? basename(path) : path.replace(/^\.\//, ''))); } };
 }
 
