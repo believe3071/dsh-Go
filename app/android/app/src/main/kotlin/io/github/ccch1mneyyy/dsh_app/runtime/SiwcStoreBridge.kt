@@ -86,7 +86,9 @@ internal class SiwcStoreBridge private constructor(
     }
 
     private fun handle(socket: LocalSocket) {
-        if (socket.peerCredentials.uid != Process.myUid()) return
+        // Root-engine guest runs as uid 0; the HMAC challenge below, not SO_PEERCRED,
+        // is the gate for that peer.
+        if (socket.peerCredentials.uid != Process.myUid() && socket.peerCredentials.uid != 0) return
         socket.soTimeout = 2_000
         val input = DataInputStream(socket.inputStream)
         val output = socket.outputStream

@@ -36,6 +36,10 @@ class _Bridge extends RuntimeBridge {
   final tawcChanges = <bool>[];
   @override
   Future<void> setTawcEngine(bool enabled) async => tawcChanges.add(enabled);
+
+  final rootChanges = <bool>[];
+  @override
+  Future<void> setRootEngine(bool enabled) async => rootChanges.add(enabled);
 }
 
 void main() {
@@ -343,4 +347,35 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('root engine switch needs chroot and toggles through the bridge', (tester) async {
+    const status = RuntimeStatus(
+      phase: RuntimePhase.installed,
+      chrootEngineAvailable: true,
+      chrootEngineEnabled: true,
+      rootEngineAvailable: true,
+    );
+    final bridge = _Bridge();
+    await show(tester, _Runtime(status), bridge);
+    final rootTile = tester.widget<SettingsSwitchTile>(find.byKey(const ValueKey('root-engine')));
+    expect(rootTile.onChanged, isNotNull);
+    expect(rootTile.value, isFalse);
+    await tester.tap(find.byKey(const ValueKey('root-engine')));
+    await tester.pumpAndSettle();
+    expect(bridge.rootChanges, [true]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('root engine switch stays disabled until chroot is selected', (tester) async {
+    await show(
+      tester,
+      _Runtime(const RuntimeStatus(phase: RuntimePhase.installed, chrootEngineAvailable: true)),
+      _Bridge(),
+    );
+    expect(
+      tester.widget<SettingsSwitchTile>(find.byKey(const ValueKey('root-engine'))).onChanged,
+      isNull,
+      reason: 'root mode is meaningless unless chroot is selected',
+    );
+  });
 }

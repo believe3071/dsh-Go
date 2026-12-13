@@ -82,6 +82,10 @@ object ChrootLaunch {
         suPath: String,
         // Host mounts under /dev, read in-process; tests inject a fixed list.
         devMounts: List<String> = devSubMounts(),
+        // Experimental: keep the guest at uid 0 instead of dropping to the app uid.
+        // Requires the phone/siwc bridges to authenticate a rooted peer (token/secret),
+        // and the exit cleanup to hand root-owned files back to the app uid.
+        rootMode: Boolean = false,
     ): Plan {
         require(appUid > 0) { "chroot: app uid must be a normal uid" }
         require(appPid > 0) { "chroot: app pid must be positive" }
@@ -284,6 +288,21 @@ object ChrootLaunch {
             // `unshare -m`: plain umount -> exit 1, 15 left; umount -l -> 0 left.
             append("cleanup() { for m in \$mounted; do umount -l \"\$m\" 2>/dev/null || :; done; rm -f $guestPidQ 2>/dev/null || :; }\n")
             append("trap cleanup EXIT INT TERM\n")
+            // Self-heal, before any bind. A re-unpacked rootfs can lose its executable bits
+            // (exit 126), a too-wide credentials file makes the credentials plugin refuse to
+            // start (exit 1), and 0777 /tmp is rejected as unsafe by DSH's spill store. The
+            // expensive chmod -R is stamped once per rootfs; the other two are cheap every time.
+            append("_sh_root=").append(shellQuote(root)).append('\n')
+            append("_sh_stamp=\"\$_sh_root/var/lib/dsh-app/.chroot-selfheal\"\n")
+            append("if [ ! -f \"\$_sh_stamp\" ]; then\n")
+            append("  for _sh_d in bin sbin usr/bin usr/sbin usr/local/bin usr/local/sbin opt/node/bin etc/init.d etc/cron.d etc/cron.daily etc/cron.hourly; do\n")
+            append("    [ -d \"\$_sh_root/\$_sh_d\" ] && chmod -R 755 \"\$_sh_root/\$_sh_d\" 2>/dev/null || :\n")
+            append("  done\n")
+            append("  mkdir -p \"\$_sh_root/var/lib/dsh-app\" 2>/dev/null || :\n")
+            append("  echo ok > \"\$_sh_stamp\" 2>/dev/null || :\n")
+            append("fi\n")
+            append("[ -f \"\$_sh_root/root/.dsh/.credentials.yaml\" ] && chmod 600 \"\$_sh_root/root/.dsh/.credentials.yaml\" 2>/dev/null || :\n")
+            append("chmod 1777 \"\$_sh_root/tmp\" 2>/dev/null || :\n")
             // Unmount leftovers before mounting anything. An engine-only restart reuses
             // the app's mount namespace; if the previous guest was not fully reaped, or
             // its lazy umount had not completed, the old binds are still there. Stacking
@@ -299,13 +318,13 @@ object ChrootLaunch {
             // plain files inside the rootfs, no chroot round-trip needed.
             append("sh ").append(shellQuote(identity.absolutePath))
             append(' ').append(shellQuote(root))
-            append(' ').append(appUid).append(' ').append(appUid)
+            append(' ').append(if (rootMode) 0 else appUid).append(' ').append(if (rootMode) 0 else appUid)
             append(' ').append(shellQuote(groups.joinToString(",")))
             append(" || :\n")
             append("chroot ").append(shellQuote(root))
             append(" /usr/bin/env -i")
             assignments.forEach { a -> append(' '); append(shellQuote(a)) }
-            append(" /usr/bin/setpriv --reuid=$appUid --regid=$appUid $groupsArg")
+            if (!rootMode) append(" /usr/bin/setpriv --reuid=$appUid --regid=$appUid $groupsArg")
             append(" /bin/sh -c ").append(guardedQuoted).append(" &\n")
             append("child=\$!\n")
             // The root shell can also reset the child's oom score after setpriv (belt
@@ -353,8 +372,19 @@ object ChrootLaunch {
         })
         cleanup.writeText(buildString {
             append("#!/system/bin/sh\n")
+            // Unmount first: chown -R over a live /system or /apex bind would rewrite
+            // the host's files. The guest-owned subtrees never include those mounts.
             umountLines.forEach { append(it); append('\n') }
             append("rm -f $guestPidQ 2>/dev/null || :\n")
+            if (rootMode) {
+                // A uid-0 guest leaves root-owned files behind; the next tawcroot/proot
+                // start runs as the app uid and could not write them. Hand them back on exit.
+                append("_c_root=").append(shellQuote(root)).append('\n')
+                append("for _c_d in root home opt var tmp etc usr local sbin bin; do\n")
+                append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -user 0 -exec chown ")
+                    .append(appUid).append(':').append(appUid).append(" {} + 2>/dev/null || :\n")
+                append("done\n")
+            }
         })
         listOf(launch, cleanup, identity).forEach { f ->
             f.setReadable(true, false)

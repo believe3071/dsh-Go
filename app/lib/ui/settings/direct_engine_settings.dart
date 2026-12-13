@@ -51,6 +51,13 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
         : !stopped
         ? l10n.phoneDirectStopFirst
         : l10n.phoneChrootHint;
+    final rootEnabled =
+        runtime.loaded && stopped && !_saving && status.rootEngineAvailable && status.chrootEngineEnabled;
+    final rootHint = !status.rootEngineAvailable
+        ? l10n.phoneRootUnavailable
+        : !status.chrootEngineEnabled
+        ? l10n.phoneRootNeedsChroot
+        : l10n.phoneRootHint;
     final tawcHint = !status.tawcEngineAvailable
         ? l10n.phoneTawcUnavailable
         : tawcFailed && !status.tawcEngineEnabled
@@ -110,8 +117,26 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
           value: status.chrootEngineEnabled,
           onChanged: chrootEnabled ? _changeChroot : null,
         ),
+        SettingsSwitchTile(
+          key: const ValueKey('root-engine'),
+          title: l10n.phoneRootEngine,
+          subtitle: rootHint,
+          value: status.rootEngineEnabled,
+          onChanged: rootEnabled ? _changeRoot : null,
+        ),
       ],
     );
+  }
+
+  Future<void> _changeRoot(bool value) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(runtimeBridgeProvider).setRootEngine(value);
+    } catch (_) {
+      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _changeTawc(bool value) async {

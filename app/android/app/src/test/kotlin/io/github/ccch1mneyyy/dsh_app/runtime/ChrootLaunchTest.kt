@@ -27,6 +27,7 @@ class ChrootLaunchTest {
     private fun planScripts(
         appUid: Int = 10123,
         devMounts: List<String> = listOf("/dev/pts", "/dev/binderfs", "/dev/usb-ffs/adb"),
+        rootMode: Boolean = false,
     ): Scripts {
         val root = Files.createTempDirectory("chroot-rootfs").toFile()
         val scripts = Files.createTempDirectory("chroot-launch").toFile()
@@ -42,6 +43,7 @@ class ChrootLaunchTest {
         )
         val plan = ChrootLaunch.prepare(
             root, scripts, argv, appUid, 4242, "/system/bin/su", devMounts = devMounts,
+            rootMode = rootMode,
         )
         return Scripts(
             plan.launchScript.readText(),
@@ -163,5 +165,26 @@ class ChrootLaunchTest {
         val plan = ChrootLaunch.prepare(root, scripts, argv, 10123, 4242, "/system/bin/su")
         listOf(plan.launchScript, plan.cleanupScript, File(scripts, "chroot-identity.sh"))
             .forEach { assertEquals(it.name, true, it.canExecute()) }
+    }
+
+    @Test
+    fun defaultLaunchDropsToTheAppUid() {
+        val launch = planScripts().launch
+        assertTrue(launch.contains("/usr/bin/setpriv --reuid=10123 --regid=10123"))
+        // The self-heal script is only generated for the chroot path; fixing the
+        // rootfs permissions still benefits a later tawcroot/proot start.
+        assertTrue(launch.contains("chmod -R 755"))
+    }
+
+    @Test
+    fun rootModeKeepsUidZeroAndSelfHealsTheRootfs() {
+        val s = planScripts(rootMode = true)
+        assertFalse(s.launch.contains("/usr/bin/setpriv"))
+        assertTrue(s.launch.contains("chmod -R 755"))
+        assertTrue(s.launch.contains("chmod 600"))
+        assertTrue(s.launch.contains("chmod 1777"))
+        assertTrue(s.identity.contains("\"0\" = 0") || s.launch.contains(" 0 0 "))
+        // Root-owned files must go back to the app uid or the next tawcroot start breaks.
+        assertTrue(s.cleanup.contains("-user 0 -exec chown 10123:10123"))
     }
 }

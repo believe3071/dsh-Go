@@ -161,7 +161,10 @@ class PhoneBridge(
             } catch (_: Exception) {
                 -1
             }
-            if (uid != Process.myUid()) {
+            // uid 0 is accepted for the optional root-engine chroot mode: the per-launch
+            // token in the hello line remains the gate, and a process that is already
+            // root can read this app's data anyway.
+            if (uid != Process.myUid() && uid != 0) {
                 log("[dsh-app] phone bridge: refused a connection from uid $uid")
                 runCatching { sock.close() }
                 continue
@@ -183,7 +186,7 @@ class PhoneBridge(
                 return
             }
             val uid = loopbackPeerUid(sock.port, s.localPort)
-            if (uid != null && uid != Process.myUid()) {
+            if (uid != null && uid != Process.myUid() && uid != 0) {
                 log("[dsh-app] phone bridge: refused a tcp connection from uid $uid")
                 runCatching { sock.close() }
                 continue

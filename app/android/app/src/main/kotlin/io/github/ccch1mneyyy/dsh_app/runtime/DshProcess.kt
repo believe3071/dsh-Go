@@ -94,7 +94,7 @@ class DshProcess(
      * [binds] are extra proot `-b host:guest` mounts, inserted before the guest command.
      * [safe] boots the rescue profile instead of `web` (see [SafeMode.profileArg]).
      */
-    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
+    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, rootEngine: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
         // Priority: chroot > tawcroot > Direct > PRoot. All three opt-ins need PRoot's
         // fake hard links gone, and safe mode always boots the compatible PRoot path.
@@ -245,7 +245,7 @@ class DshProcess(
             launchDiagnostics.selected("proot", directFallbackReason)
         }
         val chrootPlan = if (!chroot) null else try {
-            ChrootLaunch.prepare(rootfs, File(context.filesDir, "chroot"), argv, AndroidProcess.myUid(), AndroidProcess.myPid(), chrootSu!!).also {
+            ChrootLaunch.prepare(rootfs, File(context.filesDir, "chroot"), argv, AndroidProcess.myUid(), AndroidProcess.myPid(), chrootSu!!, rootMode = rootEngine).also {
                 chrootCleanup = it.cleanupScript
             }
         } catch (e: IllegalArgumentException) {

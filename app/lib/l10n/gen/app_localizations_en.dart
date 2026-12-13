@@ -16603,6 +16603,19 @@ class L10nEn extends L10n {
   String get phoneChrootUnavailable => 'chroot needs root access, /system/bin/chroot and setpriv in the runtime.';
 
   @override
+  String get phoneRootEngine => 'Run engine as root (experimental)';
+
+  @override
+  String get phoneRootHint =>
+      'Only with chroot launch: the engine stays at uid 0 so apt and Android system commands run as real root. Phone control authenticates the rooted peer with the per-launch token, and root-owned files are handed back to the app uid on exit. This grants root to the model\'s shell commands.';
+
+  @override
+  String get phoneRootUnavailable => 'Needs root access and a chroot-capable runtime.';
+
+  @override
+  String get phoneRootNeedsChroot => 'Turn on chroot launch first.';
+
+  @override
   String get phoneShellPermissions => 'Terminal permissions';
 
   @override

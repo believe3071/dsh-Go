@@ -29256,6 +29256,30 @@ abstract class L10n {
   /// **'chroot 需要 root、/system/bin/chroot 以及运行环境内的 setpriv。'**
   String get phoneChrootUnavailable;
 
+  /// No description provided for @phoneRootEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎以 root 身份运行（实验）'**
+  String get phoneRootEngine;
+
+  /// No description provided for @phoneRootHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在 chroot 启动下生效：引擎保持 uid 0，apt 与 Android 系统命令都是真 root。手机控制改用每次启动的令牌校验，退出时把 root 属主的文件还给 App 账号。开启后模型的 shell 命令将拥有 root 权限。'**
+  String get phoneRootHint;
+
+  /// No description provided for @phoneRootUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要 root 以及支持 chroot 的运行环境。'**
+  String get phoneRootUnavailable;
+
+  /// No description provided for @phoneRootNeedsChroot.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先打开「chroot 启动」。'**
+  String get phoneRootNeedsChroot;
+
   /// No description provided for @phoneShellPermissions.
   ///
   /// In zh, this message translates to:

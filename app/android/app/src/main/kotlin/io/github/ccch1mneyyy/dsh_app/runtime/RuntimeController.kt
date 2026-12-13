@@ -209,6 +209,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "chrootEngineEnabled" to chrootEngine().enabled,
             "chrootEngineAvailable" to (chrootEngineUnavailable() == null),
             "chrootEngineActive" to (process?.executionMode == ChrootLaunch.MODE),
+            "rootEngineEnabled" to prefs.getBoolean(K_ROOT_ENGINE, false),
+            "rootEngineAvailable" to (chrootEngineUnavailable() == null),
+            "rootEngineActive" to (prefs.getBoolean(K_ROOT_ENGINE, false) && process?.executionMode == ChrootLaunch.MODE),
             "tawcRecoveryAvailable" to (failure?.prootCompatibilityFailure == true && !currentModeSafe() &&
                 tawc.saved != true && tawc.available),
             "currentExecutionMode" to process?.executionMode,
@@ -305,6 +308,19 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             edit.putBoolean(K_TAWC_ENGINE, false)
         }
         edit.apply()
+        emitStatus()
+    }
+
+    /**
+     * Experimental: keep the chroot guest at uid 0 instead of dropping to the app uid.
+     * Only meaningful while chroot is the selected launch method. The phone/siwc bridges
+     * authenticate a rooted peer with their per-launch token/secret, and the chroot exit
+     * cleanup hands any root-owned files back to the app uid.
+     */
+    @Synchronized fun setRootEngine(enabled: Boolean) {
+        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
+        check(!enabled || chrootEngineUnavailable() == null) { "root engine needs root and a chroot-capable runtime" }
+        prefs.edit().putBoolean(K_ROOT_ENGINE, enabled).apply()
         emitStatus()
     }
 
@@ -841,7 +857,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val chroot = chrootEngine()
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
                     tawcEngine = tawc.saved == true, tawcFailed = tawc.failed,
-                    chrootEngine = chroot.saved == true, chrootFailed = chroot.failed) { actualDirect ->
+                    chrootEngine = chroot.saved == true, chrootFailed = chroot.failed,
+                    rootEngine = prefs.getBoolean(K_ROOT_ENGINE, false)) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
@@ -1545,6 +1562,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         /** Runtime version tawcroot failed to start DSH with. */
         private const val K_TAWC_FAILED = "tawcEngineFailedRuntime"
         private const val K_CHROOT_ENGINE = "chrootEngine"
+        /** Keep the chroot guest at uid 0 instead of dropping to the app uid. */
+        private const val K_ROOT_ENGINE = "rootEngine"
         /** Runtime version chroot failed to start DSH with. */
         private const val K_CHROOT_FAILED = "chrootEngineFailedRuntime"
         private const val MAIN_FAILURE_LOG = "failure-normal.log"
