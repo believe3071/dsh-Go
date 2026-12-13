@@ -41,16 +41,14 @@ LOCKS="$HERE/locks"
 PY=(python3 -I "$HERE/lib/rtbuild.py")
 
 # ---- pinned inputs (override via environment; pinned hashes then must be updated too) ----
-RUNTIME_REVISION="${RUNTIME_REVISION:-r15}"  # r14 + per-family DNS under PRoot, input recovery, session deletion and upload resolver fixes, title and boot cache work; DSH as r12
-DSH_VERSION="${DSH_VERSION:-0.2.2-rc.1}"
+RUNTIME_REVISION="${RUNTIME_REVISION:-r16}"  # DSH 0.3.0-rc.1 and Node 24.23.0
+DSH_VERSION="${DSH_VERSION:-0.3.0-rc.1}"
 NODE_VERSION="${NODE_VERSION:-24.23.0}"
 # pnpm runs DSH's plugin installs (pluginManager / `dsh plugin`); the version the DSH repo pins.
 PNPM_VERSION="${PNPM_VERSION:-11.28.5}"
 # dist.integrity of pnpm-$PNPM_VERSION.tgz, identical on registry.npmjs.org and npmmirror
 PNPM_INTEGRITY="${PNPM_INTEGRITY:-sha512-SEVj0wtMKtJ8tIqpT/KzAtvOvI/2vyiBbCWJiG4UbOf3bzVPO8GkOOb16XaMMCqgpvet2CMpA81M+BQmy8FNng==}"
 UBUNTU_VERSION="${UBUNTU_VERSION:-24.04.5}"
-# Termux 在 2026-12-10 把 proot 推到 5.1.107.105，并从 pool 里删掉了 .104 的包；
-# 钉死旧版本会让全新跑（缓存未命中）的构建直接 404。
 PROOT_VERSION="5.1.107.105"
 TALLOC_VERSION="2.5.0"
 SHMEM_VERSION="0.7"
