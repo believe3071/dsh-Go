@@ -420,9 +420,15 @@ class DshProcess(
         }
         val done = result as TawcrootLinks.Result.Done
         listener.onLog("[dsh-app] tawcroot: turned ${done.names} linked names into files in ${(System.nanoTime() - started) / 1_000_000} ms", "system")
+        if (done.missingObjects > 0) {
+            listener.onLog(
+                "[dsh-app] tawcroot: ${done.missingObjects} link(s) point to an object that is already gone; left as-is and link store not held for them",
+                "system",
+            )
+        }
         if (done.unseen) {
             listener.onLog(
-                "[dsh-app] tawcroot: conversion incomplete (${done.unreadableDirs} unreadable path(s), ${done.unreadableLinks} unreadable link(s), ${done.missingObjects} missing object(s)); kept link store so data can still be recovered",
+                "[dsh-app] tawcroot: conversion incomplete (${done.unreadableDirs} unreadable path(s), ${done.unreadableLinks} unreadable link(s)); kept link store so data can still be recovered",
                 "system",
             )
         }

@@ -199,14 +199,48 @@ class TawcrootLinksTest {
         assertTrue(store.exists())
     }
 
-    @Test fun aMissingObjectKeepsTheStore() {
+    /**
+     * A link whose object is genuinely gone no longer holds the store. That stale rule made
+     * every later non-tawc start re-walk the whole rootfs (the ~950 ms 'turned 0' stalls in the
+     * field logs) even though the content was already unrecoverable. The dangling link is left
+     * untouched - deleting a name is not safe - but the store can finally be retired.
+     */
+    @Test fun aMissingObjectDoesNotKeepTheStore() {
         obj("1", "one")
         val good = name("root/good", "1")
         val dangling = name("root/dangling", "2")
-        assertEquals(TawcrootLinks.Result.Done(1, false, unseen = true, unreadableDirs = 0, missingObjects = 1), migration().run())
+        assertEquals(TawcrootLinks.Result.Done(1, true, unseen = false, unreadableDirs = 0, missingObjects = 1), migration().run())
         assertEquals("one", good.readText())
         assertTrue(Files.isSymbolicLink(dangling.toPath()))
+        assertFalse(store.exists())
+        assertFalse(TawcrootLinks.pending(root))
+    }
+
+    /**
+     * A gone object releases the store, but an unreadable name must still hold it: the two are
+     * counted separately so a single stale token cannot mask a real recovery risk.
+     */
+    @Test fun unreadableLinkStillKeepsTheStoreDespiteAGoneObject() {
+        obj("1", "one")
+        val good = name("root/good", "1")
+        name("root/dangling", "2") // gone object
+        val poison = File(root, "root/.dsh/profiles/web/node_modules/.bin/modlens").apply {
+            parentFile.mkdirs()
+            Files.createSymbolicLink(toPath(), Paths.get("../modlens/bin/cli.js"))
+        }.toPath()
+        val reader: (java.nio.file.Path) -> String = { path ->
+            if (path == poison) throw NoSuchFileException(path.toString())
+            Files.readSymbolicLink(path).toString()
+        }
+        val result = TawcrootLinks(root, { flushes++ }, { Long.MAX_VALUE }, null, reader).run() as TawcrootLinks.Result.Done
+
+        assertEquals(1, result.names)
+        assertEquals(1, result.missingObjects)
+        assertEquals(1, result.unreadableLinks)
+        assertTrue(result.unseen)
+        assertFalse(result.storeRemoved)
         assertTrue(store.exists())
+        assertEquals("one", good.readText())
     }
 
     @Test fun aResetOnlyConvertsWhatItKeeps() {
