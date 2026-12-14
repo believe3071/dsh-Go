@@ -370,3 +370,71 @@ test('dot segments hidden in link targets preserve JS and native results with su
     }
   } finally { stop(); }
 });
+
+// A root-owned symlink in the pnpm store is unreadable to the app uid in a fake-root
+// guest. Upstream only isolates ENOENT, so an EACCES from realpath would abort the boot.
+// The wrapper must turn EACCES/EPERM on a symlink into ENOENT, and leave real-directory
+// permission errors and the flag-off case untouched.
+test('unreadable symlink: EACCES/EPERM from realpath becomes ENOENT', (context) => {
+  const link = '/root/.local/share/pnpm/store/v11/projects/f3fa710d';
+  const mkFs = (code, isLink = true) => {
+    const boom = Object.assign(new Error(`${code}: permission denied, realpath '${link}'`), { code });
+    const f = {
+      ...fs,
+      lstatSync: (p, ...rest) => {
+        if (p === link) return { isSymbolicLink: () => isLink };
+        return fs.lstatSync(p, ...rest);
+      },
+      realpathSync: Object.assign(() => { throw boom; }, { native: () => { throw boom; } }),
+    };
+    return f;
+  };
+  for (const code of ['EACCES', 'EPERM']) {
+    const f = mkFs(code);
+    const stop = install({ roots: ['/opt/dsh/'], fsImpl: f, stdout: fakeStdout() });
+    try {
+      for (const call of [() => f.realpathSync(link), () => f.realpathSync.native(link)]) {
+        assert.throws(call, (e) => e.code === 'ENOENT', `${code} -> ENOENT`);
+      }
+    } finally { stop(); }
+  }
+});
+
+test('a permission error on a real directory is not rewritten', (context) => {
+  const dir = '/root/.local/share/pnpm/store';
+  const boom = Object.assign(new Error("EACCES: permission denied, realpath '" + dir + "'"), { code: 'EACCES' });
+  const f = {
+    ...fs,
+    lstatSync: (p, ...rest) => p === dir ? { isSymbolicLink: () => false } : fs.lstatSync(p, ...rest),
+    realpathSync: Object.assign(() => { throw boom; }, { native: () => { throw boom; } }),
+  };
+  const stop = install({ roots: ['/opt/dsh/'], fsImpl: f, stdout: fakeStdout() });
+  try {
+    for (const call of [() => f.realpathSync(dir), () => f.realpathSync.native(dir)]) {
+      assert.throws(call, (e) => e.code === 'EACCES', 'real directory EACCES preserved');
+    }
+  } finally { stop(); }
+});
+
+test('DSH_GO_BADLINK_TOLERANT=0 keeps EACCES as-is', (context) => {
+  // The flag is read at module load, so a child process is the honest way to test it.
+  const script = `
+    import fs from 'node:fs';
+    import { install } from ${JSON.stringify(new URL('../boot/boot-cache.mjs', import.meta.url).href)};
+    const link = '/root/.local/share/pnpm/store/v11/projects/f3fa710d';
+    const boom = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+    const f = { ...fs,
+      lstatSync: (p, ...r) => p === link ? { isSymbolicLink: () => true } : fs.lstatSync(p, ...r),
+      realpathSync: Object.assign(() => { throw boom; }, { native: () => { throw boom; } }),
+    };
+    const stop = install({ roots: ['/opt/dsh/'], fsImpl: f, stdout: { write() { return true; } } });
+    try { f.realpathSync.native(link); console.log('NO_THROW'); }
+    catch (e) { console.log(e.code); }
+    finally { stop(); }
+  `;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    env: { ...process.env, DSH_GO_BADLINK_TOLERANT: '0' }, encoding: 'utf8',
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), 'EACCES', 'flag off: EACCES untouched');
+});

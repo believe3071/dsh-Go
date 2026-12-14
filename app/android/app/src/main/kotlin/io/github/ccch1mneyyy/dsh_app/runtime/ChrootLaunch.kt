@@ -366,7 +366,11 @@ object ChrootLaunch {
                 // start runs as the app uid and could not write them. Hand them back on exit.
                 append("_c_root=").append(shellQuote(root)).append('\n')
                 append("for _c_d in root home opt var tmp etc usr sbin bin; do\n")
-                append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -user 0 -exec chown ")
+                // -h matters: without it chown follows pnpm's root-owned project-registry
+                // symlinks and changes their target instead of the link, so the link stays
+                // unreadable to the app uid and poisons the next tawcroot install / chroot
+                // preflight. Change the link itself.
+                append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -user 0 -exec chown -h ")
                     .append(appUid).append(':').append(appUid).append(" {} + 2>/dev/null || :\n")
                 append("done\n")
             }

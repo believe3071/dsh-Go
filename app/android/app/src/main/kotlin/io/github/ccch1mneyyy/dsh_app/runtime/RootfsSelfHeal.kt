@@ -81,8 +81,13 @@ object RootfsSelfHeal {
             .filter { it.isDirectory }
             .joinToString(" ") { shellQuote(it.absolutePath) }
         if (roots.isEmpty()) return "chmod 1777 $tmp 2>/dev/null || :"
+        // `-h` is essential: by default chown follows a symlink and changes its target
+        // (already app-owned), leaving a root-owned link itself untouched. pnpm's project
+        // registry links under root/.local are exactly this case - a root-owned link that
+        // the app uid cannot readlink/rename in a fake-root guest, and that fails DSH's
+        // startup preflight. Changing the link itself clears both failures.
         // `|| :` keeps a find warning (a path we did not create) from failing the repair.
-        return "find $roots -user 0 -exec chown $appUid:$appUid {} + 2>/dev/null || :; " +
+        return "find $roots -user 0 -exec chown -h $appUid:$appUid {} + 2>/dev/null || :; " +
             "chmod 1777 $tmp 2>/dev/null || :"
     }
 

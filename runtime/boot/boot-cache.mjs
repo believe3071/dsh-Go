@@ -132,6 +132,32 @@ const stringResult = (o) => o === undefined || o === 'utf8' || o === 'utf-8' || 
  * Patches fsImpl's realpathSync (and .native), existsSync and readFileSync until the URL line
  * reaches `stdout` (or `maxMs` passes), then puts the originals back. Returns `uninstall`.
  */
+/**
+ * A guest left at uid 0 (fake root via proot's -0, or a real root chroot) can write a
+ * root-owned symlink into the pnpm store. On the next app-uid launch, realpath on that
+ * link throws EACCES/EPERM. Upstream's profile preflight only isolates ENOENT - a
+ * non-ENOENT realpath failure escapes and aborts the whole boot. Normalize exactly the
+ * "unreadable symlink" case to ENOENT so the existing isolation treats it as absent;
+ * a permission error on a real directory is left untouched. DSH_GO_BADLINK_TOLERANT=0
+ * disables this (observability); default on because the degraded outcome is safe: one
+ * plugin fails to register for this launch, not the whole runtime.
+ */
+const badlinkTolerant = process.env.DSH_GO_BADLINK_TOLERANT !== '0';
+function unreadableLink(fsImpl, p) {
+  if (!badlinkTolerant) return false;
+  try {
+    return fsImpl.lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink() === true;
+  } catch {
+    return false;
+  }
+}
+function normalized(error, fsImpl, p, syscall) {
+  if (error?.code === 'EACCES' || error?.code === 'EPERM') {
+    if (unreadableLink(fsImpl, p)) throw missing('ENOENT', syscall, p);
+  }
+  throw error;
+}
+
 export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, maxMs = 120_000 } = {}) {
   const cache = createBootCache({ roots, fsImpl });
   const original = {
@@ -150,7 +176,11 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
       // node:fs's JS realpath reports the first missing component, from lstat.
       if (hit !== PASS) throw missing(hit.code, 'lstat', hit.at);
     }
-    return Reflect.apply(original.realpathSync, this, arguments);
+    try {
+      return Reflect.apply(original.realpathSync, this, arguments);
+    } catch (error) {
+      normalized(error, fsImpl, p, 'lstat');
+    }
   }
   realpathSync.native = function native(p, options) {
     if (active && stringResult(options)) {
@@ -158,7 +188,11 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
       if (typeof hit === 'string') return hit;
       if (hit !== PASS) throw missing(hit.code, 'realpath', p);
     }
-    return Reflect.apply(original.native, this, arguments);
+    try {
+      return Reflect.apply(original.native, this, arguments);
+    } catch (error) {
+      normalized(error, fsImpl, p, 'realpath');
+    }
   };
   function existsSync(p) {
     if (active) {
