@@ -6,6 +6,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
 import java.nio.file.Paths
 import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.PosixFilePermissions
@@ -94,6 +95,39 @@ class TawcrootLinksTest {
     @Test fun nothingToDoWithoutAStore() {
         assertFalse(TawcrootLinks.pending(root))
         assertEquals(TawcrootLinks.Result.Done(0, false), migration().run())
+    }
+
+    /**
+     * A plugin install can leave a symlink the host cannot readlink (permission or a transient
+     * rename) - the exact shape that produced `start failed: .../node_modules/.bin/modlens`
+     * with the path as the whole message. Conversion of the other names must still proceed and
+     * the store must stay so tawcroot can still read the skipped link.
+     */
+    @Test fun unreadableLinkDoesNotAbortConversionAndKeepsTheStore() {
+        obj("1234", "shared content")
+        val good = name("root/a/pkg.js", "1234")
+        val poison = File(root, "root/.dsh/profiles/web/node_modules/.bin/modlens").apply {
+            parentFile.mkdirs()
+            Files.createSymbolicLink(toPath(), Paths.get("../modlens/bin/cli.js"))
+        }.toPath()
+
+        // readlink on the poisoned link throws the same pure-path exception seen in the field.
+        val reader: (java.nio.file.Path) -> String = { path ->
+            if (path == poison) throw NoSuchFileException(path.toString())
+            Files.readSymbolicLink(path).toString()
+        }
+        val withBadReader = TawcrootLinks(root, { flushes++ }, { Long.MAX_VALUE }, null, reader)
+        val result = withBadReader.run() as TawcrootLinks.Result.Done
+
+        assertEquals(1, result.names)
+        assertEquals(1, result.unreadableLinks)
+        assertTrue(result.unseen)
+        assertFalse(result.storeRemoved)
+        assertTrue(store.exists())
+        // The good name converted; the unreadable one is left untouched for tawcroot.
+        assertFalse(Files.isSymbolicLink(good.toPath()))
+        assertEquals("shared content", good.readText())
+        assertTrue(Files.isSymbolicLink(poison))
     }
 
     @Test fun everyNameBecomesItsOwnFileAndTheStoreGoes() {

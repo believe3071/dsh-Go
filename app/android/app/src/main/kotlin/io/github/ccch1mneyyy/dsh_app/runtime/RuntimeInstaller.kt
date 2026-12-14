@@ -160,7 +160,7 @@ class RuntimeInstaller(
             // The store goes with the runtime: a kept name we could not convert would be lost.
             val done = result as TawcrootLinks.Result.Done
             check(!done.unseen) {
-                "keep: some files from the tawcroot launch could not be read (${done.unreadableDirs} unreadable, ${done.missingObjects} missing object(s)); nothing was reset"
+                "keep: some files from the tawcroot launch could not be read (${done.unreadableDirs} unreadable path(s), ${done.unreadableLinks} unreadable link(s), ${done.missingObjects} missing object(s)); nothing was reset"
             }
         }
         retireRuntime(baseDir, retiredDir, keepDir, keep, sync)

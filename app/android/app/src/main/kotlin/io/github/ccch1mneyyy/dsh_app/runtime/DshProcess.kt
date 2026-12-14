@@ -422,7 +422,7 @@ class DshProcess(
         listener.onLog("[dsh-app] tawcroot: turned ${done.names} linked names into files in ${(System.nanoTime() - started) / 1_000_000} ms", "system")
         if (done.unseen) {
             listener.onLog(
-                "[dsh-app] tawcroot: conversion incomplete (${done.unreadableDirs} unreadable path(s), ${done.missingObjects} missing object(s)); kept link store so data can still be recovered",
+                "[dsh-app] tawcroot: conversion incomplete (${done.unreadableDirs} unreadable path(s), ${done.unreadableLinks} unreadable link(s), ${done.missingObjects} missing object(s)); kept link store so data can still be recovered",
                 "system",
             )
         }
