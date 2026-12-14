@@ -192,18 +192,13 @@ Android JVM 的 `ProcessLaunchGuardTest` 把 Root 启动点纳入白名单：v16
 2. 覆盖同签名的旧 fork 包：APK 用维护者的 debug keystore 签名（指纹 `2DA16A93……808284D9`），可直接覆盖安装、不丢数据；若要覆盖**原版**包，因签名不同需先卸载原版（会丢数据，务必先备份）
 3. **装之前先备份**，本包的行为与原版不同，出问题不可逆
 
-### 各平台支持（上游 1.9.2 起）
+### Android 支持
 
-| 平台 | 系统要求 | 本机环境 | 手机操控 | 其他 |
-|---|---|---|---|---|
-| **Android** | 8.0（API 26）+ | 内置完整 Ubuntu 环境 | 无障碍 + Shizuku/ADB（14+ 支持不打扰模式） | App 外悬浮桌宠、应用内 APK 自更新；**本 fork 另可用 root 直接执行** |
-| **iOS** | 15+（iPhone/iPad） | 同进程 NodeMobile + 可选 Alpine（iSH） | CoreDevice / 可选 XCTest | 内置浏览器、画中画宠物、桌面小组件、灵动岛、Siri 快捷指令 |
-| **鸿蒙** | HarmonyOS 7.0（API 26）+ | 同进程 Node + 可选 Linux 环境 | 系统操作（无跨 App 读屏） | 伙伴桌面卡片；详见[鸿蒙指南](docs/guide/harmony/README.md) |
-
-- **存储**：本机环境建议预留约 1 GB（iOS/鸿蒙基础引擎数百 MB）；只连电脑或只用酒馆时无需安装本机环境。
-- **iOS 安装**：从 Releases 取 `*-ios-unsigned.ipa`，用自签工具或 Xcode 以自己 Apple ID 签名；后续同 Bundle ID + 同证书重签覆盖即可保留数据。
-- **鸿蒙安装**：从 Releases 取 `*-ohos-unsigned.hap`，按[首次上机指南](docs/design/harmonyos/first-device.md)用华为调试证书签名旁加载，更新时同证书覆盖。
-- **Android 签名冲突**：装过签名不同的早期测试包或自编译 debug 包时无法覆盖官方版；先导出对话再卸载重装（卸载会清空本机对话与环境）。
+- **系统**：Android 8.0（API 26）及以上，**仅 arm64**（本仓库不出 32 位 ARM、不出 x86_64；模拟器/平板请用[原版](https://github.com/ccch1mneyyy/dsh-go/releases)）。
+- **本机环境**：内置完整 Ubuntu 环境，建议预留约 1 GB 存储；只连电脑上的 DSH 或只用酒馆时无需安装本机环境。
+- **手机操控**：无障碍 + Shizuku/ADB（Android 14+ 支持不打扰模式）；**本 fork 另可用 root 直接执行**。
+- **其他**：App 外悬浮桌宠、应用内 APK 自更新。
+- **签名冲突**：装过签名不同的早期测试包或自编译 debug 包时无法覆盖官方版；先导出对话再卸载重装（卸载会清空本机对话与环境）。
 
 ### 连接主机
 
@@ -213,11 +208,10 @@ Android JVM 的 `ProcessLaunchGuardTest` 把 Root 启动点纳入白名单：v16
 ### 后台保活
 
 - **Android**：按「设置 › 后台运行」指引关闭电池优化、保留常驻通知并在最近任务中锁定 App（支持小米/vivo/OPPO/华为/荣耀直达跳转）；更强保活可按需开启可选静音音频或后台定位保护（不存不发坐标）。远程连接由独立服务维持。
-- **iOS / 鸿蒙**：系统后台限制更严。iOS 26+ 支持持续任务，也可选宠物画中画/音频/定位保活；鸿蒙可在「设置 › 后台运行」按设备资格开启长时任务或远程静音保护。长时间任务建议留前台或交给远程主机。
 
 ## 构建与发布
 
-push 到 `main` **不会**自动构建：`ci.yml` 只在 PR 或手动运行，iOS / OHOS 四个 workflow 已去掉 `push` 触发，PR Gate 在 fork 里被 GitHub 默认停用。
+push 到 `main` **不会**自动构建：`ci.yml` 只在 PR 或手动运行，PR Gate 在 fork 里被 GitHub 默认停用。本 fork 只出 Android 包。
 
 出包走 Actions → **Release APK** → Run workflow：
 
