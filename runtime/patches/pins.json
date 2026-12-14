@@ -19,8 +19,8 @@
     "companion/dsh-api-gateway.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-api-gateway/lib/index.js": {
-          "after": "8178b32a8d1954403ff27fb86b33bf4ac54df56bc990048fcd5c13dc56224d4d",
-          "before": "f1d260e44236134f824f49147b0bb2fc41b811d0d4b755d0eeca9b1cb3c4743c"
+          "after": "5057a4c103afd0dc2fc81a956224134ce31131975cd3acc6c6511a9491e3cd2d",
+          "before": "5f0700ef40eb1351f3f0900003914df7c8c7e432443cd976154190440b107ee2"
         }
       }
     },
@@ -291,7 +291,7 @@
     "dsh-api-gateway.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-api-gateway/lib/index.js": {
-          "after": "f1d260e44236134f824f49147b0bb2fc41b811d0d4b755d0eeca9b1cb3c4743c",
+          "after": "5f0700ef40eb1351f3f0900003914df7c8c7e432443cd976154190440b107ee2",
           "before": "9040b94bf15da33ff8a0756e7cd408b269c149657d5ca3a1b1692892a22bf1b0"
         }
       }
@@ -475,7 +475,7 @@
     "dsh-atomic-write.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-atomic-write/lib/index.js": {
-          "after": "3bd8108702453eca75f27a97520c35011e983606453398777916d201b7e54e72",
+          "after": "3e7fbdb15dcb758b7a33d339e988f9be880d48390c72fc947f28ac2899df511e",
           "before": "2c8c540cafa3ba1b19c05d88aee18b334658608cbafb2bb4a502e9d4d47349a3"
         }
       }
