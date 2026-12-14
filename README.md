@@ -130,6 +130,18 @@
 - 「停止引擎」与 App 被杀后清理全部走 root shell 校验后再 `kill -9`，不依赖 `su` 的退出码（`su` 转交 magiskd 后会立刻退出，退出码不代表引擎状态）
 - 设置页有独立开关；chroot / tawcroot / 直接启动三者互斥
 
+### 9.2 真 root 引擎模式（本分支实验）
+
+chroot 启动默认会把引擎降到 App uid 运行（见 9.1）。本分支额外提供 **root 引擎模式**：进入 chroot 后**不降权**，让引擎以 **uid 0** 运行，用于需要真正 root 权限的引擎侧操作。
+
+- 实现：`ChrootLaunch.prepare(..., rootMode = true)` 时跳过 `setpriv` 降权那一步；由 `RuntimeController.K_ROOT_ENGINE` 持久化开关，设置页独立开关（默认关闭）
+- **代价与配套**：uid 0 的引擎会在 rootfs 里留下 root 属主的文件，下一次以 App uid 启动的 tawcroot/proot 就写不动了。所以配套了 **`RootfsSelfHeal`**：
+  - 退出时把 root 属主文件交还 App uid（`reclaim`，需要 `su`）
+  - 每次启动前按 **runtime 版本打 stamp** 做一次 `chmod -R 755`（bin/sbin/usr/bin/usr/sbin/usr/local/bin/usr/local/sbin），并在放行 stamp 前探测入口可执行位，避免"重新解包后丢了 exec 位"导致 `exit 126`
+  - `/tmp` 若是 0777 会被 DSH 的 spill store 判为不安全，启动前重建
+- **风险**：引擎以 root 运行意味着模型侧的工具调用继承 root 权限。三档终端权限的门（`ShellGuard`）仍然生效，但**引擎进程本身**是 root——这是本分支与 main 最大的行为差异，仅在明确需要时打开
+- 切到 tawcroot / 直接启动时会自动解除 root 模式
+
 ### 10. 源码守卫测试适配
 
 Android JVM 的 `ProcessLaunchGuardTest` 把 Root 启动点纳入白名单：v161 的 `su -c` 启动点在 `phone/background/RootProcess.kt`（不是旧 main 线的 `PhoneCore.kt`）。测试锁定该文件仅有两个 `ProcessBuilder` 构造，且输出走临时文件重定向（`redirectErrorStream(true)` / `.redirectOutput(output)` / `Redirect.from(File("/dev/null"))`），防止私自新增启动点。适配后 **15/15 通过**。
