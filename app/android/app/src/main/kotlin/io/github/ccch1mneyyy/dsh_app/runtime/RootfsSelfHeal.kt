@@ -3,6 +3,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 
 /**
  * Repairs file permissions in the bundled rootfs before any launch mode starts.
@@ -74,7 +75,9 @@ object RootfsSelfHeal {
 
     val hostRootOwner = RootOwner { path ->
         try {
-            val name = Files.getOwner(path).name
+            // NOFOLLOW_LINKS is essential: getOwner() follows a symlink and would report the
+            // target's (app-owned) uid, hiding the root-owned link we need to remove.
+            val name = Files.getOwner(path, LinkOption.NOFOLLOW_LINKS).name
             // Android reports uid 0 as "root" or "0"; a normal user is a numeric uid / u0_aN.
             name == "root" || name == "0"
         } catch (_: Exception) {

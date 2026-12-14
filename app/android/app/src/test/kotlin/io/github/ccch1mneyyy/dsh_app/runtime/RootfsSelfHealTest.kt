@@ -220,4 +220,27 @@ class RootfsSelfHealTest {
         assertTrue(Files.exists(good, java.nio.file.LinkOption.NOFOLLOW_LINKS))
         assertFalse(Files.exists(inStore, java.nio.file.LinkOption.NOFOLLOW_LINKS))
     }
+
+    @Test
+    fun hostRootOwnerChecksTheLinkItselfNotItsTarget() {
+        // getOwner() follows links by default; a root-owned link pointing at an app-owned
+        // target would be misread as app-owned and never removed. Guarded by setOwner
+        // support so it is a no-op on runners without a second user / chown permission.
+        val d = Files.createTempDirectory("owner-nofollow")
+        val target = d.resolve("target")
+        Files.write(target, byteArrayOf())
+        try {
+            val other = d.fileSystem.userPrincipalLookupService.lookupPrincipalByName("nobody")
+            Files.setOwner(target, other)
+        } catch (_: Exception) {
+            return // cannot change ownership here; the injected test above covers selection
+        }
+        val link = d.resolve("link")
+        Files.createSymbolicLink(link, target)
+        // The link is created by the test runner and may itself be the "other" uid on a
+        // non-root runner; only assert when the link is genuinely root-owned.
+        val linkOwner = Files.getOwner(link, java.nio.file.LinkOption.NOFOLLOW_LINKS).name
+        if (linkOwner != "root" && linkOwner != "0") return
+        assertTrue(RootfsSelfHeal.hostRootOwner.isRootOwned(link))
+    }
 }
