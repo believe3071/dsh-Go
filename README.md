@@ -130,6 +130,16 @@
 - 「停止引擎」与 App 被杀后清理全部走 root shell 校验后再 `kill -9`，不依赖 `su` 的退出码（`su` 转交 magiskd 后会立刻退出，退出码不代表引擎状态）
 - 设置页有独立开关；chroot / tawcroot / 直接启动三者互斥
 
+### 9.3 低帧率动效（本分支实验）
+
+本分支把常驻/慢循环动效从 `AnimationController.repeat()` 换成 **定时器驱动的稀疏帧**，并把动效拆成 9 个独立开关。
+
+- **为什么要换**：`repeat()` 内部是一个活跃 `Ticker`，它会让 `SchedulerBinding` **每一帧都 `scheduleFrame()`**，哪怕回调里什么都不画。合成端于是始终看到连续帧流，LTPO/ARR 面板就被顶到最高刷新率，App 侧再投票 60Hz 也没用。
+- **做法**（`app/lib/performance/low_fps_repeat.dart`）：`Timer.periodic(40ms ≈ 25fps)` 直接写 `controller.value`。每次赋值只标脏一帧，帧与帧之间是空档，系统有机会降频。呼吸、脉冲、依次扫光这类缓慢循环在 25fps 下肉眼看不出差别（可调到 50ms ≈ 20fps 更省电）。
+- **与上游配合**：上游 1.9.2 的 `RefreshRateService` / `PassiveMotionHandle` 负责"不要为了环境动效去申请高刷"，本分支的低帧率驱动负责"根本不产生连续帧流"。两者叠加：既不申请高刷，也没有满帧帧流。
+- **9 个独立开关**（设置 › 性能）：`thinking_orb`、`thinking_ticker`、`streamed_reveal`、`stall_dot`、`list_follow`、`activity_whale`、`status_dot`、`progress_halo`、`skeleton`。关掉某个开关即完全停掉对应动效（跟随 `TickerMode`），不产生任何帧。
+- **本分支不含 root 引擎**：`rootMode` / `RootfsSelfHeal` / `K_ROOT_ENGINE` 只在 `feat/root-engine` 分支。
+
 ### 10. 源码守卫测试适配
 
 Android JVM 的 `ProcessLaunchGuardTest` 把 Root 启动点纳入白名单：v161 的 `su -c` 启动点在 `phone/background/RootProcess.kt`（不是旧 main 线的 `PhoneCore.kt`）。测试锁定该文件仅有两个 `ProcessBuilder` 构造，且输出走临时文件重定向（`redirectErrorStream(true)` / `.redirectOutput(output)` / `Redirect.from(File("/dev/null"))`），防止私自新增启动点。适配后 **15/15 通过**。
