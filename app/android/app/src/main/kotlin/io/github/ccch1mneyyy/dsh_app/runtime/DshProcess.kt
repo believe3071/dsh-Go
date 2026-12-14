@@ -169,6 +169,9 @@ class DshProcess(
         // which would fail as exit 126 in proot, tawcroot and chroot alike. The stamp
         // is per runtime version, so an engine upgrade re-runs the repair.
         var healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
+        if (healed.removedLinks.isNotEmpty()) {
+            listener.onLog("[dsh-app] removed ${healed.removedLinks.size} root-owned link(s) left by a uid-0 install", "system")
+        }
         if (healed.failed.isNotEmpty()) {
             // A root-owned bin tree defeats the app-uid chmod; su is usually available in
             // exactly the setups that produced the root-owned files, so retry once.

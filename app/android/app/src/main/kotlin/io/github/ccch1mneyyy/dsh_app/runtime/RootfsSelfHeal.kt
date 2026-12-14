@@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 /**
  * Repairs file permissions in the bundled rootfs before any launch mode starts.
@@ -46,7 +47,65 @@ object RootfsSelfHeal {
         "opt/node/bin", "etc/init.d", "etc/cron.d", "etc/cron.daily", "etc/cron.hourly",
     )
 
-    data class Result(val repaired: Boolean, val failed: List<String>)
+    data class Result(val repaired: Boolean, val failed: List<String>, val removedLinks: List<String> = emptyList())
+
+    /**
+     * Directories where a uid-0 (real-root chroot) plugin install leaves project-registry
+     * and command symlinks owned by root. The next app-uid guest cannot readlink/rename a
+     * root-owned link, and DSH's boot preflight `realpath` on it aborts the launch - before
+     * any guest-side cache can help. Unlike the pid/tmp probes, this must run on EVERY
+     * start: a same-version over-install keeps the stamp and the pid/tmp clean, so the
+     * trigger-based reclaim never fires and a stale link survives a reinstall.
+     *
+     * The links live inside directories the app owns, so unlink is checked against the
+     * parent (app uid) and needs no su. Only uid-0 symlinks are removed: normal files and
+     * app-owned links are left untouched, so a user's installed plugins are not affected
+     * (pnpm rebuilds the registry link on the next install).
+     */
+    private val rootOwnedLinkDirs = listOf(
+        "root/.dsh/profiles/web/node_modules/.bin",
+        "root/.local/share/pnpm/store", // walk its version/projects subtrees
+    )
+
+    /** Injected so JVM tests can decide "root-owned" without depending on the runner's uid. */
+    fun interface RootOwner {
+        fun isRootOwned(path: java.nio.file.Path): Boolean
+    }
+
+    val hostRootOwner = RootOwner { path ->
+        try {
+            val name = Files.getOwner(path).name
+            // Android reports uid 0 as "root" or "0"; a normal user is a numeric uid / u0_aN.
+            name == "root" || name == "0"
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    internal fun clearRootOwnedLinks(rootfs: File, rootOwner: RootOwner = hostRootOwner): List<String> {
+        val removed = mutableListOf<String>()
+        rootOwnedLinkDirs.forEach { relative ->
+            val dir = File(rootfs, relative)
+            if (!dir.isDirectory) return@forEach
+            val walk = try {
+                Files.walk(dir.toPath(), 4)
+            } catch (_: Exception) {
+                return@forEach
+            }
+            walk.use { stream ->
+                stream.iterator().forEachRemaining { path ->
+                    if (!Files.isSymbolicLink(path)) return@forEachRemaining
+                    // Files.isSymbolicLink is NOFOLLOW by definition. Only root-owned links;
+                    // an app-owned link is normal and must stay.
+                    if (!rootOwner.isRootOwned(path)) return@forEachRemaining
+                    if (runCatching { Files.deleteIfExists(path) }.getOrDefault(false)) {
+                        removed += path.toString()
+                    }
+                }
+            }
+        }
+        return removed
+    }
 
     /**
      * Entrypoints every launch mode executes before any payload runs. The stamp is only
@@ -145,6 +204,9 @@ object RootfsSelfHeal {
 
     fun run(rootfs: File, runtimeVersion: String, chmod: Chmod = hostChmod): Result {
         val failed = mutableListOf<String>()
+        // Unconditional: a stale root-owned plugin link breaks the app-side preflight even
+        // when the version stamp and pid/tmp probes are all clean (same-version over-install).
+        val removedLinks = clearRootOwnedLinks(rootfs)
         // Runtime versions come from the manifest; keep the stamp name filesystem-safe.
         val safeVersion = runtimeVersion.replace(Regex("[^A-Za-z0-9._-]"), "_").take(120)
         val stamp = File(rootfs, "var/lib/dsh-app/.selfheal-$safeVersion")
@@ -187,6 +249,6 @@ object RootfsSelfHeal {
             // world-readable, and a non-app-uid guest may need /dev/shm inside a chroot.
             chmod.run(dir, "755", false)
         }
-        return Result(repaired, failed)
+        return Result(repaired, failed, removedLinks)
     }
 }

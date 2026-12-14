@@ -194,4 +194,30 @@ class RootfsSelfHealTest {
         assertEquals(null, reset.stale)
         assertTrue(File(root, "tmp").isDirectory)
     }
+
+    @Test
+    fun clearRootOwnedLinksRemovesOnlyRootOwnedSymlinks() {
+        val root = rootfs()
+        val bin = File(root, "root/.dsh/profiles/web/node_modules/.bin").apply { mkdirs() }
+        val projects = File(root, "root/.local/share/pnpm/store/v11/projects").apply { mkdirs() }
+        val poisoned = File(bin, "modlens").toPath()
+        val good = File(bin, "healthy").toPath()
+        val inStore = File(projects, "f3fa").toPath()
+        val target = File(bin, "../../target").toPath()
+        Files.createSymbolicLink(poisoned, target)
+        Files.createSymbolicLink(good, target)
+        Files.createSymbolicLink(inStore, target)
+
+        // Runner uid is unreliable (root in CI containers, non-root on hosted), so inject
+        // the ownership decision and test only the traversal/selection/delete behaviour.
+        val owner = RootfsSelfHeal.RootOwner { it.fileName.toString() in setOf("modlens", "f3fa") }
+        val removed = RootfsSelfHeal.clearRootOwnedLinks(root, owner)
+
+        assertEquals(2, removed.size)
+        assertTrue(removed.any { it.endsWith("modlens") })
+        assertTrue(removed.any { it.endsWith("f3fa") })
+        assertFalse(Files.exists(poisoned, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+        assertTrue(Files.exists(good, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+        assertFalse(Files.exists(inStore, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+    }
 }
