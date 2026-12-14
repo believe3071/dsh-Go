@@ -155,6 +155,30 @@ jobs:
             exit 1
           fi
 
+      # Keep the fork's own workflows: a merge that rewrites .github/workflows/*
+      # cannot be pushed by GITHUB_TOKEN ("refusing to allow a GitHub App to
+      # create or update workflow ... without workflows permission"). Upstream's
+      # CI changes do not apply to this fork anyway (push trigger removed,
+      # job filter, fork gate, Node pin, XDG fallback).
+      - name: Keep the fork's own workflows
+        run: |
+          set -euo pipefail
+          if [ -d .github/workflows ]; then
+            git checkout HEAD -- .github/workflows 2>/dev/null || true
+            # Files upstream added under .github/workflows are not in HEAD, so the
+            # checkout above leaves them staged; drop them too.
+            added=$(git diff --cached --name-only --diff-filter=A -- .github/workflows || true)
+            if [ -n "$added" ]; then
+              printf '%s\n' "$added" | while IFS= read -r f; do
+                [ -n "$f" ] || continue
+                git rm --cached -q -- "$f" || true
+                rm -f -- "$f" || true
+                echo "  dropped upstream workflow: $f"
+              done
+            fi
+            echo "fork workflows kept; upstream workflow changes not merged"
+          fi
+
       - name: Fork features still present
         run: |
           set -euo pipefail
