@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../performance/low_fps_repeat.dart';
+import '../../../performance/refresh_rate.dart';
 import '../../../speech/read_aloud.dart';
 import '../../speech/speech_ui.dart';
 import '../../common/expand_reveal.dart';
@@ -537,6 +538,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
   late final LowFpsRepeat _driver = LowFpsRepeat(_breath, enabled: false);
   Timer? _wait;
   bool _shown = false;
+  final _passive = PassiveMotionHandle();
 
   @override
   void initState() {
@@ -545,14 +547,23 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
   }
 
   void _syncBreath() {
-    if (!_shown) return;
+    final tickersEnabled = TickerMode.valuesOf(context).enabled;
+    if (!_shown) {
+      _passive.setActive(false);
+      return;
+    }
     if (AppMotion.reduced(context)) {
       _driver.setEnabled(false);
+      _passive.setActive(false);
       _breath
         ..stop()
         ..value = 1;
     } else {
+      // 融合：LowFpsRepeat 以 ~25fps 稀疏推进（不产生连续帧流，LTPO 才能降频），
+      // 同时 PassiveMotionHandle 告诉 RefreshRateService「这是环境动效」，
+      // 避免它被算作 motion 去申请 120Hz。
       _driver.setEnabled(true);
+      _passive.setActive(tickersEnabled);
     }
   }
 
@@ -577,6 +588,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
     if (old.text == widget.text) return;
     _driver.setEnabled(false);
     _breath.stop();
+    _passive.setActive(false);
     if (_shown) setState(() => _shown = false);
     _arm();
   }
@@ -585,6 +597,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
   void dispose() {
     _wait?.cancel();
     _driver.dispose();
+    _passive.dispose();
     _breath.dispose();
     super.dispose();
   }

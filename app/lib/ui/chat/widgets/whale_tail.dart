@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../performance/refresh_rate.dart';
 import '../../theme/motion.dart';
 
 /// DeepSeek 官方蓝。浅色玻璃上约 3.9–4.3:1(图形的 3:1 线以上)。
@@ -144,9 +145,11 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   Duration _elapsed = Duration.zero;
   bool _enabled = true;
   final _repaint = ValueNotifier<int>(0);
+  final _passive = PassiveMotionHandle();
   WhaleAtlas? _atlas = WhaleSprites.cached;
   bool _reduced = false;
   bool _effects = true;
+  bool _tickersEnabled = true;
 
   /// 交叉淡变的时长。
   static const _blend = Duration(milliseconds: 320);
@@ -191,8 +194,10 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    // 融合：保留 activityWhale 独立开关 + TickerMode，另加 passive 标记。
     _effects = AppMotion.activityWhale(context);
     _enabled = TickerMode.valuesOf(context).enabled;
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _sync();
   }
 
@@ -212,6 +217,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   @override
   void dispose() {
     _stop();
+    _passive.dispose();
     _repaint.dispose();
     super.dispose();
   }
@@ -239,6 +245,11 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
       _stop();
       _repaint.value++;
     }
+    _syncPassive();
+  }
+
+  void _syncPassive() {
+    _passive.setActive(_ticker.isActive && _tickersEnabled && widget.level <= 1 && _from == null);
   }
 
   void _start() {
@@ -277,6 +288,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
         _mix = 1;
         _phase.remove(_from);
         _from = null;
+        _syncPassive();
       }
     }
     _repaint.value++;

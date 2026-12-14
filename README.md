@@ -186,15 +186,32 @@ Android JVM 的 `ProcessLaunchGuardTest` 把 Root 启动点纳入白名单：v16
 
 ## 安装
 
-安装要求 Android 8.0（API 26）及以上，本仓库只提供 **arm64** 包；x86_64 设备请用[原版](https://github.com/ccch1mneyyy/dsh-go/releases)。
+**本仓库只出 Android arm64 包**（x86_64 设备请用[原版](https://github.com/ccch1mneyyy/dsh-go/releases)）。
 
 1. 取正式包 `dsh-go-<version>-arm64.apk`；想与现有安装并存，再取 `dsh-go-<version>-arm64-chroot.apk`（包名 `...dsh_app.chroot`，可与原版并存）
 2. 覆盖同签名的旧 fork 包：APK 用维护者的 debug keystore 签名（指纹 `2DA16A93……808284D9`），可直接覆盖安装、不丢数据；若要覆盖**原版**包，因签名不同需先卸载原版（会丢数据，务必先备份）
 3. **装之前先备份**，本包的行为与原版不同，出问题不可逆
 
+### Android 支持
+
+- **系统**：Android 8.0（API 26）及以上，**仅 arm64**（本仓库不出 32 位 ARM、不出 x86_64；模拟器/平板请用[原版](https://github.com/ccch1mneyyy/dsh-go/releases)）。
+- **本机环境**：内置完整 Ubuntu 环境，建议预留约 1 GB 存储；只连电脑上的 DSH 或只用酒馆时无需安装本机环境。
+- **手机操控**：无障碍 + Shizuku/ADB（Android 14+ 支持不打扰模式）；**本 fork 另可用 root 直接执行**。
+- **其他**：App 外悬浮桌宠、应用内 APK 自更新。
+- **签名冲突**：装过签名不同的早期测试包或自编译 debug 包时无法覆盖官方版；先导出对话再卸载重装（卸载会清空本机对话与环境）。
+
+### 连接主机
+
+- **SSH**：目标主机开启 SSH 并安装 `@deepseek-ai/dsh`，支持 App 托管启动或直连已有实例。
+- **DSH Remote**：无需端口转发，端到端加密，支持账号登录或扫码配对电脑。
+
+### 后台保活
+
+- **Android**：按「设置 › 后台运行」指引关闭电池优化、保留常驻通知并在最近任务中锁定 App（支持小米/vivo/OPPO/华为/荣耀直达跳转）；更强保活可按需开启可选静音音频或后台定位保护（不存不发坐标）。远程连接由独立服务维持。
+
 ## 构建与发布
 
-push 到 `main` **不会**自动构建：`ci.yml` 只在 PR 或手动运行，iOS / OHOS 四个 workflow 已去掉 `push` 触发，PR Gate 在 fork 里被 GitHub 默认停用。
+push 到 `main` **不会**自动构建：`ci.yml` 只在 PR 或手动运行，PR Gate 在 fork 里被 GitHub 默认停用。本 fork 只出 Android 包。
 
 出包走 Actions → **Release APK** → Run workflow：
 
