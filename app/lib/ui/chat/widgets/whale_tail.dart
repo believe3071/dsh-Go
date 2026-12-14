@@ -249,7 +249,8 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   }
 
   void _syncPassive() {
-    _passive.setActive(_ticker.isActive && _tickersEnabled && widget.level <= 1 && _from == null);
+    // root 用 Timer.periodic（非 Ticker），所以在跑 = _timer != null
+    _passive.setActive(_timer != null && _tickersEnabled && widget.level <= 1 && _from == null);
   }
 
   void _start() {
