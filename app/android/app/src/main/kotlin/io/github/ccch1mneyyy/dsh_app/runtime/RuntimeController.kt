@@ -304,6 +304,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         if (enabled) {
             edit.putBoolean(K_TAWC_ENGINE, false)
             edit.putBoolean(K_CHROOT_ENGINE, false)
+            // rootEngine only has an effect under chroot; leaving it on would show a
+            // lit switch that nothing honours. Keep it in sync with the master switch.
+            edit.putBoolean(K_ROOT_ENGINE, false)
         }
         edit.apply()
         emitStatus()
@@ -320,6 +323,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         if (enabled) {
             edit.putBoolean(K_DIRECT_ENGINE, false)
             edit.putBoolean(K_CHROOT_ENGINE, false)
+            // See setDirectEngine: root mode is chroot-only, so don't leave it armed
+            // when another launch method takes over.
+            edit.putBoolean(K_ROOT_ENGINE, false)
         }
         edit.apply()
         emitStatus()
