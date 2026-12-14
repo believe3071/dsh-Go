@@ -112,6 +112,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     // old cleanup tear down the fresh binds (/dev/pts comes back empty, /proc disappears),
     // which is the "terminal breaks after restarting the engine only" report.
     @Volatile private var stopInFlight = false
+    // Set when a stop ends with the old process handle still unreaped. A chroot guest's
+    // `su` wrapper can deliver onExit seconds after the kill/umount settled (the wrapper
+    // lingers while magiskd hands the guest off), so `process` stays non-null long after
+    // the stop worker finished. A start arriving in that window queues instead of being
+    // silently swallowed by the running-engine guard below.
+    @Volatile private var stopReaping = false
     @Volatile private var pendingStart = false
     // A phone draft save may stage only within the ready runtime captured by its button press.
     // Independent of bundled-skill attachment grants; it never borrows their write permission.
@@ -531,7 +537,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     @Synchronized internal fun prepareServiceStart(recreated: Boolean): Boolean {
         if (safShare.state.runtimeBlocked) return false
-        if (resetting || phase == Phase.INSTALLING || phase == Phase.STOPPING) return false
+        if (resetting || phase == Phase.INSTALLING) return false
+        if (phase == Phase.STOPPING && recreated) return false
+        // A restart's START can land while a stop worker is still running. Accept it:
+        // startProcess queues it (stopInFlight / stopReaping window) and resumeAfterStop
+        // releases the launch once the stop settles, instead of dropping the request here.
         val options = serviceRecovery.optionsForStart(recreated) ?: run {
             if (recreated) note("[dsh-app] service recreation skipped: no recoverable launch options")
             return false
@@ -761,7 +771,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     @Synchronized internal fun startProcess(): Boolean {
         if (safShare.state.runtimeBlocked) return false
-        if (process != null || phase == Phase.INSTALLING) return true
         if (stopInFlight) {
             // A previous stop is still killing the guest and unmounting its binds. Its
             // `umount -l` targets the same rootfs paths this launch would bind, so starting
@@ -770,7 +779,22 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             pendingStart = true
             return true
         }
-        if (phase == Phase.STOPPING) return true
+        if (process != null) {
+            // Must stay ahead of the INSTALLING check: an unreaped old handle is not a
+            // running engine. A stop that already released the worker leaves stopReaping
+            // set until onExit clears the handle; a start arriving then would otherwise
+            // be dropped here and the engine would sit stopped until the next tap.
+            if (!stopReaping) return true
+            pendingStart = true
+            return true
+        }
+        if (phase == Phase.INSTALLING) return true
+        if (phase == Phase.STOPPING) {
+            // The stop worker released its slot but has not published INSTALLED yet:
+            // queue behind resumeAfterStop instead of dropping the request.
+            pendingStart = true
+            return true
+        }
         serviceRecovery.beginRun()
         lastLaunch = null
         val problem = try {
@@ -999,6 +1023,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         }
         setPhase(Phase.STOPPING)
         stopInFlight = true
+        stopReaping = true
         p.stop()
         // p.stop() returns immediately: the killer/umount worker runs on its own thread.
         // Wait for it on the single worker, where a queued start will line up behind it.
@@ -1014,7 +1039,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** Runs once a stop's kill/umount work has finished; releases a start queued meanwhile. */
     @Synchronized private fun resumeAfterStop() {
         if (!resetting && phase == Phase.STOPPING) setPhase(Phase.INSTALLED)
-        if (pendingStart) {
+        // Hold the start until the old handle is reaped: releasing it against a live
+        // `process` would hit startProcess's running guard and drop the request. The
+        // onExit handler re-posts this once the handle clears (stopReaping window).
+        if (pendingStart && process == null) {
             pendingStart = false
             startProcess()
         }
@@ -1476,6 +1504,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             if (source.startupError != null) source.launchDiagnostics.failed("startFailed")
             else if (!expected && stopGen < runGen) source.launchDiagnostics.failed("exit:$code")
             process = null
+            stopReaping = false
+            if (pendingStart) main.post { resumeAfterStop() }
             PhoneControl.peek()?.onEngineStopped()
             baseUrl = null
             token = null
