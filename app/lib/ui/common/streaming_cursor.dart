@@ -51,7 +51,9 @@ class _StreamingCursorState extends State<StreamingCursor> with SingleTickerProv
     } else {
       _driver.setEnabled(true);
     }
-    _passive.setActive(_controller.isAnimating && TickerMode.valuesOf(context).enabled);
+    // LowFpsRepeat drives the controller from a Timer, so isAnimating stays false;
+    // gate on the driver's own state instead or the passive handle never registers.
+    _passive.setActive(_driver.enabled && TickerMode.valuesOf(context).enabled);
   }
 
   @override
