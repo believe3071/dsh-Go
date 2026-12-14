@@ -79,6 +79,19 @@ check app/lib/ui/theme/motion.dart 'bool thinkingOrb('
 check app/lib/ui/theme/motion.dart 'bool thinkingTicker('
 check app/lib/ui/chat/widgets/thinking_pill.dart 'Timer.periodic(const Duration(milliseconds: 33)'
 check app/lib/ui/settings/performance_page.dart 'performanceSkeleton'
+# 融合：LowFpsRepeat 必须仍在实际驱动环境动效（换成 controller.repeat() 就会每帧 scheduleFrame，
+# 帧流不断 → LTPO 无法降频，省电失效）。守定义之外还要守用法。
+check app/lib/ui/chat/widgets/assistant_message.dart 'LowFpsRepeat(_breath'
+check app/lib/ui/common/status_dot.dart 'LowFpsRepeat(pulse)'
+check app/lib/ui/chat/dsh_ui/dsh_ui_skeleton.dart 'LowFpsRepeat(_pulse'
+# 融合：PassiveMotionHandle 标记环境帧，RefreshRateService 才不会为它们申请最高刷新率。
+check app/lib/performance/refresh_rate.dart 'class PassiveMotionHandle'
+check app/lib/ui/common/status_dot.dart 'PassiveMotionHandle'
+check app/lib/ui/common/streaming_cursor.dart 'PassiveMotionHandle'
+check app/lib/ui/chat/widgets/whale_tail.dart 'PassiveMotionHandle'
+# 上游 1.9.2 新增的刷新率/帧缓存开关
+check app/lib/performance/performance_state.dart "performance.refresh_rate"
+check app/lib/performance/performance_state.dart "performance.frame_cache"
 # root 引擎：chroot 内以 uid 0 运行引擎（rootMode 关掉 setpriv 降权），由设置页开关控制
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'rootMode'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'if (!rootMode)'
