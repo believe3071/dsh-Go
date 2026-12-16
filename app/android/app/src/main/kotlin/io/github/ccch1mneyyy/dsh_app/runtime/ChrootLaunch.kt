@@ -381,7 +381,11 @@ object ChrootLaunch {
             append("    [ \"\${20}\" = \"\$CHILD_START\" ] && kill -9 \$child 2>/dev/null || :\n")
             append("  fi\n")
             append("  cleanup\n")
-            append(") &\n")
+            // Keep the watchdog (and its `sleep` child) off the launch script's stdout/stderr
+            // pipes. The app's exit waiter joins those pumps with a 2s timeout before it
+            // reports onExit; an orphaned sleep that still held the pipe delayed onExit (and
+            // so the queued restart) by up to ~2.4s.
+            append(") >/dev/null 2>&1 &\n")
             append("watchdog=\$!\n")
             // Normal stop: reap the watchdog so it cannot linger and fire a stale kill.
             append("wait \$child\n")

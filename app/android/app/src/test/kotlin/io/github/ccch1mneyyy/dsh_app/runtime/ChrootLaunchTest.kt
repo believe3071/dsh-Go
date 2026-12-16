@@ -202,4 +202,13 @@ class ChrootLaunchTest {
         assertTrue(s.launch.contains(".dsh-android-tools-v1"))
         assertTrue(s.launch.contains("[ -f '"))
     }
+
+    @Test
+    fun watchdogKeepsOffTheLaunchPipes() {
+        // The watchdog's sleep child inherits stdout/stderr; if it outlives the launch
+        // script it holds the pipes open past p.waitFor(), the exit waiter's out.join(2000)
+        // burns its full timeout, and the queued restart starts ~2s late.
+        val launch = planScripts().launch
+        assertTrue(launch.contains(") >/dev/null 2>&1 &"))
+    }
 }
