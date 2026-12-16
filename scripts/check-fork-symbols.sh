@@ -95,6 +95,8 @@ check app/lib/performance/performance_state.dart "performance.frame_cache"
 # root 引擎：chroot 内以 uid 0 运行引擎（rootMode 关掉 setpriv 降权），由设置页开关控制
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'rootMode'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'if (!rootMode)'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'ANDROID_TOOLS'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'chroot /proc/1/root'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'rootMode = rootEngine'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'rootEngine: Boolean'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt 'rootEngineEnabled'

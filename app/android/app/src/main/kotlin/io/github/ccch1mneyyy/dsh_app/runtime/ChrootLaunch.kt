@@ -25,6 +25,9 @@ object ChrootLaunch {
     const val NO_CHROOT = "chrootNoChroot"
     const val NO_SETPRIV = "chrootNoSetpriv"
 
+    /** Android CLI tools wrapped into the guest's /usr/local/bin (see the launch script). */
+    private val ANDROID_TOOLS = listOf("am", "pm", "input", "dumpsys", "settings", "cmd", "svc", "getprop", "logcat")
+
     /** Command and scripts are written under the app's private files dir, mode 0700. */
     data class Plan(
         val argv: List<String>,
@@ -306,6 +309,22 @@ object ChrootLaunch {
             append(' ').append(if (rootMode) 0 else appUid).append(' ').append(if (rootMode) 0 else appUid)
             append(' ').append(shellQuote(groups.joinToString(",")))
             append(" || :\n")
+            // Android CLI helpers for the guest's Ubuntu shell: its PATH has no
+            // /system/bin and Android binaries cannot link against the Ubuntu root (no
+            // /linkerconfig, no APEX contents), so each helper re-enters the real
+            // Android root via /proc/1/root. Only rootMode (uid 0) has CAP_SYS_CHROOT;
+            // the dropped app uid would fail with EPERM. Written here (running as root)
+            // so previous root-owned files in usr/local/bin cannot block the write.
+            if (rootMode) {
+                val binDir = root + "/usr/local/bin"
+                append("mkdir -p ").append(shellQuote(binDir)).append(" 2>/dev/null || :\n")
+                ANDROID_TOOLS.forEach { name ->
+                    append("printf '%s\\n' '#!/bin/sh' ")
+                        .append(shellQuote("exec /usr/sbin/chroot /proc/1/root /system/bin/$name \"\$@\""))
+                        .append(" > ").append(shellQuote("$binDir/$name")).append(" 2>/dev/null && chmod 755 ")
+                        .append(shellQuote("$binDir/$name")).append('\n')
+                }
+            }
             append("chroot ").append(shellQuote(root))
             append(" /usr/bin/env -i")
             assignments.forEach { a -> append(' '); append(shellQuote(a)) }

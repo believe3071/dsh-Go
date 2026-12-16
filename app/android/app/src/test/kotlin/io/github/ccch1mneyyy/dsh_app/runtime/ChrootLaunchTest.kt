@@ -181,4 +181,19 @@ class ChrootLaunchTest {
         // Root-owned files must go back to the app uid or the next tawcroot start breaks.
         assertTrue(s.cleanup.contains("-user 0 -exec chown -h 10123:10123"))
     }
+
+    @Test
+    fun androidCliWrappersReenterTheRealAndroidRoot() {
+        val s = planScripts(rootMode = true)
+        // The guest's Ubuntu root has no /linkerconfig and no APEX contents, so Android
+        // binaries only run after chrooting to the real Android root via /proc/1/root.
+        for (name in listOf("am", "pm", "input", "dumpsys", "settings", "cmd", "svc", "getprop", "logcat")) {
+            assertTrue(s.launch.contains("/usr/local/bin/$name'"))
+            assertTrue(s.launch.contains("exec /usr/sbin/chroot /proc/1/root /system/bin/$name"))
+        }
+        // Written before the guest chroot so the first shell already has them.
+        assertTrue(s.launch.indexOf("/usr/local/bin/am'") < s.launch.indexOf("chroot '"))
+        // Only rootMode can chroot to /proc/1/root; the dropped app uid has no CAP_SYS_CHROOT.
+        assertFalse(planScripts(rootMode = false).launch.contains("/usr/local/bin/am'"))
+    }
 }
