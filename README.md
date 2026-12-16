@@ -1,6 +1,6 @@
 > ## ⚠️ 这是原版的修改版本
 >
-> 本仓库是**个人 fork**：跟随上游至 **v1.9.2**，新增 **Root 执行后端**、**三档 AI 终端权限**（原版 / 进阶 / 高危）、**胶囊显示开关**、**Root 命令放宽（120 秒 / 8 KiB）**、**chroot 启动引擎（实验）**，并提供 **`chroot` 测试包**。由你决定 AI 能执行哪些命令，默认关闭。其中**三档终端权限**与**插件描述自动翻译**移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)。
+> 本仓库是**个人 fork**：跟随上游至 **v2.0.0**，新增 **Root 执行后端**、**三档 AI 终端权限**（原版 / 进阶 / 高危）、**胶囊显示开关**、**Root 命令放宽（120 秒 / 8 KiB）**、**chroot 启动引擎（实验）**，并提供 **`chroot` 测试包**。由你决定 AI 能执行哪些命令，默认关闭。其中**三档终端权限**与**插件描述自动翻译**移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)。
 >
 > **进阶模式有白名单与路径保护；高危模式不给任何保护——它可以把手机变砖、删光数据、暴露隐私。**
 >
@@ -106,9 +106,9 @@
 
 ### 8. Runtime：Node 24 与系统包更新
 
-内置 runtime 版本 `r16-dsh0.3.0-rc.1-node24.23.0-ubuntu24.04.5`：
+内置 runtime 版本 `r17-dsh0.3.0-rc.2-node24.23.0-ubuntu24.04.5`：
 
-- **Node.js 24.23.0**（上游 pin 24.22.3，这里升一个补丁版；arm64 与 x64 的 tar.xz 都以 sha256 pin 住）、DSH 引擎 **0.3.0-rc.1**、Ubuntu noble 24.04.5、proot 5.1.107.105
+- **Node.js 24.23.0**（上游 pin 24.22.3，这里升一个补丁版；arm64 与 x64 的 tar.xz 都以 sha256 pin 住）、DSH 引擎 **0.3.0-rc.2**、Ubuntu noble 24.04.5、proot 5.1.107.105
 - Ubuntu 锁文件重新解析，19 个包升到新版本：ca-certificates 20261130、tzdata 2026f、openssl 3.0.13-0ubuntu3.18、git 2.43.0-…7.5、perl 系列 0.7、krb5 系列 2.12、libsasl2 5ubuntu3.2、libssh-4 0.6、libexpat1 0.8、libnghttp2-14 0.5、libbrotli1 1.1.0-2ubuntu0.1 等
 - **放宽 base 校验**：`RuntimeUpgradeCompatibility.sameBaseRelease()` 只比较 Ubuntu 的 `major.minor`，24.04.5 → 24.04.6 这类常规点版本不再阻断引擎更新；24.04 → 26.04 仍然拒绝。旧包收养不再因 python3 哈希差异被拒（`/opt/python` 由 `EngineUpgrade` 保留）
 
@@ -177,10 +177,12 @@ Android JVM 的 `ProcessLaunchGuardTest` 把 Root 启动点纳入白名单：v16
 
 - **本机运行**：App 内安装 Ubuntu、Node.js 与 DSH，无需另装 Termux
 - **远程连接**：SSH / DSH Remote 接电脑或服务器
-- **聊天与工具**：模型切换、图片、语音、工具审批与提问
-- **插件界面**：原生工具卡、表单、面板
+- **多 Agent 后端**（v2.0.0）：按主机切换 **DSH / Claude Code / Codex / ACP 智能体**（Antigravity、Gemini、OpenCode、Qwen、Goose、Pi、自定义 ACP）；也能从 App 经 SSH 一键部署独立 Agent 主机（无需在电脑装 DSH）
+- **聊天与工具**：模型切换、图片、语音、工具审批与提问、时间线、流式交互卡片
+- **插件与连接器**：插件市场、自定义 MCP 服务器、飞书/钉钉/Notion 等官方连接器
+- **通知与灵动岛**：Android 实时更新、小米焦点通知、会话完成/失败提醒
 - **手机操控**：读屏、点按、输入；**本 fork 另可用 root 直接执行**
-- **外观**：主题、图标、桌宠
+- **外观与娱乐**：主题、图标、桌宠、伙伴小屋、酒馆、创意工坊
 
 细节与限制见[原项目文档](https://github.com/ccch1mneyyy/dsh-go)。
 
