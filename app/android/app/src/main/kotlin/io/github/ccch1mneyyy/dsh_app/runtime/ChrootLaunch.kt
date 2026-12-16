@@ -83,8 +83,6 @@ object ChrootLaunch {
         appPid: Int,
         // Resolved by SuPath: /system/bin/su is absent on Magisk 30.3+ and before KSU authorization.
         suPath: String,
-        // Host mounts under /dev, read in-process; tests inject a fixed list.
-        devMounts: List<String> = devSubMounts(),
         // Experimental: keep the guest at uid 0 instead of dropping to the app uid.
         // Requires the phone/siwc bridges to authenticate a rooted peer (token/secret),
         // and the exit cleanup to hand root-owned files back to the app uid.
@@ -156,31 +154,24 @@ object ChrootLaunch {
         val guestPid = File(scriptDir, "chroot-guest.pid")
         scriptDir.mkdirs()
         val guestPidQ = shellQuote(guestPid.absolutePath)
-        // /dev's children that the host actually has. Reading the namespace's own mount
-        // table keeps this per-ROM: Android 13 has devpts/binderfs/cgroup/usb-ffs/...,
-        // other versions differ. Nothing is hard-coded and a missing /dev/shm simply
-        // produces no bind for it.
-        val devChildren = devMounts.distinct()
-            .filter { it.startsWith("/dev/") && it != "/dev/pts/ptmx" }
-        // /dev/pts is always listed: the self-heal block below may mount a fresh devpts
-        // there even when the host has none, and cleanup must not leave it behind.
-        val devTargets = (devChildren.map { root + it } + listOf(root + "/dev/pts")).distinct()
+        // Only /dev/pts needs its own bind. The host's /dev is a tmpfs, so its plain
+        // nodes (/dev/null, /dev/urandom, /dev/binder, ...) arrive with the /dev bind
+        // itself. The other /dev submounts (binderfs, cgroup mounts, usb-ffs, ...) are
+        // host-side only: no engine process holds an fd on them (phone control uses
+        // abstract sockets) and Android commands re-enter the real root via /proc/1/root.
+        // Binding just pts saves ~300 ms of fork+exec per start; the devpts fallback
+        // below still mounts a fresh instance if the host had none to bind.
+        val devChildren = listOf("/dev/pts")
+        val devTargets = devChildren.map { root + it }.distinct()
 
-        val mountLines = binds.map { (host, guest, target) ->
+        val mountLines = binds.map { (host, _, target) ->
             val t = shellQuote(target)
             // Flat bind only. /dev's children are handled by devLines, one explicit bind
             // each, because --rbind is not reliable across toybox builds (0.8.6 accepts
             // it, returns 0, and binds a single level).
-            // A crash, or an engine-only restart whose old guest was not fully reaped,
-            // can leave a bind behind; a new bind stacked on a stale one exposes the old
-            // (often empty) subtree, so detach any leftover first.
-            // The stock rootfs tar has no system/apex/sdcard/storage entries, and a
-            // force-stopped previous run can leave them behind as mode 000. Ensure a
-            // real, traversable directory exists before bind-mounting onto it.
-            "mkdir -p $t 2>/dev/null || :\n" +
-                "chmod 755 $t 2>/dev/null || :\n" +
-                "umount -l $t 2>/dev/null || :\n" +
-                "mount -o bind ${shellQuote(host)} $t || exit 91\n" +
+            // The target directories are created in one mkdir/chmod batch and any stale
+            // mounts are detached by the single umount pass before them.
+            "mount -o bind ${shellQuote(host)} $t || exit 91\n" +
                 // Store the bare path (no quotes): `for m in $mounted` word-splits
                 // on spaces, and a literal quote would be passed to umount as part
                 // of the path. These rootfs paths contain no spaces.
@@ -192,9 +183,7 @@ object ChrootLaunch {
         val devLines = devChildren.map { m ->
             val target = root + m
             val t = shellQuote(target)
-            "mkdir -p $t 2>/dev/null || :\n" +
-                "umount -l $t 2>/dev/null || :\n" +
-                "mount -o bind ${shellQuote(m)} $t 2>/dev/null && mounted=\"${target} \$mounted\" " +
+            "mount -o bind ${shellQuote(m)} $t 2>/dev/null && mounted=\"${target} \$mounted\" " +
                 "|| echo \"[chroot] bind $m failed\" >&2"
         } + listOf(
             // Self-heal. If the bind above failed, or a previous run left an empty devpts
@@ -218,8 +207,16 @@ object ChrootLaunch {
         )
         // -l: /dev keeps its child mounts busy, so a plain umount fails with EBUSY and
         // leaves the whole subtree (devpts included) behind. Children first, then parents.
-        val umountLines = devTargets.asReversed().map { "umount -l ${shellQuote(it)} 2>/dev/null || :" } +
-            binds.asReversed().map { (_, _, target) -> "umount -l ${shellQuote(target)} 2>/dev/null || :" }
+        // One umount invocation takes every path in that order (toybox walks the operands
+        // and keeps going after a miss), so 40+ forks collapse into one call; the same
+        // batching applies to mkdir and chmod. The stock rootfs tar has no
+        // system/apex/sdcard/storage entries, and a force-stopped previous run can leave
+        // them behind as mode 000, so ensure real, traversable directories exist first.
+        val bindTargets = binds.map { it.third }
+        val umountAll = (devTargets.asReversed() + binds.asReversed().map { it.third }).distinct()
+        val umountOne = "umount -l " + umountAll.joinToString(" ") { shellQuote(it) } + " 2>/dev/null || :"
+        val mkdirAll = "mkdir -p " + (bindTargets + devTargets).distinct().joinToString(" ") { shellQuote(it) } + " 2>/dev/null || :"
+        val chmodAll = "chmod 755 " + bindTargets.distinct().joinToString(" ") { shellQuote(it) } + " 2>/dev/null || :"
         // The guest runs as the app uid (PhoneBridge authenticates SO_PEERCRED against it),
         // but the stock rootfs has no such account. bash then cannot resolve \u and prints
         // "I have no name!", and Debian's /etc/bash.bashrc probes `groups`, which prints
@@ -296,7 +293,14 @@ object ChrootLaunch {
             // its lazy umount had not completed, the old binds are still there. Stacking
             // a new bind on top exposes the stale (often empty) subtree, which is what
             // leaves the guest with /dev/ptmx but no devpts. Children first, then parents.
-            umountLines.forEach { append(it); append('\n') }
+            // Skip the umount pass entirely on a clean start: no path under the rootfs
+            // in the mount table means there is nothing to detach (saves a fork and the
+            // toybox walk). Any leftover line means the full ordered umount runs.
+            append("if grep -qF ").append(shellQuote("$root/")).append(" /proc/self/mountinfo 2>/dev/null; then\n")
+            append("  ").append(umountOne).append("\n")
+            append("fi\n")
+            append(mkdirAll).append('\n')
+            append(chmodAll).append('\n')
             mountLines.forEach { append(it); append('\n') }
             // Must come after the /dev bind: until then $ROOTFS/dev/pts is the rootfs's
             // own empty directory; binding the host's devpts onto it is what gives the
@@ -390,7 +394,7 @@ object ChrootLaunch {
             append("#!/system/bin/sh\n")
             // Unmount first: chown -R over a live /system or /apex bind would rewrite
             // the host's files. The guest-owned subtrees never include those mounts.
-            umountLines.forEach { append(it); append('\n') }
+            append(umountOne).append('\n')
             append("rm -f $guestPidQ 2>/dev/null || :\n")
             if (rootMode) {
                 // A uid-0 guest leaves root-owned files behind; the next tawcroot/proot
@@ -423,22 +427,6 @@ object ChrootLaunch {
             cleanupScript = cleanup,
             guestPidFile = guestPid,
         )
-    }
-
-    /**
-     * Mount points below /dev in this process's mount namespace, as the launch script will
-     * see them. Android 13 has devpts/binderfs/cgroup/usb-ffs/... and the set differs per
-     * ROM, so it is read here instead of hard-coding device names. A bind onto a path the
-     * host does not have would fail; enumerating avoids generating one.
-     */
-    private fun devSubMounts(): List<String> = try {
-        File("/proc/self/mounts").readLines().mapNotNull { line ->
-            val fields = line.split(' ')
-            val point = fields.getOrNull(1)?.replace("\\040", " ") ?: return@mapNotNull null
-            if (point.startsWith("/dev/")) point else null
-        }.distinct()
-    } catch (_: Exception) {
-        emptyList()
     }
 
     /**

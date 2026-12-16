@@ -4,6 +4,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.attribute.PosixFilePermissions
 
 /**
  * Repairs file permissions in the bundled rootfs before any launch mode starts.
@@ -205,6 +206,11 @@ object RootfsSelfHeal {
         return TmpReset(replaced = true, stale = stale.takeIf { it.exists() })
     }
 
+    /** True when [file] is exactly owner rw (0600): a root-owned file then needs no chmod. */
+    private fun isMode600(file: File): Boolean = runCatching {
+        PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath(), LinkOption.NOFOLLOW_LINKS)) == "rw-------"
+    }.getOrDefault(false)
+
     fun run(rootfs: File, runtimeVersion: String, chmod: Chmod = hostChmod): Result {
         val failed = mutableListOf<String>()
         // Unconditional: a stale root-owned plugin link breaks the app-side preflight even
@@ -238,8 +244,13 @@ object RootfsSelfHeal {
             }
             repaired = true
         }
+        // A uid-0 guest (rootMode) writes the credentials as root:root 0600. Chmod by the
+        // app uid then fails EPERM although the mode is already right, which used to trigger
+        // an extra `su` repair on every start; only chmod when the mode is actually wrong.
         val credentials = File(rootfs, "root/.dsh/.credentials.yaml")
-        if (credentials.isFile && !chmod.run(credentials, "600", false)) failed += "credentials"
+        if (credentials.isFile && !isMode600(credentials) && !chmod.run(credentials, "600", false)) {
+            failed += "credentials"
+        }
         val tmp = File(rootfs, "tmp")
         if (tmp.isDirectory && !chmod.run(tmp, "1777", false)) failed += "tmp"
         bindSources.forEach { relative ->

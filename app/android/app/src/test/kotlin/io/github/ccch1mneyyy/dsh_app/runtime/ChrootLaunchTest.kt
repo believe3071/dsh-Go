@@ -11,7 +11,8 @@ import java.nio.file.Files
  * Guards the mount layout of the chroot launcher. `/dev/pts` is a separate devpts mount on
  * Android; a plain `mount -o bind /dev` left the guest without it, so node-pty could not
  * open `/dev/ptmx` and the terminal never started. `--rbind` is not used: toybox 0.8.6
- * accepts it, returns 0, and binds one level only. Each `/dev` child is bound explicitly.
+ * accepts it, returns 0, and binds one level only. Only `/dev/pts` is bound explicitly;
+ * the other /dev submounts are host-side only.
  *
  * The launcher also unmounts leftovers before binding, and verifies `/dev/pts` and `/proc`
  * afterwards: an engine-only restart reuses the app's mount namespace, and a stale mount
@@ -26,7 +27,6 @@ class ChrootLaunchTest {
 
     private fun planScripts(
         appUid: Int = 10123,
-        devMounts: List<String> = listOf("/dev/pts", "/dev/binderfs", "/dev/usb-ffs/adb"),
         rootMode: Boolean = false,
     ): Scripts {
         val root = Files.createTempDirectory("chroot-rootfs").toFile()
@@ -42,7 +42,7 @@ class ChrootLaunchTest {
             "/bin/sh", "-c", "exec /usr/local/bin/dsh web",
         )
         val plan = ChrootLaunch.prepare(
-            root, scripts, argv, appUid, 4242, "/system/bin/su", devMounts = devMounts,
+            root, scripts, argv, appUid, 4242, "/system/bin/su",
             rootMode = rootMode,
         )
         return Scripts(
@@ -60,7 +60,10 @@ class ChrootLaunchTest {
         assertFalse(launch.contains("--rbind"))
         assertTrue(launch.contains("mount -o bind '/dev' '"))
         assertTrue(launch.contains("mount -o bind '/dev/pts' '"))
-        assertTrue(launch.contains("mount -o bind '/dev/binderfs' '"))
+        // Only pts is bound under /dev: the host's other /dev submounts (binderfs,
+        // cgroups, usb-ffs ...) are not used by the guest and cost ~300 ms per start.
+        assertFalse(launch.contains("mount -o bind '/dev/binderfs' '"))
+        assertFalse(launch.contains("mount -o bind '/dev/usb-ffs"))
         // Parent before children, or the /dev bind wipes them out.
         assertTrue(
             launch.indexOf("mount -o bind '/dev' '") <

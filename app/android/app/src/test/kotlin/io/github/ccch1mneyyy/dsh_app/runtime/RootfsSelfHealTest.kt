@@ -64,6 +64,20 @@ class RootfsSelfHealTest {
     }
 
     @Test
+    fun credentialsAlreadyAt600SkipTheChmodThatWouldFailOnARootOwnedFile() {
+        val root = rootfs()
+        val credentials = File(root, "root/.dsh/.credentials.yaml")
+        Files.setPosixFilePermissions(
+            credentials.toPath(),
+            java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"),
+        )
+        val chmod = Recorder()
+        val result = RootfsSelfHeal.run(root, "r15-abc_123", chmod)
+        assertTrue(result.failed.isEmpty())
+        assertTrue(chmod.calls.none { it.second == ".credentials.yaml" })
+    }
+
+    @Test
     fun reclaimHandsRootOwnedTreesBackToTheAppUid() {
         val root = rootfs()
         val script = RootfsSelfHeal.reclaimScript(root, 10123)
