@@ -141,7 +141,7 @@ chroot 启动默认会把引擎降到 App uid 运行（见 9.1）。本分支额
   - `/tmp` 若是 0777 会被 DSH 的 spill store 判为不安全，启动前重建
 - **风险**：引擎以 root 运行意味着模型侧的工具调用继承 root 权限。三档终端权限的门（`ShellGuard`）仍然生效，但**引擎进程本身**是 root——这是本分支与 main 最大的行为差异，仅在明确需要时打开
 - 切到 tawcroot / 直接启动时会自动解除 root 模式
-- root 模式下，启动脚本会在 guest 的 `/usr/local/bin/` 里放 9 个 wrapper（`am`、`pm`、`input`、`dumpsys`、`settings`、`cmd`、`svc`、`getprop`、`logcat`），内容为 `exec /usr/sbin/chroot /proc/1/root /system/bin/<命令> "$@"`，所以在 Ubuntu shell 里能直接调用 Android 命令；guest 的 PATH 不加 `/system/bin`，也不做 `/linkerconfig`/`/apex` 的 bind。该 wrapper 依赖 uid 0 的 `CAP_SYS_CHROOT`，非 root 模式会 `EPERM`；runtime 重装 rootfs 后会丢，下次启动自动重写。
+- root 模式下，启动脚本会在 guest 的 `/usr/local/bin/` 里放 9 个 wrapper（`am`、`pm`、`input`、`dumpsys`、`settings`、`cmd`、`svc`、`getprop`、`logcat`），内容为 `exec /usr/sbin/chroot /proc/1/root /system/bin/<命令> "$@"`，所以在 Ubuntu shell 里能直接调用 Android 命令；guest 的 PATH 不加 `/system/bin`，也不做 `/linkerconfig`/`/apex` 的 bind。该 wrapper 依赖 uid 0 的 `CAP_SYS_CHROOT`，非 root 模式会 `EPERM`；首次启动（或版本戳 `.dsh-android-tools-v1` 不匹配/文件缺失时）写入，之后启动直接跳过（约 9ms）；runtime 重装 rootfs 后会自动重建。
 
 ### 9.3 低帧率动效（本分支实验）
 

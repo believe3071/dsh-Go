@@ -315,15 +315,27 @@ object ChrootLaunch {
             // Android root via /proc/1/root. Only rootMode (uid 0) has CAP_SYS_CHROOT;
             // the dropped app uid would fail with EPERM. Written here (running as root)
             // so previous root-owned files in usr/local/bin cannot block the write.
+            // A version stamp skips the ~150ms rewrite on later starts; bump the stamp
+            // name whenever the helper set or body changes, and a stale or missing file
+            // rebuilds the whole set.
             if (rootMode) {
                 val binDir = root + "/usr/local/bin"
-                append("mkdir -p ").append(shellQuote(binDir)).append(" 2>/dev/null || :\n")
+                val stamp = "$binDir/.dsh-android-tools-v1"
+                append("if [ -f ").append(shellQuote(stamp)).append(" ]")
                 ANDROID_TOOLS.forEach { name ->
-                    append("printf '%s\\n' '#!/bin/sh' ")
+                    append(" && [ -x ").append(shellQuote("$binDir/$name")).append(" ]")
+                }
+                append("; then :\nelse\n")
+                append("  mkdir -p ").append(shellQuote(binDir)).append(" 2>/dev/null || :\n")
+                append("  _df=0\n")
+                ANDROID_TOOLS.forEach { name ->
+                    append("  printf '%s\\n' '#!/bin/sh' ")
                         .append(shellQuote("exec /usr/sbin/chroot /proc/1/root /system/bin/$name \"\$@\""))
                         .append(" > ").append(shellQuote("$binDir/$name")).append(" 2>/dev/null && chmod 755 ")
-                        .append(shellQuote("$binDir/$name")).append('\n')
+                        .append(shellQuote("$binDir/$name")).append(" || _df=1\n")
                 }
+                append("  [ \"\$_df\" = 0 ] && : > ").append(shellQuote(stamp)).append(" 2>/dev/null || :\n")
+                append("fi\n")
             }
             append("chroot ").append(shellQuote(root))
             append(" /usr/bin/env -i")

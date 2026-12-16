@@ -195,5 +195,8 @@ class ChrootLaunchTest {
         assertTrue(s.launch.indexOf("/usr/local/bin/am'") < s.launch.indexOf("chroot '"))
         // Only rootMode can chroot to /proc/1/root; the dropped app uid has no CAP_SYS_CHROOT.
         assertFalse(planScripts(rootMode = false).launch.contains("/usr/local/bin/am'"))
+        // A version stamp lets later starts skip the rewrite, while a stale file rebuilds.
+        assertTrue(s.launch.contains(".dsh-android-tools-v1"))
+        assertTrue(s.launch.contains("[ -f '"))
     }
 }
