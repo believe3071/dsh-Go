@@ -2337,6 +2337,12 @@ class L10nJa extends L10n {
   String get agentScanPathReset => '自動検出に戻しました';
 
   @override
+  String get agentScanManualConfig => 'エンジンパスを手動設定';
+
+  @override
+  String get agentScanManualConfigHint => 'このホスト上の Claude や Codex などの実行ファイルパスを指定';
+
+  @override
   String get agentWslTitle => 'WSL 環境';
 
   @override
@@ -11127,6 +11133,29 @@ class L10nJa extends L10n {
   String get desktopSoundsSection => 'サウンド';
 
   @override
+  String get desktopKeyPasteAttachment => '画像やファイルを貼り付け';
+
+  @override
+  String get desktopDropTitle => 'ドロップして添付';
+
+  @override
+  String desktopDropTitleCount(int count) {
+    return 'ドロップして $count 件を添付';
+  }
+
+  @override
+  String get desktopDropHint => '画像とファイルに対応';
+
+  @override
+  String get desktopDropImagesOnlyHint => 'ここでは画像のみ対応';
+
+  @override
+  String get desktopFoldersNotSupported => 'フォルダは直接添付できません';
+
+  @override
+  String get desktopWindowTrayHardwareRender => 'ハードウェア描画に戻して再起動';
+
+  @override
   String get desktopWindowTrayOpen => '開く';
 
   @override
@@ -11134,6 +11163,9 @@ class L10nJa extends L10n {
 
   @override
   String get desktopWindowTrayQuit => '終了';
+
+  @override
+  String get desktopWindowTraySoftwareRender => 'ソフトウェア描画で再起動';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -14986,6 +15018,63 @@ class L10nJa extends L10n {
 
   @override
   String get hiveMsgSessionReset => '元のセッションを復元できなかったため、新しいセッションで続行します';
+
+  @override
+  String roomSeatActions(String name) {
+    return '$name を管理';
+  }
+
+  @override
+  String get roomSeatRebind => '新しいセッションに再接続';
+
+  @override
+  String get roomSeatRebindAbout => '古いセッションの紐付けを解除し、次回の発言時に新しいセッションで続行します';
+
+  @override
+  String get roomSeatRebindAgent => '別のエージェントに変更';
+
+  @override
+  String get roomSeatRebindAgentAbout => '席と履歴を保ったまま、別のオンラインのエージェントに引き継ぎます';
+
+  @override
+  String get roomSeatRemove => 'ルームから外す';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return '$name を外しますか？';
+  }
+
+  @override
+  String get roomSeatRemoveBody => '担当中のタスクはボードに戻され、他のメンバーが引き継げます。これまでのルーム発言と個別の会話履歴は残ります。';
+
+  @override
+  String get roomSeatRemoveConfirm => '外す';
+
+  @override
+  String get roomDelete => 'ルームを削除';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return 'ルーム「$title」を削除しますか？';
+  }
+
+  @override
+  String get roomDeleteBody =>
+      '進行中の作業を停止し、このルームの会話ログ・タスクボード・添付ファイルを削除します。各エージェントの個別チャット履歴やワークスペースのファイルは残ります。この操作は取り消せません。';
+
+  @override
+  String get roomDeleteConfirm => 'ルームを削除';
+
+  @override
+  String get hivePairSshNode => 'パソコンとしてペアリング';
+
+  @override
+  String get hivePairSshNodeAbout => 'このホストの Agent サービスと直接ペアリングし、SSH なしでもデバイス間連携できるようにします';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return '$name をペアリングしました';
+  }
 
   @override
   String get hostDetailsConnectionType => '接続方式';
@@ -24464,6 +24553,18 @@ class L10nJa extends L10n {
 
   @override
   String get remotePrivateKey => '秘密鍵';
+
+  @override
+  String get remotePrivateKeySavedKeep => '秘密鍵を保存済み（空欄で維持）';
+
+  @override
+  String get remotePasswordSavedKeep => 'パスワードを保存済み（空欄で維持）';
+
+  @override
+  String get remotePassphraseSavedKeep => 'パスフレーズを保存済み（空欄で維持）';
+
+  @override
+  String get remoteAttachTokenSavedKeep => 'ログイントークンを保存済み（空欄で維持）';
 
   @override
   String get remoteShow => '表示';

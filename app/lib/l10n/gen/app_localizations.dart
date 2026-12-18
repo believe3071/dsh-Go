@@ -4369,6 +4369,18 @@ abstract class L10n {
   /// **'已恢复自动检测'**
   String get agentScanPathReset;
 
+  /// No description provided for @agentScanManualConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动配置引擎路径'**
+  String get agentScanManualConfig;
+
+  /// No description provided for @agentScanManualConfigHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'为 Claude、Codex 等指定主机上的可执行文件路径'**
+  String get agentScanManualConfigHint;
+
   /// No description provided for @agentWslTitle.
   ///
   /// In zh, this message translates to:
@@ -20477,6 +20489,48 @@ abstract class L10n {
   /// **'声音'**
   String get desktopSoundsSection;
 
+  /// No description provided for @desktopKeyPasteAttachment.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴图片或文件'**
+  String get desktopKeyPasteAttachment;
+
+  /// No description provided for @desktopDropTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'松手添加附件'**
+  String get desktopDropTitle;
+
+  /// No description provided for @desktopDropTitleCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'松手添加 {count} 个附件'**
+  String desktopDropTitleCount(int count);
+
+  /// No description provided for @desktopDropHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持图片和常见文件'**
+  String get desktopDropHint;
+
+  /// No description provided for @desktopDropImagesOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前仅支持图片'**
+  String get desktopDropImagesOnlyHint;
+
+  /// No description provided for @desktopFoldersNotSupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不支持直接附加文件夹'**
+  String get desktopFoldersNotSupported;
+
+  /// No description provided for @desktopWindowTrayHardwareRender.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复硬件渲染并重启'**
+  String get desktopWindowTrayHardwareRender;
+
   /// No description provided for @desktopWindowTrayOpen.
   ///
   /// In zh, this message translates to:
@@ -20494,6 +20548,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'退出'**
   String get desktopWindowTrayQuit;
+
+  /// No description provided for @desktopWindowTraySoftwareRender.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用软件渲染重启'**
+  String get desktopWindowTraySoftwareRender;
 
   /// No description provided for @desktopWindowTrayTip.
   ///
@@ -27406,6 +27466,102 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'原会话未恢复，已在新会话继续'**
   String get hiveMsgSessionReset;
+
+  /// No description provided for @roomSeatActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理成员 {name}'**
+  String roomSeatActions(String name);
+
+  /// No description provided for @roomSeatRebind.
+  ///
+  /// In zh, this message translates to:
+  /// **'重绑新会话'**
+  String get roomSeatRebind;
+
+  /// No description provided for @roomSeatRebindAbout.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除旧会话绑定，下次发言时开新会话接着做'**
+  String get roomSeatRebindAbout;
+
+  /// No description provided for @roomSeatRebindAgent.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换为其他 Agent'**
+  String get roomSeatRebindAgent;
+
+  /// No description provided for @roomSeatRebindAgentAbout.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留席位与历史记录，换另一个在线 Agent 接手'**
+  String get roomSeatRebindAgentAbout;
+
+  /// No description provided for @roomSeatRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出群聊'**
+  String get roomSeatRemove;
+
+  /// No description provided for @roomSeatRemoveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出 {name}？'**
+  String roomSeatRemoveTitle(String name);
+
+  /// No description provided for @roomSeatRemoveBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'它正在处理的任务会放回看板给其他成员；之前的群内发言记录与它的独立对话都会保留。'**
+  String get roomSeatRemoveBody;
+
+  /// No description provided for @roomSeatRemoveConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出'**
+  String get roomSeatRemoveConfirm;
+
+  /// No description provided for @roomDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除群'**
+  String get roomDelete;
+
+  /// No description provided for @roomDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除群「{title}」？'**
+  String roomDeleteTitle(String title);
+
+  /// No description provided for @roomDeleteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'会停止群内正在进行的工作，并删除这个群的讨论记录、任务看板和群内附件；各 Agent 各自的独立对话与工作区文件都会保留。删除后无法恢复。'**
+  String get roomDeleteBody;
+
+  /// No description provided for @roomDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除群'**
+  String get roomDeleteConfirm;
+
+  /// No description provided for @hivePairSshNode.
+  ///
+  /// In zh, this message translates to:
+  /// **'配对为电脑节点'**
+  String get hivePairSshNode;
+
+  /// No description provided for @hivePairSshNodeAbout.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接配对该主机上的 Agent 服务，无须经过 SSH 也能跨设备互通'**
+  String get hivePairSshNodeAbout;
+
+  /// No description provided for @hivePairSshNodeDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配对 {name}'**
+  String hivePairSshNodeDone(String name);
 
   /// No description provided for @hostDetailsConnectionType.
   ///
@@ -44608,6 +44764,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'私钥'**
   String get remotePrivateKey;
+
+  /// No description provided for @remotePrivateKeySavedKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存私钥（留空保持不变）'**
+  String get remotePrivateKeySavedKeep;
+
+  /// No description provided for @remotePasswordSavedKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存密码（留空保持不变）'**
+  String get remotePasswordSavedKeep;
+
+  /// No description provided for @remotePassphraseSavedKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存私钥密码（留空保持不变）'**
+  String get remotePassphraseSavedKeep;
+
+  /// No description provided for @remoteAttachTokenSavedKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存登录令牌（留空保持不变）'**
+  String get remoteAttachTokenSavedKeep;
 
   /// No description provided for @remoteShow.
   ///

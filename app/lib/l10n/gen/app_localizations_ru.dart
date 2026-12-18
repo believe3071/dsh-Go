@@ -2507,6 +2507,13 @@ class L10nRu extends L10n {
   String get agentScanPathReset => 'Возвращено автоопределение';
 
   @override
+  String get agentScanManualConfig => 'Указать путь к движку вручную';
+
+  @override
+  String get agentScanManualConfigHint =>
+      'Укажите путь к исполняемому файлу Claude, Codex и других агентов на этом хосте';
+
+  @override
   String get agentWslTitle => 'WSL';
 
   @override
@@ -12146,6 +12153,37 @@ class L10nRu extends L10n {
   String get desktopSoundsSection => 'Звуки';
 
   @override
+  String get desktopKeyPasteAttachment => 'Вставить изображение или файл';
+
+  @override
+  String get desktopDropTitle => 'Отпустите, чтобы прикрепить';
+
+  @override
+  String desktopDropTitleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Отпустите, чтобы прикрепить $count файлов',
+      many: 'Отпустите, чтобы прикрепить $count файлов',
+      few: 'Отпустите, чтобы прикрепить $count файла',
+      one: 'Отпустите, чтобы прикрепить $count файл',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get desktopDropHint => 'Изображения и файлы';
+
+  @override
+  String get desktopDropImagesOnlyHint => 'Здесь поддерживаются только изображения';
+
+  @override
+  String get desktopFoldersNotSupported => 'Папки нельзя прикрепить напрямую';
+
+  @override
+  String get desktopWindowTrayHardwareRender => 'Вернуть аппаратный рендеринг и перезапустить';
+
+  @override
   String get desktopWindowTrayOpen => 'Открыть';
 
   @override
@@ -12153,6 +12191,9 @@ class L10nRu extends L10n {
 
   @override
   String get desktopWindowTrayQuit => 'Выйти';
+
+  @override
+  String get desktopWindowTraySoftwareRender => 'Перезапустить с программным рендерингом';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -16345,6 +16386,65 @@ class L10nRu extends L10n {
 
   @override
   String get hiveMsgSessionReset => 'Для этой комнаты начата новая сессия';
+
+  @override
+  String roomSeatActions(String name) {
+    return 'Управление: $name';
+  }
+
+  @override
+  String get roomSeatRebind => 'Привязать к новой сессии';
+
+  @override
+  String get roomSeatRebindAbout => 'Сбрасывает старую привязку сессии и продолжает в новой при следующем обращении';
+
+  @override
+  String get roomSeatRebindAgent => 'Заменить другим агентом';
+
+  @override
+  String get roomSeatRebindAgentAbout => 'Сохраняет место и историю комнаты, передавая его другому онлайн-агенту';
+
+  @override
+  String get roomSeatRemove => 'Убрать из комнаты';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return 'Убрать $name?';
+  }
+
+  @override
+  String get roomSeatRemoveBody =>
+      'Его текущие задачи вернутся на доску для других участников. Прежние сообщения в комнате и его собственный чат сохранятся.';
+
+  @override
+  String get roomSeatRemoveConfirm => 'Убрать';
+
+  @override
+  String get roomDelete => 'Удалить комнату';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return 'Удалить «$title»?';
+  }
+
+  @override
+  String get roomDeleteBody =>
+      'Текущая работа в комнате остановится, а её история обсуждения, доска задач и вложения будут удалены. Собственные чаты агентов и файлы в рабочей папке сохранятся. Это действие нельзя отменить.';
+
+  @override
+  String get roomDeleteConfirm => 'Удалить комнату';
+
+  @override
+  String get hivePairSshNode => 'Связать как компьютер';
+
+  @override
+  String get hivePairSshNodeAbout =>
+      'Прямое сопряжение со службой агентов этого хоста для межустройственного обмена без SSH';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return 'Связано: $name';
+  }
 
   @override
   String get hostDetailsConnectionType => 'Тип подключения';
@@ -26622,6 +26722,18 @@ class L10nRu extends L10n {
 
   @override
   String get remotePrivateKey => 'Приватный ключ';
+
+  @override
+  String get remotePrivateKeySavedKeep => 'Закрытый ключ сохранён (оставьте пустым, чтобы сохранить)';
+
+  @override
+  String get remotePasswordSavedKeep => 'Пароль сохранён (оставьте пустым, чтобы сохранить)';
+
+  @override
+  String get remotePassphraseSavedKeep => 'Парольная фраза сохранена (оставьте пустой, чтобы сохранить)';
+
+  @override
+  String get remoteAttachTokenSavedKeep => 'Токен входа сохранён (оставьте пустым, чтобы сохранить)';
 
   @override
   String get remoteShow => 'Показать';
