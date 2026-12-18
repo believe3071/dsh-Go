@@ -1,7 +1,7 @@
 // /dsh-go/v1/agent-backends: external agent backends on this host (docs/architecture.md,
 // docs/design/bridge-contract.md).
 //
-//   GET  /dsh-go/v1/agent-backends        backends with detection (?lang=en|zh, ?refresh=1, ?only=[...])
+//   GET  /dsh-go/v1/agent-backends        backends with detection (?lang=en|zh, ?refresh=1, ?only=[...], ?mode=fast, ?wsl=0|1)
 //   GET  /dsh-go/v1/agent-backends/sessions  a backend's saved sessions (?backend=, ?cwd=)
 //   GET  /dsh-go/v1/agent-backends/image     the bytes of an image an event described (?key=, ?id=)
 //   WS   /dsh-go/v1/agent-backends/channel   open/attach sessions, their events, input and decisions
@@ -9,6 +9,8 @@
 // Channel frames are JSON. Client requests carry an `id` and get one reply
 // `{id, ok, result | error}`; the host pushes `{op: 'events' | 'closed', key, ...}`,
 // and `{op: 'install-progress', requestId, stage, ...}` while an install it asked for runs.
+// After `link` the same socket also carries frames between the two nodes (hive/node.js):
+// they are arrays, so the two never mix.
 //
 // The server owns the hub; these routes borrow it, and closing them only
 // closes their sockets.
@@ -44,8 +46,31 @@ export function createAgentRoutes({ send, getHub }) {
           try { only = JSON.parse(url.searchParams.get('only')); }
           catch { throw new AgentError('bad-request', 'only must be a JSON array of backend ids'); }
         }
-        const backends = await getHub().list({ locale, refresh: url.searchParams.get('refresh') === '1', only });
-        send(res, 200, { v: 1, backends, live: getHub().liveSessions() });
+        const mode = url.searchParams.get('mode') ?? undefined;
+        let wsl;
+        if (url.searchParams.has('wsl')) {
+          const raw = url.searchParams.get('wsl');
+          if (raw === '1' || raw === 'true') wsl = true;
+          else if (raw === '0' || raw === 'false') wsl = false;
+          else throw new AgentError('bad-request', 'wsl must be 0 or 1');
+        }
+        const hub = getHub();
+        const listOpts = {
+          locale,
+          refresh: url.searchParams.get('refresh') === '1',
+          only,
+          mode,
+          wsl,
+        };
+        const snapshot = typeof hub.listSnapshot === 'function'
+          ? await hub.listSnapshot(listOpts)
+          : { backends: await hub.list(listOpts) };
+        send(res, 200, {
+          v: 1,
+          backends: snapshot.backends,
+          live: hub.liveSessions(),
+          ...(snapshot.wsl ? { wsl: snapshot.wsl } : {}),
+        });
       } else if (path === SESSIONS_PATH) {
         const backend = url.searchParams.get('backend') ?? '';
         const sessions = await getHub().sessions(backend, { cwd: url.searchParams.get('cwd') || undefined, locale });
@@ -101,6 +126,7 @@ export function serve(connection, hub) {
   // attach, detach or close supersedes it.
   const attaching = new Map();
   let closed = false;
+  let link;
   const push = message => { if (!closed) connection.send(JSON.stringify(message)); };
   const cancelled = () => new AgentError('attachment-cancelled', 'the attachment was cancelled or replaced');
   const attach = async key => {
@@ -155,6 +181,12 @@ export function serve(connection, hub) {
 
   const ops = {
     ...createAgentCommands(hub, { attach, push, catalog }),
+    link(message) {
+      const peer = str(message.node, 64);
+      if (!peer) throw new AgentError('bad-request', 'node is required');
+      // The reply names this node before its first frame goes out.
+      return { v: 1, node: hub.node.id, [SNAPSHOT]: { current: () => !closed, release() { link?.down(); link = hub.node.link(peer, push); } } };
+    },
     detach(message) {
       const key = str(message.key, 1024) ?? '';
       attaching.delete(key);
@@ -179,6 +211,7 @@ export function serve(connection, hub) {
       connection.close(1002, 'invalid agents channel message');
       return;
     }
+    if (Array.isArray(message)) return void link?.receive(message);
     const id = message?.id;
     const op = Object.hasOwn(ops, message?.op) ? ops[message.op] : undefined;
     if (op === undefined) {
@@ -197,6 +230,7 @@ export function serve(connection, hub) {
   });
   connection.once('close', () => {
     closed = true;
+    link?.down();
     catalogStop.abort();
     for (const attachment of attached.values()) attachment.detach();
     attached.clear();
