@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../desktop/platform.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
@@ -188,7 +189,7 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
     ];
 
     final phoneFiles = ref.watch(settingsProvider.select((s) => s.phoneStorage));
-    final android = ref.watch(androidSystemFeaturesProvider);
+    final android = !isDesktop && ref.watch(androidSystemFeaturesProvider);
     final confirm = android ? ref.watch(phoneProvider.select((s) => s.policies?.confirmMode)) : null;
     final phone = ListPageCard(
       title: l10n.hubPermissionPhone,
@@ -276,7 +277,7 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
         if (android) ...[
           const SizedBox(height: 24),
           phone,
-        ] else if (ref.watch(systemActionsProvider.select((s) => s.enabled)))
+        ] else if (!isDesktop && ref.watch(systemActionsProvider.select((s) => s.enabled)))
           FeatureNote(l10n.systemActionsPermissionNote),
       ],
     );

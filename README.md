@@ -1,6 +1,6 @@
 > ## ⚠️ 这是原版的修改版本
 >
-> 本仓库是**个人 fork**：跟随上游至 **v2.0.0**，新增 **Root 执行后端**、**三档 AI 终端权限**（原版 / 进阶 / 高危）、**胶囊显示开关**、**Root 命令放宽（120 秒 / 8 KiB）**、**chroot 启动引擎（实验）**，并提供 **`chroot` 测试包**。由你决定 AI 能执行哪些命令，默认关闭。其中**三档终端权限**与**插件描述自动翻译**移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)。
+> 本仓库是**个人 fork**：跟随上游至 **v2.1.0**，新增 **Root 执行后端**、**三档 AI 终端权限**（原版 / 进阶 / 高危）、**胶囊显示开关**、**Root 命令放宽（120 秒 / 8 KiB）**、**chroot 启动引擎（实验）**，并提供 **`chroot` 测试包**。由你决定 AI 能执行哪些命令，默认关闭。其中**三档终端权限**与**插件描述自动翻译**移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)。
 >
 > **进阶模式有白名单与路径保护；高危模式不给任何保护——它可以把手机变砖、删光数据、暴露隐私。**
 >
@@ -200,6 +200,8 @@ Android JVM 的 `ProcessLaunchGuardTest` 把 Root 启动点纳入白名单：v16
 - **本机运行**：App 内安装 Ubuntu、Node.js 与 DSH，无需另装 Termux
 - **远程连接**：SSH / DSH Remote 接电脑或服务器
 - **多 Agent 后端**（v2.0.0）：按主机切换 **DSH / Claude Code / Codex / ACP 智能体**（Antigravity、Gemini、OpenCode、Qwen、Goose、Pi、自定义 ACP）；也能从 App 经 SSH 一键部署独立 Agent 主机（无需在电脑装 DSH）
+- **蜂巢协作**（v2.1.0）：Agent 之间互问互答（peers/send/wait/read）、共享房间与任务清单、多设备互通；App 内「蜂巢」可视化与回放
+- **多语言**（v2.1.0）：界面支持简体中文 / English / 日本語 / Русский / Español / 한국어
 - **聊天与工具**：模型切换、图片、语音、工具审批与提问、时间线、流式交互卡片
 - **插件与连接器**：插件市场、自定义 MCP 服务器、飞书/钉钉/Notion 等官方连接器
 - **通知与灵动岛**：Android 实时更新、小米焦点通知、会话完成/失败提醒

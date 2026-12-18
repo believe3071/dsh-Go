@@ -38,6 +38,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/adaptive_layout_state.dart';
 import '../../state/agent_backend_state.dart';
+import '../../state/agent_settings_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/quick_panel_state.dart';
 import '../../state/session_search.dart' show folderLabel;
@@ -68,6 +69,8 @@ import '../common/status_dot.dart' show StatusTone;
 import '../common/think_glyph.dart';
 import '../remote/agent_live_card.dart' show endAgentSessionsWithNotice;
 import '../remote/agent_settings_page.dart';
+import '../remote/channels/agent_channel_sheet.dart';
+import '../remote/channels/channel_bits.dart' show agentHasChannels, agentRouteLabel;
 import '../shell/adaptive/adaptive_layout.dart';
 import '../shell/adaptive/adaptive_scaffold.dart';
 import '../shell/adaptive/detail_sheet.dart';
@@ -641,8 +644,13 @@ class _Basics extends ConsumerWidget {
       final id? => effortLabel(id, caps.efforts.where((o) => o.id == id).firstOrNull?.label),
       null => null,
     };
-    final mode = switch (view.mode) {
-      final id? => caps.modes.where((o) => o.id == id).firstOrNull?.label ?? id,
+    final controls = ref.watch(agentChatControlsProvider).view;
+    final modeOptions = controls.capabilities.modes;
+    final modeId = controls.mode;
+    final mode = switch (modeId) {
+      final id? => modeOptions.where((o) => o.id == id).firstOrNull?.label ?? id,
+      null when modeOptions.isNotEmpty =>
+        agentActiveModeOption(controls)?.label ?? l10n.commonDefault,
       null => null,
     };
     AgentRateWindow? limit;
@@ -650,6 +658,9 @@ class _Basics extends ConsumerWidget {
       if (window.utilization > (limit?.utilization ?? -1)) limit = window;
     }
     final cost = transcript.cost;
+    final backendInfo = ref.watch(
+      agentBackendsProvider.select((s) => s.value?.backends.where((b) => b.id == view.backendId).firstOrNull),
+    );
     VoidCallback sheet(Future<void> Function(BuildContext context) show) =>
         () => unawaited(show(context));
     return LayoutBuilder(
@@ -685,6 +696,15 @@ class _Basics extends ConsumerWidget {
               title: l10n.shellPanelHost,
               value: connection?.label ?? l10n.commonThisPhone,
             ),
+            // Its official sign-in or a channel: a tap switches.
+            if (agentHasChannels(backendInfo))
+              setting(
+                key: const ValueKey('agent-overview-channel'),
+                icon: AppIcons.apiKey,
+                title: l10n.channelCurrent,
+                value: agentRouteLabel(l10n, backendInfo!.activeChannel),
+                onTap: () => unawaited(showAgentChannelSheet(context, ref, view.backendId)),
+              ),
             if (modelName != null)
               setting(
                 key: const ValueKey('agent-overview-model'),
@@ -701,13 +721,13 @@ class _Basics extends ConsumerWidget {
                 value: effort,
                 onTap: caps.efforts.isNotEmpty ? sheet(showAgentModelSheet) : null,
               ),
-            if (mode != null)
+            if (mode != null || modeOptions.isNotEmpty)
               setting(
                 key: const ValueKey('agent-overview-mode'),
-                icon: AppIcons.permissions,
+                icon: agentModeIsBypass(modeId) ? AppIcons.permissionRisky : AppIcons.permissions,
                 title: l10n.agentControlMode,
-                value: mode,
-                onTap: caps.modes.isNotEmpty ? sheet(showAgentModeSheet) : null,
+                value: mode ?? l10n.commonDefault,
+                onTap: modeOptions.isNotEmpty ? sheet(showAgentModeSheet) : null,
               ),
             if (limit != null)
               setting(
