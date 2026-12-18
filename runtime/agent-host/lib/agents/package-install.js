@@ -37,7 +37,9 @@ export function managerCommand(name, { env = process.env } = {}) {
       join(home, 'Library', 'pnpm'),
       join(home, '.volta', 'bin'),
       '/opt/homebrew/bin',
-      '/usr/local/bin',
+      // Linux keeps /usr/local/bin in the session PATH; using it as a fallback
+      // would shadow a pnpm on PATH with an npm the caller never exposed.
+      ...(process.platform === 'linux' ? [] : ['/usr/local/bin']),
     ]).filter(Boolean);
   for (const directory of dedupePathEntries([...pathDirs, ...fallbackDirs])) {
     for (const suffix of process.platform === 'win32' ? ['.exe', '.cmd', '.bat', ''] : ['']) {
