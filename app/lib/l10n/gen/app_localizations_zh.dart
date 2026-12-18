@@ -2337,6 +2337,12 @@ class L10nZh extends L10n {
   String get agentScanPathReset => '已恢复自动检测';
 
   @override
+  String get agentScanManualConfig => '手动配置引擎路径';
+
+  @override
+  String get agentScanManualConfigHint => '为 Claude、Codex 等指定主机上的可执行文件路径';
+
+  @override
   String get agentWslTitle => 'WSL 环境';
 
   @override
@@ -11106,6 +11112,29 @@ class L10nZh extends L10n {
   String get desktopSoundsSection => '声音';
 
   @override
+  String get desktopKeyPasteAttachment => '粘贴图片或文件';
+
+  @override
+  String get desktopDropTitle => '松手添加附件';
+
+  @override
+  String desktopDropTitleCount(int count) {
+    return '松手添加 $count 个附件';
+  }
+
+  @override
+  String get desktopDropHint => '支持图片和常见文件';
+
+  @override
+  String get desktopDropImagesOnlyHint => '当前仅支持图片';
+
+  @override
+  String get desktopFoldersNotSupported => '暂不支持直接附加文件夹';
+
+  @override
+  String get desktopWindowTrayHardwareRender => '恢复硬件渲染并重启';
+
+  @override
   String get desktopWindowTrayOpen => '打开';
 
   @override
@@ -11113,6 +11142,9 @@ class L10nZh extends L10n {
 
   @override
   String get desktopWindowTrayQuit => '退出';
+
+  @override
+  String get desktopWindowTraySoftwareRender => '使用软件渲染重启';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -14954,6 +14986,62 @@ class L10nZh extends L10n {
 
   @override
   String get hiveMsgSessionReset => '原会话未恢复，已在新会话继续';
+
+  @override
+  String roomSeatActions(String name) {
+    return '管理成员 $name';
+  }
+
+  @override
+  String get roomSeatRebind => '重绑新会话';
+
+  @override
+  String get roomSeatRebindAbout => '清除旧会话绑定，下次发言时开新会话接着做';
+
+  @override
+  String get roomSeatRebindAgent => '更换为其他 Agent';
+
+  @override
+  String get roomSeatRebindAgentAbout => '保留席位与历史记录，换另一个在线 Agent 接手';
+
+  @override
+  String get roomSeatRemove => '移出群聊';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return '移出 $name？';
+  }
+
+  @override
+  String get roomSeatRemoveBody => '它正在处理的任务会放回看板给其他成员；之前的群内发言记录与它的独立对话都会保留。';
+
+  @override
+  String get roomSeatRemoveConfirm => '移出';
+
+  @override
+  String get roomDelete => '删除群';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return '删除群「$title」？';
+  }
+
+  @override
+  String get roomDeleteBody => '会停止群内正在进行的工作，并删除这个群的讨论记录、任务看板和群内附件；各 Agent 各自的独立对话与工作区文件都会保留。删除后无法恢复。';
+
+  @override
+  String get roomDeleteConfirm => '删除群';
+
+  @override
+  String get hivePairSshNode => '配对为电脑节点';
+
+  @override
+  String get hivePairSshNodeAbout => '直接配对该主机上的 Agent 服务，无须经过 SSH 也能跨设备互通';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return '已配对 $name';
+  }
 
   @override
   String get hostDetailsConnectionType => '连接方式';
@@ -24407,6 +24495,18 @@ class L10nZh extends L10n {
 
   @override
   String get remotePrivateKey => '私钥';
+
+  @override
+  String get remotePrivateKeySavedKeep => '已保存私钥（留空保持不变）';
+
+  @override
+  String get remotePasswordSavedKeep => '已保存密码（留空保持不变）';
+
+  @override
+  String get remotePassphraseSavedKeep => '已保存私钥密码（留空保持不变）';
+
+  @override
+  String get remoteAttachTokenSavedKeep => '已保存登录令牌（留空保持不变）';
 
   @override
   String get remoteShow => '显示';
