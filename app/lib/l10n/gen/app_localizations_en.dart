@@ -2421,6 +2421,12 @@ class L10nEn extends L10n {
   String get agentScanPathReset => 'Restored auto-detection';
 
   @override
+  String get agentScanManualConfig => 'Configure engine path';
+
+  @override
+  String get agentScanManualConfigHint => 'Set the executable path on this host for Claude, Codex, and more';
+
+  @override
   String get agentWslTitle => 'WSL';
 
   @override
@@ -11654,6 +11660,35 @@ class L10nEn extends L10n {
   String get desktopSoundsSection => 'Sounds';
 
   @override
+  String get desktopKeyPasteAttachment => 'Paste image or file';
+
+  @override
+  String get desktopDropTitle => 'Drop to attach';
+
+  @override
+  String desktopDropTitleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Drop to attach $count files',
+      one: 'Drop to attach 1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get desktopDropHint => 'Images and files';
+
+  @override
+  String get desktopDropImagesOnlyHint => 'Images only here';
+
+  @override
+  String get desktopFoldersNotSupported => 'Folders can\'t be attached directly';
+
+  @override
+  String get desktopWindowTrayHardwareRender => 'Restore hardware rendering & restart';
+
+  @override
   String get desktopWindowTrayOpen => 'Open';
 
   @override
@@ -11661,6 +11696,9 @@ class L10nEn extends L10n {
 
   @override
   String get desktopWindowTrayQuit => 'Quit';
+
+  @override
+  String get desktopWindowTraySoftwareRender => 'Restart with software rendering';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -15655,6 +15693,64 @@ class L10nEn extends L10n {
 
   @override
   String get hiveMsgSessionReset => 'New session started for this room';
+
+  @override
+  String roomSeatActions(String name) {
+    return 'Manage $name';
+  }
+
+  @override
+  String get roomSeatRebind => 'Rebind to new session';
+
+  @override
+  String get roomSeatRebindAbout => 'Clear the current session link and continue in a fresh one next time';
+
+  @override
+  String get roomSeatRebindAgent => 'Switch to another agent';
+
+  @override
+  String get roomSeatRebindAgentAbout => 'Keep this seat and its history, and hand it to another online agent';
+
+  @override
+  String get roomSeatRemove => 'Remove from room';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get roomSeatRemoveBody =>
+      'Any in-progress tasks it holds will return to the board for others. Past room messages and its own chat history are kept.';
+
+  @override
+  String get roomSeatRemoveConfirm => 'Remove';
+
+  @override
+  String get roomDelete => 'Delete room';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String get roomDeleteBody =>
+      'This stops active work in this room and deletes its discussion log, task board, and room attachments. Each agent\'s own chat history and workspace files are kept. This cannot be undone.';
+
+  @override
+  String get roomDeleteConfirm => 'Delete room';
+
+  @override
+  String get hivePairSshNode => 'Pair as computer';
+
+  @override
+  String get hivePairSshNodeAbout => 'Pair directly with this host\'s agent service for cross-device sync without SSH';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return 'Paired $name';
+  }
 
   @override
   String get hostDetailsConnectionType => 'Connection type';
@@ -25470,6 +25566,18 @@ class L10nEn extends L10n {
 
   @override
   String get remotePrivateKey => 'Private key';
+
+  @override
+  String get remotePrivateKeySavedKeep => 'Private key saved (leave empty to keep)';
+
+  @override
+  String get remotePasswordSavedKeep => 'Password saved (leave empty to keep)';
+
+  @override
+  String get remotePassphraseSavedKeep => 'Passphrase saved (leave empty to keep)';
+
+  @override
+  String get remoteAttachTokenSavedKeep => 'Launch token saved (leave empty to keep)';
 
   @override
   String get remoteShow => 'Show';
