@@ -13,6 +13,7 @@ import 'support/test_fonts.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await loadTestFonts();
+  // Also sets debugDesktop = false: the phone layout unless a test asks.
   applyTestDefaults();
   // Preferences outlive a single test: without this, a draft one test typed is
   // restored by the next one and changes the geometry it measures.

@@ -8,11 +8,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../desktop/platform.dart';
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/android_features.dart';
 import '../../../state/chat_state.dart';
 import '../../../state/run_pulse.dart';
+import '../../../ui_config/ui_config.dart' show UiHideItem, uiHiddenProvider;
 import '../../common/fluid_bits.dart';
 import '../../common/text_shimmer.dart';
 import '../../pets/pet_perch.dart';
@@ -45,6 +47,9 @@ class ActivityStripSlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hideStrip = ref.watch(uiHiddenProvider(UiHideItem.activityStrip));
+    final showTokens = !ref.watch(uiHiddenProvider(UiHideItem.tokenCount));
+    final showWhale = !ref.watch(uiHiddenProvider(UiHideItem.whaleTail));
     final activity = ref.watch(runActivityProvider(sessionId));
     final pulse = ref.watch(runPulseProvider(sessionId));
     final operatingSystem = ref.watch(operatingSystemProvider);
@@ -52,7 +57,9 @@ class ActivityStripSlot extends ConsumerWidget {
       listenable: pulse,
       builder: (context, _) {
         final compacting = pulse.compactingSince;
-        final shown = compacting != null ? compactionActivity(ref.read(chatProvider(sessionId)), compacting) : activity;
+        final shown = hideStrip
+            ? null
+            : (compacting != null ? compactionActivity(ref.read(chatProvider(sessionId)), compacting) : activity);
         return ActivityStripRise(
           activity: shown,
           // 等你时最慢的一档(0),不停下。
@@ -60,6 +67,8 @@ class ActivityStripSlot extends ConsumerWidget {
           tokensPerSecond: () => pulse.tokensPerSecond,
           onTap: onTap,
           todoProgress: todoProgress,
+          showTokens: showTokens,
+          showWhale: showWhale,
           operatingSystem: operatingSystem,
         );
       },
@@ -82,6 +91,8 @@ class ActivityStripRise extends StatefulWidget {
     this.tokensPerSecond,
     this.onTap,
     this.todoProgress = true,
+    this.showTokens = true,
+    this.showWhale = true,
     this.operatingSystem,
   });
 
@@ -95,6 +106,12 @@ class ActivityStripRise extends StatefulWidget {
 
   /// See [ActivityStrip.todoProgress].
   final bool todoProgress;
+
+  /// See [ActivityStrip.showTokens].
+  final bool showTokens;
+
+  /// Whether to show the whale tail when no pet occupies the strip.
+  final bool showWhale;
   final String? operatingSystem;
 
   @override
@@ -180,7 +197,8 @@ class _ActivityStripRiseState extends State<ActivityStripRise> with SingleTicker
                 tokensPerSecond: widget.tokensPerSecond,
                 onTap: shown == null ? null : widget.onTap,
                 todoProgress: widget.todoProgress,
-                whale: occupied != PerchKind.strip,
+                whale: widget.showWhale && occupied != PerchKind.strip,
+                showTokens: widget.showTokens,
                 operatingSystem: widget.operatingSystem,
               ),
             ),
@@ -204,6 +222,7 @@ class ActivityStrip extends StatefulWidget {
     this.whaleColor,
     this.todoProgress = true,
     this.whale = true,
+    this.showTokens = true,
     this.operatingSystem,
   });
 
@@ -222,8 +241,11 @@ class ActivityStrip extends StatefulWidget {
   /// 右端的待办进度;聊天页上方有待办条时关掉,免得说两遍。
   final bool todoProgress;
 
-  /// 左端的鲸尾。宠物站在胶囊上时收起(位置一起收掉,左右内边距相等)。
+  /// 左端的鲸尾。宠物站在胶囊上或 `ui.json` 隐藏时收起(位置一起收掉,左右内边距相等)。
   final bool whale;
+
+  /// Whether long-press stats include token speed (`ui.json` `hide: ["tokenCount"]`).
+  final bool showTokens;
 
   /// 当前运行平台(`operatingSystemProvider`),用于混入对应平台的专属技巧。
   final String? operatingSystem;
@@ -261,6 +283,74 @@ class _ActivityStripState extends State<ActivityStrip> {
     final a = widget.activity;
     final whale = widget.whaleColor ?? (a.waiting ? dsh.warning : whaleColorFor(theme.brightness));
 
+    final glass = GlassSurface(
+      tier: GlassTier.chrome,
+      stadium: true,
+      // One backdrop sample with the deck's other bars (chat page).
+      grouped: true,
+      onTap: widget.onTap,
+      onLongPress: _showStats,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: widget.whale ? 1 : 0),
+          duration: AppMotion.of(context, AppMotion.standard),
+          curve: AppMotion.std,
+          builder: (context, t, _) => Padding(
+            // 9 + whale: the tail's own air makes up the difference; without
+            // it both ends are 14.
+            padding: EdgeInsets.fromLTRB(14 - 5 * t, 6, 14, 6),
+            child: Row(
+              children: [
+                if (t > 0)
+                  ClipRect(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: t,
+                      child: Opacity(
+                        opacity: t,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // 自己一层:鲸尾每帧在动,不连累玻璃里的其余内容重绘。
+                            RepaintBoundary(
+                              child: WhaleTail(level: widget.speedLevel, color: whale, height: 20),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: LiveElapsed(
+                    since: a.turnStart ?? a.since,
+                    skew: a.skew,
+                    builder: (context, elapsed) => _Line(
+                      activity: a,
+                      elapsed: elapsed,
+                      stats: _statsTimer == null
+                          ? null
+                          : _stats(a, widget.tokensPerSecond?.call() ?? 0, showTokens: widget.showTokens),
+                      operatingSystem: widget.operatingSystem,
+                    ),
+                  ),
+                ),
+                if (widget.todoProgress && a.todoTotal > 0) ...[
+                  Container(
+                    width: 0.5,
+                    height: 14,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    color: theme.colorScheme.outlineVariant,
+                  ),
+                  TodoProgress(done: a.todoDone, total: a.todoTotal),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
     return Semantics(
       button: widget.onTap != null,
       label: '${a.title} ${a.detail}',
@@ -268,81 +358,21 @@ class _ActivityStripState extends State<ActivityStrip> {
       onTap: widget.onTap,
       onLongPress: _showStats,
       excludeSemantics: true,
-      child: GlassSurface(
-        tier: GlassTier.chrome,
-        stadium: true,
-        // One backdrop sample with the deck's other bars (chat page).
-        grouped: true,
-        onTap: widget.onTap,
-        onLongPress: _showStats,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 36),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: widget.whale ? 1 : 0),
-            duration: AppMotion.of(context, AppMotion.standard),
-            curve: AppMotion.std,
-            builder: (context, t, _) => Padding(
-              // 9 + whale: the tail's own air makes up the difference; without
-              // it both ends are 14.
-              padding: EdgeInsets.fromLTRB(14 - 5 * t, 6, 14, 6),
-              child: Row(
-                children: [
-                  if (t > 0)
-                    ClipRect(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: t,
-                        child: Opacity(
-                          opacity: t,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // 自己一层:鲸尾每帧在动,不连累玻璃里的其余内容重绘。
-                              RepaintBoundary(
-                                child: WhaleTail(level: widget.speedLevel, color: whale, height: 20),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    child: LiveElapsed(
-                      since: a.turnStart ?? a.since,
-                      skew: a.skew,
-                      builder: (context, elapsed) => _Line(
-                        activity: a,
-                        elapsed: elapsed,
-                        stats: _statsTimer == null ? null : _stats(a, widget.tokensPerSecond?.call() ?? 0),
-                        operatingSystem: widget.operatingSystem,
-                      ),
-                    ),
-                  ),
-                  if (widget.todoProgress && a.todoTotal > 0) ...[
-                    Container(
-                      width: 0.5,
-                      height: 14,
-                      margin: const EdgeInsets.symmetric(horizontal: 10),
-                      color: theme.colorScheme.outlineVariant,
-                    ),
-                    TodoProgress(done: a.todoDone, total: a.todoTotal),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: isDesktop && widget.onTap != null
+          ? Tooltip(message: l10n.chatViewTurnTrace, waitDuration: const Duration(milliseconds: 500), child: glass)
+          : glass,
     );
   }
 
   /// 长按的那几秒:这一步多久了 + 估算的出字速度。
-  static String _stats(RunActivity a, double tps) {
+  static String? _stats(RunActivity a, double tps, {bool showTokens = true}) {
     final since = a.since;
     final step = since == null ? null : formatClock(LiveElapsed.elapsedSince(since, a.skew));
-    final speed = tps >= 1 ? appL10n.chatTokensPerSecond(tps.round()) : appL10n.chatNoTokensStreaming;
-    return [if (step != null) appL10n.chatCurrentStep(step), speed].join(' · ');
+    final speed = showTokens
+        ? (tps >= 1 ? appL10n.chatTokensPerSecond(tps.round()) : appL10n.chatNoTokensStreaming)
+        : null;
+    final parts = [if (step != null) appL10n.chatCurrentStep(step), ?speed];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 }
 
@@ -368,7 +398,9 @@ class _Line extends StatelessWidget {
 
     // Three tiers: what (title, onSurface 600) › on what (detail, secondary)
     // › colour (narration secondary, fun copy and the clock tertiary).
-    final flavor = stats != null ? null : activityFlavor(a, runClock(), operatingSystem: operatingSystem);
+    final flavor = stats != null
+        ? null
+        : activityFlavor(a, runClock(), operatingSystem: operatingSystem, desktop: isDesktop);
     final secondary = colors.onSurfaceVariant;
     final body = theme.textTheme.bodySmall?.copyWith(height: 1.3);
     final spans = <TextSpan>[
@@ -404,35 +436,35 @@ class _Line extends StatelessWidget {
       theme.textTheme.labelSmall!.copyWith(fontSize: 12, color: a.waiting ? dsh.warning : dsh.textTertiary),
     );
 
+    final switcher = AnimatedSwitcher(
+      duration: AppMotion.of(context, isDesktop ? AppMotion.standard : AppMotion.quick),
+      switchInCurve: isDesktop ? const Interval(0.45, 1.0, curve: AppMotion.enter) : Curves.linear,
+      switchOutCurve: isDesktop ? const Interval(0.62, 1.0, curve: Curves.easeOut) : Curves.linear,
+      transitionBuilder: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+          ? _fade
+          : AnimatedSwitcher.defaultTransitionBuilder,
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+      child: Row(
+        key: ValueKey('${a.title}\u0000$second'),
+        children: [
+          TextShimmer(a.title, style: titleStyle, active: !a.waiting),
+          if (second.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text.rich(
+                TextSpan(children: spans),
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
     return Row(
       children: [
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: AppMotion.of(context, AppMotion.quick),
-            transitionBuilder: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
-                ? _fade
-                : AnimatedSwitcher.defaultTransitionBuilder,
-            layoutBuilder: (current, previous) =>
-                Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
-            child: Row(
-              key: ValueKey('${a.title}\u0000$second'),
-              children: [
-                TextShimmer(a.title, style: titleStyle, active: !a.waiting),
-                if (second.isNotEmpty) ...[
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text.rich(
-                      TextSpan(children: spans),
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+        Expanded(child: isDesktop ? ClipRect(child: switcher) : switcher),
         if (elapsed != null) ...[const SizedBox(width: 8), Text(formatClock(elapsed!), style: clockStyle)],
       ],
     );
