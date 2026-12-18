@@ -47,6 +47,7 @@ class _HiveWsServer {
             try {
               socket.add(jsonEncode(message));
             } on StateError {
+              // The peer already closed the test socket; nothing left to deliver.
             }
           }
 
