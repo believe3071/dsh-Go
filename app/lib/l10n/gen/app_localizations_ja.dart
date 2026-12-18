@@ -18273,34 +18273,6 @@ class L10nJa extends L10n {
   String get performanceDynamicToolbarHint => 'ツールバーの展開と収納にスプリングアニメーションを使います';
 
   @override
-  String get performanceFollowMode => 'エフェクトをパフォーマンスモードに連動';
-
-  @override
-  String get performanceRemoteHint => 'PCやサーバーに接続すると、このスマホの負荷を減らせます';
-
-  @override
-  String get performanceRefresh => 'リフレッシュレート';
-
-  @override
-  String get performanceRefreshMax => '最大';
-
-  @override
-  String get performanceRefreshSystem => 'システム';
-
-  @override
-  String get performanceRefreshHint => '自動：描画中のみ最大リフレッシュレートを使い、静止時はシステムに戻します。システム：すべてシステムに任せます。';
-
-  @override
-  String get performanceRefreshHintOhos =>
-      '自動：アニメーションやスクロール時のみ最大リフレッシュレートを使い、静止時はシステムに戻します。最大：常に最大（消費電力と発熱が増えます）。システム：追加の要求を行いません。';
-
-  @override
-  String get performanceFrameCache => 'フレームキャッシュ';
-
-  @override
-  String get performanceFrameCacheHint => '描画がより滑らかになりますが、タッチ応答がわずかに遅れます';
-
-  @override
   String get performanceThinkingOrb => '思考オーブ';
 
   @override
@@ -18353,6 +18325,34 @@ class L10nJa extends L10n {
 
   @override
   String get performanceSkeletonHint => 'ツール結果が届く前に灰色のブロックのスケルトンが呼吸します';
+
+  @override
+  String get performanceFollowMode => 'エフェクトをパフォーマンスモードに連動';
+
+  @override
+  String get performanceRemoteHint => 'PCやサーバーに接続すると、このスマホの負荷を減らせます';
+
+  @override
+  String get performanceRefresh => 'リフレッシュレート';
+
+  @override
+  String get performanceRefreshMax => '最大';
+
+  @override
+  String get performanceRefreshSystem => 'システム';
+
+  @override
+  String get performanceRefreshHint => '自動：描画中のみ最大リフレッシュレートを使い、静止時はシステムに戻します。システム：すべてシステムに任せます。';
+
+  @override
+  String get performanceRefreshHintOhos =>
+      '自動：アニメーションやスクロール時のみ最大リフレッシュレートを使い、静止時はシステムに戻します。最大：常に最大（消費電力と発熱が増えます）。システム：追加の要求を行いません。';
+
+  @override
+  String get performanceFrameCache => 'フレームキャッシュ';
+
+  @override
+  String get performanceFrameCacheHint => '描画がより滑らかになりますが、タッチ応答がわずかに遅れます';
 
   @override
   String get searchKwRefreshRate => 'リフレッシュレート 高リフレッシュ 120Hz 90Hz 滑らか';
