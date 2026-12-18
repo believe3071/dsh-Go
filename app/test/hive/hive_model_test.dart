@@ -42,7 +42,12 @@ class _HiveWsServer {
           void Function(List<Object?>)? onFrame;
           void Function()? closeLink;
           void send(Object? message) {
-            if (socket.readyState == WebSocket.open) socket.add(jsonEncode(message));
+            if (socket.readyState != WebSocket.open) return;
+            // A disconnect can land between the readyState check and add.
+            try {
+              socket.add(jsonEncode(message));
+            } on StateError {
+            }
           }
 
           socket.listen(
