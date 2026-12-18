@@ -19306,35 +19306,6 @@ class L10nEs extends L10n {
   String get performanceDynamicToolbarHint => 'Transiciones con resorte al desplegar y contraer barras de herramientas';
 
   @override
-  String get performanceFollowMode => 'Seguir el modo de rendimiento';
-
-  @override
-  String get performanceRemoteHint => 'Conéctate a un equipo o servidor para reducir la carga local';
-
-  @override
-  String get performanceRefresh => 'Frecuencia de actualización';
-
-  @override
-  String get performanceRefreshMax => 'Máxima';
-
-  @override
-  String get performanceRefreshSystem => 'Sistema';
-
-  @override
-  String get performanceRefreshHint =>
-      'Automático: máxima al moverse y vuelve al sistema al detenerse; Sistema: decide el sistema.';
-
-  @override
-  String get performanceRefreshHintOhos =>
-      'Automático: máxima al animar o desplazarse y vuelve al sistema al detenerse; Máxima: siempre al máximo, más batería y calor; Sistema: sin exigir nada extra.';
-
-  @override
-  String get performanceFrameCache => 'Caché de fotogramas';
-
-  @override
-  String get performanceFrameCacheHint => 'Más fluido, con un toque ligeramente menos inmediato';
-
-  @override
   String get performanceThinkingOrb => 'Orbe de pensamiento';
 
   @override
@@ -19391,6 +19362,35 @@ class L10nEs extends L10n {
   @override
   String get performanceSkeletonHint =>
       'Respiración de los bloques grises antes de que llegue el resultado de la herramienta';
+
+  @override
+  String get performanceFollowMode => 'Seguir el modo de rendimiento';
+
+  @override
+  String get performanceRemoteHint => 'Conéctate a un equipo o servidor para reducir la carga local';
+
+  @override
+  String get performanceRefresh => 'Frecuencia de actualización';
+
+  @override
+  String get performanceRefreshMax => 'Máxima';
+
+  @override
+  String get performanceRefreshSystem => 'Sistema';
+
+  @override
+  String get performanceRefreshHint =>
+      'Automático: máxima al moverse y vuelve al sistema al detenerse; Sistema: decide el sistema.';
+
+  @override
+  String get performanceRefreshHintOhos =>
+      'Automático: máxima al animar o desplazarse y vuelve al sistema al detenerse; Máxima: siempre al máximo, más batería y calor; Sistema: sin exigir nada extra.';
+
+  @override
+  String get performanceFrameCache => 'Caché de fotogramas';
+
+  @override
+  String get performanceFrameCacheHint => 'Más fluido, con un toque ligeramente menos inmediato';
 
   @override
   String get searchKwRefreshRate => 'frecuencia de actualización tasa de refresco 120Hz 90Hz fluidez';

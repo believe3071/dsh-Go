@@ -19866,35 +19866,6 @@ class L10nRu extends L10n {
   String get performanceDynamicToolbarHint => 'Пружинные переходы при раскрытии и сворачивании панелей';
 
   @override
-  String get performanceFollowMode => 'Следовать режиму производительности';
-
-  @override
-  String get performanceRemoteHint => 'Подключитесь к компьютеру или серверу, чтобы снизить нагрузку на телефон';
-
-  @override
-  String get performanceRefresh => 'Частота обновления';
-
-  @override
-  String get performanceRefreshMax => 'Макс.';
-
-  @override
-  String get performanceRefreshSystem => 'Системная';
-
-  @override
-  String get performanceRefreshHint =>
-      'Авто: максимум при движении, в покое управляет система; Системная: полностью решает система.';
-
-  @override
-  String get performanceRefreshHintOhos =>
-      'Авто: максимум при анимациях и прокрутке, в покое управляет система; Макс.: всегда максимум (выше расход заряда и нагрев); Системная: без доп. запросов.';
-
-  @override
-  String get performanceFrameCache => 'Кэш кадров';
-
-  @override
-  String get performanceFrameCacheHint => 'Плавнее картинка, но чуть выше задержка касания';
-
-  @override
   String get performanceThinkingOrb => 'Шар размышлений';
 
   @override
@@ -19949,6 +19920,35 @@ class L10nRu extends L10n {
 
   @override
   String get performanceSkeletonHint => 'Дыхание серых блоков-заглушек до появления результата инструмента';
+
+  @override
+  String get performanceFollowMode => 'Следовать режиму производительности';
+
+  @override
+  String get performanceRemoteHint => 'Подключитесь к компьютеру или серверу, чтобы снизить нагрузку на телефон';
+
+  @override
+  String get performanceRefresh => 'Частота обновления';
+
+  @override
+  String get performanceRefreshMax => 'Макс.';
+
+  @override
+  String get performanceRefreshSystem => 'Системная';
+
+  @override
+  String get performanceRefreshHint =>
+      'Авто: максимум при движении, в покое управляет система; Системная: полностью решает система.';
+
+  @override
+  String get performanceRefreshHintOhos =>
+      'Авто: максимум при анимациях и прокрутке, в покое управляет система; Макс.: всегда максимум (выше расход заряда и нагрев); Системная: без доп. запросов.';
+
+  @override
+  String get performanceFrameCache => 'Кэш кадров';
+
+  @override
+  String get performanceFrameCacheHint => 'Плавнее картинка, но чуть выше задержка касания';
 
   @override
   String get searchKwRefreshRate => 'частота обновления высокая частота 120Hz 90Hz плавность герцовка';

@@ -18305,34 +18305,6 @@ class L10nKo extends L10n {
   String get performanceDynamicToolbarHint => '툴바가 펼쳐지고 접힐 때 스프링 전환을 사용해요';
 
   @override
-  String get performanceFollowMode => '성능 모드에 따라 효과 자동 조절';
-
-  @override
-  String get performanceRemoteHint => '컴퓨터나 서버에 연결하면 이 기기의 부담을 줄일 수 있어요';
-
-  @override
-  String get performanceRefresh => '화면 주사율';
-
-  @override
-  String get performanceRefreshMax => '최대';
-
-  @override
-  String get performanceRefreshSystem => '시스템';
-
-  @override
-  String get performanceRefreshHint => '자동: 화면이 움직일 때 최대 주사율을 쓰고 멈추면 시스템에 맡겨요. 시스템: 전적으로 시스템이 결정해요.';
-
-  @override
-  String get performanceRefreshHintOhos =>
-      '자동: 애니메이션과 스크롤 시 최대 주사율을 쓰고 멈추면 시스템에 맡겨요. 최대: 항상 최대 주사율을 유지하며 배터리 소모와 발열이 늘어요. 시스템: 별도로 요청하지 않아요.';
-
-  @override
-  String get performanceFrameCache => '프레임 캐시';
-
-  @override
-  String get performanceFrameCacheHint => '화면은 더 부드럽지만 터치 반응이 살짝 느려질 수 있어요';
-
-  @override
   String get performanceThinkingOrb => '생각 오브';
 
   @override
@@ -18385,6 +18357,34 @@ class L10nKo extends L10n {
 
   @override
   String get performanceSkeletonHint => '도구 결과가 오기 전 회색 블록 스켈레톤이 호흡해요';
+
+  @override
+  String get performanceFollowMode => '성능 모드에 따라 효과 자동 조절';
+
+  @override
+  String get performanceRemoteHint => '컴퓨터나 서버에 연결하면 이 기기의 부담을 줄일 수 있어요';
+
+  @override
+  String get performanceRefresh => '화면 주사율';
+
+  @override
+  String get performanceRefreshMax => '최대';
+
+  @override
+  String get performanceRefreshSystem => '시스템';
+
+  @override
+  String get performanceRefreshHint => '자동: 화면이 움직일 때 최대 주사율을 쓰고 멈추면 시스템에 맡겨요. 시스템: 전적으로 시스템이 결정해요.';
+
+  @override
+  String get performanceRefreshHintOhos =>
+      '자동: 애니메이션과 스크롤 시 최대 주사율을 쓰고 멈추면 시스템에 맡겨요. 최대: 항상 최대 주사율을 유지하며 배터리 소모와 발열이 늘어요. 시스템: 별도로 요청하지 않아요.';
+
+  @override
+  String get performanceFrameCache => '프레임 캐시';
+
+  @override
+  String get performanceFrameCacheHint => '화면은 더 부드럽지만 터치 반응이 살짝 느려질 수 있어요';
 
   @override
   String get searchKwRefreshRate => '주사율 고주사율 120Hz 90Hz 부드러움 refresh rate';
