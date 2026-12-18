@@ -27846,7 +27846,6 @@ class L10nRu extends L10n {
   @override
   String get searchKwShell => 'команды,таймаут,вывод,терминал,shell,bash';
 
-
   @override
   String get searchKwPhoneShell => 'права,разрешение,терминал,root,su,chroot,повышение прав';
 

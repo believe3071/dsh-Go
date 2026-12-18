@@ -27045,7 +27045,6 @@ class L10nEs extends L10n {
   @override
   String get searchKwShell => 'comandos,tiempo de espera,salida,terminal,consola,shell';
 
-
   @override
   String get searchKwPhoneShell => 'permisos,conceder,terminal,root,su,chroot,escalar';
 

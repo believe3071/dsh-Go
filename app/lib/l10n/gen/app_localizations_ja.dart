@@ -25546,7 +25546,6 @@ class L10nJa extends L10n {
   @override
   String get searchKwShell => 'コマンド,タイムアウト,出力,ターミナル,Shell,bash';
 
-
   @override
   String get searchKwPhoneShell => '権限,許可,ターミナル,root,su,chroot,昇格';
 

@@ -25593,7 +25593,6 @@ class L10nKo extends L10n {
   @override
   String get searchKwShell => '명령,시간 초과,출력,터미널,Shell,bash';
 
-
   @override
   String get searchKwPhoneShell => '권한,허용,터미널,root,su,chroot,권한 상승';
 
