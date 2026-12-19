@@ -378,3 +378,10 @@ jobs:
           [ -n "$DEBUG_APK" ] && assets+=("$OUT/$DEBUG_APK")
           assets+=("$OUT/SHA256SUMS")
           gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY"
+
+      - name: Publish the release
+        if: inputs.upload_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: gh release edit "v$VERSION_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
