@@ -155,7 +155,7 @@ class GlassSurface extends StatelessWidget {
       style: s,
       direction: textDirection,
       fill: fill,
-      filter: useBlur ? _filterFor(s.blurs ? s.blurSigma : 14) : null,
+      filter: useBlur ? _filterFor(s.blurs ? s.blurSigma : 14, s.saturation) : null,
     );
   }
 
@@ -229,23 +229,43 @@ class GlassSurface extends StatelessWidget {
 
   static bool get _useDesktopSkiaFilter => isDesktop && !ui.ImageFilter.isShaderFilterSupported;
 
-  static final _filters = <(double, bool), ImageFilterConfig>{};
+  static final _filters = <(double, double, bool), ImageFilterConfig>{};
 
-  static ImageFilterConfig _filterFor(double sigma) {
+  static ImageFilterConfig _filterFor(double sigma, double saturation) {
     final desktopSkia = _useDesktopSkiaFilter;
     final effectiveSigma = desktopSkia ? math.min(sigma, desktopSkiaMaxBlurSigma) : sigma;
-    final key = (effectiveSigma, desktopSkia);
+    final effectiveSaturation = desktopSkia ? 1.0 : saturation;
+    final key = (effectiveSigma, effectiveSaturation, desktopSkia);
     final cached = _filters[key];
     if (cached != null) return cached;
     if (_filters.length >= 32) _filters.clear();
-    // No saturation ColorFilter: composing it around the blur added a second
-    // full-shape offscreen pass per glass surface on every frame.
-    final config = desktopSkia
+    // On desktop Skia, bounded per-pill blurs prevent BackdropGroup pass sharing
+    // and the saturation ColorFilter adds a second offscreen FBO pass per surface.
+    final blur = desktopSkia
         ? ImageFilterConfig(
             ui.ImageFilter.blur(sigmaX: effectiveSigma, sigmaY: effectiveSigma, tileMode: ui.TileMode.clamp),
           )
         : ImageFilterConfig.blur(sigmaX: effectiveSigma, sigmaY: effectiveSigma, bounded: true);
+    final config = effectiveSaturation == 1
+        ? blur
+        : ImageFilterConfig.compose(
+            outer: ImageFilterConfig(ColorFilter.matrix(_saturate(effectiveSaturation))),
+            inner: blur,
+          );
     return _filters[key] = config;
+  }
+
+  /// 保亮度的饱和度矩阵(Rec. 709 权重)。
+  static List<double> _saturate(double s) {
+    final r = 0.2126 * (1 - s);
+    final g = 0.7152 * (1 - s);
+    final b = 0.0722 * (1 - s);
+    return <double>[
+      r + s, g, b, 0, 0, //
+      r, g + s, b, 0, 0, //
+      r, g, b + s, 0, 0, //
+      0, 0, 0, 1, 0, //
+    ];
   }
 }
 

@@ -240,8 +240,7 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
         fallbackFill: n.mistLowest.withValues(alpha: 0.96),
         hairline: ink.withValues(alpha: 0.08),
         rim: white.withValues(alpha: 0.85),
-        // Lowered from 18 to cut per-frame backdrop blur GPU cost; fill is 70% opaque.
-        blurSigma: 12,
+        blurSigma: 18,
         saturation: 1.3,
         shadows: [
           BoxShadow(color: ink.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 8)),
@@ -253,8 +252,7 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
         fallbackFill: n.mistLow,
         hairline: ink.withValues(alpha: 0.07),
         rim: white.withValues(alpha: 0.90),
-        // Lowered from 24 to cut per-frame backdrop blur GPU cost; fill is 82% opaque.
-        blurSigma: 16,
+        blurSigma: 24,
         saturation: 1.4,
         shadows: [BoxShadow(color: ink.withValues(alpha: 0.10), blurRadius: 32, offset: const Offset(0, 8))],
       ),
@@ -296,8 +294,7 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
         fallbackFill: smoke.withValues(alpha: 0.97),
         hairline: white.withValues(alpha: 0.09),
         rim: white.withValues(alpha: 0.12),
-        // Lowered from 18 to cut per-frame backdrop blur GPU cost; fill is 72% opaque.
-        blurSigma: 12,
+        blurSigma: 18,
         saturation: 1.2,
         shadows: [
           BoxShadow(color: black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 8)),
@@ -309,8 +306,7 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
         fallbackFill: n.sheetDark,
         hairline: white.withValues(alpha: 0.08),
         rim: white.withValues(alpha: 0.10),
-        // Lowered from 24 to cut per-frame backdrop blur GPU cost; fill is 86% opaque.
-        blurSigma: 16,
+        blurSigma: 24,
         saturation: 1.2,
         shadows: [BoxShadow(color: black.withValues(alpha: 0.40), blurRadius: 32, offset: const Offset(0, 8))],
       ),
