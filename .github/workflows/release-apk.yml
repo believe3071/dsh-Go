@@ -36,6 +36,11 @@ on:
         required: false
         default: false
         type: boolean
+      side:
+        description: Build the side-by-side test package (applicationId *.test)
+        required: false
+        default: false
+        type: boolean
       build_number:
         description: versionCode to build with (default is the build minute, tooling/build_number.py)
         required: false
@@ -281,6 +286,7 @@ jobs:
           extra=()
           [ "$HAS_COMPANION" = "true" ] || extra+=(--no-companion)
           if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
+          if [ "${{ inputs.side }}" = "true" ]; then extra+=(--side); fi
           tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}"
 
       # Android generates a fresh debug key when none exists, and a beta build
