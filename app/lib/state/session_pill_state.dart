@@ -7,7 +7,6 @@ const String kPrefSessionPill = 'session_perm_pill_visible';
 /// 聊天页是否显示「完全权限」/「自动允许中」胶囊（会话权限）。
 ///
 /// 权限页开关改它、聊天页 watch 它——跨页面即时生效，不用重启 App。
-/// 与终端胶囊的 [chatPillsVisibleProvider] 完全独立：两个入口、两个功能；
 /// 关掉这个只管会话权限那几颗，输入条上的生成胶囊照旧。
 final sessionPillVisibleProvider =
     NotifierProvider<SessionPillNotifier, bool>(SessionPillNotifier.new);

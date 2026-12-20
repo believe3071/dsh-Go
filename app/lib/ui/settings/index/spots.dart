@@ -79,7 +79,6 @@ enum SettingsPageId {
   phoneAppRules,
   phoneAlwaysAllow,
   phoneAndroidShell,
-  phoneShell,
   phoneDnd,
   phoneSkills,
   phoneUnlocks,
@@ -484,8 +483,6 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.androidShellEntryHint,
   ),
   SettingsPageMeta(
-    SettingsPageId.phoneShell,
-    title: (l) => l.phoneShellPermissions,
     group: _abilities,
     keywords: (l) => l.searchKwPhoneShell,
     freq: Freq.medium,

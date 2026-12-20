@@ -47,8 +47,8 @@ import '../features/permission_page.dart';
 import '../onboarding/api_key_page.dart' show maskApiKey;
 import '../pets/pet_settings_page.dart';
 import '../phone/phone_control_screen.dart';
-import '../phone/shell_permissions_page.dart';
 import '../phone/system_actions_page.dart';
+import '../plugins/native/native_settings_items.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_settings_tiles.dart';
 import '../plugins/seats/seat_probe.dart';
@@ -73,6 +73,7 @@ import 'notification_settings.dart';
 import 'performance_page.dart';
 import 'personalization_page.dart';
 import 'privacy_page.dart';
+import 'index/spot_anchor.dart' show SpotFocus;
 import 'search/settings_search_page.dart';
 import 'settings_widgets.dart';
 import 'system_access_page.dart';
@@ -94,7 +95,22 @@ abstract final class SettingsHues {
 /// where it stands; nothing here loosens a safeguard or deletes anything:
 /// those live on their own pages.
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.initialSection});
+
+  /// Optional settings section id (`ai`, `abilities`, `appearance`, `general`,
+  /// `hosts`, `help`, `plugins`) to scroll into view via [SpotFocus] on open.
+  final String? initialSection;
+
+  static String? _sectionSpotId(String? section) => switch (section) {
+    'ai' => SettingsIndex.entry(SettingsPageId.models).id,
+    'abilities' => SettingsIndex.entry(SettingsPageId.webSearch).id,
+    'appearance' => SettingsIndex.entry(SettingsPageId.appearance).id,
+    'general' => SettingsIndex.entry(SettingsPageId.interface).id,
+    'hosts' => SettingsIndex.entry(SettingsPageId.remote).id,
+    'help' => SettingsIndex.entry(SettingsPageId.diagnostics).id,
+    'plugins' => SettingsIndex.entry(SettingsPageId.plugins).id,
+    _ => null,
+  };
 
   void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -201,6 +217,7 @@ class SettingsScreen extends ConsumerWidget {
               value: text(prefs),
               onTap: () => _push(context, const PersonalizationPage()),
             ),
+            ...nativeSettingsItems(context, ref, groups: const ['ai'], tint: SettingsHues.ai),
           ],
         ),
         SettingsSection(
@@ -225,17 +242,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   onTap: () => _push(context, const SystemActionsPage()),
                 ),
-            SettingsTile(
-              icon: AppIcons.terminal,
-              tint: SettingsHues.abilities,
-              spot: SettingsIndex.entry(SettingsPageId.phoneShell),
-              value: Text(switch (phone?.status.shell.mode ?? 'original') {
-                'safe' => '安全模式',
-                'full' => '高危模式',
-                _ => '原版模式',
-              }),
-              onTap: () => _push(context, const ShellPermissionsPage()),
-            ),
+            if (!desktop) ...nativeSettingsItems(context, ref, groups: const ['phone'], tint: SettingsHues.abilities),
             SettingsTile(
               icon: AppIcons.webSearch,
               tint: SettingsHues.abilities,
@@ -264,6 +271,12 @@ class SettingsScreen extends ConsumerWidget {
             ),
             // The plugins' own settings sections, when the host has any.
             ...pluginSettingsTiles(ref, tint: SettingsHues.abilities),
+            ...nativeSettingsItems(
+              context,
+              ref,
+              groups: desktop ? const ['plugins', 'phone'] : const ['plugins'],
+              tint: SettingsHues.abilities,
+            ),
           ],
         ),
         SettingsSection(
@@ -279,6 +292,7 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
             ),
             if (slim.shows(SlimFeature.pets)) const PetEntryTile(tint: SettingsHues.appearance),
+            ...nativeSettingsItems(context, ref, groups: const ['appearance'], tint: SettingsHues.appearance),
           ],
         ),
         SettingsSection(
@@ -356,6 +370,7 @@ class SettingsScreen extends ConsumerWidget {
               spot: SettingsIndex.entry(SettingsPageId.privacy),
               onTap: () => _push(context, const PrivacyPage()),
             ),
+            ...nativeSettingsItems(context, ref, groups: const ['general'], tint: SettingsHues.general),
           ],
         ),
         SettingsSection(
@@ -383,6 +398,7 @@ class SettingsScreen extends ConsumerWidget {
               value: Text(hostName),
               onTap: () => _push(context, const EngineSettingsHubPage()),
             ),
+            ...nativeSettingsItems(context, ref, groups: const ['host'], tint: SettingsHues.hosts),
           ],
         ),
         SettingsSection(
@@ -440,13 +456,15 @@ class SettingsScreen extends ConsumerWidget {
         : page;
     // Reads which plugins sit where when the engine hasn't said yet; outside
     // the list, so it is built at once and never part of its layout.
-    return Stack(
+    final stack = Stack(
       fit: StackFit.expand,
       children: [
         themedPage,
         const Positioned(left: 0, top: 0, child: SeatProbe()),
       ],
     );
+    final spot = _sectionSpotId(initialSection);
+    return spot == null ? stack : SpotFocus(target: spot, child: stack);
   }
 
   /// 权限's value: the default for new conversations, and whether it is one

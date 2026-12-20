@@ -5,7 +5,7 @@ import android.os.Build
 import java.util.concurrent.TimeUnit
 
 /**
- * Finds a `su` that actually works, mirroring `RootShellExecutor`'s candidate sweep.
+ * Finds a `su` that actually works, using the same candidate sweep as the chroot launcher.
  *
  * Why not just `/system/bin/su`:
  * - Kernel-rooted managers (KernelSU / SukiSU / APatch) serve su only at that virtual path
@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
  * refuse the handshake, which must not be mistaken for a working root.
  */
 object SuPath {
-    /** Shared with RootShellExecutor, so an already authorized path is reused by both. */
+    /** Cached working path; reused by the chroot launcher across launches. */
     private const val PREFS = "dsh-root-shell-v1"
     private const val KEY = "su_path"
 
@@ -27,7 +27,7 @@ object SuPath {
     const val AUTH_TIMEOUT_MS = 120_000L
     private const val PROBE_TIMEOUT_MS = 15_000L
 
-    /** Same order as RootShellExecutor.suCandidates(). */
+    /** Candidate order for the chroot launcher. */
     fun candidates(): List<String> = buildList {
         add("/system/bin/su")
         // PATH lookup: covers Magisk 30.3+ (/product/bin/su) and any manager that exposes su
@@ -145,7 +145,7 @@ object SuPath {
         null
     }
 
-    /** Same rule as RootShellExecutor: the last line that is only digits. */
+    /** The last line that is only digits is the uid, matching `id -u` output. */
     private fun uidOf(text: String): Int? = text.lineSequence()
         .map { it.trim() }
         .lastOrNull { it.isNotEmpty() && it.all(Char::isDigit) }
