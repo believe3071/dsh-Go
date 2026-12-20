@@ -483,13 +483,6 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.androidShellEntryHint,
   ),
   SettingsPageMeta(
-    group: _abilities,
-    keywords: (l) => l.searchKwPhoneShell,
-    freq: Freq.medium,
-    links: const ['phone-shell'],
-    androidOnly: true,
-  ),
-  SettingsPageMeta(
     SettingsPageId.phoneDnd,
     title: (l) => l.phoneDndTitle,
     parent: SettingsPageId.phone,
