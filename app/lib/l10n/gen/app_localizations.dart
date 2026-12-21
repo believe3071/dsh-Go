@@ -7432,7 +7432,7 @@ abstract class L10n {
   /// No description provided for @androidShellConfirmationNote.
   ///
   /// In zh, this message translates to:
-  /// **'每条命令均需确认，可能修改系统和文件。'**
+  /// **'默认逐条确认；选择「始终免确认」后不再询问。命令可能修改系统和文件。'**
   String get androidShellConfirmationNote;
 
   /// No description provided for @androidShellMasterOff.
@@ -36188,7 +36188,7 @@ abstract class L10n {
   /// No description provided for @phoneConfirmAlwaysBody.
   ///
   /// In zh, this message translates to:
-  /// **'打开 App、点按、发送、删除都直接做，不再问你。'**
+  /// **'打开 App、点按、发送、删除，以及 Android Shell 命令（包括 Root）都会直接执行，不再询问。'**
   String get phoneConfirmAlwaysBody;
 
   /// No description provided for @phoneConfirmSaveFailed.

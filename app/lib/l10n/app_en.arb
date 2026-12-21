@@ -1221,7 +1221,7 @@
   "androidShellSubtitle": "Run Android system commands on this phone via Shizuku or self-ADB (separate from Ubuntu bash).",
   "androidShellEnable": "Allow Android Shell",
   "androidShellEnableHint": "Independent of non-disruptive mode and screen confirmation.\n\nOnly adds an Android command channel; Ubuntu tools like bash and run_code keep working side by side.",
-  "androidShellConfirmationNote": "Every command needs confirmation and may change system settings and files.",
+  "androidShellConfirmationNote": "Commands ask by default; “Always allow” skips confirmation. They may change system settings and files.",
   "androidShellMasterOff": "Turn on Phone control on the previous page first.",
   "androidShellRiskTitle": "Allow Android system commands?",
   "androidShellRiskBody": "Runs with the channel's actual UID and can modify apps, settings, and shared files—screen app rules can't fully block it.\n\nEvery command still needs native approval. Only allow commands you trust.",

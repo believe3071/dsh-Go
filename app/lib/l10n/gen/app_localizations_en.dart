@@ -4156,7 +4156,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellConfirmationNote =>
-      'Commands ask by default; 始终免确认 / Always allow skips confirmation. They may change system settings and files.';
+      'Commands ask by default; “Always allow” skips confirmation. They may change system settings and files.';
 
   @override
   String get androidShellMasterOff => 'Turn on Phone control on the previous page first.';
