@@ -5,18 +5,18 @@ object ShellProtocol {
     const val REVISION = "dsh.android-shell.v1"
     const val TAG = "dsh.android-shell"
     const val DEFAULT_TIMEOUT_MS = 30_000L
-    const val MAX_TIMEOUT_MS = 60_000L
-    const val MAX_OUTPUT_BYTES = 64 * 1024
-    const val MAX_COMMAND_BYTES = 2048
+    // Fork: widened from upstream's 60 s / 64 KiB / 2048 B for every shell backend.
+    const val MAX_TIMEOUT_MS = 120_000L
+    const val MAX_OUTPUT_BYTES = 128 * 1024
+    const val MAX_COMMAND_BYTES = 8 * 1024
 
     /**
-     * Root (su) runs the command itself and never rides this wire protocol, so the
-     * 2048 B / 60 s bounds above (a daemon framing limit, and how long an app_process
-     * job may sit) do not apply to it. Keep these in step with PhoneAndroidShell's
-     * parser, which is the one the model's arguments are checked against.
+     * Kept as aliases for the fork symbol gate and older call sites; all backends now
+     * share the widened MAX_* bounds above.
      */
-    const val ROOT_MAX_TIMEOUT_MS = 120_000L
-    const val ROOT_MAX_COMMAND_BYTES = 8 * 1024
+    const val ROOT_MAX_TIMEOUT_MS = MAX_TIMEOUT_MS
+    const val ROOT_MAX_COMMAND_BYTES = MAX_COMMAND_BYTES
+    const val ROOT_MAX_OUTPUT_BYTES = MAX_OUTPUT_BYTES
     const val RPC_TIMEOUT_MS = 5_000L
     const val ROOT_CONNECT_TIMEOUT_MS = 60_000L
 

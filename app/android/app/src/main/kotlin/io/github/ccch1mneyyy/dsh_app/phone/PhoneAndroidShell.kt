@@ -8,9 +8,9 @@ fun interface PhoneShellExecutor {
 
 /** Separate from UI grants: per-turn shell approval, unless 始终免确认 explicitly covers Shell too. */
 object PhoneAndroidShell {
-    const val MAX_COMMAND_BYTES = 2048
+    const val MAX_COMMAND_BYTES = 8 * 1024
     const val DEFAULT_TIMEOUT_MS = 30_000L
-    const val MAX_TIMEOUT_MS = 60_000L
+    const val MAX_TIMEOUT_MS = 120_000L
 
     /** 本轮允许 key for shell commands (they have no target app). */
     const val GRANT = "android-shell"

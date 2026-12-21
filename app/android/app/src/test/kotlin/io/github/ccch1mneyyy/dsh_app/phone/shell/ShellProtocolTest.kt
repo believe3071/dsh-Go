@@ -10,10 +10,10 @@ class ShellProtocolTest {
     }
 
     @Test fun utf8ByteLimitNotCharacterLimit() {
-        assertNull(ShellProtocol.commandError("a".repeat(2048)))
-        assertEquals("commandTooLong", ShellProtocol.commandError("a".repeat(2049)))
-        assertNull(ShellProtocol.commandError("\u4e2d".repeat(682)))
-        assertEquals("commandTooLong", ShellProtocol.commandError("\u4e2d".repeat(683)))
+        assertNull(ShellProtocol.commandError("a".repeat(8192)))
+        assertEquals("commandTooLong", ShellProtocol.commandError("a".repeat(8193)))
+        assertNull(ShellProtocol.commandError("\u4e2d".repeat(2730)))
+        assertEquals("commandTooLong", ShellProtocol.commandError("\u4e2d".repeat(2731)))
     }
 
     @Test fun nulAndInvisibleControlsAreRejected() {
@@ -33,8 +33,18 @@ class ShellProtocolTest {
         assertNull(ShellProtocol.timeoutError(100))
         assertNull(ShellProtocol.timeoutError(30_000))
         assertNull(ShellProtocol.timeoutError(60_000))
-        assertEquals("invalidTimeout", ShellProtocol.timeoutError(60_001))
+        assertNull(ShellProtocol.timeoutError(120_000))
+        assertEquals("invalidTimeout", ShellProtocol.timeoutError(120_001))
         assertEquals("invalidTimeout", ShellProtocol.timeoutError(Long.MAX_VALUE))
+    }
+
+    @Test fun forkWidensAllShellBackendsTogether() {
+        assertEquals(8192, ShellProtocol.MAX_COMMAND_BYTES)
+        assertEquals(120_000L, ShellProtocol.MAX_TIMEOUT_MS)
+        assertEquals(128 * 1024, ShellProtocol.MAX_OUTPUT_BYTES)
+        assertEquals(ShellProtocol.MAX_COMMAND_BYTES, ShellProtocol.ROOT_MAX_COMMAND_BYTES)
+        assertEquals(ShellProtocol.MAX_TIMEOUT_MS, ShellProtocol.ROOT_MAX_TIMEOUT_MS)
+        assertEquals(ShellProtocol.MAX_OUTPUT_BYTES, ShellProtocol.ROOT_MAX_OUTPUT_BYTES)
     }
 
     @Test fun actualUidMustMatchExplicitBackend() {
