@@ -4,7 +4,7 @@
   "androidShellSubtitle": "ShizukuまたはダイレクトADB経由でこの端末のAndroidシステムコマンドを実行します（Ubuntuのbashとは独立）。",
   "androidShellEnable": "Android Shellを許可",
   "androidShellEnableHint": "独立したスイッチです。邪魔しないモードや画面操作の確認省略とは連動しません。\n\nAndroidコマンド経路を追加するだけで、Ubuntuのbash / run_codeには影響せず併用できます。",
-  "androidShellConfirmationNote": "すべてのコマンドに確認が必要で、システム設定やファイルを変更する場合があります。",
+  "androidShellConfirmationNote": "既定では確認が必要ですが、「常に許可」では確認しません。システム設定やファイルを変更する場合があります。",
   "androidShellMasterOff": "先に前の画面で「スマホ操作」をオンにしてください。",
   "androidShellRiskTitle": "Androidシステムコマンドの実行を許可しますか？",
   "androidShellRiskBody": "選択した経路の実際のUIDで実行され、アプリ・システム設定・共有ファイルを変更できるため、画面アプリルールでは完全に保護できません。\n\n各コマンドには引き続きネイティブ確認が必要です。信頼できるコマンドのみ許可してください。",

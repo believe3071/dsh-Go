@@ -6,7 +6,7 @@ fun interface PhoneShellExecutor {
                 confirm: (String, Int) -> Decision): Map<String, Any?>
 }
 
-/** A separate grant: UI app/task waivers deliberately have no effect here. */
+/** Separate from UI grants: per-turn shell approval, unless 始终免确认 explicitly covers Shell too. */
 object PhoneAndroidShell {
     const val MAX_COMMAND_BYTES = 2048
     const val DEFAULT_TIMEOUT_MS = 30_000L
@@ -49,7 +49,7 @@ object PhoneAndroidShell {
 
     fun run(request: Request, owner: PhoneTasks.Owner, tasks: PhoneTasks, scope: SerialWorker.Scope,
             executor: PhoneShellExecutor?, enabled: () -> Boolean, locked: () -> Boolean,
-            gate: () -> UserGate?, ui: PhoneUiText): Map<String, Any?> {
+            gate: () -> UserGate?, ui: PhoneUiText, alwaysAllow: () -> Boolean = { false }): Map<String, Any?> {
         fun live() = tasks.isCurrent(owner) && !tasks.isPaused && enabled() && !locked() &&
             !Thread.currentThread().isInterrupted
         // 通道未开启 / 锁屏 / 本轮已结束 refuse this one command; they never end the turn.
@@ -61,6 +61,7 @@ object PhoneAndroidShell {
             val grantName = "$GRANT:$backend:$uid"
             if (!live()) Decision.STOP
             else if (!io.github.ccch1mneyyy.dsh_app.phone.shell.ShellProtocol.validUid(backend, uid)) Decision.DENY
+            else if (alwaysAllow()) Decision.ALLOW_ONCE
             else if (tasks.hasGrant(null, grantName)) Decision.ALLOW_ONCE
             else {
                 val prompt = ConfirmRequest(

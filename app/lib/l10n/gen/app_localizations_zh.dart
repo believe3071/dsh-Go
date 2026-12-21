@@ -4024,7 +4024,7 @@ class L10nZh extends L10n {
   String get androidShellEnableHint => '独立开关，不随不打扰模式或屏幕免确认联动。\n\n仅新增 Android 命令通道，不影响 Ubuntu 的 bash / run_code，可同时使用。';
 
   @override
-  String get androidShellConfirmationNote => '每条命令均需确认，可能修改系统和文件。';
+  String get androidShellConfirmationNote => '默认逐条确认；选择「始终免确认」后不再询问。命令可能修改系统和文件。';
 
   @override
   String get androidShellMasterOff => '先在上一页打开「手机操控」。';
@@ -19586,7 +19586,7 @@ class L10nZh extends L10n {
   String get phoneConfirmAlwaysTitle => '始终免确认？';
 
   @override
-  String get phoneConfirmAlwaysBody => '打开 App、点按、发送、删除都直接做，不再问你。';
+  String get phoneConfirmAlwaysBody => '打开 App、点按、发送、删除，以及 Android Shell 命令（包括 Root）都会直接执行，不再询问。';
 
   @override
   String get phoneConfirmSaveFailed => '没改成，稍后再试';

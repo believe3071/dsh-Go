@@ -6010,7 +6010,7 @@
   "phoneConfirmAlwaysHint": "確認なしでそのまま操作します",
   "phoneConfirmTitle": "確認方式",
   "phoneConfirmAlwaysTitle": "常に確認を省略しますか？",
-  "phoneConfirmAlwaysBody": "アプリ起動・タップ・送信・削除を確認なしでそのまま実行します。",
+  "phoneConfirmAlwaysBody": "アプリを開く、タップ、送信、削除に加え、Android Shell コマンド（Root を含む）も確認なしで実行されます。",
   "phoneConfirmSaveFailed": "変更できませんでした。しばらくしてからお試しください",
   "phoneEnableFailed": "オンにできませんでした。しばらくしてからお試しください",
   "phoneDisableFailed": "オフにできませんでした。しばらくしてからお試しください",

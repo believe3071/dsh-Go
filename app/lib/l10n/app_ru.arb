@@ -6010,7 +6010,7 @@
   "phoneConfirmAlwaysHint": "Действует сразу, без вопросов",
   "phoneConfirmTitle": "Подтверждение",
   "phoneConfirmAlwaysTitle": "Всегда пропускать подтверждение?",
-  "phoneConfirmAlwaysBody": "Открытие приложений, нажатия, отправка и удаление будут выполняться без вашего подтверждения.",
+  "phoneConfirmAlwaysBody": "Открытие приложений, нажатия, отправка, удаление, а также команды Android Shell (включая Root) будут выполняться без запроса.",
   "phoneConfirmSaveFailed": "Не удалось изменить — повторите позже",
   "phoneEnableFailed": "Не удалось включить — повторите позже",
   "phoneDisableFailed": "Не удалось выключить — повторите позже",

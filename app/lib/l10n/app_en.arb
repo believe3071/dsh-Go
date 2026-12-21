@@ -6010,7 +6010,7 @@
   "phoneConfirmAlwaysHint": "Acts without asking",
   "phoneConfirmTitle": "Confirmation",
   "phoneConfirmAlwaysTitle": "Always skip confirmation?",
-  "phoneConfirmAlwaysBody": "Opening apps, tapping, sending and deleting will happen without asking you.",
+  "phoneConfirmAlwaysBody": "Opening apps, tapping, sending, deleting, and Android Shell commands (including Root) will run without asking you.",
   "phoneConfirmSaveFailed": "Couldn’t change. Try again later.",
   "phoneEnableFailed": "Couldn’t turn on. Try again later.",
   "phoneDisableFailed": "Couldn’t turn off. Try again later.",

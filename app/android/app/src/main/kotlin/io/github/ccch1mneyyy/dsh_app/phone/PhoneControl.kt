@@ -1514,7 +1514,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     override fun system(): SystemApi = system
 
-    // Root owns its three-tier guard. Shizuku and ADB retain upstream's per-command confirmation.
+    // Shell keeps its own per-turn grant; the global 始终免确认 mode also covers every Shell backend.
     override fun androidShell(): PhoneShellExecutor = PhoneShellExecutor { ownerId, command, timeoutMs, live, confirm ->
         shell.execute(ownerId, command, timeoutMs, live, confirm)
     }

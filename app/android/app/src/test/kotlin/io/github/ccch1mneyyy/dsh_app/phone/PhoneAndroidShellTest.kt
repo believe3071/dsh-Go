@@ -167,15 +167,29 @@ class PhoneAndroidShellTest {
         }
     }
 
-    @Test fun taskAndAppWaiversAndAlwaysModeNeverSkipOrPersistShellConfirmation() {
+    @Test fun taskAndAppWaiversNeverSkipShellConfirmation() {
         Fixture().use { f ->
             f.tasks.begin()
             f.tasks.waive()
             f.tasks.approve("example.app")
-            f.policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
             repeat(2) { assertFalse(f.call().isError) }
             assertEquals(2, f.asks.size)
             assertEquals(2, f.dispatches)
+        }
+    }
+
+    @Test fun alwaysModeSkipsEveryShellCommandWithoutPersistingARoundGrant() {
+        Fixture().use { f ->
+            f.policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+            repeat(2) { assertFalse(f.call().isError) }
+            assertEquals(0, f.asks.size)
+            assertEquals(2, f.dispatches)
+
+            // Leaving always mode restores confirmation immediately; no round grant was recorded.
+            f.policies = PhonePolicies(confirmMode = ConfirmMode.ASK)
+            assertFalse(f.call().isError)
+            assertEquals(1, f.asks.size)
+            assertEquals(3, f.dispatches)
         }
     }
 

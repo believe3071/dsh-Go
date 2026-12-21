@@ -4156,7 +4156,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellConfirmationNote =>
-      'Every command needs confirmation and may change system settings and files.';
+      'Commands ask by default; 始终免确认 / Always allow skips confirmation. They may change system settings and files.';
 
   @override
   String get androidShellMasterOff => 'Turn on Phone control on the previous page first.';
@@ -20478,7 +20478,8 @@ class L10nEn extends L10n {
   String get phoneConfirmAlwaysTitle => 'Always skip confirmation?';
 
   @override
-  String get phoneConfirmAlwaysBody => 'Opening apps, tapping, sending and deleting will happen without asking you.';
+  String get phoneConfirmAlwaysBody =>
+      'Opening apps, tapping, sending, deleting, and Android Shell commands (including Root) will run without asking you.';
 
   @override
   String get phoneConfirmSaveFailed => 'Couldn’t change. Try again later.';

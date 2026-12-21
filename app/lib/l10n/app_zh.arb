@@ -11735,7 +11735,7 @@
   "phoneConfirmAlwaysHint": "从不询问，直接操作",
   "phoneConfirmTitle": "确认方式",
   "phoneConfirmAlwaysTitle": "始终免确认？",
-  "phoneConfirmAlwaysBody": "打开 App、点按、发送、删除都直接做，不再问你。",
+  "phoneConfirmAlwaysBody": "打开 App、点按、发送、删除，以及 Android Shell 命令（包括 Root）都会直接执行，不再询问。",
   "phoneConfirmSaveFailed": "没改成，稍后再试",
   "phoneEnableFailed": "没能开启，稍后再试",
   "phoneDisableFailed": "没能关闭，稍后再试",

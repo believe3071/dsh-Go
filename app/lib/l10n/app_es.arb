@@ -6010,7 +6010,7 @@
   "phoneConfirmAlwaysHint": "Actúa directamente sin preguntar",
   "phoneConfirmTitle": "Confirmación",
   "phoneConfirmAlwaysTitle": "¿Omitir siempre la confirmación?",
-  "phoneConfirmAlwaysBody": "Abrir apps, tocar, enviar y eliminar se ejecutarán directamente sin preguntarte.",
+  "phoneConfirmAlwaysBody": "Abrir aplicaciones, tocar, enviar, eliminar y los comandos de Android Shell (incluido Root) se ejecutarán sin preguntarte.",
   "phoneConfirmSaveFailed": "No se pudo cambiar; inténtalo más tarde",
   "phoneEnableFailed": "No se pudo activar; inténtalo más tarde",
   "phoneDisableFailed": "No se pudo desactivar; inténtalo más tarde",

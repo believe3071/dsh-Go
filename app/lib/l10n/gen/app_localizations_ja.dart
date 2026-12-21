@@ -4026,7 +4026,7 @@ class L10nJa extends L10n {
       '独立したスイッチです。邪魔しないモードや画面操作の確認省略とは連動しません。\n\nAndroidコマンド経路を追加するだけで、Ubuntuのbash / run_codeには影響せず併用できます。';
 
   @override
-  String get androidShellConfirmationNote => 'すべてのコマンドに確認が必要で、システム設定やファイルを変更する場合があります。';
+  String get androidShellConfirmationNote => '既定では確認が必要ですが、「常に許可」では確認しません。システム設定やファイルを変更する場合があります。';
 
   @override
   String get androidShellMasterOff => '先に前の画面で「スマホ操作」をオンにしてください。';
@@ -19639,7 +19639,7 @@ class L10nJa extends L10n {
   String get phoneConfirmAlwaysTitle => '常に確認を省略しますか？';
 
   @override
-  String get phoneConfirmAlwaysBody => 'アプリ起動・タップ・送信・削除を確認なしでそのまま実行します。';
+  String get phoneConfirmAlwaysBody => 'アプリを開く、タップ、送信、削除に加え、Android Shell コマンド（Root を含む）も確認なしで実行されます。';
 
   @override
   String get phoneConfirmSaveFailed => '変更できませんでした。しばらくしてからお試しください';

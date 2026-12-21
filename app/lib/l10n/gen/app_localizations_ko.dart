@@ -4033,7 +4033,7 @@ class L10nKo extends L10n {
       '방해 금지 모드나 화면 확인 생략 설정과 연동되지 않는 독립 스위치예요.\n\nAndroid 명령 채널만 추가되며 Ubuntu의 bash / run_code에는 영향을 주지 않고 함께 사용할 수 있어요.';
 
   @override
-  String get androidShellConfirmationNote => '모든 명령은 확인이 필요하며 시스템 설정과 파일을 변경할 수 있어요.';
+  String get androidShellConfirmationNote => '기본적으로 확인하며, 「항상 허용」에서는 묻지 않습니다. 시스템 설정과 파일을 변경할 수 있어요.';
 
   @override
   String get androidShellMasterOff => '먼저 이전 페이지에서 \'휴대폰 제어\'를 켜주세요.';
@@ -19673,7 +19673,7 @@ class L10nKo extends L10n {
   String get phoneConfirmAlwaysTitle => '확인을 항상 생략할까요?';
 
   @override
-  String get phoneConfirmAlwaysBody => '앱 열기, 탭, 전송, 삭제가 묻지 않고 바로 실행돼요.';
+  String get phoneConfirmAlwaysBody => '앱 열기, 탭, 보내기, 삭제뿐 아니라 Android Shell 명령(Root 포함)도 묻지 않고 실행합니다.';
 
   @override
   String get phoneConfirmSaveFailed => '변경하지 못했어요. 잠시 후 다시 시도해 주세요.';

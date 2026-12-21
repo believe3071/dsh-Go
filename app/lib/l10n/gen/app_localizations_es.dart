@@ -4211,7 +4211,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellConfirmationNote =>
-      'Cada comando requiere confirmación y puede modificar ajustes del sistema y archivos.';
+      'Se pide confirmación por defecto; «Permitir siempre» la omite. Los comandos pueden modificar el sistema y los archivos.';
 
   @override
   String get androidShellMasterOff => 'Activa primero \"Control del teléfono\" en la página anterior.';
@@ -20724,7 +20724,7 @@ class L10nEs extends L10n {
 
   @override
   String get phoneConfirmAlwaysBody =>
-      'Abrir apps, tocar, enviar y eliminar se ejecutarán directamente sin preguntarte.';
+      'Abrir aplicaciones, tocar, enviar, eliminar y los comandos de Android Shell (incluido Root) se ejecutarán sin preguntarte.';
 
   @override
   String get phoneConfirmSaveFailed => 'No se pudo cambiar; inténtalo más tarde';
