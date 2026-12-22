@@ -12,7 +12,7 @@ import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/phone/android_shell_page.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show MissingPluginException;
+import 'package:flutter/services.dart' show MethodCall, MethodChannel, MissingPluginException;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

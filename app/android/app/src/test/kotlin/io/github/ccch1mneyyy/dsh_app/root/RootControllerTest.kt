@@ -190,7 +190,11 @@ class RootControllerTest {
         val rootfs = Files.createTempDirectory("root-ctrl-fork-").toFile()
         val ctx = object : ContextWrapper(null) {}
         val prefs = InMemorySharedPreferences()
-        val gate = RootAccessGate(rootfsProvider = { rootfs })
+        // Mirror production wiring: the gate reads the fork unlock switch from prefs.
+        val gate = RootAccessGate(
+            rootfsProvider = { rootfs },
+            unlockWithoutPlugin = { prefs.getBoolean(RootController.K_UNLOCK_WITHOUT_PLUGIN, false) },
+        )
         val controller = RootController(
             app = ctx,
             prefs = prefs,
@@ -262,14 +266,21 @@ class RootControllerTest {
             assertEquals(false, before["bridgeListening"])
             assertFalse(RootGuest.guestFile(rootfs, RootGuest.CONFIG).exists())
 
-            // Primary entry point: authorize() enables & persists bridgeEnabled and starts bridge + bridge.json.
+            // authorize() verifies Root access only; the bridge stays opt-in (Root 设置里的开关).
             val auth = controller.authorize()
             assertEquals(true, auth["ok"])
             assertEquals(0, auth["uid"])
             val afterAuth = controller.status()
             assertEquals(true, afterAuth["authorized"])
-            assertEquals(true, afterAuth["bridgeEnabled"])
-            assertEquals(true, afterAuth["bridgeListening"])
+            assertEquals(false, afterAuth["bridgeEnabled"])
+            assertEquals(false, afterAuth["bridgeListening"])
+            assertFalse(prefs.contains(RootController.K_BRIDGE_ENABLED))
+            assertFalse(RootGuest.guestFile(rootfs, RootGuest.CONFIG).exists())
+
+            // Opting in via the Root settings sheet enables & persists bridgeEnabled and starts bridge + bridge.json.
+            assertEquals(true, controller.setBridgeEnabled(true)["ok"])
+            assertEquals(true, controller.status()["bridgeEnabled"])
+            assertEquals(true, controller.status()["bridgeListening"])
             assertTrue(prefs.getBoolean(RootController.K_BRIDGE_ENABLED, false))
             assertTrue(RootGuest.guestFile(rootfs, RootGuest.CONFIG).isFile)
 
@@ -297,6 +308,7 @@ class RootControllerTest {
 
             // Re-enabling then uninstalling plugin triggers cascadeRevoke clearing persisted state.
             assertEquals(true, controller.authorize()["ok"])
+            assertEquals(true, controller.setBridgeEnabled(true)["ok"])
             assertEquals(true, controller.setPolicy("askForWrites")["ok"])
             val revokedLatch = CountDownLatch(1)
             gate.addRevocationListener { _, _ -> revokedLatch.countDown() }
