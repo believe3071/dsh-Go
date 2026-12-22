@@ -67,7 +67,6 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   String? _errorCode;
   int _read = 0;
   int _operation = 0;
-  bool? _unlockWithoutPlugin;
 
   @override
   void initState() {
@@ -90,11 +89,9 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   Future<void> _refresh() async {
     final read = ++_read;
     final status = await _channel.status();
-    final gate = await const RootChannel().status();
     if (!mounted || read != _read) return;
     setState(() {
       _status = status;
-      _unlockWithoutPlugin = gate?.unlockWithoutPlugin ?? false;
       _loading = false;
     });
   }
@@ -105,11 +102,10 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
         ? await confirmRisk(context, RiskNotices.rootUnlockWithoutPlugin)
         : true;
     if (!accepted || !mounted) return;
+    // The gate answers with its own event, so the switch follows the native
+    // truth rather than what this tap assumed.
     await _run(() async {
       final result = await const RootChannel().setUnlockWithoutPlugin(enabled);
-      if (mounted) {
-        setState(() => _unlockWithoutPlugin = result.status?.unlockWithoutPlugin ?? enabled);
-      }
       return AndroidShellResult(result.ok, errorCode: result.errorCode);
     });
     unawaited(ref.read(phoneProvider.notifier).refreshStatus());
@@ -224,7 +220,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     final backend = _status.backend;
     final shizuku = backend == AndroidShellBackend.shizuku;
     final rootUnlocked = ref.watch(localRootUnlockedProvider);
-    final unlockWithoutPlugin = _unlockWithoutPlugin ?? false;
+    final unlockWithoutPlugin = ref.watch(localRootStateProvider)?.unlockWithoutPlugin ?? false;
     // Root is offered only while unlocked; a Root selection left behind by a
     // removed plugin shows why it stopped and switches back from here.
     final backends = [
@@ -327,28 +323,29 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
               ),
           ],
         ),
-        ListPageCard(
-          key: const ValueKey('android-shell-root-unlock'),
-          margin: _margin,
-          children: [
-            ListPageRow(
-              title: l10n.rootUnlockWithoutPlugin,
-              subtitle: l10n.rootUnlockWithoutPluginHint,
-              subtitleMaxLines: 6,
-              trailing: Switch(
-                key: const ValueKey('android-shell-root-unlock-switch'),
-                value: unlockWithoutPlugin,
-                onChanged: canSetup ? (value) => unawaited(_toggleUnlockWithoutPlugin(value)) : null,
-              ),
-            ),
-            if (rootUnlocked && _status.root.available)
+        if (_status.supported)
+          ListPageCard(
+            key: const ValueKey('android-shell-root-unlock'),
+            margin: _margin,
+            children: [
               ListPageRow(
-                key: const ValueKey('android-shell-root-settings'),
-                title: l10n.rootSettingsTitle,
-                onTap: () => unawaited(showRootSettingsSheet(context)),
+                title: l10n.rootUnlockWithoutPlugin,
+                subtitle: l10n.rootUnlockWithoutPluginHint,
+                subtitleMaxLines: 6,
+                trailing: Switch(
+                  key: const ValueKey('android-shell-root-unlock-switch'),
+                  value: unlockWithoutPlugin,
+                  onChanged: canSetup ? (value) => unawaited(_toggleUnlockWithoutPlugin(value)) : null,
+                ),
               ),
-          ],
-        ),
+              if (rootUnlocked && _status.root.available)
+                ListPageRow(
+                  key: const ValueKey('android-shell-root-settings'),
+                  title: l10n.rootSettingsTitle,
+                  onTap: () => unawaited(showRootSettingsSheet(context)),
+                ),
+            ],
+          ),
         if (backend == AndroidShellBackend.root && !setUp && !rootUnlocked)
           PhoneNote(
             key: const ValueKey('android-shell-root-locked'),
