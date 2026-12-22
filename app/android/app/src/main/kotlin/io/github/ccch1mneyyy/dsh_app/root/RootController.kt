@@ -78,6 +78,8 @@ class RootController internal constructor(
     @Volatile private var engineRunning = false
     @Volatile private var authorized = false
     @Volatile private var bridgeEnabled = prefs.getBoolean(K_BRIDGE_ENABLED, false)
+    @Volatile var unlockWithoutPlugin: Boolean = prefs.getBoolean(K_UNLOCK_WITHOUT_PLUGIN, false)
+        private set
     // Timed session never survives process restart; only askEveryTime / askForWrites persist.
     @Volatile private var policy: RootApprovalPolicy =
         when (prefs.getString(K_POLICY, null)) {
@@ -192,8 +194,19 @@ class RootController internal constructor(
             "sessionExpiresAt" to if (effective == RootApprovalPolicy.TIMED_SESSION) sessionExpiresAt else null,
             "activePtyCount" to pty.activeCount(),
             "ptyHelperAvailable" to pty.helperAvailable(),
+            "unlockWithoutPlugin" to unlockWithoutPlugin,
             "audit" to recentAudit(),
         )
+    }
+
+    /** Fork: unlocks Root without any host-root plugin. Turning it off cascades revocation. */
+    @Synchronized fun setUnlockWithoutPlugin(enabled: Boolean): Map<String, Any?> {
+        prefs.edit().putBoolean(K_UNLOCK_WITHOUT_PLUGIN, enabled).apply()
+        unlockWithoutPlugin = enabled
+        val state = gate.refresh()
+        syncBridgeWithState(state)
+        emitGateStatus()
+        return status()
     }
 
     fun refreshGate(): Map<String, Any?> {
@@ -220,8 +233,8 @@ class RootController internal constructor(
                     false
                 } else {
                     authorized = true
-                    bridgeEnabled = true
-                    prefs.edit().putBoolean(K_BRIDGE_ENABLED, true).apply()
+                    // Fork: authorize() no longer silently enables the Root bridge.
+                    // The bridge stays opt-in via the Root settings sheet.
                     true
                 }
             }
@@ -631,6 +644,7 @@ class RootController internal constructor(
         internal const val PREFS = "dsh_root_v1"
         internal const val K_BRIDGE_ENABLED = "bridgeEnabled"
         internal const val K_POLICY = "policy"
+        internal const val K_UNLOCK_WITHOUT_PLUGIN = "unlockWithoutPlugin"
         private const val K_TCP_FALLBACK = "tcpFallback"
         private const val CHANNEL_SESSION = "dsh-root-session"
         private const val NOTIFY_SESSION_ID = 4202

@@ -27,6 +27,8 @@ import java.util.concurrent.atomic.AtomicLong
 class RootAccessGate internal constructor(
     private val rootfsProvider: () -> File,
     private val runtimeBlockerProvider: () -> String? = { null },
+    /** Fork: unlocks Root without any host-root plugin (see RootController.K_UNLOCK_WITHOUT_PLUGIN). */
+    private val unlockWithoutPlugin: () -> Boolean = { false },
     private val statProvider: (File) -> FileFingerprint? = ::defaultStat,
     private val enableFileObserver: Boolean = false,
     private val guestFileResolver: (File, String) -> File? = { rootfs, guestPath ->
@@ -130,7 +132,12 @@ class RootAccessGate internal constructor(
                 fingerprints = emptyMap(),
             )
         } else {
-            scanDisk(rootfs)
+            val disk = scanDisk(rootfs)
+            // Fork: the user may unlock Root without a host-root plugin (Root 设置里的开关).
+            // Runtime blockers above still force-lock; this only lifts the plugin requirement.
+            if (!disk.unlocked && unlockWithoutPlugin()) {
+                disk.copy(unlocked = true, reasonCode = null)
+            } else disk
         }
 
         val nextState: GateState
@@ -341,6 +348,10 @@ class RootAccessGate internal constructor(
                 instance ?: RootAccessGate(
                     rootfsProvider = { GuestFiles.rootfs(app) },
                     runtimeBlockerProvider = { RuntimeController.peek()?.rootGateBlocker() },
+                    unlockWithoutPlugin = {
+                        app.getSharedPreferences(RootController.PREFS, Context.MODE_PRIVATE)
+                            .getBoolean(RootController.K_UNLOCK_WITHOUT_PLUGIN, false)
+                    },
                     enableFileObserver = true,
                 ).also { instance = it }
             }

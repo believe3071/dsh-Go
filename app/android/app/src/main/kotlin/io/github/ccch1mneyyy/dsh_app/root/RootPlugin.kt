@@ -97,6 +97,18 @@ class RootPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler
                     async(result) { controller.setBridgeEnabled(enabled) }
                 }
             }
+            "setUnlockWithoutPlugin" -> {
+                val enabled = when (val raw = call.arguments) {
+                    is Boolean -> raw
+                    is Map<*, *> -> raw["enabled"] as? Boolean
+                    else -> null
+                }
+                if (enabled == null) {
+                    result.error("invalidArguments", "Expected enabled boolean", null)
+                } else {
+                    async(result) { controller.setUnlockWithoutPlugin(enabled) }
+                }
+            }
             "setPolicy" -> {
                 val args = call.arguments as? Map<*, *>
                 val policy = args?.get("policy") as? String

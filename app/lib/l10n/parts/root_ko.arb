@@ -59,5 +59,11 @@
   "androidShellRootAvailable": "Root 플러그인 켜짐",
   "selfUpdateRoot": "Root",
   "selfUpdateSecurityNoteRoot": "모든 방식은 서명과 시스템 보안 정책을 따르며 검사 생략을 보장하지 않습니다. Root 방식은 켜져 있는 Root 플러그인이 제공하며, 실패해도 방식을 자동으로 바꾸지 않습니다.",
-  "selfUpdateRootHint": "검증된 이 앱의 업데이트만 UID 0으로 설치합니다. Root 관리자가 허용을 요청할 수 있습니다."
+  "selfUpdateRootHint": "검증된 이 앱의 업데이트만 UID 0으로 설치합니다. Root 관리자가 허용을 요청할 수 있습니다.",
+  "rootUnlockWithoutPlugin": "플러그인 없이 Root 열기",
+  "rootUnlockWithoutPluginHint": "Root 플러그인 없이 이 기기의 Root를 엽니다(Android Shell Root 백엔드, Root 터미널, Root 설정). Root 관리자의 승인은 여전히 필요합니다.",
+  "rootUnlockWithoutPluginRiskTitle": "플러그인 없이 Root를 열까요?",
+  "rootUnlockWithoutPluginRiskBody": "열면 Root 터미널, Root 설정, Android Shell Root 백엔드가 Root 플러그인을 요구하지 않습니다. 승인과 확인 정책은 그대로 적용됩니다. 안전 모드와 시스템 유지 보수 중에는 Root가 잠깁니다. 언제든 끌 수 있고, 끄면 모든 Root 프로세스를 종료합니다.",
+  "rootUnlockWithoutPluginRiskAction": "Root 열기",
+  "rootUnlockSourceLocal": "이 기기 설정"
 }

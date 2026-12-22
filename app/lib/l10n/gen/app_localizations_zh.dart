@@ -26299,6 +26299,26 @@ class L10nZh extends L10n {
   String get rootTerminalRiskAction => '打开 Root 终端';
 
   @override
+  String get rootUnlockWithoutPlugin => '无插件启用 Root';
+
+  @override
+  String get rootUnlockWithoutPluginHint =>
+      '不安装 Root 插件也能解锁本机 Root（Android Shell 的 Root 后端、Root 终端、Root 设置）。仍需 Root 管理器授权。';
+
+  @override
+  String get rootUnlockWithoutPluginRiskTitle => '不装插件解锁本机 Root？';
+
+  @override
+  String get rootUnlockWithoutPluginRiskBody =>
+      '解锁后，Root 终端、Root 设置与 Android Shell 的 Root 后端不再要求已启用 Root 插件；授权与确认策略仍然生效。安全模式和系统维护仍会锁定 Root。随时可以关闭，关闭会断开全部 Root 进程。';
+
+  @override
+  String get rootUnlockWithoutPluginRiskAction => '解锁 Root';
+
+  @override
+  String get rootUnlockSourceLocal => '本机设置';
+
+  @override
   String get androidShellRootRiskTitle => '让 AI Shell 用 Root 运行命令？';
 
   @override

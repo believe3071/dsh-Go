@@ -59,5 +59,11 @@
   "androidShellRootAvailable": "Root plugin enabled",
   "selfUpdateRoot": "Root",
   "selfUpdateSecurityNoteRoot": "Every route is bound by signing and the system's security policy, and none promises to skip scans. The Root route comes from an enabled Root plugin; a failure never switches routes on its own.",
-  "selfUpdateRootHint": "Installs only verified updates of this app, as UID 0. Your root manager may ask for access."
+  "selfUpdateRootHint": "Installs only verified updates of this app, as UID 0. Your root manager may ask for access.",
+  "rootUnlockWithoutPlugin": "Unlock Root without a plugin",
+  "rootUnlockWithoutPluginHint": "Unlock this phone's Root without a Root plugin (Android Shell Root backend, Root terminal, Root settings). The root manager still has to authorize.",
+  "rootUnlockWithoutPluginRiskTitle": "Unlock this phone's Root without a plugin?",
+  "rootUnlockWithoutPluginRiskBody": "Once unlocked, the Root terminal, Root settings and the Android Shell Root backend no longer require an enabled Root plugin; authorization and confirmation policies still apply. Safe mode and system maintenance still lock Root. Turn it off anytime; that disconnects every Root process.",
+  "rootUnlockWithoutPluginRiskAction": "Unlock Root",
+  "rootUnlockSourceLocal": "This phone's settings"
 }

@@ -56,6 +56,7 @@ class RootGateStatus {
     this.sessionExpiresAt,
     this.activePtyCount = 0,
     this.ptyHelperAvailable = false,
+    this.unlockWithoutPlugin = false,
     this.audit = const [],
   });
 
@@ -77,6 +78,7 @@ class RootGateStatus {
         : null,
     activePtyCount: _int(value['activePtyCount']),
     ptyHelperAvailable: value['ptyHelperAvailable'] == true,
+    unlockWithoutPlugin: value['unlockWithoutPlugin'] == true,
     audit: [
       for (final entry in value['audit'] is List ? value['audit'] as List : const [])
         if (entry is Map) RootAuditEntry.fromMap(_map(entry)),
@@ -99,10 +101,13 @@ class RootGateStatus {
   final DateTime? sessionExpiresAt;
   final int activePtyCount;
   final bool ptyHelperAvailable;
+
+  /// Fork: Root unlocked without any host-root plugin (Root settings switch).
+  final bool unlockWithoutPlugin;
   final List<RootAuditEntry> audit;
 }
 
-/// `authorize`, `setBridgeEnabled`, `setPolicy` and `revokeAll`.
+/// `authorize`, `setBridgeEnabled`, `setPolicy`, `setUnlockWithoutPlugin` and `revokeAll`.
 class RootActionResult {
   const RootActionResult(this.ok, {this.errorCode, this.uid, this.status});
 
@@ -148,6 +153,10 @@ class RootChannel {
 
   /// Kills every live Root process and terminal.
   Future<RootActionResult> revokeAll() => _action('revokeAll');
+
+  /// Fork: unlock Root without any host-root plugin; turning it off cascades revocation.
+  Future<RootActionResult> setUnlockWithoutPlugin(bool enabled) =>
+      _action('setUnlockWithoutPlugin', {'enabled': enabled});
 
   // ── Terminals (errors surface as [PlatformException] with a stable code) ──
 

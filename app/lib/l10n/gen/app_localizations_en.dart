@@ -27560,6 +27560,26 @@ class L10nEn extends L10n {
   String get rootTerminalRiskAction => 'Open Root terminal';
 
   @override
+  String get rootUnlockWithoutPlugin => 'Unlock Root without a plugin';
+
+  @override
+  String get rootUnlockWithoutPluginHint =>
+      'Unlock this phone\'s Root without a Root plugin (Android Shell Root backend, Root terminal, Root settings). The root manager still has to authorize.';
+
+  @override
+  String get rootUnlockWithoutPluginRiskTitle => 'Unlock this phone\'s Root without a plugin?';
+
+  @override
+  String get rootUnlockWithoutPluginRiskBody =>
+      'Once unlocked, the Root terminal, Root settings and the Android Shell Root backend no longer require an enabled Root plugin; authorization and confirmation policies still apply. Safe mode and system maintenance still lock Root. Turn it off anytime; that disconnects every Root process.';
+
+  @override
+  String get rootUnlockWithoutPluginRiskAction => 'Unlock Root';
+
+  @override
+  String get rootUnlockSourceLocal => 'This phone\'s settings';
+
+  @override
   String get androidShellRootRiskTitle => 'Let AI Shell run commands as Root?';
 
   @override

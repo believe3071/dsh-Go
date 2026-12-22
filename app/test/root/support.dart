@@ -15,6 +15,7 @@ Map<String, Object?> gateMap({
   String policy = 'askEveryTime',
   int? sessionExpiresAt,
   int activePtyCount = 0,
+  bool unlockWithoutPlugin = false,
 }) => {
   'unlocked': unlocked,
   'safeModeBlocked': safeModeBlocked,
@@ -28,6 +29,7 @@ Map<String, Object?> gateMap({
   'sessionExpiresAt': sessionExpiresAt,
   'activePtyCount': activePtyCount,
   'ptyHelperAvailable': true,
+  'unlockWithoutPlugin': unlockWithoutPlugin,
   'audit': [
     {'at': 1700000000000, 'client': 'plugin', 'method': 'root.exec', 'target': 'id', 'outcome': 'allowed'},
   ],

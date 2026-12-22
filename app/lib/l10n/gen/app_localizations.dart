@@ -48089,6 +48089,42 @@ abstract class L10n {
   /// **'打开 Root 终端'**
   String get rootTerminalRiskAction;
 
+  /// No description provided for @rootUnlockWithoutPlugin.
+  ///
+  /// In zh, this message translates to:
+  /// **'无插件启用 Root'**
+  String get rootUnlockWithoutPlugin;
+
+  /// No description provided for @rootUnlockWithoutPluginHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不安装 Root 插件也能解锁本机 Root（Android Shell 的 Root 后端、Root 终端、Root 设置）。仍需 Root 管理器授权。'**
+  String get rootUnlockWithoutPluginHint;
+
+  /// No description provided for @rootUnlockWithoutPluginRiskTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'不装插件解锁本机 Root？'**
+  String get rootUnlockWithoutPluginRiskTitle;
+
+  /// No description provided for @rootUnlockWithoutPluginRiskBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'解锁后，Root 终端、Root 设置与 Android Shell 的 Root 后端不再要求已启用 Root 插件；授权与确认策略仍然生效。安全模式和系统维护仍会锁定 Root。随时可以关闭，关闭会断开全部 Root 进程。'**
+  String get rootUnlockWithoutPluginRiskBody;
+
+  /// No description provided for @rootUnlockWithoutPluginRiskAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'解锁 Root'**
+  String get rootUnlockWithoutPluginRiskAction;
+
+  /// No description provided for @rootUnlockSourceLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机设置'**
+  String get rootUnlockSourceLocal;
+
   /// No description provided for @androidShellRootRiskTitle.
   ///
   /// In zh, this message translates to:

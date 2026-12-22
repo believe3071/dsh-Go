@@ -8,7 +8,9 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../phone/android_shell_channel.dart';
 import '../../state/phone_state.dart';
+import '../../root/root_channel.dart';
 import '../../state/root_state.dart';
+import '../root/root_settings_sheet.dart';
 import '../common/app_dialog.dart';
 import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
@@ -66,6 +68,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   String? _errorCode;
   int _read = 0;
   int _operation = 0;
+  bool? _unlockWithoutPlugin;
 
   @override
   void initState() {
@@ -88,11 +91,28 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   Future<void> _refresh() async {
     final read = ++_read;
     final status = await _channel.status();
+    final gate = await const RootChannel().status();
     if (!mounted || read != _read) return;
     setState(() {
       _status = status;
+      _unlockWithoutPlugin = gate?.unlockWithoutPlugin ?? false;
       _loading = false;
     });
+  }
+
+  /// Fork: unlock Root without any host-root plugin; turning it off cascades revocation.
+  Future<void> _toggleUnlockWithoutPlugin(bool enabled) async {
+    final accepted = enabled
+        ? await confirmRisk(context, RiskNotices.rootUnlockWithoutPlugin)
+        : true;
+    if (!accepted || !mounted) return;
+    await _run(() async {
+      final result = await const RootChannel().setUnlockWithoutPlugin(enabled);
+      if (mounted) setState(() => _unlockWithoutPlugin = enabled);
+      return result;
+    });
+    unawaited(ref.read(phoneProvider.notifier).refreshStatus());
+    unawaited(_refresh());
   }
 
   Future<void> _run(Future<AndroidShellResult> Function() action) async {
@@ -203,6 +223,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     final backend = _status.backend;
     final shizuku = backend == AndroidShellBackend.shizuku;
     final rootUnlocked = ref.watch(localRootUnlockedProvider);
+    final unlockWithoutPlugin = _unlockWithoutPlugin ?? false;
     // Root is offered only while unlocked; a Root selection left behind by a
     // removed plugin shows why it stopped and switches back from here.
     final backends = [
@@ -305,7 +326,29 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
               ),
           ],
         ),
-        if (backend == AndroidShellBackend.root && !setUp)
+        ListPageCard(
+          key: const ValueKey('android-shell-root-unlock'),
+          margin: _margin,
+          children: [
+            ListPageRow(
+              title: l10n.rootUnlockWithoutPlugin,
+              subtitle: l10n.rootUnlockWithoutPluginHint,
+              subtitleMaxLines: 6,
+              trailing: Switch(
+                key: const ValueKey('android-shell-root-unlock-switch'),
+                value: unlockWithoutPlugin,
+                onChanged: canSetup ? (value) => unawaited(_toggleUnlockWithoutPlugin(value)) : null,
+              ),
+            ),
+            if (rootUnlocked && _status.root.available)
+              ListPageRow(
+                key: const ValueKey('android-shell-root-settings'),
+                title: l10n.rootSettingsTitle,
+                onTap: () => unawaited(showRootSettingsSheet(context)),
+              ),
+          ],
+        ),
+        if (backend == AndroidShellBackend.root && !setUp && !rootUnlocked)
           PhoneNote(
             key: const ValueKey('android-shell-root-locked'),
             tone: NoteTone.warn,

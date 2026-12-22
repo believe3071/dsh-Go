@@ -109,6 +109,53 @@ class RootAccessGateTest {
         }
     }
 
+    @Test fun forkUnlockWithoutPluginUnlocksAndTurningItOffRevokes() = withRootfs { rootfs ->
+        val forkOn = AtomicBoolean(false)
+        val gate = RootAccessGate({ rootfs }, unlockWithoutPlugin = { forkOn.get() })
+        val revoked = CountDownLatch(1)
+        gate.addRevocationListener { _, _ -> revoked.countDown() }
+        try {
+            // Default stays locked without any plugin.
+            assertFalse(gate.refresh().unlocked)
+
+            forkOn.set(true)
+            val unlocked = gate.refresh()
+            assertTrue(unlocked.unlocked)
+            assertTrue(unlocked.providers.isEmpty())
+            assertNull(unlocked.reasonCode)
+
+            // Plugin uninstall while the fork switch is on does not revoke.
+            val before = gate.current().revision
+            assertEquals(before, gate.current().revision)
+
+            forkOn.set(false)
+            val locked = gate.refresh()
+            assertFalse(locked.unlocked)
+            assertEquals(RootAccessGate.REASON_PLUGIN_REQUIRED, locked.reasonCode)
+            assertTrue(revoked.await(3, TimeUnit.SECONDS))
+        } finally {
+            gate.close()
+        }
+    }
+
+    @Test fun forkUnlockDoesNotLiftSafeModeOrMaintenance() = withRootfs { rootfs ->
+        val blocker = AtomicReference<String?>(RootAccessGate.REASON_SAFE_MODE)
+        val gate = RootAccessGate({ rootfs }, runtimeBlockerProvider = { blocker.get() }, unlockWithoutPlugin = { true })
+        try {
+            val safe = gate.refresh()
+            assertFalse(safe.unlocked)
+            assertTrue(safe.safeModeBlocked)
+            assertEquals(RootAccessGate.REASON_SAFE_MODE, safe.reasonCode)
+
+            blocker.set(RootAccessGate.REASON_RUNTIME_MAINTENANCE)
+            val maint = gate.refresh()
+            assertFalse(maint.unlocked)
+            assertEquals(RootAccessGate.REASON_RUNTIME_MAINTENANCE, maint.reasonCode)
+        } finally {
+            gate.close()
+        }
+    }
+
     @Test fun safeModeAndMaintenanceForceLockAndTriggerCascadeRevocation() = withRootfs { rootfs ->
         val pkg = "sample-root-ext"
         writeProfile(rootfs, listOf(pkg), mapOf(pkg to "0.1.0"))

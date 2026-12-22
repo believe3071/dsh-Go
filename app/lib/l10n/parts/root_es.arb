@@ -59,5 +59,11 @@
   "androidShellRootAvailable": "Plugin de root activo",
   "selfUpdateRoot": "Root",
   "selfUpdateSecurityNoteRoot": "Todas las vías respetan la firma y la política de seguridad del sistema, y ninguna garantiza saltarse el análisis. La vía root la ofrece un plugin de root activo; un fallo nunca cambia de vía por sí solo.",
-  "selfUpdateRootHint": "Instala como UID 0 solo actualizaciones verificadas de esta app. Tu gestor de root puede pedir permiso."
+  "selfUpdateRootHint": "Instala como UID 0 solo actualizaciones verificadas de esta app. Tu gestor de root puede pedir permiso.",
+  "rootUnlockWithoutPlugin": "Desbloquear Root sin plugin",
+  "rootUnlockWithoutPluginHint": "Desbloquea el Root de este teléfono sin un plugin de Root (backend Root de Android Shell, terminal Root, ajustes de Root). El gestor de root seguirá teniendo que autorizar.",
+  "rootUnlockWithoutPluginRiskTitle": "¿Desbloquear el Root sin plugin?",
+  "rootUnlockWithoutPluginRiskBody": "Al desbloquear, la terminal Root, los ajustes de Root y el backend Root de Android Shell ya no requieren un plugin de Root activo; la autorización y las políticas de confirmación siguen aplicándose. El modo seguro y el mantenimiento del sistema siguen bloqueando el Root. Puedes apagarlo cuando quieras; eso cierra todos los procesos Root.",
+  "rootUnlockWithoutPluginRiskAction": "Desbloquear Root",
+  "rootUnlockSourceLocal": "Ajustes de este teléfono"
 }

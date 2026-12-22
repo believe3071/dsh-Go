@@ -208,6 +208,15 @@ abstract final class RiskNotices {
     action: appL10n.rootTerminalRiskAction,
   );
 
+  /// Android Shell › 无插件启用 Root, before turning the fork switch on.
+  static RiskNotice get rootUnlockWithoutPlugin => RiskNotice(
+    id: 'root.unlock-without-plugin',
+    level: RiskLevel.high,
+    title: appL10n.rootUnlockWithoutPluginRiskTitle,
+    body: appL10n.rootUnlockWithoutPluginRiskBody,
+    action: appL10n.rootUnlockWithoutPluginRiskAction,
+  );
+
   /// Android Shell › 后端 › Root (and enabling it there).
   static RiskNotice get androidShellRoot => RiskNotice(
     id: 'phone.android-shell.root',

@@ -186,6 +186,46 @@ class RootControllerTest {
         }
     }
 
+    @Test fun setUnlockWithoutPluginPersistsAndTurningItOffCascadesRevocation() {
+        val rootfs = Files.createTempDirectory("root-ctrl-fork-").toFile()
+        val ctx = object : ContextWrapper(null) {}
+        val prefs = InMemorySharedPreferences()
+        val gate = RootAccessGate(rootfsProvider = { rootfs })
+        val controller = RootController(
+            app = ctx,
+            prefs = prefs,
+            gate = gate,
+            daemon = RootHostDaemon(
+                context = ctx,
+                spawn = { fakeUidZeroDaemonProcess() },
+                commandProvider = { listOf("su", "-c", "fake") },
+            ),
+            postMain = { r -> r.run(); true },
+            enableAbstractSocket = false,
+            registerLifecycle = false,
+        )
+        val revoked = CountDownLatch(1)
+        gate.addRevocationListener { _, _ -> revoked.countDown() }
+        try {
+            controller.prepareLaunch(rootfs, safe = false) {}
+            assertFalse(controller.refreshGate()["unlocked"] as Boolean)
+            assertFalse(controller.status()["unlockWithoutPlugin"] as Boolean)
+
+            val on = controller.setUnlockWithoutPlugin(true)
+            assertEquals(true, on["ok"])
+            assertEquals(true, on["unlockWithoutPlugin"])
+            assertEquals(true, prefs.getBoolean(RootController.K_UNLOCK_WITHOUT_PLUGIN, false))
+            assertTrue(controller.refreshGate()["unlocked"] as Boolean)
+
+            val off = controller.setUnlockWithoutPlugin(false)
+            assertEquals(false, off["unlockWithoutPlugin"])
+            assertFalse(controller.refreshGate()["unlocked"] as Boolean)
+            assertTrue(revoked.await(3, TimeUnit.SECONDS))
+        } finally {
+            controller.shutdownForTest()
+        }
+    }
+
     @Test fun authorizeEnablesAndPersistsBridgeAndRevokeAllPreventsSilentRestart() {
         val rootfs = Files.createTempDirectory("root-ctrl-test-").toFile()
         val ctx = object : ContextWrapper(null) {}

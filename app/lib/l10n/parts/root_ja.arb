@@ -59,5 +59,11 @@
   "androidShellRootAvailable": "Root プラグイン有効",
   "selfUpdateRoot": "Root",
   "selfUpdateSecurityNoteRoot": "どの方法も署名とシステムのセキュリティポリシーに従い、スキャンの省略は保証されません。Root 経路は有効な Root プラグインが提供し、失敗しても自動で経路を変えません。",
-  "selfUpdateRootHint": "検証済みのこのアプリの更新だけを UID 0 でインストールします。Root マネージャーが許可を求める場合があります。"
+  "selfUpdateRootHint": "検証済みのこのアプリの更新だけを UID 0 でインストールします。Root マネージャーが許可を求める場合があります。",
+  "rootUnlockWithoutPlugin": "プラグインなしで Root を解放",
+  "rootUnlockWithoutPluginHint": "Root プラグインがなくてもこの端末の Root を解放します（Android Shell の Root バックエンド、Root ターミナル、Root 設定）。Root 管理者の許可は別途必要です。",
+  "rootUnlockWithoutPluginRiskTitle": "プラグインなしで Root を解放しますか？",
+  "rootUnlockWithoutPluginRiskBody": "解放すると、Root ターミナル・Root 設定・Android Shell の Root バックエンドは Root プラグインを要求しません。許可と確認ポリシーは引き続き適用されます。セーフモードとシステム保守では Root はロックされます。いつでも解除でき、その際すべての Root プロセスを切断します。",
+  "rootUnlockWithoutPluginRiskAction": "Root を解放",
+  "rootUnlockSourceLocal": "この端末の設定"
 }

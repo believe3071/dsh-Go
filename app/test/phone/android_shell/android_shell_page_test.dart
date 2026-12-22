@@ -6,6 +6,7 @@ import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/state/plugins_state.dart' show localSafeModeProvider;
 import 'package:dsh_app/state/root_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
+import '../../root/support.dart' show gateMap;
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/phone/android_shell_page.dart';
@@ -478,6 +479,49 @@ void main() {
         expect(androidShellErrorText(l10n, code), isNot(l10n.androidShellErrorUnknown));
       }
       expect(androidShellErrorText(l10n, 'rootTimeout'), l10n.androidShellErrorTimeout);
+    });
+  });
+
+  group('fork: unlock without plugin', () {
+    testWidgets('shows the switch; enabling goes through the risk notice and the dsh/root channel', (tester) async {
+      final gateCalls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dsh/root'),
+        (call) async {
+          gateCalls.add(call);
+          if (call.method == 'status') return gateMap(unlockWithoutPlugin: false);
+          if (call.method == 'setUnlockWithoutPlugin') {
+            return {'ok': true, 'errorCode': null, 'status': gateMap(unlockWithoutPlugin: true)};
+          }
+          throw MissingPluginException(call.method);
+        },
+      );
+      addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('dsh/root'), null));
+      await _pump(tester, native: ShellNative(status: _rootStatus()));
+      expect(find.byKey(const ValueKey('android-shell-root-unlock-switch')), findsOneWidget);
+      expect(find.text(appL10n.rootUnlockWithoutPlugin), findsOneWidget);
+      // Root settings entry hidden while locked.
+      expect(find.byKey(const ValueKey('android-shell-root-settings')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('android-shell-root-unlock-switch')));
+      await tester.pump();
+      expect(find.text(appL10n.rootUnlockWithoutPluginRiskTitle), findsOneWidget);
+      await tester.tap(find.text(appL10n.rootUnlockWithoutPluginRiskAction));
+      await tester.pumpAndSettle();
+      expect(gateCalls.where((c) => c.method == 'setUnlockWithoutPlugin').single.arguments, {'enabled': true});
+    });
+
+    testWidgets('unlocked shows the Root settings entry that opens the sheet', (tester) async {
+      await _pump(
+        tester,
+        native: ShellNative(status: _rootStatus()),
+        overrides: [..._root(unlocked: true)],
+      );
+      expect(find.byKey(const ValueKey('android-shell-root-settings')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('android-shell-root-settings')));
+      await tester.pump();
+      expect(find.text(appL10n.rootSettingsTitle), findsOneWidget);
     });
   });
 }

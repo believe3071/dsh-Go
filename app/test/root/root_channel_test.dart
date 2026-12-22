@@ -38,6 +38,7 @@ void main() {
     expect(status.policy, RootApprovalPolicy.timedSession);
     expect(status.sessionExpiresAt, DateTime.fromMillisecondsSinceEpoch(1700000900000));
     expect(status.activePtyCount, 2);
+    expect(status.unlockWithoutPlugin, isFalse);
     expect(status.ptyHelperAvailable, isTrue);
     expect(status.audit.single.method, 'root.exec');
     expect(status.audit.single.outcome, 'allowed');
@@ -61,6 +62,7 @@ void main() {
       'authorize' => {'ok': false, 'errorCode': 'denied', 'status': gateMap()},
       'setBridgeEnabled' => {'ok': true, 'errorCode': null, 'status': gateMap(bridgeEnabled: true)},
       'setPolicy' => {'ok': false, 'errorCode': 'rootPluginRequired', 'status': gateMap(unlocked: false)},
+      'setUnlockWithoutPlugin' => {'ok': true, 'errorCode': null, 'status': gateMap(unlockWithoutPlugin: true)},
       _ => {'ok': true, 'status': gateMap()},
     });
     final authorized = await channel.authorize();
@@ -76,7 +78,10 @@ void main() {
     await channel.setPolicy(RootApprovalPolicy.askForWrites);
     expect(calls.last.arguments, {'policy': 'askForWrites'});
     expect((await channel.revokeAll()).ok, isTrue);
-    expect(calls.map((c) => c.method), ['authorize', 'setBridgeEnabled', 'setPolicy', 'setPolicy', 'revokeAll']);
+    final fork = await channel.setUnlockWithoutPlugin(true);
+    expect(fork.ok, isTrue);
+    expect(calls.last.arguments, {'enabled': true});
+    expect(calls.map((c) => c.method), ['authorize', 'setBridgeEnabled', 'setPolicy', 'setPolicy', 'revokeAll', 'setUnlockWithoutPlugin']);
     answer((call) async => throw PlatformException(code: 'invalidArguments', message: 'raw native text'));
     expect((await channel.revokeAll()).errorCode, 'invalidArguments');
     answer((call) async => throw MissingPluginException());

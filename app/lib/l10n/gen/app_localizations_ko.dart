@@ -26425,6 +26425,26 @@ class L10nKo extends L10n {
   String get rootTerminalRiskAction => 'Root 터미널 열기';
 
   @override
+  String get rootUnlockWithoutPlugin => '플러그인 없이 Root 열기';
+
+  @override
+  String get rootUnlockWithoutPluginHint =>
+      'Root 플러그인 없이 이 기기의 Root를 엽니다(Android Shell Root 백엔드, Root 터미널, Root 설정). Root 관리자의 승인은 여전히 필요합니다.';
+
+  @override
+  String get rootUnlockWithoutPluginRiskTitle => '플러그인 없이 Root를 열까요?';
+
+  @override
+  String get rootUnlockWithoutPluginRiskBody =>
+      '열면 Root 터미널, Root 설정, Android Shell Root 백엔드가 Root 플러그인을 요구하지 않습니다. 승인과 확인 정책은 그대로 적용됩니다. 안전 모드와 시스템 유지 보수 중에는 Root가 잠깁니다. 언제든 끌 수 있고, 끄면 모든 Root 프로세스를 종료합니다.';
+
+  @override
+  String get rootUnlockWithoutPluginRiskAction => 'Root 열기';
+
+  @override
+  String get rootUnlockSourceLocal => '이 기기 설정';
+
+  @override
   String get androidShellRootRiskTitle => 'AI Shell이 Root로 명령을 실행하게 할까요?';
 
   @override

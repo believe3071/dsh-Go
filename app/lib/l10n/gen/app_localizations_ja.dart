@@ -26378,6 +26378,26 @@ class L10nJa extends L10n {
   String get rootTerminalRiskAction => 'Root ターミナルを開く';
 
   @override
+  String get rootUnlockWithoutPlugin => 'プラグインなしで Root を解放';
+
+  @override
+  String get rootUnlockWithoutPluginHint =>
+      'Root プラグインがなくてもこの端末の Root を解放します（Android Shell の Root バックエンド、Root ターミナル、Root 設定）。Root 管理者の許可は別途必要です。';
+
+  @override
+  String get rootUnlockWithoutPluginRiskTitle => 'プラグインなしで Root を解放しますか？';
+
+  @override
+  String get rootUnlockWithoutPluginRiskBody =>
+      '解放すると、Root ターミナル・Root 設定・Android Shell の Root バックエンドは Root プラグインを要求しません。許可と確認ポリシーは引き続き適用されます。セーフモードとシステム保守では Root はロックされます。いつでも解除でき、その際すべての Root プロセスを切断します。';
+
+  @override
+  String get rootUnlockWithoutPluginRiskAction => 'Root を解放';
+
+  @override
+  String get rootUnlockSourceLocal => 'この端末の設定';
+
+  @override
   String get androidShellRootRiskTitle => 'AI Shell に Root でコマンドを実行させますか？';
 
   @override

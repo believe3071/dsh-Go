@@ -59,5 +59,11 @@
   "androidShellRootAvailable": "Плагин Root включён",
   "selfUpdateRoot": "Root",
   "selfUpdateSecurityNoteRoot": "Все способы ограничены подписью и политикой безопасности системы и не гарантируют пропуск проверки. Способ Root предоставляет включённый плагин Root; при ошибке способ сам не меняется.",
-  "selfUpdateRootHint": "Устанавливает от UID 0 только проверенные обновления этого приложения. Root-менеджер может запросить разрешение."
+  "selfUpdateRootHint": "Устанавливает от UID 0 только проверенные обновления этого приложения. Root-менеджер может запросить разрешение.",
+  "rootUnlockWithoutPlugin": "Открыть Root без плагина",
+  "rootUnlockWithoutPluginHint": "Открывает Root этого телефона без Root-плагина (Root-бэкенд Android Shell, Root-терминал, настройки Root). Авторизация root-менеджером по-прежнему нужна.",
+  "rootUnlockWithoutPluginRiskTitle": "Открыть Root без плагина?",
+  "rootUnlockWithoutPluginRiskBody": "После открытия Root-терминал, настройки Root и Root-бэкенд Android Shell не требуют включённого Root-плагина; авторизация и политика подтверждений сохраняются. Безопасный режим и обслуживание системы по-прежнему блокируют Root. Можно отключить в любой момент — все Root-процессы будут закрыты.",
+  "rootUnlockWithoutPluginRiskAction": "Открыть Root",
+  "rootUnlockSourceLocal": "Настройки этого телефона"
 }
