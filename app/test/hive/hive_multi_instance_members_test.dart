@@ -8,13 +8,15 @@
 
 import 'dart:convert';
 
-import 'package:dsh_app/state/agent_backend_state.dart' show agentNewChatCwdProvider;
+import 'package:dsh_app/state/agent_backend_state.dart' show activeAgentBackendProvider, agentNewChatCwdProvider;
 import 'package:dsh_app/state/hive_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/models_state.dart';
 import 'package:dsh_app/state/risk_notice_store.dart';
+import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/hive/hive_page.dart' show HivePage, hiveClockProvider;
+import 'package:dsh_app/ui/hive/hive_menu.dart';
 import 'package:dsh_app/ui/hive/hive_recipient.dart' show HiveDial;
 import 'package:dsh_app/ui/hive/room_page.dart';
 import 'package:dsh_app/ui/hive/room_side.dart';
@@ -25,6 +27,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart';
 import 'hive_sample.dart';
+import 'hive_seats.dart';
 
 class _TestRiskStore implements RiskNoticeStore {
   @override
@@ -44,6 +47,11 @@ class _FixedHost extends ActiveHostController {
   final HostRef _host;
   @override
   HostRef build() => _host;
+}
+
+class _CurrentDsh extends CurrentSessionController {
+  @override
+  String? build() => 'active';
 }
 
 class _RecordingMultiWatch extends HiveWatch {
@@ -212,12 +220,14 @@ RoomLog _multiInstanceLog({bool emptySeats = false}) {
 ({HiveSource source, HiveModel model, HiveRoom room, _RecordingMultiWatch watch}) _buildMultiRoom({
   List<HiveSession> sessions = const [],
   bool emptySeats = false,
+  bool web = false,
 }) {
   final log = _multiInstanceLog(emptySeats: emptySeats);
   final view = HiveHostView(
     id: 'pc',
     name: '书房电脑',
-    agents: const [
+    agents: [
+      if (web) (id: 'dsh', label: 'DSH'),
       (id: 'claude', label: 'Claude'),
       (id: 'codex', label: 'Codex'),
       (id: 'acp:agy', label: 'Antigravity'),
@@ -237,6 +247,16 @@ RoomLog _multiInstanceLog({bool emptySeats = false}) {
   );
   final model = HiveModel.of([source]);
   return (source: source, model: model, room: model.room('r1')!, watch: watch);
+}
+
+/// Picks [item] from the menu at the end of the line of [member] in the new room's list.
+Future<void> _fromMenu(WidgetTester tester, String member, String item) async {
+  final dots = find.byWidgetPredicate((widget) => widget is HiveMenu && widget.label == '$member 更多');
+  await tester.ensureVisible(dots);
+  await tester.tap(dots);
+  await pumpFrames(tester);
+  await tester.tap(find.text(item).last);
+  await pumpFrames(tester);
 }
 
 void main() {
@@ -384,6 +404,45 @@ void main() {
   });
 
   group('NewRoomSheet multi-instance creation & config', () {
+    testWidgets('explicitly invites the current DSH conversation without member overrides', (tester) async {
+      usePhoneView(tester);
+      SharedPreferences.setMockInitialValues({});
+      final s = _buildMultiRoom(web: true);
+      await tester.pumpWidget(
+        testApp(
+          overrides: [
+            activeHostProvider.overrideWith(() => _FixedHost(const HostRef.ssh('pc'))),
+            activeAgentBackendProvider.overrideWithValue(null),
+            currentSessionProvider.overrideWith(_CurrentDsh.new),
+            hiveSourcesProvider.overrideWithValue([s.source]),
+            settingsProvider.overrideWith(_FixedSettings.new),
+            hiveClockProvider.overrideWithValue(() => hiveNow),
+            agentNewChatCwdProvider.overrideWithValue('/work/app'),
+          ],
+          const HivePage(),
+        ),
+      );
+      await pumpFrames(tester);
+      await tester.tap(find.byTooltip('拉一个群'));
+      await pumpFrames(tester);
+      await tester.enterText(find.byType(TextField).first, '继续审查');
+      await pumpFrames(tester);
+      await _fromMenu(tester, 'DSH', '配置成员');
+      final toggle = find.byKey(const ValueKey('hive-use-current-dsh'));
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      await tester.tap(toggle);
+      await pumpFrames(tester);
+      expect(find.byKey(const ValueKey('member-config-cwd-input')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('member-config-submit')));
+      await pumpFrames(tester);
+      await tester.ensureVisible(find.text('开始'));
+      await tester.tap(find.text('开始'));
+      await pumpFrames(tester);
+      final member = s.watch.opened.single.members!.singleWhere((m) => m.agent == 'dsh');
+      expect(member.session, 'dsh/active');
+      expect([member.cwd, member.mode, member.model, member.effort], everyElement(isNull));
+    });
+
     testWidgets('adds multiple instances of the same backend, edits per-member config, and submits RoomMemberSpec list', (
       tester,
     ) async {
@@ -430,22 +489,15 @@ void main() {
       await tester.tap(find.descendant(of: who, matching: find.text('Antigravity')));
       await pumpFrames(tester);
 
-      // Tap quick '+' on Codex (member id 2 after materialization) to duplicate a 2nd Codex instance.
-      final addAnotherCodex = find.byTooltip('再加一个 Codex');
-      await tester.ensureVisible(addAnotherCodex);
-      await tester.tap(addAnotherCodex);
-      await pumpFrames(tester);
+      // One more Codex from the menu at the end of its line.
+      await _fromMenu(tester, 'Codex', '再加一个 Codex');
 
-      // Multi-instance chips & labels appear cleanly.
-      expect(find.descendant(of: who, matching: find.text('Codex ×2')), findsOneWidget);
-      expect(find.text('Codex #1'), findsWidgets);
-      expect(find.text('Codex #2'), findsWidgets);
+      // Each instance has a line of its own.
+      expect(find.descendant(of: who, matching: find.text('Codex #1')), findsOneWidget);
+      expect(find.descendant(of: who, matching: find.text('Codex #2')), findsOneWidget);
 
-      // Tap Codex #2 row to configure its name, model, effort, cwd, and mode.
-      final codex2Row = find.descendant(of: find.byKey(const ValueKey('new-room-modes')), matching: find.text('Codex #2'));
-      await tester.ensureVisible(codex2Row);
-      await tester.tap(codex2Row);
-      await pumpFrames(tester);
+      // Configure name, model, effort, cwd, and mode of the second.
+      await _fromMenu(tester, 'Codex #2', '配置成员');
 
       expect(find.text('配置 Codex'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('member-config-name')), '审查员');
@@ -528,11 +580,8 @@ void main() {
       await pumpFrames(tester);
       expect(find.text('二号选手'), findsWidgets);
 
-      // Tap '二号选手' row and remove it from the draft list.
-      final row = find.descendant(of: find.byKey(const ValueKey('new-room-modes')), matching: find.text('二号选手'));
-      await tester.ensureVisible(row);
-      await tester.tap(row);
-      await pumpFrames(tester);
+      // Set up '二号选手' from its menu and remove it from the draft list there.
+      await _fromMenu(tester, '二号选手', '配置成员');
       final removeDraft = find.byKey(const ValueKey('member-config-draft-remove'));
       await tester.ensureVisible(removeDraft);
       await tester.tap(removeDraft);
@@ -578,8 +627,10 @@ void main() {
       await pumpFrames(tester);
 
       // Both Codex instances are visually distinct with their names & config badges.
-      expect(find.text('雪松'), findsOneWidget);
-      expect(find.text('云杉'), findsOneWidget);
+      expect(seatText('雪松'), findsOneWidget);
+      expect(seatText('云杉'), findsOneWidget);
+      expect(find.text('gpt-5.4 · 高'), findsNothing, reason: 'said when asked');
+      await unfoldSeats(tester);
       expect(find.text('gpt-5.4 · 高'), findsOneWidget);
       expect(find.text('gpt-5.4-mini · 低'), findsOneWidget);
       expect(find.text('backend'), findsOneWidget);
@@ -687,8 +738,9 @@ void main() {
 
       await tester.tap(find.byType(HiveDial));
       await pumpFrames(tester);
-      expect(find.text('雪松'), findsOneWidget);
-      expect(find.text('云杉'), findsOneWidget);
+      expect(seatText('雪松'), findsOneWidget);
+      expect(seatText('云杉'), findsOneWidget);
+      await unfoldSeats(tester);
       expect(find.text('gpt-5.4 · 高'), findsOneWidget);
 
       final addBtn = find.byKey(const ValueKey('room-members-add-member'));
@@ -758,6 +810,7 @@ void main() {
       await pumpFrames(tester);
 
       // Tap config pill directly on 雪松 row to jump into HiveMemberConfigSheet.
+      await unfoldSeats(tester);
       await tester.tap(find.text('gpt-5.4 · 高'));
       await pumpFrames(tester);
 
@@ -883,10 +936,7 @@ void main() {
       await pumpFrames(tester);
 
       // Open Codex draft config sheet, then cancel/dismiss it without saving.
-      final codexRow = find.descendant(of: find.byKey(const ValueKey('new-room-modes')), matching: find.text('Codex'));
-      await tester.ensureVisible(codexRow);
-      await tester.tap(codexRow);
-      await pumpFrames(tester);
+      await _fromMenu(tester, 'Codex', '配置成员');
       expect(find.byKey(const ValueKey('member-config-name')), findsOneWidget);
 
       await tester.binding.handlePopRoute();
@@ -951,6 +1001,7 @@ void main() {
       );
       await pumpFrames(tester);
 
+      await unfoldSeats(tester);
       await tester.tap(find.text('gpt-5.4 · 高'));
       await pumpFrames(tester);
 
