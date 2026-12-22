@@ -42,7 +42,7 @@ Future<ShellNative> _pump(
   WidgetTester tester, {
   ShellNative? native,
   bool phoneEnabled = true,
-  FutureOr<Object?> Function(MethodCall)? root,
+  Future<Object?>? Function(MethodCall)? root,
   List<Override> overrides = const [],
 }) async {
   tester.view.devicePixelRatio = 2;
