@@ -27912,26 +27912,6 @@ class L10nEs extends L10n {
   String get rootTerminalRiskAction => 'Abrir terminal root';
 
   @override
-  String get rootUnlockWithoutPlugin => 'Desbloquear Root sin plugin';
-
-  @override
-  String get rootUnlockWithoutPluginHint =>
-      'Desbloquea el Root de este teléfono sin un plugin de Root (backend Root de Android Shell, terminal Root, ajustes de Root). El gestor de root seguirá teniendo que autorizar.';
-
-  @override
-  String get rootUnlockWithoutPluginRiskTitle => '¿Desbloquear el Root sin plugin?';
-
-  @override
-  String get rootUnlockWithoutPluginRiskBody =>
-      'Al desbloquear, la terminal Root, los ajustes de Root y el backend Root de Android Shell ya no requieren un plugin de Root activo; la autorización y las políticas de confirmación siguen aplicándose. El modo seguro y el mantenimiento del sistema siguen bloqueando el Root. Puedes apagarlo cuando quieras; eso cierra todos los procesos Root.';
-
-  @override
-  String get rootUnlockWithoutPluginRiskAction => 'Desbloquear Root';
-
-  @override
-  String get rootUnlockSourceLocal => 'Ajustes de este teléfono';
-
-  @override
   String get androidShellRootRiskTitle => '¿Dejar que AI Shell ejecute comandos como root?';
 
   @override
@@ -27985,6 +27965,26 @@ class L10nEs extends L10n {
   @override
   String get selfUpdateRootHint =>
       'Instala como UID 0 solo actualizaciones verificadas de esta app. Tu gestor de root puede pedir permiso.';
+
+  @override
+  String get rootUnlockWithoutPlugin => 'Desbloquear Root sin plugin';
+
+  @override
+  String get rootUnlockWithoutPluginHint =>
+      'Desbloquea el Root de este teléfono sin un plugin de Root (backend Root de Android Shell, terminal Root, ajustes de Root). El gestor de root seguirá teniendo que autorizar.';
+
+  @override
+  String get rootUnlockWithoutPluginRiskTitle => '¿Desbloquear el Root sin plugin?';
+
+  @override
+  String get rootUnlockWithoutPluginRiskBody =>
+      'Al desbloquear, la terminal Root, los ajustes de Root y el backend Root de Android Shell ya no requieren un plugin de Root activo; la autorización y las políticas de confirmación siguen aplicándose. El modo seguro y el mantenimiento del sistema siguen bloqueando el Root. Puedes apagarlo cuando quieras; eso cierra todos los procesos Root.';
+
+  @override
+  String get rootUnlockWithoutPluginRiskAction => 'Desbloquear Root';
+
+  @override
+  String get rootUnlockSourceLocal => 'Ajustes de este teléfono';
 
   @override
   String get phoneRuntimeUpgradeBase =>

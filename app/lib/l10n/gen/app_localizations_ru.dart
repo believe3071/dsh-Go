@@ -28711,26 +28711,6 @@ class L10nRu extends L10n {
   String get rootTerminalRiskAction => 'Открыть Root-терминал';
 
   @override
-  String get rootUnlockWithoutPlugin => 'Открыть Root без плагина';
-
-  @override
-  String get rootUnlockWithoutPluginHint =>
-      'Открывает Root этого телефона без Root-плагина (Root-бэкенд Android Shell, Root-терминал, настройки Root). Авторизация root-менеджером по-прежнему нужна.';
-
-  @override
-  String get rootUnlockWithoutPluginRiskTitle => 'Открыть Root без плагина?';
-
-  @override
-  String get rootUnlockWithoutPluginRiskBody =>
-      'После открытия Root-терминал, настройки Root и Root-бэкенд Android Shell не требуют включённого Root-плагина; авторизация и политика подтверждений сохраняются. Безопасный режим и обслуживание системы по-прежнему блокируют Root. Можно отключить в любой момент — все Root-процессы будут закрыты.';
-
-  @override
-  String get rootUnlockWithoutPluginRiskAction => 'Открыть Root';
-
-  @override
-  String get rootUnlockSourceLocal => 'Настройки этого телефона';
-
-  @override
   String get androidShellRootRiskTitle => 'Разрешить AI Shell выполнять команды от Root?';
 
   @override
@@ -28783,6 +28763,26 @@ class L10nRu extends L10n {
   @override
   String get selfUpdateRootHint =>
       'Устанавливает от UID 0 только проверенные обновления этого приложения. Root-менеджер может запросить разрешение.';
+
+  @override
+  String get rootUnlockWithoutPlugin => 'Открыть Root без плагина';
+
+  @override
+  String get rootUnlockWithoutPluginHint =>
+      'Открывает Root этого телефона без Root-плагина (Root-бэкенд Android Shell, Root-терминал, настройки Root). Авторизация root-менеджером по-прежнему нужна.';
+
+  @override
+  String get rootUnlockWithoutPluginRiskTitle => 'Открыть Root без плагина?';
+
+  @override
+  String get rootUnlockWithoutPluginRiskBody =>
+      'После открытия Root-терминал, настройки Root и Root-бэкенд Android Shell не требуют включённого Root-плагина; авторизация и политика подтверждений сохраняются. Безопасный режим и обслуживание системы по-прежнему блокируют Root. Можно отключить в любой момент — все Root-процессы будут закрыты.';
+
+  @override
+  String get rootUnlockWithoutPluginRiskAction => 'Открыть Root';
+
+  @override
+  String get rootUnlockSourceLocal => 'Настройки этого телефона';
 
   @override
   String get phoneRuntimeUpgradeBase =>
