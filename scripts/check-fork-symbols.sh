@@ -18,6 +18,8 @@ fi
 # 上游插件门控 Root 子系统（main 的 Root 能力完全跟随上游）
 check $R/RootAccessGate.kt 'class RootAccessGate'
 check $R/RootController.kt 'class RootController'
+check $R/RootController.kt 'unlockWithoutPlugin'
+check app/lib/root/root_channel.dart 'setUnlockWithoutPlugin'
 check $R/RootHostMain.kt 'object RootHostMain'
 check $R/RootPtyManager.kt 'class RootPtyManager'
 check $K/shell/ShellRootBackend.kt 'class ShellRootBackend'
