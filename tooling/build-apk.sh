@@ -223,7 +223,7 @@ if ! python3 -I "$ROOT/runtime/tawcroot/build.py"; then
   echo "build-apk: building without libtawcroot.so; the tawcroot launch option will be unavailable" >&2
 fi
 
-# libdsh-pty.so for interactive root PTY sessions (unlocked only by a host-root plugin).
+# libdsh-pty.so for interactive root PTY sessions (host-root plugin or the fork no-plugin unlock).
 # Release builds must carry it; other builds go on without it (PTY reports ptyHelperNotBundled).
 if ! python3 -I "$ROOT/runtime/root-pty/build.py"; then
   [[ $mode == release ]] && die "root-pty: libdsh-pty.so did not build"
