@@ -42,6 +42,7 @@ Future<ShellNative> _pump(
   WidgetTester tester, {
   ShellNative? native,
   bool phoneEnabled = true,
+  FutureOr<Object?> Function(MethodCall)? root,
   List<Override> overrides = const [],
 }) async {
   tester.view.devicePixelRatio = 2;
@@ -49,6 +50,12 @@ Future<ShellNative> _pump(
   addTearDown(tester.view.reset);
   final fake = native ?? ShellNative();
   fake.install();
+  // The page polls the Root gate; an unmocked channel never answers in tests.
+  const rootMethods = MethodChannel('dsh/root');
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(rootMethods, root ?? (call) async => gateMap(unlocked: false));
+  addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(rootMethods, null));
   await tester.pumpWidget(
     goldenApp(
       home: const AndroidShellPage(),
@@ -486,9 +493,10 @@ void main() {
   group('fork: unlock without plugin', () {
     testWidgets('shows the switch; enabling goes through the risk notice and the dsh/root channel', (tester) async {
       final gateCalls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('dsh/root'),
-        (call) async {
+      final native = await _pump(
+        tester,
+        native: ShellNative(status: _rootStatus()),
+        root: (call) async {
           gateCalls.add(call);
           if (call.method == 'status') return gateMap(unlockWithoutPlugin: false);
           if (call.method == 'setUnlockWithoutPlugin') {
@@ -497,9 +505,6 @@ void main() {
           throw MissingPluginException(call.method);
         },
       );
-      addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(const MethodChannel('dsh/root'), null));
-      await _pump(tester, native: ShellNative(status: _rootStatus()));
       expect(find.byKey(const ValueKey('android-shell-root-unlock-switch')), findsOneWidget);
       expect(find.text(appL10n.rootUnlockWithoutPlugin), findsOneWidget);
       // Root settings entry hidden while locked.

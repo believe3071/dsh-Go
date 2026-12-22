@@ -8,7 +8,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../phone/android_shell_channel.dart';
 import '../../state/phone_state.dart';
-import '../../root/root_channel.dart';
 import '../../state/root_state.dart';
 import '../root/root_settings_sheet.dart';
 import '../common/app_dialog.dart';

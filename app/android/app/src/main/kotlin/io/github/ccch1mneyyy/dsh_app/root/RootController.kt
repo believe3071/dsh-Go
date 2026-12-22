@@ -206,7 +206,7 @@ class RootController internal constructor(
         val state = gate.refresh()
         syncBridgeWithState(state)
         emitGateStatus()
-        return status()
+        return mapOf("ok" to true, "errorCode" to null, "status" to status())
     }
 
     fun refreshGate(): Map<String, Any?> {

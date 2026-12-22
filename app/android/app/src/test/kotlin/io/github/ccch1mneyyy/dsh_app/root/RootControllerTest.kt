@@ -217,12 +217,12 @@ class RootControllerTest {
 
             val on = controller.setUnlockWithoutPlugin(true)
             assertEquals(true, on["ok"])
-            assertEquals(true, on["unlockWithoutPlugin"])
+            assertTrue((on["status"] as Map<*, *>)["unlockWithoutPlugin"] as Boolean)
             assertEquals(true, prefs.getBoolean(RootController.K_UNLOCK_WITHOUT_PLUGIN, false))
             assertTrue(controller.refreshGate()["unlocked"] as Boolean)
 
             val off = controller.setUnlockWithoutPlugin(false)
-            assertEquals(false, off["unlockWithoutPlugin"])
+            assertFalse((off["status"] as Map<*, *>)["unlockWithoutPlugin"] as Boolean)
             assertFalse(controller.refreshGate()["unlocked"] as Boolean)
             assertTrue(revoked.await(3, TimeUnit.SECONDS))
         } finally {
