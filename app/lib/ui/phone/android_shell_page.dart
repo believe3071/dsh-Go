@@ -108,8 +108,10 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     if (!accepted || !mounted) return;
     await _run(() async {
       final result = await const RootChannel().setUnlockWithoutPlugin(enabled);
-      if (mounted) setState(() => _unlockWithoutPlugin = enabled);
-      return result;
+      if (mounted) {
+        setState(() => _unlockWithoutPlugin = result.status?.unlockWithoutPlugin ?? enabled);
+      }
+      return AndroidShellResult(result.ok, errorCode: result.errorCode);
     });
     unawaited(ref.read(phoneProvider.notifier).refreshStatus());
     unawaited(_refresh());
