@@ -10772,6 +10772,300 @@ class L10nKo extends L10n {
   String get companionHiveHelpersNobody => '에이전트가 있는 기기를 연결하면 여기서 선택할 수 있어요.';
 
   @override
+  String get companionToolHiveLook => '하이브 확인';
+
+  @override
+  String get companionToolHiveStart => '하이브 방 만들기';
+
+  @override
+  String get companionToolHiveSay => '방에 메시지 보내기';
+
+  @override
+  String get companionToolHiveAnswer => '결정 전달';
+
+  @override
+  String get companionToolHiveStop => '방 작업 중지';
+
+  @override
+  String get companionToolHiveInvite => '멤버 초대';
+
+  @override
+  String get companionToolHiveKick => '멤버 내보내기';
+
+  @override
+  String get companionToolHiveConfig => '멤버 설정 변경';
+
+  @override
+  String get companionToolHiveTask => '방 작업 관리';
+
+  @override
+  String get companionToolHiveDelete => '하이브 방 삭제';
+
+  @override
+  String get companionToolRemember => '기억하기';
+
+  @override
+  String get companionToolRecall => '기억 찾기';
+
+  @override
+  String get companionToolForget => '기억 지우기';
+
+  @override
+  String get companionToolReminder => '알림 설정';
+
+  @override
+  String get companionToolPhotos => '사진 보기';
+
+  @override
+  String get companionToolMapOpen => '지도 열기';
+
+  @override
+  String companionToolHiveLookCounts(int devices, int rooms) {
+    return '기기 $devices대 · 방 $rooms개';
+  }
+
+  @override
+  String companionToolHiveLookFullCounts(int devices, int agents, int rooms) {
+    return '기기 $devices대 · 에이전트 $agents개 · 방 $rooms개';
+  }
+
+  @override
+  String get companionToolBadgeJoined => '+ 참여';
+
+  @override
+  String get companionToolBadgeRemoved => '- 제외';
+
+  @override
+  String get companionToolBadgeResetSession => '새 세션';
+
+  @override
+  String get companionToolBadgeTaskCreated => '작업 추가';
+
+  @override
+  String get companionToolBadgeTaskAssigned => '작업 배정';
+
+  @override
+  String get companionToolBadgeWatching => '지켜보는 중';
+
+  @override
+  String get companionToolBadgeUnwatched => '관찰 해제';
+
+  @override
+  String get companionToolBadgeDefault => '기본값';
+
+  @override
+  String get companionToolBadgeStopped => '모든 멤버 중지됨';
+
+  @override
+  String get companionToolBadgeDeleted => '방 삭제됨';
+
+  @override
+  String get companionToolOpenRoom => '방 열기';
+
+  @override
+  String companionToolCatHive(int count) {
+    return '하이브 관리 $count건';
+  }
+
+  @override
+  String companionToolCatMemory(int count) {
+    return '기억 $count건';
+  }
+
+  @override
+  String companionToolCatDevice(int count) {
+    return '기기 작업 $count건';
+  }
+
+  @override
+  String companionToolCatHost(int count) {
+    return '호스트 작업 $count건';
+  }
+
+  @override
+  String companionToolFailedCount(int count) {
+    return '$count건 실패';
+  }
+
+  @override
+  String get companionToolNeedsApproval => '확인 필요';
+
+  @override
+  String get companionToolFieldRoom => '방';
+
+  @override
+  String get companionToolFieldMember => '멤버';
+
+  @override
+  String get companionToolFieldMembers => '멤버';
+
+  @override
+  String get companionToolFieldDevice => '기기';
+
+  @override
+  String get companionToolFieldModel => '모델';
+
+  @override
+  String get companionToolFieldEffort => '추론 강도';
+
+  @override
+  String get companionToolFieldCwd => '작업 폴더';
+
+  @override
+  String get companionToolFieldMode => '권한';
+
+  @override
+  String get companionToolFieldTask => '작업';
+
+  @override
+  String get companionToolFieldMessage => '내용';
+
+  @override
+  String get companionToolFieldReset => '세션';
+
+  @override
+  String get companionToolFieldCandidates => '후보 멤버';
+
+  @override
+  String get companionHiveModeSplit => '분업';
+
+  @override
+  String get companionHiveModeEach => '각자 답변';
+
+  @override
+  String get companionHiveStateWorking => '진행 중';
+
+  @override
+  String get companionHiveStateDecide => '결정 대기';
+
+  @override
+  String get companionHiveStateApprove => '승인 대기';
+
+  @override
+  String get companionHiveStatePaused => '일시 정지';
+
+  @override
+  String get companionHiveStateDone => '완료됨';
+
+  @override
+  String get companionHiveStateIdle => '대기 중';
+
+  @override
+  String get companionHiveActionEnter => '방 열기';
+
+  @override
+  String get companionHiveActionStop => '중지';
+
+  @override
+  String get companionHiveActionResume => '계속';
+
+  @override
+  String get companionHiveResumePrompt => '하던 작업을 계속 진행해 주세요.';
+
+  @override
+  String get companionHiveWatchOn => '지켜보는 중';
+
+  @override
+  String get companionHiveWatchOff => '지켜보기';
+
+  @override
+  String get companionHiveActionReport => '진행 상황 묻기';
+
+  @override
+  String companionHiveAskStatusPrompt(String room) {
+    return '\'$room\' 방이 지금 어떻게 진행되고 있는지 알려줘';
+  }
+
+  @override
+  String companionHiveMoreRooms(int count) {
+    return '+$count개 방';
+  }
+
+  @override
+  String get companionHiveAddMember => '추가';
+
+  @override
+  String get companionHiveHubTitle => '하이브 제어 센터';
+
+  @override
+  String get companionHiveAutoApprove => '자동 승인 모드';
+
+  @override
+  String get companionHiveAutoApproveOnHint => '켜짐: 멤버 추가·제외, 권한 변경, 방 삭제를 매번 묻지 않고 바로 실행합니다.';
+
+  @override
+  String get companionHiveAutoApproveOffHint => '멤버 제외, 방 삭제, 전체 허용 변경 전에 먼저 확인을 요청합니다.';
+
+  @override
+  String get companionHiveHubDevices => '연결된 기기 및 부하';
+
+  @override
+  String get companionHiveHubNewRoom => '새 방 만들기';
+
+  @override
+  String get companionHiveHubRooms => '진행 중 및 관심 방';
+
+  @override
+  String get companionHiveHubEmpty => '진행 중인 하이브 방이 아직 없어요';
+
+  @override
+  String get companionHiveHubEmptySub => '에이전트들을 모아 협업을 시작하거나, 파트너에게 원하는 일을 말해 보세요.';
+
+  @override
+  String companionHiveHubDeviceLoad(int agents, int busy) {
+    return '$agents 온라인 · $busy 작업 중';
+  }
+
+  @override
+  String companionHiveHubDeviceIdle(int agents) {
+    return '$agents 온라인 · 대기 중';
+  }
+
+  @override
+  String get companionHiveHubDeviceOffline => '연결 안 됨';
+
+  @override
+  String get companionHiveHubOpenMap => '전체 하이브 지도 열기';
+
+  @override
+  String companionHiveBadgeLabel(int rooms) {
+    return '하이브, 활성 방 $rooms개';
+  }
+
+  @override
+  String companionHiveBadgeAttention(int count) {
+    return '하이브, 확인 필요 $count건';
+  }
+
+  @override
+  String get companionProcessShowTitle => '생각 및 도구 과정 표시';
+
+  @override
+  String get companionProcessShowHint => '켜면 대화 기록과 무대에서 그녀의 생각 과정과 도구 호출 내역을 보여줍니다';
+
+  @override
+  String get companionProcessToggleShow => '생각 및 도구 과정 표시';
+
+  @override
+  String get companionProcessToggleHide => '생각 및 도구 과정 숨기기';
+
+  @override
+  String get companionProcessThinkingHeader => '생각 과정';
+
+  @override
+  String companionProcessThinkingSpan(String span) {
+    return '$span 생각함';
+  }
+
+  @override
+  String get companionProcessThinkingActive => '생각 중…';
+
+  @override
+  String companionProcessToolsHeader(int count) {
+    return '도구 실행 · $count단계';
+  }
+
+  @override
   String get computerThisComputer => '이 컴퓨터';
 
   @override
@@ -11289,13 +11583,13 @@ class L10nKo extends L10n {
   String get desktopAutoStart => '로그인 시 자동 시작';
 
   @override
-  String get desktopAutoStartHint => 'Windows 로그인 시 트레이로 최소화해 실행하여 호스트를 항상 준비합니다';
+  String get desktopAutoStartHint => '시스템 로그인 시 트레이로 최소화해 실행하여 호스트를 항상 준비합니다';
 
   @override
   String get desktopReopenWizard => '설치 마법사 다시 열기';
 
   @override
-  String get desktopReopenWizardHint => '로컬 Agent, 데스크톱 설정, 휴대폰 페어링 및 방화벽을 다시 확인합니다';
+  String get desktopReopenWizardHint => '로컬 Agent, 데스크톱 설정 및 휴대폰 페어링을 다시 확인합니다';
 
   @override
   String get desktopPrefsTitle => '작업 방식에 맞게 데스크톱 설정';
@@ -15478,6 +15772,84 @@ class L10nKo extends L10n {
   @override
   String hivePairSshNodeDone(String name) {
     return '$name 페어링 완료';
+  }
+
+  @override
+  String get roomAddMember => '멤버 추가';
+
+  @override
+  String get roomAddMemberAction => '룸에 추가';
+
+  @override
+  String get roomNoMembers => '활성 멤버가 없어요';
+
+  @override
+  String get roomNoMembersAbout => '에이전트를 추가하면 협업을 이어갈 수 있어요';
+
+  @override
+  String get roomSeatConfigure => '멤버 설정';
+
+  @override
+  String get roomSeatConfigureAbout => '이름, 모델, 사고 깊이, 작업 폴더 및 권한 변경';
+
+  @override
+  String roomSeatConfigureTitle(String name) {
+    return '$name 설정';
+  }
+
+  @override
+  String get roomMemberBackend => '에이전트';
+
+  @override
+  String get roomMemberBackendHint => '같은 에이전트를 여러 개 추가해 각자 다르게 설정할 수 있어요';
+
+  @override
+  String get roomMemberNameLabel => '표시 이름';
+
+  @override
+  String get roomMemberNameHint => '비워 두면 자동으로 이름이 지정돼요';
+
+  @override
+  String get roomMemberNameInvalidAt => '이름에는 @를 넣을 수 없어요';
+
+  @override
+  String get roomMemberModelCustomHint => '비워 두면 기본값, 또는 모델 ID 입력';
+
+  @override
+  String get roomMemberModelCustom => '사용자 지정 모델 ID';
+
+  @override
+  String get roomMemberCwdFollowRoom => '룸 폴더 따르기';
+
+  @override
+  String get roomMemberCwdBrowse => '폴더 찾아보기';
+
+  @override
+  String get roomMemberCwdPathHint => '비워 두면 룸 폴더, 또는 경로 입력';
+
+  @override
+  String get roomMemberCwdResetNote => '작업 폴더를 바꾸면 이 멤버는 새 세션으로 시작하지만 룸 맥락은 그대로 유지돼요.';
+
+  @override
+  String get roomMemberSave => '설정 저장';
+
+  @override
+  String get roomMemberRemoveFromDraft => '목록에서 제거';
+
+  @override
+  String get hiveNewRoomMembers => '멤버 및 설정';
+
+  @override
+  String hiveNewRoomAddAnother(String name) {
+    return '$name 하나 더 추가';
+  }
+
+  @override
+  String get hiveNewRoomTapToConfigure => '눌러서 모델, 폴더, 이름 설정';
+
+  @override
+  String hiveRoomSeatLimitReached(int count) {
+    return '룸당 최대 $count명까지 추가할 수 있어요';
   }
 
   @override

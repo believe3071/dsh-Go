@@ -9,12 +9,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../companion/companion_tool_state.dart' show CompanionLiveThinking, CompanionLiveTool;
 import '../../l10n/l10n.dart';
 import '../../pets/pet_signals.dart';
 import '../../pets/pet_state.dart';
 import '../../state/companion_appearance_state.dart';
 import '../common/fade_in.dart';
 import '../common/pressable.dart';
+import '../common/smooth_size.dart';
 import '../common/text_scramble.dart';
 import '../common/text_shimmer.dart';
 import '../common/typing_indicator.dart';
@@ -26,6 +28,7 @@ import '../theme/semantic_colors.dart';
 import '../theme/shapes.dart';
 import '../theme/surfaces.dart';
 import 'companion_backdrop.dart';
+import 'companion_process_card.dart' show CompanionLiveProcessPill;
 
 /// Screen edge to floating controls, and their height (polish-guide.md §1).
 const companionEdge = 12.0;
@@ -308,6 +311,9 @@ class _Rise extends StatelessWidget {
     final fluid = AppMotion.fluid(context);
     final duration = AppMotion.of(context, fluid ? AppMotion.riseCurve.duration : AppMotion.standard);
     final fadeDuration = AppMotion.of(context, AppMotion.standard);
+    final content = child ?? const SizedBox(key: ValueKey('nothing'), width: double.infinity);
+    // Avoid zero-duration AnimatedSize's RenderAnimatedSize performLayout assertion under reduced motion.
+    if (fadeDuration == Duration.zero) return content;
     return AnimatedSize(
       duration: fadeDuration,
       curve: AppMotion.glide,
@@ -344,7 +350,7 @@ class _Rise extends StatelessWidget {
             },
           );
         },
-        child: child ?? const SizedBox(key: ValueKey('nothing'), width: double.infinity),
+        child: content,
       ),
     );
   }
@@ -366,6 +372,10 @@ class CompanionSpeech extends StatelessWidget {
     this.onFrame,
     this.speakerName,
     this.activity,
+    this.showProcess = false,
+    this.liveTool,
+    this.liveThinking,
+    this.onTapLiveTool,
   });
 
   final String? text;
@@ -378,6 +388,21 @@ class CompanionSpeech extends StatelessWidget {
 
   /// Optional live activity to tint the speaker indicator dot.
   final CompanionActivity? activity;
+
+  /// Whether live thinking and tool process pills may appear on the stage.
+  /// Defaults to `false` so the stage stays serene with only [TypingIndicator].
+  final bool showProcess;
+
+  /// Currently executing tool on the stage (Full Mode or Light Mode); surfaced
+  /// via [CompanionLiveProcessPill] only when [showProcess] is enabled.
+  final CompanionLiveTool? liveTool;
+
+  /// Currently streaming thinking/reasoning on the stage; surfaced via
+  /// [CompanionLiveProcessPill] only when [showProcess] is enabled.
+  final CompanionLiveThinking? liveThinking;
+
+  /// Optional tap handler on [CompanionLiveProcessPill] (e.g. open the live log).
+  final VoidCallback? onTapLiveTool;
 
   /// Schedules a read after this frame's paint, including a scroll or fade.
   final VoidCallback? onFrame;
@@ -393,9 +418,12 @@ class CompanionSpeech extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final baseGlass = companionCardGlass(context);
     final words = text;
+    final tool = showProcess ? liveTool : null;
+    final thought = showProcess && liveThinking != null && liveThinking!.text.trim().isNotEmpty ? liveThinking : null;
+    final hasLiveProcess = tool != null || thought != null;
 
     Widget? bubble;
-    if (thinking && words == null) {
+    if (thinking && words == null && !hasLiveProcess) {
       bubble = Align(
         key: const ValueKey('thinking'),
         alignment: Alignment.centerLeft,
@@ -584,7 +612,32 @@ class CompanionSpeech extends StatelessWidget {
         ),
       );
     }
-    return _Rise(onFrame: onFrame, child: bubble);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SmoothSize(
+          duration: AppMotion.of(context, AppMotion.quick),
+          alignment: Alignment.bottomLeft,
+          child: !hasLiveProcess
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: EdgeInsets.only(bottom: words != null ? 6 : 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: CompanionLiveProcessPill(
+                      liveTool: tool,
+                      liveThinking: thought?.text,
+                      thinkingStartedAt: thought?.startedAt,
+                      grouped: true,
+                      onTap: onTapLiveTool,
+                    ),
+                  ),
+                ),
+        ),
+        _Rise(onFrame: onFrame, child: bubble),
+      ],
+    );
   }
 }
 

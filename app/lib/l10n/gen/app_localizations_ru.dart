@@ -11738,6 +11738,302 @@ class L10nRu extends L10n {
   String get companionHiveHelpersNobody => 'Подключите устройство с агентами, чтобы выбрать их здесь.';
 
   @override
+  String get companionToolHiveLook => 'Проверить Улей';
+
+  @override
+  String get companionToolHiveStart => 'Создать комнату';
+
+  @override
+  String get companionToolHiveSay => 'Сообщение в комнату';
+
+  @override
+  String get companionToolHiveAnswer => 'Передать решение';
+
+  @override
+  String get companionToolHiveStop => 'Остановить комнату';
+
+  @override
+  String get companionToolHiveInvite => 'Пригласить в комнату';
+
+  @override
+  String get companionToolHiveKick => 'Удалить участника';
+
+  @override
+  String get companionToolHiveConfig => 'Настроить участника';
+
+  @override
+  String get companionToolHiveTask => 'Задача комнаты';
+
+  @override
+  String get companionToolHiveDelete => 'Удалить комнату';
+
+  @override
+  String get companionToolRemember => 'Запомнить';
+
+  @override
+  String get companionToolRecall => 'Вспомнить';
+
+  @override
+  String get companionToolForget => 'Забыть';
+
+  @override
+  String get companionToolReminder => 'Напоминание';
+
+  @override
+  String get companionToolPhotos => 'Фото';
+
+  @override
+  String get companionToolMapOpen => 'Открыть карту';
+
+  @override
+  String companionToolHiveLookCounts(int devices, int rooms) {
+    return '$devices устр. · $rooms комн.';
+  }
+
+  @override
+  String companionToolHiveLookFullCounts(int devices, int agents, int rooms) {
+    return '$devices устр. · $agents аг. · $rooms комн.';
+  }
+
+  @override
+  String get companionToolBadgeJoined => '+ В комнате';
+
+  @override
+  String get companionToolBadgeRemoved => '- Удалён';
+
+  @override
+  String get companionToolBadgeResetSession => 'Новая сессия';
+
+  @override
+  String get companionToolBadgeTaskCreated => 'Новая задача';
+
+  @override
+  String get companionToolBadgeTaskAssigned => 'Назначена';
+
+  @override
+  String get companionToolBadgeWatching => 'Следит';
+
+  @override
+  String get companionToolBadgeUnwatched => 'Не следит';
+
+  @override
+  String get companionToolBadgeDefault => 'По умолчанию';
+
+  @override
+  String get companionToolBadgeStopped => 'Все участники остановлены';
+
+  @override
+  String get companionToolBadgeDeleted => 'Комната удалена';
+
+  @override
+  String get companionToolOpenRoom => 'Открыть комнату';
+
+  @override
+  String companionToolCatHive(int count) {
+    return 'Улей: $count';
+  }
+
+  @override
+  String companionToolCatMemory(int count) {
+    return 'Память: $count';
+  }
+
+  @override
+  String companionToolCatDevice(int count) {
+    return 'Устройство: $count';
+  }
+
+  @override
+  String companionToolCatHost(int count) {
+    return 'Хост: $count';
+  }
+
+  @override
+  String companionToolFailedCount(int count) {
+    return 'Ошибок: $count';
+  }
+
+  @override
+  String get companionToolNeedsApproval => 'Ждёт подтверждения';
+
+  @override
+  String get companionToolFieldRoom => 'Комната';
+
+  @override
+  String get companionToolFieldMember => 'Участник';
+
+  @override
+  String get companionToolFieldMembers => 'Участники';
+
+  @override
+  String get companionToolFieldDevice => 'Устройство';
+
+  @override
+  String get companionToolFieldModel => 'Модель';
+
+  @override
+  String get companionToolFieldEffort => 'Глубина';
+
+  @override
+  String get companionToolFieldCwd => 'Папка';
+
+  @override
+  String get companionToolFieldMode => 'Права';
+
+  @override
+  String get companionToolFieldTask => 'Задача';
+
+  @override
+  String get companionToolFieldMessage => 'Текст';
+
+  @override
+  String get companionToolFieldReset => 'Сессия';
+
+  @override
+  String get companionToolFieldCandidates => 'Совпадения';
+
+  @override
+  String get companionHiveModeSplit => 'Раздельно';
+
+  @override
+  String get companionHiveModeEach => 'Каждый';
+
+  @override
+  String get companionHiveStateWorking => 'В работе';
+
+  @override
+  String get companionHiveStateDecide => 'Решение';
+
+  @override
+  String get companionHiveStateApprove => 'Доступ';
+
+  @override
+  String get companionHiveStatePaused => 'Пауза';
+
+  @override
+  String get companionHiveStateDone => 'Готово';
+
+  @override
+  String get companionHiveStateIdle => 'Ожидает';
+
+  @override
+  String get companionHiveActionEnter => 'Открыть';
+
+  @override
+  String get companionHiveActionStop => 'Стоп';
+
+  @override
+  String get companionHiveActionResume => 'Продолжить';
+
+  @override
+  String get companionHiveResumePrompt => 'Продолжайте работу.';
+
+  @override
+  String get companionHiveWatchOn => 'Следит';
+
+  @override
+  String get companionHiveWatchOff => 'Следить';
+
+  @override
+  String get companionHiveActionReport => 'Спросить статус';
+
+  @override
+  String companionHiveAskStatusPrompt(String room) {
+    return 'Расскажи, как дела в комнате «$room»';
+  }
+
+  @override
+  String companionHiveMoreRooms(int count) {
+    return '+$count ещё';
+  }
+
+  @override
+  String get companionHiveAddMember => 'Добавить';
+
+  @override
+  String get companionHiveHubTitle => 'Центр управления Ульем';
+
+  @override
+  String get companionHiveAutoApprove => 'Без подтверждений';
+
+  @override
+  String get companionHiveAutoApproveOnHint =>
+      'Вкл.: компаньон может управлять участниками, правами и комнатами без запроса.';
+
+  @override
+  String get companionHiveAutoApproveOffHint =>
+      'Перед удалением участника, комнаты или выдачей полного доступа спросит вас.';
+
+  @override
+  String get companionHiveHubDevices => 'Устройства и нагрузка';
+
+  @override
+  String get companionHiveHubNewRoom => 'Новая комната';
+
+  @override
+  String get companionHiveHubRooms => 'Активные и отслеживаемые';
+
+  @override
+  String get companionHiveHubEmpty => 'Активных комнат пока нет';
+
+  @override
+  String get companionHiveHubEmptySub => 'Соберите агентов в комнату или просто скажите компаньону, что нужно сделать.';
+
+  @override
+  String companionHiveHubDeviceLoad(int agents, int busy) {
+    return '$agents в сети · $busy занято';
+  }
+
+  @override
+  String companionHiveHubDeviceIdle(int agents) {
+    return '$agents в сети · свободно';
+  }
+
+  @override
+  String get companionHiveHubDeviceOffline => 'Не в сети';
+
+  @override
+  String get companionHiveHubOpenMap => 'Открыть карту Улья';
+
+  @override
+  String companionHiveBadgeLabel(int rooms) {
+    return 'Улей, активных комнат: $rooms';
+  }
+
+  @override
+  String companionHiveBadgeAttention(int count) {
+    return 'Улей, ждёт внимания: $count';
+  }
+
+  @override
+  String get companionProcessShowTitle => 'Показывать мысли и инструменты';
+
+  @override
+  String get companionProcessShowHint => 'Показывать ход её мыслей и вызовы инструментов в диалоге и на сцене';
+
+  @override
+  String get companionProcessToggleShow => 'Показать мысли и инструменты';
+
+  @override
+  String get companionProcessToggleHide => 'Скрыть мысли и инструменты';
+
+  @override
+  String get companionProcessThinkingHeader => 'Размышление';
+
+  @override
+  String companionProcessThinkingSpan(String span) {
+    return 'Думала $span';
+  }
+
+  @override
+  String get companionProcessThinkingActive => 'Думает…';
+
+  @override
+  String companionProcessToolsHeader(int count) {
+    return 'Шаги инструментов · $count';
+  }
+
+  @override
   String get computerThisComputer => 'Этот компьютер';
 
   @override
@@ -12295,13 +12591,13 @@ class L10nRu extends L10n {
   String get desktopAutoStart => 'Запускать при входе';
 
   @override
-  String get desktopAutoStartHint => 'Запускать свёрнутым в системный трей при входе в Windows';
+  String get desktopAutoStartHint => 'Запускать свёрнутым в системный трей при входе в систему';
 
   @override
   String get desktopReopenWizard => 'Открыть мастер настройки снова';
 
   @override
-  String get desktopReopenWizardHint => 'Повторно проверить локальных агентов, параметры, телефон и брандмауэр';
+  String get desktopReopenWizardHint => 'Повторно проверить локальных агентов, параметры и подключение телефона';
 
   @override
   String get desktopPrefsTitle => 'Настройте приложение под себя';
@@ -16832,6 +17128,85 @@ class L10nRu extends L10n {
   @override
   String hivePairSshNodeDone(String name) {
     return 'Связано: $name';
+  }
+
+  @override
+  String get roomAddMember => 'Добавить участника';
+
+  @override
+  String get roomAddMemberAction => 'Добавить в комнату';
+
+  @override
+  String get roomNoMembers => 'В комнате пока нет участников';
+
+  @override
+  String get roomNoMembersAbout => 'Добавьте агента, чтобы продолжить совместную работу';
+
+  @override
+  String get roomSeatConfigure => 'Настроить участника';
+
+  @override
+  String get roomSeatConfigureAbout => 'Изменить имя, модель, глубину рассуждений, папку и права';
+
+  @override
+  String roomSeatConfigureTitle(String name) {
+    return 'Настройка: $name';
+  }
+
+  @override
+  String get roomMemberBackend => 'Агент';
+
+  @override
+  String get roomMemberBackendHint => 'Можно добавить несколько экземпляров одного агента с разными настройками';
+
+  @override
+  String get roomMemberNameLabel => 'Имя участника';
+
+  @override
+  String get roomMemberNameHint => 'Оставьте пустым для автоимени';
+
+  @override
+  String get roomMemberNameInvalidAt => 'Имя не должно содержать @';
+
+  @override
+  String get roomMemberModelCustomHint => 'Оставьте пустым или введите ID модели';
+
+  @override
+  String get roomMemberModelCustom => 'Свой ID модели';
+
+  @override
+  String get roomMemberCwdFollowRoom => 'Как в комнате';
+
+  @override
+  String get roomMemberCwdBrowse => 'Выбрать папку';
+
+  @override
+  String get roomMemberCwdPathHint => 'Пусто — папка комнаты, или введите путь';
+
+  @override
+  String get roomMemberCwdResetNote =>
+      'Смена рабочей папки откроет для участника новую сессию, сохранив контекст комнаты.';
+
+  @override
+  String get roomMemberSave => 'Сохранить';
+
+  @override
+  String get roomMemberRemoveFromDraft => 'Убрать из списка';
+
+  @override
+  String get hiveNewRoomMembers => 'Участники и настройки';
+
+  @override
+  String hiveNewRoomAddAnother(String name) {
+    return 'Добавить ещё $name';
+  }
+
+  @override
+  String get hiveNewRoomTapToConfigure => 'Нажмите, чтобы настроить модель, папку или имя';
+
+  @override
+  String hiveRoomSeatLimitReached(int count) {
+    return 'До $count участников в комнате';
   }
 
   @override

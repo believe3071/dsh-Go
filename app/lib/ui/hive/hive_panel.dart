@@ -42,9 +42,10 @@ Future<void> openHiveSession(
   void show() {
     if (!navigator.mounted) return;
     if (isDesktop) {
+      final desktopSection = ref.context.mounted ? ref.read(desktopSectionProvider.notifier) : null;
       navigator.popUntil((route) => route.isFirst);
       // 对话 is another part of a computer's window.
-      ref.read(desktopSectionProvider.notifier).show(DesktopSection.chat);
+      desktopSection?.show(DesktopSection.chat);
     } else {
       unawaited(navigator.push(hiveConversationRoute(from)));
     }
@@ -57,6 +58,7 @@ Future<void> openHiveSession(
   final dsh = cell.agent == 'dsh';
   if (session == null) {
     await choice.select(dsh ? null : cell.agent);
+    if (!ref.context.mounted) return;
     if (dsh) {
       ref.read(currentSessionProvider.notifier).select(null);
     } else {
@@ -69,9 +71,11 @@ Future<void> openHiveSession(
   final summary = host.view.sessions.where((each) => each.key == session).firstOrNull;
   if (dsh) {
     await choice.select(null);
+    if (!ref.context.mounted) return;
     selectConversation(ref, id);
   } else {
     await choice.select(cell.agent);
+    if (!ref.context.mounted) return;
     unawaited(
       ref
           .read(agentChatProvider.notifier)
@@ -128,7 +132,7 @@ class _HivePanelState extends ConsumerState<HivePanel> {
     final (id, host) = _last;
     final device = host == null ? -1 : widget.model.devices.indexWhere((source) => source.host == host);
     if (id == null && device < 0) return const SizedBox.shrink();
-    final cell = widget.model.cells[id];
+    final cell = widget.model.who(id);
     final insets = MediaQuery.viewInsetsOf(context).bottom, side = AppPage.sideFor(MediaQuery.sizeOf(context).width);
     final child = cell != null
         ? _cell(context, cell)
