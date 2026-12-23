@@ -5,30 +5,7 @@
 name: Desktop macOS
 
 on:
-  push:
-    branches: [main, 'macos/**']
-    paths:
-      - 'app/macos/**'
-      - 'app/lib/desktop/**'
-      - 'app/lib/update/macos_installer.dart'
-      - 'app/integration_test/macos_probe.dart'
-      - 'app/pubspec.*'
-      - 'runtime/agent-host/**'
-      - 'tooling/build-desktop-macos.sh'
-      - 'tooling/desktop/macos/**'
-      - '.github/workflows/desktop-macos.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'app/macos/**'
-      - 'app/lib/desktop/**'
-      - 'app/lib/update/macos_installer.dart'
-      - 'app/integration_test/macos_probe.dart'
-      - 'app/pubspec.*'
-      - 'runtime/agent-host/**'
-      - 'tooling/build-desktop-macos.sh'
-      - 'tooling/desktop/macos/**'
-      - '.github/workflows/desktop-macos.yml'
+  # Fork: no desktop build on push; this fork ships Android APKs only.
   workflow_dispatch:
 
 permissions:

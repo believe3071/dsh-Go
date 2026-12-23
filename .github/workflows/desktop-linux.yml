@@ -4,24 +4,7 @@
 name: Desktop Linux
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'app/linux/**'
-      - 'app/lib/desktop/**'
-      - 'app/pubspec.*'
-      - 'tooling/build-desktop-linux.sh'
-      - 'tooling/desktop/**'
-      - '.github/workflows/desktop-linux.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'app/linux/**'
-      - 'app/lib/desktop/**'
-      - 'app/pubspec.*'
-      - 'tooling/build-desktop-linux.sh'
-      - 'tooling/desktop/**'
-      - '.github/workflows/desktop-linux.yml'
+  # Fork: no desktop build on push; this fork ships Android APKs only.
   workflow_dispatch:
 
 permissions:
