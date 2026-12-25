@@ -60,7 +60,7 @@ env:
   GRADLE_VERSION: 9.3.1
   # Bound the JVM so parallel CI jobs on one host do not OOM; also disables VFS
   # watching, which crashes daemons that share a checkout between jobs.
-  GRADLE_OPTS: -Xmx2560m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
+  GRADLE_OPTS: -Xmx6g -XX:MaxMetaspaceSize=1024m -XX:ReservedCodeCacheSize=512m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
 
 jobs:
   apk:
