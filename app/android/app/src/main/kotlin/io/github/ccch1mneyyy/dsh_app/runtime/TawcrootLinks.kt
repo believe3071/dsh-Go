@@ -35,17 +35,22 @@ class TawcrootLinks(
     private val flush: () -> Unit,
     private val freeBytes: () -> Long = { rootfs.usableSpace },
     private val within: List<String>? = null,
+    /** Reads a link's target. Injectable so a link the host cannot read is reproducible in tests. */
+    private val linkTarget: (Path) -> String = { Files.readSymbolicLink(it).toString() },
 ) {
     sealed class Result {
         /** [names] became real files; [storeRemoved] when the whole tree was done; [unseen] when a
-         * directory could not be read ([unreadableDirs]) or a name's object is gone ([missingObjects]),
-         * in which case the store stays. */
+         * directory could not be read ([unreadableDirs]) or a name's target could not be read
+         * ([unreadableLinks]), in which case the store stays. [missingObjects] counts dangling
+         * names whose object is already gone; those are reported but no longer hold the store,
+         * which used to make every later start re-walk the whole rootfs for no recovery. */
         data class Done(
             val names: Int,
             val storeRemoved: Boolean,
             val unseen: Boolean = false,
             val unreadableDirs: Int = 0,
             val missingObjects: Int = 0,
+            val unreadableLinks: Int = 0,
         ) : Result()
         data class NotEnoughSpace(val need: Long, val free: Long) : Result()
     }
@@ -69,6 +74,7 @@ class TawcrootLinks(
         // A name we could not see or whose object is gone: keep the store for it.
         var unreadableDirs = 0
         var missingObjects = 0
+        var unreadableLinks = 0
         val starts = within?.map { root.resolve(it.trimStart('/')).normalize() }?.filter { it.startsWith(root) } ?: listOf(root)
         for (start in starts) {
             try {
@@ -90,12 +96,39 @@ class TawcrootLinks(
                 override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                     tick()
                     if (attrs.isSymbolicLink) {
-                        val target = Files.readSymbolicLink(file).toString()
+                        // The host must not let one unreadable link abort the whole conversion:
+                        // a plugin install can leave a symlink whose target readlink() refuses
+                        // (EACCES/EPERM/transient), and this walk runs before every non-tawc
+                        // launch. Skip it, keep the store, and let tawcroot still read the name.
+                        val target = try {
+                            linkTarget(file)
+                        } catch (_: IOException) {
+                            unreadableLinks++
+                            return FileVisitResult.CONTINUE
+                        }
                         if (target.startsWith(PREFIX)) {
                             val token = target.removePrefix(PREFIX)
                             val obj = objects.resolve(token)
-                            if (TOKEN.matches(token) && Files.exists(obj, LinkOption.NOFOLLOW_LINKS)) names += file to obj
-                            else missingObjects++
+                            if (!TOKEN.matches(token)) {
+                                // A malformed token can never map to an object: nothing to hold.
+                                missingObjects++
+                            } else {
+                                // Distinguish a genuinely gone object from one we cannot read.
+                                // Files.exists() hides that difference (it returns false for both),
+                                // and a single gone object used to keep the store forever - so every
+                                // later non-tawc start re-walked the whole rootfs to no effect.
+                                val readable = try {
+                                    Files.readAttributes(obj, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                                    true
+                                } catch (_: NoSuchFileException) {
+                                    missingObjects++ // object is gone; no data left to recover here
+                                    false
+                                } catch (_: IOException) {
+                                    unreadableLinks++ // can't tell: keep the store for this name
+                                    false
+                                }
+                                if (readable) names += file to obj
+                            }
                         }
                     } else if (attrs.isRegularFile && TEMP.matches(file.fileName.toString())) {
                         Files.delete(file) // a copy from a run that was killed before its rename
@@ -140,11 +173,15 @@ class TawcrootLinks(
                 for ((temp, _) in copies) runCatching { Files.deleteIfExists(temp) }
             }
         }
-        val incomplete = unreadableDirs > 0 || missingObjects > 0
-        if (within != null || incomplete) return Result.Done(done, false, incomplete, unreadableDirs, missingObjects)
+        // A gone object is not a reason to keep the store: its content is already gone and the
+        // name stays a (dangling) link either way, but the old rule left the store forever, so
+        // every later non-tawc start re-walked the whole rootfs for no recovery. Only an
+        // unreadable dir/name can still hold data we must not discard.
+        val incomplete = unreadableDirs > 0 || unreadableLinks > 0
+        if (within != null || incomplete) return Result.Done(done, false, incomplete, unreadableDirs, missingObjects, unreadableLinks)
         flush()
         deleteTree(store)
-        return Result.Done(done, true)
+        return Result.Done(done, true, missingObjects = missingObjects)
     }
 
     /** Finish only NEW's missing names before walking. Keep the journal/counts for tawc if this
