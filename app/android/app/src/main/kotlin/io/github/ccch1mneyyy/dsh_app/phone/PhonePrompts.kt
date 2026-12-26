@@ -37,6 +37,13 @@ class PhonePrompts(
 
     fun appResumed(): Boolean = activity?.let { !it.isFinishing && !it.isDestroyed && AppVisibility.isResumed(it) } == true
 
+    /**
+     * Whether a confirmation card has any surface to appear on: the accessibility overlay, or this
+     * app's own dialog while it is resumed. Checked before a brick-guard card is required, so a
+     * package without the accessibility service fails fast with a reason instead of waiting.
+     */
+    fun canPresent(): Boolean = PhoneRegistry.overlayGate != null || appResumed()
+
     fun present(request: EnginePhonePrompt, owner: Any, sourceCurrent: () -> Boolean = { true },
                 reply: (Map<String, Any?>) -> Unit) {
         if (!enabled()) { reply(unavailable("disabled")); return }

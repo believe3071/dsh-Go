@@ -1472,6 +1472,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     private val tracedGate by lazy { PhoneTraceGate(trace, tasks, prompts) }
     override fun gate(): UserGate = tracedGate
     override fun guardContext(): android.content.Context? = app
+    override fun promptAvailable(): Boolean = prompts.canPresent()
 
     /**
      * The background driver is registered per task: bring it up on first use (worker thread; may
