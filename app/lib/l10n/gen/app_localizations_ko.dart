@@ -26961,7 +26961,8 @@ class L10nKo extends L10n {
   String get androidShellErrorRootStartFailed => 'Root 채널을 시작하지 못했습니다. Root 관리자가 허용했는지 확인하세요';
 
   @override
-  String get androidShellRootHint => 'Root 백엔드는 UID 0으로 명령을 실행하며 기본적으로 하나씩 확인합니다(「항상 허용」에서는 묻지 않습니다). 플러그인 없이 Root 잠금 해제 또는 Root 플러그인을 켜면 사용할 수 있습니다.';
+  String get androidShellRootHint =>
+      'Root 백엔드는 UID 0으로 명령을 실행하며 기본적으로 하나씩 확인합니다(「항상 허용」에서는 묻지 않습니다). 플러그인 없이 Root 잠금 해제 또는 Root 플러그인을 켜면 사용할 수 있습니다.';
 
   @override
   String get androidShellConnectRoot => 'Root 채널 연결';

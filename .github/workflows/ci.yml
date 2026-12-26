@@ -648,6 +648,9 @@ jobs:
           (cd app && flutter pub get --enforce-lockfile && python3 tool/l10n_merge.py --no-gen && flutter gen-l10n)
       - name: Replay fifteen fixtures without a model service
         if: ${{ !cancelled() && needs.changes.outputs.memory == 'true' }}
+        env:
+          # Keep dart test's implicit pub check on the same mirror used to prepare dsh_client's lockfile.
+          PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: >-
           python3 tooling/companion/replay-memory.py
           --engine-report "$RUNNER_TEMP/companion-engine.xml"
