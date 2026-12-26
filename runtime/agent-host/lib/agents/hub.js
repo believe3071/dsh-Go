@@ -1449,7 +1449,7 @@ export class AgentHub {
     for (const event of this.#withContext(live, history)) this.#log(live, this.#relay(live, event));
     this.#tellState(live, { instanceId: live.instanceId, activeTurn: live.activeTurn, cost: live.cost.snapshot() });
     live.feed.onLeft = () => { live.lastActive = Date.now(); this.#notifySlot(); if (this.#idleMs === 0) this.#reap(); };
-    if (backendId === 'acp:agy' && session?.capabilities?.models) {
+    if (typeof this.#vendor?.fileChannelTokens === 'function' && backendId === 'acp:agy' && session?.capabilities?.models) {
       const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend('acp:agy')?.channel;
       if (Array.isArray(resolvedChannel?.models) && resolvedChannel.models.length > 0) {
         session.capabilities = {
@@ -1458,7 +1458,7 @@ export class AgentHub {
         };
       }
     }
-    if ((backendId === 'acp:gemini' || backendId === 'acp:opencode') && session?.capabilities?.models) {
+    if (typeof this.#vendor?.fileChannelTokens === 'function' && (backendId === 'acp:gemini' || backendId === 'acp:opencode') && session?.capabilities?.models) {
       const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend(backendId)?.channel;
       if (Array.isArray(resolvedChannel?.models) && resolvedChannel.models.length > 0) {
         const models = backendId === 'acp:gemini'
