@@ -34,27 +34,30 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     // user turns it on again (a new try).
     final fallback = status.directEngineFallbackReason;
     final directFailed = fallback == 'directFailed';
-    // A tawcroot start's fallback is the tawcroot switch's to explain.
-    final runtimeNeedsCompatible =
-        !status.tawcEngineEnabled &&
-        fallback != null &&
-        fallback != 'safeRecovery' &&
-        !directFailed &&
-        !fallback.startsWith('tawcroot');
-    final tawcFailed = fallback == 'tawcrootFailed';
-    final tawcEnabled =
-        runtime.loaded && stopped && !_saving && (status.tawcEngineAvailable || status.tawcEngineEnabled);
-    final chrootEnabled =
-        runtime.loaded && stopped && !_saving && (status.chrootEngineAvailable || status.chrootEngineEnabled);
+    final activeKnown =
+        status.chrootEngineActive || status.tawcEngineActive || status.directEngineActive;
     final chrootFallback = status.chrootEngineEnabled &&
         (fallback == 'chrootNoSu' ||
             fallback == 'chrootUnsupported' ||
             fallback == 'chrootFailed' ||
             (status.phase == RuntimePhase.running && !status.chrootEngineActive));
-    final chrootHint = !status.chrootEngineAvailable
-        ? l10n.phoneChrootUnavailable
-        : chrootFallback
+    // A tawcroot start's fallback is the tawcroot switch's to explain.
+    final runtimeNeedsCompatible =
+        (status.directEngineEnabled || (activeKnown && status.directEngineActive)) &&
+        fallback != null &&
+        fallback != 'safeRecovery' &&
+        !directFailed &&
+        !fallback.startsWith('tawcroot') &&
+        !fallback.startsWith('chroot');
+    final tawcFailed = fallback == 'tawcrootFailed';
+    final tawcEnabled =
+        runtime.loaded && stopped && !_saving && (status.tawcEngineAvailable || status.tawcEngineEnabled);
+    final chrootEnabled =
+        runtime.loaded && stopped && !_saving && (status.chrootEngineAvailable || status.chrootEngineEnabled);
+    final chrootHint = chrootFallback
         ? l10n.phoneDirectCompatibleHint
+        : !status.chrootEngineAvailable
+        ? l10n.phoneChrootUnavailable
         : !stopped
         ? l10n.phoneDirectStopFirst
         : l10n.phoneChrootHint;
@@ -111,21 +114,21 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
           key: const ValueKey('direct-engine'),
           title: l10n.phoneDirectEngine,
           subtitle: hint,
-          value: status.directEngineEnabled,
+          value: activeKnown ? status.directEngineActive : status.directEngineEnabled,
           onChanged: enabled ? _change : null,
         ),
         SettingsSwitchTile(
           key: const ValueKey('tawc-engine'),
           title: l10n.phoneTawcEngine,
           subtitle: tawcHint,
-          value: status.tawcEngineEnabled,
+          value: activeKnown ? status.tawcEngineActive : status.tawcEngineEnabled,
           onChanged: tawcEnabled ? _changeTawc : null,
         ),
         SettingsSwitchTile(
           key: const ValueKey('chroot-engine'),
           title: l10n.phoneChrootEngine,
           subtitle: chrootHint,
-          value: status.chrootEngineEnabled,
+          value: activeKnown ? status.chrootEngineActive : status.chrootEngineEnabled,
           onChanged: chrootEnabled ? _changeChroot : null,
         ),
         SettingsSwitchTile(

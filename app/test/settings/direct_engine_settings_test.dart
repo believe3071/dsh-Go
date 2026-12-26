@@ -424,4 +424,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(byKey('root-engine').subtitle, l10n.phoneDirectCompatibleHint);
   });
+
+  testWidgets('switches reflect the actual active launch method after chroot falls back to tawcroot', (tester) async {
+    final l10n = lookupL10n(AppLocale.zhCN);
+    await show(
+      tester,
+      _Runtime(
+        const RuntimeStatus(
+          phase: RuntimePhase.running,
+          directEngineAvailable: true,
+          directEngineEnabled: false,
+          directEngineActive: false,
+          tawcEngineAvailable: true,
+          tawcEngineEnabled: false,
+          tawcEngineActive: true,
+          chrootEngineAvailable: false,
+          chrootEngineEnabled: false,
+          chrootEngineActive: false,
+          rootEngineAvailable: false,
+          rootEngineEnabled: false,
+          directEngineFallbackReason: 'chrootNoSu',
+        ),
+      ),
+      _Bridge(),
+    );
+    SettingsSwitchTile byKey(String key) =>
+        tester.widget<SettingsSwitchTile>(find.byKey(ValueKey(key)));
+    expect(byKey('tawc-engine').value, isTrue);
+    expect(byKey('chroot-engine').value, isFalse);
+    expect(byKey('direct-engine').value, isFalse);
+    expect(byKey('root-engine').value, isFalse);
+    expect(byKey('direct-engine').subtitle, isNot(l10n.phoneDirectCompatibleHint));
+    expect(tester.takeException(), isNull);
+  });
 }
