@@ -463,26 +463,26 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.push_pin_outlined),
+              leading: Icon(pinned ? AppIcons.pinActive : AppIcons.pin),
               title: Text(pinned ? l10n.shellUnpin : l10n.commonPin),
               onTap: () => Navigator.pop(sheet, 'pin'),
             ),
             if (caps.rename)
               ListTile(
-                leading: const Icon(Icons.drive_file_rename_outline),
+                leading: const Icon(AppIcons.rename),
                 title: Text(l10n.commonRename),
                 onTap: () => Navigator.pop(sheet, 'rename'),
               ),
             if (caps.archive || caps.delete)
               ListTile(
-                leading: const Icon(Icons.checklist),
+                leading: const Icon(AppIcons.multiSelect),
                 title: Text(l10n.shellMultiSelect),
                 onTap: () => Navigator.pop(sheet, 'select'),
               ),
             if (caps.archive)
               ListTile(
                 enabled: !row.running,
-                leading: const Icon(Icons.archive_outlined),
+                leading: const Icon(AppIcons.archive),
                 title: Text(l10n.shellArchive),
                 subtitle: Text(row.running ? l10n.shellCurrentlyRunning : l10n.shellArchiveStopsTurn),
                 onTap: row.running ? null : () => Navigator.pop(sheet, 'archive'),
@@ -490,7 +490,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
             if (caps.delete)
               ListTile(
                 enabled: !row.running,
-                leading: Icon(Icons.delete_outline, color: row.running ? null : scheme.error),
+                leading: Icon(AppIcons.delete, color: row.running ? null : scheme.error),
                 title: Text(l10n.shellDeletePermanently, style: TextStyle(color: row.running ? null : scheme.error)),
                 subtitle: Text(row.running ? l10n.shellCurrentlyRunning : l10n.shellDeleteNoUndo),
                 onTap: row.running ? null : () => Navigator.pop(sheet, 'delete'),
@@ -719,7 +719,7 @@ class AgentSessionTile extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: Icon(
-                        selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                        selected ? AppIcons.radioOn : AppIcons.radioOff,
                         size: 20,
                         color: selected ? scheme.primary : theme.textTheme.bodySmall?.color,
                       ),

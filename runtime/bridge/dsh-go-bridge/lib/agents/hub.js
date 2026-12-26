@@ -34,6 +34,7 @@ import { isAbsolute, join } from 'node:path';
 import { bundledClaude, claudeSdkInstalledVersion, useInstalledClaudeSdk } from './claude-sdk.js';
 import { CliEnvironmentManager, dshCliEnv, fallbackLocateExecutable, normalizeEnv, pathKeyOf, splitPathEnv } from './cli-env.js';
 import { CliPaths } from './cli-paths.js';
+import { nativeDeleteCatalogSession, supportsNativeSessionDelete } from './native-session-delete.js';
 import { WslScanner, indexWslMatches } from './wsl-scan.js';
 import { installationOf, installAgent } from './agent-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
@@ -1243,7 +1244,7 @@ export class AgentHub {
     return {
       rename: typeof catalog?.rename === 'function',
       archive: catalog?.deleteAction === 'archive' && typeof catalog?.delete === 'function',
-      delete: typeof catalog?.deletePermanent === 'function' || (typeof catalog?.delete === 'function' && catalog.deleteAction !== 'archive'),
+      delete: supportsNativeSessionDelete(backendId) || typeof catalog?.deletePermanent === 'function' || (typeof catalog?.delete === 'function' && catalog.deleteAction !== 'archive'),
     };
   }
 
@@ -1266,6 +1267,11 @@ export class AgentHub {
     if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
     if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
     const catalog = backend.catalog;
+    if (mode === 'delete' && supportsNativeSessionDelete(backendId)) {
+      await nativeDeleteCatalogSession(backendId, sessionId, { agyBin: this.#cliPaths.getSync(backendId) ?? undefined });
+      this.#catalogs.delete(backendId);
+      return {};
+    }
     if (mode === 'archive') {
       if (typeof catalog?.delete !== 'function' || catalog.deleteAction !== 'archive') throw new AgentError('unsupported', `${backendId} cannot archive a saved session`);
       await catalog.delete(sessionId, cwd);
