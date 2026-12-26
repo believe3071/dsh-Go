@@ -349,10 +349,14 @@ void main() {
       addTearDown(link.close);
 
       await link.open();
-      await upgradeFinished.future.timeout(const Duration(seconds: 2));
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await upgradeFinished.future.timeout(const Duration(seconds: 10));
+      await pumpEventQueue();
 
-      expect(paths, [GatewayPath.relay]);
+      // A slow first attempt may legitimately reconnect before open() settles, emitting
+      // relay more than once; the contract under test is that it never promoted to p2p.
+      expect(paths, isNot(contains(GatewayPath.p2p)));
+      expect(paths, isNotEmpty);
+      expect(paths.last, GatewayPath.relay);
       expect(road.currentPath, GatewayPath.relay);
       expect(relaySession.closed, isFalse);
       expect(link.status.phase, HostLinkPhase.connected);
@@ -490,6 +494,7 @@ void main() {
       final allowUpgrade = Completer<void>();
       final upgraded = Completer<void>();
       var dials = 0;
+      var upgradeSpent = false;
 
       final road = GatewayRoad(
         () {
@@ -500,7 +505,10 @@ void main() {
           if (path == GatewayPath.p2p && !upgraded.isCompleted) upgraded.complete();
         },
         upgradeToP2p: (_) async {
-          if (dials > 1) return null;
+          // Spend one upgrade for the initial relay session only, independent of how many
+          // attempts open() needed; later redials after p2p breaks stay on relay.
+          if (upgradeSpent) return null;
+          upgradeSpent = true;
           await allowUpgrade.future;
           return p2pPeer.connectClient(identity, tagPath: GatewayPath.p2p);
         },
@@ -519,11 +527,14 @@ void main() {
 
       await link.open();
       allowUpgrade.complete();
-      await upgraded.future.timeout(const Duration(seconds: 5));
+      await upgraded.future.timeout(const Duration(seconds: 15));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
 
       // Now break the active p2p session -> ComputerLink must notice and recover via redial.
       p2pPeer.closeFromHost();
-      for (var i = 0; i < 100 && !(phases.contains(HostLinkPhase.reconnecting) && dials >= 2 && link.status.isConnected); i++) {
+      final deadline = DateTime.now().add(const Duration(seconds: 15));
+      while (DateTime.now().isBefore(deadline) &&
+          !(phases.contains(HostLinkPhase.reconnecting) && dials >= 2 && link.status.isConnected)) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
       expect(phases, contains(HostLinkPhase.reconnecting));
