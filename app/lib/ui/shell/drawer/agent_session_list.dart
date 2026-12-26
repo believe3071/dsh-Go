@@ -598,7 +598,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     ref.read(agentSessionsProvider(ref.read(selectedWorkspaceProvider)?.path).notifier).refresh();
     _toast(failed == 0
         ? (mode == 'archive' ? l10n.shellChatsArchived(ok) : l10n.shellChatsDeleted(ok))
-        : '${l10n.shellArchiveFailed} ($failed)');
+        : (mode == 'archive' ? '${l10n.shellArchiveFailed} ($failed)' : l10n.shellDeleteFailed));
   }
 
   void _toast(String text) {

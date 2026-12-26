@@ -49,3 +49,19 @@ test('pi delete removes jsonl inside sessions root and updates map, never touche
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('opencode delete invokes official session delete CLI and validates id', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'oc-del-'));
+  try {
+    const logFile = join(dir, 'args.txt');
+    const bin = join(dir, 'fake-opencode.sh');
+    writeFileSync(bin, `#!/bin/sh\nprintf '%s\\n' "$@" > '${logFile}'\n`);
+    chmodSync(bin, 0o755);
+    const ok = await nativeDeleteCatalogSession('acp:opencode', 'ses_d4c85518dffeR1peYk4hQwSJ5Q', { opencodeBin: bin });
+    assert.equal(ok, true);
+    assert.equal(readFileSync(logFile, 'utf8').trim().split('\n').join('|'), 'session|delete|ses_d4c85518dffeR1peYk4hQwSJ5Q');
+    await assert.rejects(() => nativeDeleteCatalogSession('acp:opencode', '../bad', { opencodeBin: bin }), /invalid sessionId/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

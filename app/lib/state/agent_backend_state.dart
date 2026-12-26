@@ -1411,7 +1411,10 @@ class AgentChatController extends Notifier<AgentChatView> {
   Future<void> setModel(String model) => _control((key) async {
     if (!await _channel!.setModel(key, model)) return;
     _transcript.model = model;
-    state = _view(capabilities: state.capabilities.copyWith(model: model));
+    final fresh = await _channel!.capabilities(key);
+    if (!ref.mounted || state.session?.key != key) return;
+    _transcript.effort = fresh.effort;
+    state = _view(capabilities: fresh);
   });
 
   /// Stores a permission mode to apply when this asleep conversation wakes,

@@ -281,7 +281,8 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
                 child: SegmentedPill<String?>(
                   height: 40,
                   segments: [
-                    PillSegment(null, l10n.commonDefault),
+                    // OpenCode already offers its own 'default' variant; ACP rejects a null reset.
+                    if (!efforts.any((e) => e.id == 'default')) PillSegment(null, l10n.commonDefault),
                     for (final e in efforts) PillSegment(e.id, effortLabel(e.id, e.label)),
                   ],
                   selected: efforts.any((e) => e.id == effort) ? effort : null,

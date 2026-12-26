@@ -1270,7 +1270,10 @@ export class AgentHub {
     if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
     const catalog = backend.catalog;
     if (mode === 'delete' && supportsNativeSessionDelete(backendId)) {
-      await nativeDeleteCatalogSession(backendId, sessionId, { agyBin: this.#cliPaths.getSync(backendId) ?? undefined });
+      await nativeDeleteCatalogSession(backendId, sessionId, {
+        agyBin: this.#cliPaths.getSync(backendId) ?? undefined,
+        opencodeBin: this.#cliPaths.getSync(backendId) ?? undefined,
+      });
       this.#catalogs.delete(backendId);
       return {};
     }

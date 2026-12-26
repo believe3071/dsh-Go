@@ -8,7 +8,7 @@ import { AgentError } from './hub.js';
 const SAFE_SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
 export function supportsNativeSessionDelete(backendId) {
-  return backendId === 'acp:agy' || backendId === 'acp:pi';
+  return backendId === 'acp:agy' || backendId === 'acp:pi' || backendId === 'acp:opencode';
 }
 
 function checkId(sessionId) {
@@ -65,6 +65,42 @@ function runAgyClean(agyBin, sessionId) {
   });
 }
 
+// OpenCode ACP advertises close/fork/list/resume only (no session/delete); its own
+// CLI deletes the session row and cascade children from its SQLite store.
+function runOpenCodeDelete(opencodeBin, sessionId) {
+  const bin = typeof opencodeBin === 'string' && opencodeBin.trim() ? opencodeBin.trim() : 'opencode';
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(bin, ['session', 'delete', sessionId], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: process.env,
+    });
+    let output = '';
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.kill('SIGKILL');
+      reject(new AgentError('bad-request', 'opencode session delete timed out'));
+    }, 30_000);
+    const collect = (d) => { if (output.length < 4096) output += d.toString('utf8'); };
+    child.stdout.on('data', collect);
+    child.stderr.on('data', collect);
+    child.on('error', error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new AgentError('unsupported', `opencode could not start: ${error.message}`));
+    });
+    child.on('close', code => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (code === 0) resolvePromise();
+      else reject(new AgentError('bad-request', (output.trim() || `opencode session delete exited ${code}`).slice(0, 400)));
+    });
+  });
+}
+
 function removePiSession(sessionId, options) {
   const dirEnv = process.env.PI_CODING_AGENT_DIR;
   const agentDir = options.piAgentDir ?? (dirEnv && dirEnv.trim() ? resolve(expandHome(dirEnv)) : join(homedir(), '.pi', 'agent'));
@@ -107,6 +143,8 @@ export async function nativeDeleteCatalogSession(backendId, sessionId, options =
   checkId(sessionId);
   if (backendId === 'acp:agy') {
     await runAgyClean(options.agyBin, sessionId);
+  } else if (backendId === 'acp:opencode') {
+    await runOpenCodeDelete(options.opencodeBin, sessionId);
   } else {
     removePiSession(sessionId, options);
   }

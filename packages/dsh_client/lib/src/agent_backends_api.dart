@@ -1077,6 +1077,9 @@ class AgentChannel {
   /// Null goes back to the backend's default.
   Future<void> setEffort(String key, String? effort) => request('effort', {'key': key, 'effort': effort});
 
+  Future<AgentSessionCapabilities> capabilities(String key) async =>
+      AgentSessionCapabilities.fromJson(await request('capabilities', {'key': key}));
+
   Future<void> compact(String key) => request('compact', {'key': key}, timeout: const Duration(minutes: 5));
 
   Future<void> init(String key) => request('init', {'key': key});
