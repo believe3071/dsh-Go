@@ -24,6 +24,8 @@ class GuestAgentsModeTest {
             assertTrue(english.contains("## Visual replies (dsh-ui)"))
             assertTrue(english.contains("## Phone control"))
             assertTrue(english.contains("## Local diagnostics"))
+            assertTrue(english.contains("## Root check"))
+            assertTrue(english.contains("0x200000"))
             assertTrue(english.contains("Ubuntu 24.04 environment (proot, no root required)"))
             assertTrue(english.contains("`/sdcard/Download/DSH-Go/`"))
             assertFalse(english.contains("# 运行环境（DSH 手机版）"))
