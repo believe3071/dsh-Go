@@ -240,7 +240,7 @@ test('pi endpoints live in models.json under hub-owned ids, beside what the user
   assert.deepEqual(data.providers.ollama, { baseUrl: 'http://localhost:11434/v1', api: 'openai-completions', models: [{ id: 'q' }] });
   // `$` and `!` would make pi read an environment variable or run a command.
   assert.deepEqual(data.providers['dsh-go-my-relay'], { name: 'My Relay', baseUrl: 'https://relay.example.com/v1', api: 'anthropic-messages',
-    apiKey: 'dsh-test-$$HOME$!-wxyz', models: [{ id: 'm1', contextWindow: 1048576 }, { id: 'm2', contextWindow: 1048576 }] });
+    apiKey: 'dsh-test-$$HOME$!-wxyz', models: [{ id: 'm1', contextWindow: 1048576, reasoning: true }, { id: 'm2', contextWindow: 1048576, reasoning: true }] });
   if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600);
 
   assert.equal((await run({ ...save, api: 'bedrock-converse-stream' })).error.code, 'bad-request');
