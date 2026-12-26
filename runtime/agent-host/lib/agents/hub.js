@@ -54,6 +54,7 @@ import { Peers } from './peers.js';
 import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
 import { wrapAgyModelsCapability } from './agy-model-map.js';
+import { wrapGeminiModelsCapability, wrapOpencodeModelsCapability } from './catalog-models-filter.js';
 import { SessionCost } from './session-cost.js';
 import { DEFAULT_MODE_OPTION, isAutoApprovablePermission, isBypassMode, SessionModes, SYNTHETIC_BYPASS_OPTION } from './session-modes.js';
 import { SessionSettings } from './session-settings.js';
@@ -1455,6 +1456,15 @@ export class AgentHub {
           ...session.capabilities,
           models: wrapAgyModelsCapability(session.capabilities.models, resolvedChannel.models, resolvedChannel.id),
         };
+      }
+    }
+    if ((backendId === 'acp:gemini' || backendId === 'acp:opencode') && session?.capabilities?.models) {
+      const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend(backendId)?.channel;
+      if (Array.isArray(resolvedChannel?.models) && resolvedChannel.models.length > 0) {
+        const models = backendId === 'acp:gemini'
+          ? wrapGeminiModelsCapability(session.capabilities.models, resolvedChannel.models)
+          : wrapOpencodeModelsCapability(session.capabilities.models, `dsh-go-${resolvedChannel.id}`);
+        session.capabilities = { ...session.capabilities, models };
       }
     }
     this.#live.set(key, live);

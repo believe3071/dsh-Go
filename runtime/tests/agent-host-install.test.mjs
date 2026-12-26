@@ -123,8 +123,8 @@ async function fixture(body, options = {}) {
 
 test('missing Codex and Pi advertise their fixed installation versions', async () => {
   const { rows } = await fixture('console.log(JSON.stringify({rows:await hub.list()}));');
-  assert.equal(rows.find(row => row.id === 'codex').install.version, '0.177.4');
-  assert.equal(rows.find(row => row.id === 'acp:pi').install.version, '1.10.0');
+  assert.equal(rows.find(row => row.id === 'codex').install.version, '0.180.0');
+  assert.equal(rows.find(row => row.id === 'acp:pi').install.version, '1.12.0');
 });
 
 test('per-backend installs coalesce requests and isolate progress while refreshing detection', async () => {
@@ -140,8 +140,8 @@ test('per-backend installs coalesce requests and isolate progress while refreshi
   const installs = result.calls.filter(call => call.args[0] === 'install');
   assert.equal(installs.length, 2);
   assert.ok(installs.every(call => call.args.includes('--global')));
-  assert.ok(installs.some(call => call.args.includes('@openai/codex@0.177.4')));
-  assert.ok(installs.some(call => call.args.includes('@earendil-works/pi-coding-agent@1.10.0') && call.args.includes('pi-acp@0.0.36')));
+  assert.ok(installs.some(call => call.args.includes('@openai/codex@0.180.0')));
+  assert.ok(installs.some(call => call.args.includes('@earendil-works/pi-coding-agent@1.12.0') && call.args.includes('pi-acp@0.0.36')));
   assert.ok(installs.every(call => !call.args.includes('--omit=optional')));
   assert.ok(result.a.some(e => e.text === 'package:codex'));
   assert.ok(result.b.some(e => e.text === 'package:codex'));

@@ -13,9 +13,12 @@ import { installClaudeSdk } from './claude-sdk.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
 import { installPackages, runManager } from './package-install.js';
 
-const CODEX_VERSION = '0.177.4';
-const PI_VERSION = '1.10.0';
+const CODEX_VERSION = '0.180.0';
+const PI_VERSION = '1.12.0';
 const PI_ACP_VERSION = '0.0.36';
+const GEMINI_VERSION = '0.74.1';
+const OPENCODE_VERSION = '1.19.6';
+const QWEN_VERSION = '0.32.0';
 const MB = 1 << 20;
 
 /** install.sh's Linux platform names. Its musl probes, with the musl loader standing in for `ldd /bin/ls`. */
@@ -42,6 +45,9 @@ export function installationOf(id, module) {
     return { kind: 'npm-global', version: PI_VERSION,
       packages: [{ name: '@earendil-works/pi-coding-agent', version: PI_VERSION }, { name: 'pi-acp', version: PI_ACP_VERSION }] };
   }
+  if (id === 'acp:gemini') return { kind: 'npm-global', version: GEMINI_VERSION, packages: [{ name: '@google/gemini-cli', version: GEMINI_VERSION }] };
+  if (id === 'acp:qwen') return { kind: 'npm-global', version: QWEN_VERSION, packages: [{ name: '@qwen-code/qwen-code', version: QWEN_VERSION }] };
+  if (id === 'acp:opencode') return { kind: 'npm-global', version: OPENCODE_VERSION, packages: [{ name: 'opencode-ai', version: OPENCODE_VERSION }] };
   // The release manifest names the version, so there is none to pin.
   if (id === 'acp:agy' && agyRelease.platform) return { kind: 'agy-release', version: 'latest' };
   return undefined;

@@ -137,7 +137,14 @@ function ensureOpenCodeConfig(dataRoot, channel, gatewayEndpoint) {
   if (!target) return undefined;
   const primaryModel = primaryModelOf(channel);
   const modelList = channel.models?.length ? channel.models : (primaryModel ? [primaryModel] : []);
-  const models = Object.fromEntries(modelList.map(id => [id, { name: id }]));
+  const models = Object.fromEntries(modelList.map(id => [id, {
+    name: id,
+    variants: {
+      low: { options: { reasoningEffort: 'low' } },
+      medium: { options: { reasoningEffort: 'medium' } },
+      high: { options: { reasoningEffort: 'high' } },
+    },
+  }]));
   const options = {
     baseURL: target.baseURL,
     // Keep the credential in child env rather than plaintext on disk.
