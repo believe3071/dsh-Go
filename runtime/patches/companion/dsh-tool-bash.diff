@@ -1,7 +1,7 @@
 # Native execution facts: upstream bash results have no producer identity for trusted, committed companion outcomes (companion-tools-runtime.test.mjs).
 --- a/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js
-@@ -1,11 +1,625 @@
+@@ -1,11 +1,653 @@
 +export const dshGoCompanionResultVersion = 1;
  import z from "@deepseek-ai/schemastery";
  import { isAbsolute, posix, sep } from "node:path";
@@ -82,6 +82,20 @@
 +		seg = { tokens: [], redirects: [] };
 +	};
 +	let i = 0;
++	// Python/Node heredoc bodies are program text, not shell syntax. Skip them while
++	// keeping the header line (and its outer `> file` redirects) in the segment stream.
++	const heredocs = [];
++	const skipHeredocs = () => {
++		for (const delim of heredocs.splice(0)) {
++			while (i < command.length) {
++				const end = command.indexOf("\n", i);
++				const stop = end < 0 ? command.length : end;
++				const line = command.slice(i, stop).trim();
++				i = end < 0 ? command.length : end + 1;
++				if (line === delim || end < 0) break;
++			}
++		}
++	};
 +	while (i < command.length) {
 +		const c = command[i];
 +		if (quote === "'") { if (c === "'") quote = null; else cur += c; i++; continue; }
@@ -103,7 +117,21 @@
 +				while (i < command.length && command[i] === ">") i++;
 +				if (i < command.length && command[i] === "&") i++;
 +				else { const [target, ni] = bgReadWord(command, i); seg.redirects.push(target); i = ni; }
-+			} else if (i < command.length && command[i] === "<") i++;
++			} else if (i < command.length && command[i] === "<") {
++				i++;
++				const isScriptRunner = seg.tokens.some(t => /^python3?(?:\.\d+)?$/.test(t) || t === "node");
++				if (isScriptRunner) {
++					const [delim, ni] = bgReadWord(command, i);
++					if (delim && /^[A-Za-z_][A-Za-z0-9_]*$/.test(delim)) heredocs.push(delim);
++					i = ni;
++				}
++			}
++			continue;
++		}
++		if (c === "\n" && heredocs.length > 0) {
++			flushSeg();
++			i++;
++			skipHeredocs();
 +			continue;
 +		}
 +		if (c === ";" || c === "\n" || c === "|" || c === "&" || c === "(" || c === ")" || c === "`") { flushSeg(); i++; continue; }
@@ -627,7 +655,7 @@
  //#region lib/types/background.js
  /**
  * Generic-job adaptation for bash process handles: the terminal outcome the
-@@ -964,7 +1578,7 @@
+@@ -964,7 +1606,7 @@
  				...stopped !== void 0 ? { stopped } : {}
  			};
  		};
@@ -636,7 +664,7 @@
  			name: "bash",
  			description: bashDescription(),
  			parameters: {
-@@ -1206,6 +1820,8 @@
+@@ -1206,6 +1848,8 @@
  			presentCall: presentBashCall,
  			presentResult: presentBashResult
  		});

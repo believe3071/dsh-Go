@@ -524,5 +524,23 @@
     "cmd": "chmod 777 /data/adb/modules/W1测试/a.txt",
     "bl": true,
     "expect": "Confirm"
+  },
+  {
+    "name": "python heredoc body treated as data not shell writes",
+    "cmd": "python3 - <<'PYEOF'\nopen(B+'x','w')\nrm -rf \"$UNSET_DIR\"\ntext => { value: 1 }\nPYEOF",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "python heredoc outer redirect to system config still blocked",
+    "cmd": "python3 - <<'EOF' > /data/system/packages.xml\nhi\nEOF",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "shell rm after python heredoc still blocked",
+    "cmd": "python3 - <<'EOF'\nprint(1)\nEOF\nrm -f /data/adb/ksud",
+    "bl": false,
+    "expect": "Block"
   }
 ]

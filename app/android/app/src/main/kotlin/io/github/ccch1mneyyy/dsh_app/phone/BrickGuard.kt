@@ -129,6 +129,7 @@ object BrickGuard {
         val cur = StringBuilder()
         var inWord = false
         var quote: Char? = null
+        val heredocs = mutableListOf<String>()
 
         fun flushWord() {
             if (inWord) { seg.tokens.add(cur.toString()); cur.setLength(0); inWord = false }
@@ -140,6 +141,20 @@ object BrickGuard {
         }
 
         var i = 0
+        // Non-shell interpreters read heredoc bodies as data, never as shell syntax; sh/bash stay scanned.
+        fun skipHeredocs() {
+            val pending = heredocs.toList()
+            heredocs.clear()
+            for (delim in pending) {
+                while (i < command.length) {
+                    val end = command.indexOf('\n', i)
+                    val stop = if (end < 0) command.length else end
+                    val line = command.substring(i, stop).trim()
+                    i = if (end < 0) command.length else end + 1
+                    if (line == delim || end < 0) break
+                }
+            }
+        }
         while (i < command.length) {
             val c = command[i]
             if (quote == '\'') {
@@ -154,6 +169,12 @@ object BrickGuard {
                     else -> cur.append(c)
                 }
                 i++
+                continue
+            }
+            if (c == '\n' && heredocs.isNotEmpty()) {
+                flushSeg()
+                i++
+                skipHeredocs()
                 continue
             }
             when {
@@ -176,6 +197,14 @@ object BrickGuard {
                         }
                     } else {
                         if (i < command.length && command[i] == '<') i++
+                        val first = seg.tokens.firstOrNull()?.substringAfterLast('/') ?: ""
+                        if (first != "sh" && first != "bash" && first != "dash" && first != "zsh" && first != "ksh") {
+                            val dw = readWord(command, i)
+                            if (dw.first.isNotEmpty()) heredocs.add(dw.first)
+                            i = dw.second
+                        } else {
+                            i = readWord(command, i).second
+                        }
                     }
                 }
                 c == ';' || c == '\n' || c == '|' || c == '&' || c == '(' || c == ')' || c == '`' -> {
