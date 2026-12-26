@@ -52,7 +52,7 @@ object PhoneAndroidShell {
     fun run(request: Request, owner: PhoneTasks.Owner, tasks: PhoneTasks, scope: SerialWorker.Scope,
             executor: PhoneShellExecutor?, enabled: () -> Boolean, locked: () -> Boolean,
             gate: () -> UserGate?, ui: PhoneUiText, alwaysAllow: () -> Boolean = { false },
-            guardContext: Context? = null): Map<String, Any?> {
+            guardContext: Context? = null, promptAvailable: () -> Boolean = { true }): Map<String, Any?> {
         fun live() = tasks.isCurrent(owner) && !tasks.isPaused && enabled() && !locked() &&
             !Thread.currentThread().isInterrupted
         // 通道未开启 / 锁屏 / 本轮已结束 refuse this one command; they never end the turn.
@@ -64,13 +64,19 @@ object PhoneAndroidShell {
         var guardPostNote: String? = null
         // AI 防变砖护栏：硬拒不弹卡直接拦；W1 在「始终免确认 / 本轮允许」豁免之前独立弹风险确认卡。
         if (guardContext != null) {
-            when (val verdict = BrickGuard.decide(request.command, BrickGuardService.env(guardContext))) {
+            val needBl = BrickGuard.needsBlState(request.command)
+            when (val verdict = BrickGuard.decide(request.command, BrickGuardService.env(guardContext, null, needBl))) {
                 is BrickGuard.Verdict.Block -> return failure("brickGuardBlocked") + ("message" to verdict.message)
                 is BrickGuard.Verdict.Confirm -> {
                     if (!live()) return failure("cancelled")
+                    if (!promptAvailable()) {
+                        return failure("brickGuardNoPrompt") + ("message" to
+                            "无法弹出「风险修改确认」卡：本应用当前没有可用的确认界面，命令未执行。" +
+                            "请在系统设置里为本应用开启无障碍服务（或把 App 切到前台）后重试；不要绕过。")
+                    }
                     val prompt = ConfirmRequest(
                         sentence = verdict.sentence, appLabel = null, packageName = null,
-                        firstInApp = false, timeoutMs = 120_000L, allowRound = false, owner = owner, title = verdict.title,
+                        firstInApp = false, timeoutMs = 60_000L, allowRound = false, owner = owner, title = verdict.title,
                     )
                     val decision = scope.userWait {
                         if (live()) gate()?.confirm(prompt) ?: Decision.UNAVAILABLE else Decision.STOP

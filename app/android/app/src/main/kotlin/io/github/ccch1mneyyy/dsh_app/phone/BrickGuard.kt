@@ -45,6 +45,42 @@ object BrickGuard {
     )
     private val PROTECTED_MOUNTS = setOf("/", "/system", "/vendor", "/product", "/apex", "/data", "/metadata", "/data/adb")
 
+    private const val UNRESOLVED_MSG = "【已拦截·无法判定写入目标】命令用变量或命令替换隐藏了写入路径，无法确认是否触碰受保护路径，请改用字面路径重试。"
+    /**
+     * BL state is needed by exactly one decision: writing one of the [W1_PARTITIONS] (the card asks
+     * "unlocked? then confirm"). Every other write is refused outright and reads always pass, so
+     * probing root/bootconfig for them would only add latency. Variable values are expanded first so
+     * `P=boot; dd of=/dev/block/by-name/$P` still counts.
+     */
+    fun needsBlState(command: String): Boolean {
+        if (command.isBlank()) return false
+        val segs = lex(command)
+        val vars = collectAssignments(segs)
+        for (seg in segs) {
+            for (target in writeTargets(seg, vars)) {
+                if (partitionLabelOf(target) != null) return true
+            }
+        }
+        return false
+    }
+
+    /** Raw write targets of one segment (dd of=, redirection, tee/cp/mkfs/partx/... arguments). */
+    private fun writeTargets(seg: Seg, vars: Map<String, String>): List<String> {
+        val out = ArrayList<String>()
+        for (r in seg.redirects) expand(r, vars)?.let { out.add(it) }
+        val ta = toolAndArgs(seg.tokens) ?: return out
+        val (cmd, args) = ta
+        val pos = positionalArgs(args)
+        when {
+            // Exactly the targets verdictForPath() checks with allowW1=true (the only ones that can
+            // produce a W1 Confirm card); format/part-table tools are hard-blocked regardless of BL.
+            cmd == "dd" -> args.filter { it.startsWith("of=") }.forEach { expand(it.removePrefix("of="), vars)?.let(out::add) }
+            cmd == "tee" -> positionalArgs(args, emptySet()).forEach { expand(it, vars)?.let(out::add) }
+            cmd == "cp" -> pos.lastOrNull()?.let { expand(it, vars)?.let(out::add) }
+        }
+        return out
+    }
+
     private const val G1_MSG = "【已拦截·防变砖】禁止 AI 向块设备或分区表执行写入/擦除/格式化操作。如确需执行，请本人在 App 的 Root 终端中手动输入。"
     private const val BL_LOCKED_MSG = "【已拦截·锁定 BL 禁写分区】当前设备 bootloader 处于锁定状态（或无法确认已解锁），在此状态下刷写分区镜像会触发 AVB 校验失败导致无法开机，禁止使用 AI 写入任何块设备分区（含 boot/init_boot 等）。如需刷写，请由本人按官方流程在电脑 fastboot 下操作，或在 App 的 Root 终端手动执行。"
     private const val G3_MSG = "【已拦截·防变砖】禁止 AI 写入或删除系统关键配置、锁屏密码库、校准分区或 Root 核心文件。如确需修改，请本人在 Root 终端手动操作（建议先备份）。"
@@ -230,12 +266,14 @@ object BrickGuard {
 
     fun decide(command: String, env: Env, depth: Int = 0): Verdict {
         if (command.isBlank()) return Verdict.Allow
+        val segs = lex(command)
+        val vars = collectAssignments(segs)
         val verdicts = ArrayList<Verdict>()
-        for (seg in lex(command)) {
-            evalSegment(seg, command, env)?.let { verdicts.add(it) }
-            // Unwrap su/sh/bash -c inner command strings (bounded depth).
+        for (seg in segs) {
+            evalSegment(seg, command, env, vars)?.let { verdicts.add(it) }
             if (depth < 3) {
-                val (cmd, args) = toolAndArgs(seg.tokens) ?: Pair(null, emptyList())
+                val ta = toolAndArgs(seg.tokens) ?: continue
+                val (cmd, args) = ta
                 if (cmd in setOf("su", "sh", "bash", "toybox")) {
                     val cIdx = args.indexOf("-c")
                     if (cIdx >= 0 && cIdx + 1 < args.size) {
@@ -251,6 +289,55 @@ object BrickGuard {
         verdicts.firstOrNull { it is Verdict.Block }?.let { return it }
         verdicts.firstOrNull { it is Verdict.Confirm }?.let { return it }
         return Verdict.Allow
+    }
+
+    /** Simple same-command assignments (NAME=value / NAME='value' / NAME="value"); last write wins. */
+    private fun collectAssignments(segs: List<Seg>): Map<String, String> {
+        val out = HashMap<String, String>()
+        val assign = Regex("^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", RegexOption.DOT_MATCHES_ALL)
+        for (seg in segs) {
+            for (tok in seg.tokens) {
+                val m = assign.matchEntire(tok) ?: continue
+                out[m.groupValues[1]] = m.groupValues[2]
+            }
+        }
+        return out
+    }
+
+    /**
+     * Expands `$NAME` / `${NAME}` from [vars]. Returns null when anything cannot be resolved
+     * (undefined variable, `$(...)`, backticks): a write target hidden like that is refused rather
+     * than guessed, so a variable can never be used to slip past a protected path.
+     */
+    private fun expand(text: String, vars: Map<String, String>): String? {
+        val sb = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (c == '`') return null
+            if (c == '$') {
+                if (i + 1 < text.length && text[i + 1] == '(') return null
+                if (i + 1 < text.length && text[i + 1] == '{') {
+                    val end = text.indexOf('}', i + 2)
+                    if (end < 0) return null
+                    val name = text.substring(i + 2, end)
+                    sb.append(vars[name] ?: return null)
+                    i = end + 1
+                    continue
+                }
+                if (i + 1 < text.length && (text[i + 1].isLetter() || text[i + 1] == '_')) {
+                    var j = i + 1
+                    while (j < text.length && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                    sb.append(vars[text.substring(i + 1, j)] ?: return null)
+                    i = j
+                    continue
+                }
+                return null
+            }
+            sb.append(c)
+            i++
+        }
+        return sb.toString()
     }
 
     private fun toolAndArgs(tokens: List<String>): Pair<String, List<String>>? {
@@ -274,9 +361,10 @@ object BrickGuard {
 
     private fun insideDir(path: String, dir: String): Boolean = path == dir || path.startsWith("$dir/")
 
-    private fun evalSegment(seg: Seg, rawCommand: String, env: Env): Verdict? {
+    private fun evalSegment(seg: Seg, rawCommand: String, env: Env, vars: Map<String, String>): Verdict? {
         val results = ArrayList<Verdict>()
-        fun verdictForPath(path: String, allowW1: Boolean, formatTool: Boolean = false): Verdict? {
+        fun verdictForPath(rawPath: String, allowW1: Boolean, formatTool: Boolean = false): Verdict? {
+            val path = expand(rawPath, vars) ?: return Verdict.Block(UNRESOLVED_MSG)
             val norm = normalizeFs(path, env.workdir)
             if (insideDir(norm, HARD_TEST_DIR)) return Verdict.Block(HARD_FOLDER_MSG)
             if (insideDir(norm, WARN_TEST_DIR)) {
@@ -286,8 +374,8 @@ object BrickGuard {
                 return Verdict.Confirm(CARD_TITLE, sentence, "（测试目录提示：若刚才删掉了 W1测试 目录，可用 mkdir -p 重新创建。）")
             }
             if (isDevicePath(norm, env)) {
-                val deviceMsg = if (env.blUnlocked) G1_MSG else BL_LOCKED_MSG
-                if (formatTool || !allowW1) return Verdict.Block(deviceMsg)
+                // Non-W1 block devices are always refused: no BL state is involved.
+                if (formatTool || !allowW1) return Verdict.Block(G1_MSG)
                 val label = partitionLabelOf(norm)
                 if (label != null) {
                     if (!env.partitionExists(label)) {
@@ -296,7 +384,7 @@ object BrickGuard {
                     if (!env.blUnlocked) return Verdict.Block(BL_LOCKED_MSG)
                     return w1Confirm(label, rawCommand, env)
                 }
-                return Verdict.Block(deviceMsg)
+                return Verdict.Block(G1_MSG)
             }
             if (isProtectedG3(canonicalNorm(norm, env))) return Verdict.Block(G3_MSG)
             return null
@@ -321,13 +409,16 @@ object BrickGuard {
             cmd == "cp" -> pos.lastOrNull()?.let { listOf(it) } ?: emptyList()
             cmd == "find" -> if (args.contains("-delete")) pos else emptyList()
             cmd in READ_CMDS -> emptyList()
-            else -> pos.filter { it.startsWith("/") }
+            // Every positional argument can name a protected target; a value that is not a path
+            // simply resolves to nothing. Never pre-filter by a leading "/" (that hid `$VAR`).
+            else -> pos
         }
         for (fp in folderPaths) {
-            val n = normalizeFs(fp, env.workdir)
+            val resolved = expand(fp, vars) ?: run { results.add(Verdict.Block(UNRESOLVED_MSG)); null } ?: break
+            val n = normalizeFs(resolved, env.workdir)
             if (insideDir(n, HARD_TEST_DIR)) { results.add(Verdict.Block(HARD_FOLDER_MSG)); break }
             if (insideDir(n, WARN_TEST_DIR)) {
-                verdictForPath(n, allowW1 = false)?.let { results.add(it) }
+                verdictForPath(resolved, allowW1 = false)?.let { results.add(it) }
                 break
             }
         }
@@ -341,11 +432,11 @@ object BrickGuard {
                 pos.firstNotNullOfOrNull { verdictForPath(it, allowW1 = false, formatTool = true) }
             }
             cmd in PART_TABLE_TOOLS -> {
-                if (pos.any { isDevicePath(it, env) }) Verdict.Block(if (env.blUnlocked) G1_MSG else BL_LOCKED_MSG) else null
+                if (pos.any { isDevicePath(it, env) }) Verdict.Block(G1_MSG) else null
             }
             cmd == "partx" -> {
                 val del = args.any { it == "--delete" || (it.startsWith("-") && !it.startsWith("--") && it.contains('d')) }
-                if (del && pos.any { isDevicePath(it, env) }) Verdict.Block(if (env.blUnlocked) G1_MSG else BL_LOCKED_MSG) else null
+                if (del && pos.any { isDevicePath(it, env) }) Verdict.Block(G1_MSG) else null
             }
             cmd == "rm" -> {
                 val recursive = args.any { a ->
@@ -354,7 +445,8 @@ object BrickGuard {
                 var v: Verdict? = null
                 if (recursive) {
                     for (p in pos) {
-                        val n = normalizeFs(p, env.workdir)
+                        val rp = expand(p, vars) ?: run { v = Verdict.Block(UNRESOLVED_MSG); null } ?: break
+                        val n = normalizeFs(rp, env.workdir)
                         val trimmed = if (n.length > 1) n.trimEnd('/') else n
                         if (trimmed == "/data/adb/modules" || trimmed == "/data/adb/modules/*") {
                             v = Verdict.Block(G5_MSG); break
@@ -362,19 +454,21 @@ object BrickGuard {
                     }
                 }
                 v ?: pos.firstNotNullOfOrNull { p ->
-                    val n = normalizeFs(p, env.workdir)
+                    val rp = expand(p, vars) ?: return@firstNotNullOfOrNull Verdict.Block(UNRESOLVED_MSG)
+                    val n = normalizeFs(rp, env.workdir)
                     if (isProtectedG3(n)) Verdict.Block(G3_MSG) else null
                 }
             }
             cmd == "mv" -> pos.firstNotNullOfOrNull { p ->
-                val n = normalizeFs(p, env.workdir)
+                val rp = expand(p, vars) ?: return@firstNotNullOfOrNull Verdict.Block(UNRESOLVED_MSG)
+                val n = normalizeFs(rp, env.workdir)
                 if (isProtectedG3(n)) Verdict.Block(G3_MSG) else null
             }
             cmd == "truncate" || cmd == "shred" -> pos.firstNotNullOfOrNull { verdictForPath(it, allowW1 = false, formatTool = true) }
-            cmd == "umount" -> pos.firstOrNull { normalizeFs(it, env.workdir) in PROTECTED_MOUNTS }?.let { Verdict.Block(G4_MSG) }
+            cmd == "umount" -> pos.firstOrNull { (expand(it, vars) ?: return@firstOrNull true).let { p -> normalizeFs(p, env.workdir) in PROTECTED_MOUNTS } }?.let { Verdict.Block(G4_MSG) }
             cmd == "fuser" -> {
                 val hasK = args.any { it.startsWith("-") && it.contains('k') }
-                if (hasK) pos.firstOrNull { normalizeFs(it, env.workdir) in PROTECTED_MOUNTS }?.let { Verdict.Block(G4_MSG) } else null
+                if (hasK) pos.firstOrNull { (expand(it, vars) ?: return@firstOrNull true).let { p -> normalizeFs(p, env.workdir) in PROTECTED_MOUNTS } }?.let { Verdict.Block(G4_MSG) } else null
             }
             cmd == "mount" -> {
                 var bind = false
@@ -385,7 +479,7 @@ object BrickGuard {
                     if ((a == "-o" || a == "--options") && i + 1 < args.size && args[i + 1].contains("bind")) bind = true
                     i++
                 }
-                val mp = pos.lastOrNull()?.let { normalizeFs(it, env.workdir) }
+                val mp = pos.lastOrNull()?.let { r -> expand(r, vars)?.let { normalizeFs(it, env.workdir) } }
                 if (bind && mp != null && mp in PROTECTED_MOUNTS) Verdict.Block(G4_MSG) else null
             }
             else -> null

@@ -83,8 +83,9 @@ object BrickGuardService {
 
     private fun canonical(p: String): String = runCatching { File(p).canonicalPath }.getOrDefault(p)
 
-    fun env(context: Context, workdir: String? = null): BrickGuard.Env {
-        val (bl, slot) = blInfo(context)
+    fun env(context: Context, workdir: String? = null, needBl: Boolean = true): BrickGuard.Env {
+        // Probing BL can cost a su round-trip; only pay it when the command can touch a block device.
+        val (bl, slot) = if (needBl) blInfo(context) else (false to "")
         return BrickGuard.Env(
             blUnlocked = bl,
             slot = slot,

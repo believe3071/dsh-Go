@@ -32,6 +32,13 @@ class BrickGuardTest {
                 }
             }
             assertEquals("case #${i + 1} (${c.getString("name")}): ${c.getString("cmd")}", c.getString("expect"), got)
+            if (c.has("needsBl")) {
+                assertEquals(
+                    "needsBl #${i + 1} (${c.getString("name")})",
+                    c.getBoolean("needsBl"),
+                    BrickGuard.needsBlState(c.getString("cmd")),
+                )
+            }
         }
     }
 }

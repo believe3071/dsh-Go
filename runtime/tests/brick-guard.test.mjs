@@ -19,7 +19,7 @@ function slicePlus(startMarker, endMarker) {
 const pureStartLine = lines.indexOf('+// [brick-guard:pure:start]');
 const pureEndLine = lines.indexOf('+function bgBridgeConfig() {');
 const pureBlock = lines.slice(pureStartLine + 1, pureEndLine).map(l => l.replace(/^\+/, '')).join('\n');
-const pureCode = pureBlock + '\nexport { bgDecide, bgParseKernelBl };\n';
+const pureCode = pureBlock + '\nexport { bgDecide, bgParseKernelBl, bgNeedsBlState };\n';
 const pureMod = await import('data:text/javascript;base64,' + Buffer.from(pureCode).toString('base64'));
 
 const fullCode = 'import fs from "node:fs";\nimport net from "node:net";\n' + slicePlus('// [brick-guard:pure:start]', '// [brick-guard:all:end]') + '\nexport { dshGoBrickGuardWrapBash };\n';
@@ -37,6 +37,9 @@ test('bash brick-guard matches all shared Kotlin test vectors', () => {
       canonicalPath: (p) => p,
     });
     assert.equal(v.type, c.expect, `${c.name}: ${c.cmd}`);
+    if (c.needsBl !== undefined) {
+      assert.equal(pureMod.bgNeedsBlState(c.cmd), c.needsBl, `needsBl ${c.name}`);
+    }
   }
 });
 
