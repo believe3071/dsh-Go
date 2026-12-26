@@ -28,6 +28,7 @@ class BrickGuardTest {
                 is BrickGuard.Verdict.Confirm -> {
                     assertEquals(BrickGuard.CARD_TITLE, v.title)
                     assert(v.postNote.isNotBlank())
+                    assert(v.sentence.contains("操作类型：")) { v.sentence }
                     "Confirm"
                 }
             }

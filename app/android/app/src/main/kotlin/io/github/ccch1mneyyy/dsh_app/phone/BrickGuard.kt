@@ -32,6 +32,8 @@ object BrickGuard {
         "/data/adb/ksud",
         "/data/adb/magisk.db",
         "/data/adb/ksu/.allowlist",
+        "/system/bin/init",
+        "/system/bin/linker64",
     )
     private val G3_DIRS = listOf(
         "/metadata",
@@ -42,7 +44,20 @@ object BrickGuard {
         "/efs",
         "/persist",
         "/mnt/vendor/persist",
+        "/data/misc",
     )
+    private val G3_ANCESTORS: Set<String> by lazy {
+        val out = HashSet<String>()
+        for (p in G3_FILES + G3_DIRS) {
+            var cur = p.substringBeforeLast('/', "")
+            while (cur.isNotEmpty()) {
+                out.add(cur)
+                cur = cur.substringBeforeLast('/', "")
+            }
+        }
+        out
+    }
+    private val SPBLOB_REGEX = Regex("^/data/system(_de/[^/]+)?/spblob(/.*)?$")
     private val PROTECTED_MOUNTS = setOf("/", "/system", "/vendor", "/product", "/apex", "/data", "/metadata", "/data/adb")
 
     private const val UNRESOLVED_MSG = "【已拦截·无法判定写入目标】命令用变量或命令替换隐藏了写入路径，无法确认是否触碰受保护路径，请改用字面路径重试。"
@@ -84,7 +99,7 @@ object BrickGuard {
     private const val G1_MSG = "【已拦截·防变砖】禁止 AI 向块设备或分区表执行写入/擦除/格式化操作。如确需执行，请本人在 App 的 Root 终端中手动输入。"
     private const val BL_LOCKED_MSG = "【已拦截·锁定 BL 禁写分区】当前设备 bootloader 处于锁定状态（或无法确认已解锁），在此状态下刷写分区镜像会触发 AVB 校验失败导致无法开机，禁止使用 AI 写入任何块设备分区（含 boot/init_boot 等）。如需刷写，请由本人按官方流程在电脑 fastboot 下操作，或在 App 的 Root 终端手动执行。"
     private const val G3_MSG = "【已拦截·防变砖】禁止 AI 写入或删除系统关键配置、锁屏密码库、校准分区或 Root 核心文件。如确需修改，请本人在 Root 终端手动操作（建议先备份）。"
-    private const val G4_MSG = "【已拦截·防变砖】禁止 AI 卸载核心系统挂载点或向其覆盖挂载。如确需执行，请本人在 Root 终端手动输入。"
+    private const val G4_MSG = "【已拦截·防变砖】禁止 AI 卸载核心系统挂载点、覆盖挂载或重挂为可写。如确需执行，请本人在 Root 终端手动输入。"
     private const val G5_MSG = "【已拦截·防变砖】禁止 AI 一次性清空整个 /data/adb/modules 模块目录（可能导致进系统崩溃或功能全失）。可单独操作某个具体模块；如确需整体清空，请本人在 Root 终端手动执行并先备份。"
     private const val HARD_FOLDER_MSG = "【已拦截·防变砖】专用硬拦测试目录禁止 AI 写入、创建或删除（命中硬拦测试规则）。只读 ls/cat 不受影响；如需删除请本人在 Root 终端手动操作。"
     private val RECOVERY_NOTE = "（救砖提示：若刷写后异常，可在电脑进 bootloader 的 fastboot 模式刷回与你当前系统版本一致的官方 OTA 包提取镜像。）"
@@ -220,7 +235,7 @@ object BrickGuard {
     }
 
     private fun isProtectedG3(p: String): Boolean {
-        if (G3_FILES.contains(p)) return true
+        if (G3_FILES.contains(p) || SPBLOB_REGEX.matches(p)) return true
         if (G3_FILES.any { p.startsWith(it) && p.removePrefix(it).all { ch -> ch == '*' || ch == '?' || ch == '[' || ch == ']' } }) return true
         return G3_DIRS.any { p == it || p.startsWith("$it/") }
     }
@@ -258,7 +273,8 @@ object BrickGuard {
     private fun w1Confirm(label: String, command: String, env: Env): Verdict.Confirm {
         val partName = label.removeSuffix("_a").removeSuffix("_b")
         val slotInfo = env.slot.ifEmpty { "默认槽位" }
-        val sentence = "目标分区：$partName（$label，当前槽位 $slotInfo）\n" +
+        val sentence = "操作类型：向 ${partName} 分区写入/刷入数据（会覆盖该分区原有内容）\n" +
+            "目标分区：$partName（$label，当前槽位 $slotInfo）\n" +
             "刷错可能不开机，可用电脑进 fastboot 刷回官方同版本 OTA 包镜像救回。\n" +
             "确认执行此命令（仅允许本条）：\n$command"
         return Verdict.Confirm(CARD_TITLE, sentence, RECOVERY_NOTE)
@@ -268,9 +284,10 @@ object BrickGuard {
         if (command.isBlank()) return Verdict.Allow
         val segs = lex(command)
         val vars = collectAssignments(segs)
+        val actionDesc = describeActions(segs)
         val verdicts = ArrayList<Verdict>()
         for (seg in segs) {
-            evalSegment(seg, command, env, vars)?.let { verdicts.add(it) }
+            evalSegment(seg, command, env, vars, actionDesc)?.let { verdicts.add(it) }
             if (depth < 3) {
                 val ta = toolAndArgs(seg.tokens) ?: continue
                 val (cmd, args) = ta
@@ -347,6 +364,10 @@ object BrickGuard {
             when {
                 t.startsWith("-") && i == 0 && t == "-" -> i++
                 t.matches(Regex("^[A-Za-z_][A-Za-z0-9_]*=.*")) -> i++
+                t == "env" -> {
+                    i++
+                    while (i < tokens.size && (tokens[i].startsWith("-") || tokens[i].matches(Regex("^[A-Za-z_][A-Za-z0-9_]*=.*")))) i++
+                }
                 t == "sudo" || t == "busybox" || t == "command" || t == "nohup" || t == "exec" || t == "time" -> {
                     val w = t
                     i++
@@ -361,15 +382,60 @@ object BrickGuard {
 
     private fun insideDir(path: String, dir: String): Boolean = path == dir || path.startsWith("$dir/")
 
-    private fun evalSegment(seg: Seg, rawCommand: String, env: Env, vars: Map<String, String>): Verdict? {
+    private fun hitsHardTestDir(n: String): Boolean {
+        if (insideDir(n, HARD_TEST_DIR)) return true
+        val prefix = "/data/adb/modules/"
+        if (!n.startsWith(prefix)) return false
+        val seg0 = n.removePrefix(prefix).substringBefore('/')
+        if (!seg0.contains('*') && !seg0.contains('?')) return false
+        val sb = StringBuilder("^")
+        for (ch in seg0) {
+            when (ch) {
+                '*' -> sb.append(".*")
+                '?' -> sb.append('.')
+                else -> sb.append(Regex.escape(ch.toString()))
+            }
+        }
+        sb.append('$')
+        return Regex(sb.toString()).matches(HARD_TEST_DIR.substringAfterLast('/'))
+    }
+
+    private fun isActionableRedirect(r: String): Boolean =
+        r.isNotEmpty() && r != "/dev/null" && !r.all { it.isDigit() }
+
+    private fun describeActions(segs: List<Seg>): String {
+        val labels = LinkedHashSet<String>()
+        for (seg in segs) {
+            if (seg.redirects.any(::isActionableRedirect)) labels.add("新建或写入文件")
+            val ta = toolAndArgs(seg.tokens) ?: continue
+            val (cmd, args) = ta
+            when {
+                cmd == "rm" || cmd == "rmdir" || cmd == "unlink" -> labels.add("删除文件或目录")
+                cmd == "find" && args.contains("-delete") -> labels.add("删除文件或目录")
+                cmd == "touch" -> labels.add("新建文件或更新文件时间")
+                cmd == "tee" || cmd == "cp" || cmd == "install" -> labels.add("写入或覆盖文件")
+                cmd == "dd" && args.any { it.startsWith("of=") } -> labels.add("用 dd 写入或刷入数据")
+                cmd == "mv" -> labels.add("移动或重命名文件")
+                cmd == "chmod" || cmd == "chown" || cmd == "chgrp" || cmd == "chattr" -> labels.add("修改权限或属主")
+                cmd == "truncate" || cmd == "shred" -> labels.add("截断或清除文件内容")
+                cmd == "mkdir" -> labels.add("新建目录")
+                cmd == "ln" -> labels.add("创建链接")
+                cmd == "sed" && args.any { it == "-i" || it.startsWith("-i") } -> labels.add("原地修改文件内容")
+            }
+        }
+        return if (labels.isEmpty()) "修改文件或目录（写入/变更操作）" else labels.joinToString("、")
+    }
+
+    private fun evalSegment(seg: Seg, rawCommand: String, env: Env, vars: Map<String, String>, actionDesc: String): Verdict? {
         val results = ArrayList<Verdict>()
         fun verdictForPath(rawPath: String, allowW1: Boolean, formatTool: Boolean = false): Verdict? {
             val path = expand(rawPath, vars) ?: return Verdict.Block(UNRESOLVED_MSG)
             val norm = normalizeFs(path, env.workdir)
-            if (insideDir(norm, HARD_TEST_DIR)) return Verdict.Block(HARD_FOLDER_MSG)
+            if (hitsHardTestDir(norm)) return Verdict.Block(HARD_FOLDER_MSG)
             if (insideDir(norm, WARN_TEST_DIR)) {
-                val sentence = "目标路径：$WARN_TEST_DIR（确认卡测试目录）\n" +
-                    "点「允许一次」会真实执行这条测试命令；点「取消」则不执行。\n" +
+                val sentence = "操作类型：$actionDesc\n" +
+                    "目标路径：$WARN_TEST_DIR（确认卡测试目录）\n" +
+                    "点「允许一次」会真实执行上述修改；点「取消」则不执行。\n" +
                     "确认执行此命令（仅允许本条）：\n$rawCommand"
                 return Verdict.Confirm(CARD_TITLE, sentence, "（测试目录提示：若刚才删掉了 W1测试 目录，可用 mkdir -p 重新创建。）")
             }
@@ -416,7 +482,7 @@ object BrickGuard {
         for (fp in folderPaths) {
             val resolved = expand(fp, vars) ?: run { results.add(Verdict.Block(UNRESOLVED_MSG)); null } ?: break
             val n = normalizeFs(resolved, env.workdir)
-            if (insideDir(n, HARD_TEST_DIR)) { results.add(Verdict.Block(HARD_FOLDER_MSG)); break }
+            if (hitsHardTestDir(n)) { results.add(Verdict.Block(HARD_FOLDER_MSG)); break }
             if (insideDir(n, WARN_TEST_DIR)) {
                 verdictForPath(resolved, allowW1 = false)?.let { results.add(it) }
                 break
@@ -456,13 +522,13 @@ object BrickGuard {
                 v ?: pos.firstNotNullOfOrNull { p ->
                     val rp = expand(p, vars) ?: return@firstNotNullOfOrNull Verdict.Block(UNRESOLVED_MSG)
                     val n = normalizeFs(rp, env.workdir)
-                    if (isProtectedG3(n)) Verdict.Block(G3_MSG) else null
+                    if (isProtectedG3(n) || n in G3_ANCESTORS) Verdict.Block(G3_MSG) else null
                 }
             }
             cmd == "mv" -> pos.firstNotNullOfOrNull { p ->
                 val rp = expand(p, vars) ?: return@firstNotNullOfOrNull Verdict.Block(UNRESOLVED_MSG)
                 val n = normalizeFs(rp, env.workdir)
-                if (isProtectedG3(n)) Verdict.Block(G3_MSG) else null
+                if (isProtectedG3(n) || n in G3_ANCESTORS) Verdict.Block(G3_MSG) else null
             }
             cmd == "truncate" || cmd == "shred" -> pos.firstNotNullOfOrNull { verdictForPath(it, allowW1 = false, formatTool = true) }
             cmd == "umount" -> pos.firstOrNull { (expand(it, vars) ?: return@firstOrNull true).let { p -> normalizeFs(p, env.workdir) in PROTECTED_MOUNTS } }?.let { Verdict.Block(G4_MSG) }
@@ -472,15 +538,29 @@ object BrickGuard {
             }
             cmd == "mount" -> {
                 var bind = false
+                val optFlags = HashSet<String>()
                 var i = 0
                 while (i < args.size) {
                     val a = args[i]
                     if (a == "--bind" || a.startsWith("-obind")) bind = true
-                    if ((a == "-o" || a == "--options") && i + 1 < args.size && args[i + 1].contains("bind")) bind = true
+                    if (a == "-o" || a == "--options") {
+                        if (i + 1 < args.size) {
+                            val v = args[i + 1]
+                            if (v.contains("bind")) bind = true
+                            optFlags.addAll(v.split(','))
+                            i++
+                        }
+                    } else if (a.startsWith("--options=")) {
+                        optFlags.addAll(a.removePrefix("--options=").split(','))
+                    } else if (a.startsWith("-o") && a.length > 2) {
+                        optFlags.addAll(a.removePrefix("-o").split(','))
+                    }
                     i++
                 }
                 val mp = pos.lastOrNull()?.let { r -> expand(r, vars)?.let { normalizeFs(it, env.workdir) } }
-                if (bind && mp != null && mp in PROTECTED_MOUNTS) Verdict.Block(G4_MSG) else null
+                if (bind && mp != null && mp in PROTECTED_MOUNTS) Verdict.Block(G4_MSG)
+                else if ("remount" in optFlags && "rw" in optFlags && mp != null && mp in PROTECTED_MOUNTS) Verdict.Block(G4_MSG)
+                else null
             }
             else -> null
         }

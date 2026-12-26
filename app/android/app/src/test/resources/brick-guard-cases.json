@@ -407,5 +407,122 @@
     "bl": true,
     "expect": "Allow",
     "needsBl": false
+  },
+  {
+    "name": "env dd xbl blocked G1",
+    "cmd": "env dd if=/dev/zero of=/dev/block/by-name/xbl",
+    "bl": true,
+    "expect": "Block",
+    "needsBl": false
+  },
+  {
+    "name": "env VAR dd W1 unlocked asks confirm",
+    "cmd": "env X=1 dd if=/sdcard/b.img of=/dev/block/by-name/boot",
+    "bl": true,
+    "expect": "Confirm",
+    "needsBl": true
+  },
+  {
+    "name": "env VAR dd W1 locked blocked",
+    "cmd": "env -i X=1 dd if=/sdcard/b.img of=/dev/block/by-name/boot",
+    "bl": false,
+    "expect": "Block",
+    "needsBl": true
+  },
+  {
+    "name": "rm ancestor /data/system blocked",
+    "cmd": "rm -rf /data/system",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "rm ancestor /data/adb blocked",
+    "cmd": "rm -rf /data/adb",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "mv ancestor /data/adb blocked",
+    "cmd": "mv /data/adb /sdcard/adb_bak",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "delete single module still allowed",
+    "cmd": "rm -rf /data/adb/modules/scene_systemless",
+    "bl": true,
+    "expect": "Allow"
+  },
+  {
+    "name": "write single module config allowed",
+    "cmd": "echo 1 > /data/adb/modules/scene_systemless/hide.list",
+    "bl": true,
+    "expect": "Allow"
+  },
+  {
+    "name": "rm /data/misc vold blocked",
+    "cmd": "rm -rf /data/misc",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "rm spblob blocked",
+    "cmd": "rm -rf /data/system_de/0/spblob",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "remount system rw blocked",
+    "cmd": "mount -o remount,rw /system",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "remount root rw compact flag blocked",
+    "cmd": "mount -oremount,rw /",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "remount system ro allowed",
+    "cmd": "mount -o remount,ro /system",
+    "bl": true,
+    "expect": "Allow"
+  },
+  {
+    "name": "write /system/bin/init blocked",
+    "cmd": "echo bad > /system/bin/init",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "glob hard test dir blocked",
+    "cmd": "rm -f /data/adb/modules/硬拦*/a.txt",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "glob question mark hard test dir blocked",
+    "cmd": "touch /data/adb/modules/硬拦测?/a",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "wildcard normal module not blocked by B5",
+    "cmd": "touch /data/adb/modules/scene*/a",
+    "bl": true,
+    "expect": "Allow"
+  },
+  {
+    "name": "warn test rm asks confirm",
+    "cmd": "rm -f /data/adb/modules/W1测试/old.txt",
+    "bl": true,
+    "expect": "Confirm"
+  },
+  {
+    "name": "warn test chmod asks confirm",
+    "cmd": "chmod 777 /data/adb/modules/W1测试/a.txt",
+    "bl": true,
+    "expect": "Confirm"
   }
 ]

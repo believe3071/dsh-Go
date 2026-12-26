@@ -37,6 +37,7 @@ test('bash brick-guard matches all shared Kotlin test vectors', () => {
       canonicalPath: (p) => p,
     });
     assert.equal(v.type, c.expect, `${c.name}: ${c.cmd}`);
+    if (v.type === 'Confirm') assert(v.sentence.includes('操作类型：'), `${c.name}: missing Chinese action label`);
     if (c.needsBl !== undefined) {
       assert.equal(pureMod.bgNeedsBlState(c.cmd), c.needsBl, `needsBl ${c.name}`);
     }
