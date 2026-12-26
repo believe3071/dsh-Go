@@ -267,12 +267,15 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         })
     internal val operatorBridge = PhoneOperatorBridge(SystemClock::elapsedRealtime, trace.processId)
     private val flutterPrefs = app.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-    private val server = McpServer(PhoneToolCatalog.listJson(), { name, args, _ -> sessions.run(sessions.admit(null), name, args) }, SERVER_VERSION,
+    private val server = McpServer(PhoneToolCatalog.listJson(), { name, args, _ ->
+        if (name == BrickGuardService.RPC_TOOL_NAME) BrickGuardService.handleRpc(app, tasks, { gate() }, args)
+        else sessions.run(sessions.admit(null), name, args)
+    }, SERVER_VERSION,
         diagnostics = { args, caller -> trace.call(null, caller, DiagnosticsTool.NAME, SystemClock.elapsedRealtime()) {
             RuntimeController.get(app).diagnosticsTool.call(args, caller)
         } }, unavailableTool = ::unavailableTool)
     private val bridge = PhoneBridge(server, { line -> logger(line) }, { call ->
-        if (call.name == DiagnosticsTool.NAME) PhoneCallWork({ call.run() })
+        if (call.name == DiagnosticsTool.NAME || call.name == BrickGuardService.RPC_TOOL_NAME) PhoneCallWork({ call.run() })
         else if (call.name == PhoneToolCatalog.TASK) operatorBridge.admit(call, sessions)
         else if (call.name == PhoneCore.REPLAY) replayWork(call) else sessions.nativeToolWork(call)
     }, { end ->
@@ -1468,6 +1471,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     private val tracedGate by lazy { PhoneTraceGate(trace, tasks, prompts) }
     override fun gate(): UserGate = tracedGate
+    override fun guardContext(): android.content.Context? = app
 
     /**
      * The background driver is registered per task: bring it up on first use (worker thread; may

@@ -1304,7 +1304,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         val head = LinearLayout(service).apply { gravity = Gravity.CENTER_VERTICAL }
         val app = request.appLabel?.takeIf { it.isNotBlank() }
         head.addView(TextView(service).apply {
-            text = if (request.firstInApp && app != null) AppStrings.get(service, R.string.overlay_first_app, app) else AppStrings.get(service, R.string.overlay_action_title)
+            text = request.title ?: if (request.firstInApp && app != null) AppStrings.get(service, R.string.overlay_first_app, app) else AppStrings.get(service, R.string.overlay_action_title)
             textSize = 12f; setTextColor(c.accent); typeface = Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val countdown = TextView(service).apply { textSize = 12f; setTextColor(c.muted) }

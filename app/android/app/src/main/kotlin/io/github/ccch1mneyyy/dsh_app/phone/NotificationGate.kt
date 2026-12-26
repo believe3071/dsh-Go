@@ -62,7 +62,7 @@ class NotificationGate(
             if (round) add(AppStrings.get(app, R.string.overlay_allow_round) to "round")
             add(AppStrings.get(app, R.string.overlay_decline) to "deny")
         }
-        val title = if (request.firstInApp) AppStrings.get(app, R.string.overlay_open_app, request.appLabel ?: AppStrings.get(app, R.string.overlay_this_app)) else AppStrings.get(app, R.string.overlay_confirm_title)
+        val title = request.title ?: if (request.firstInApp) AppStrings.get(app, R.string.overlay_open_app, request.appLabel ?: AppStrings.get(app, R.string.overlay_this_app)) else AppStrings.get(app, R.string.overlay_confirm_title)
         val choice = ask(
             title = title,
             text = request.sentence,

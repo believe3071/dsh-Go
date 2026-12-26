@@ -34,6 +34,8 @@ interface PhoneEnv {
     fun backgroundUnavailable(): String
     fun system(): SystemApi
     fun androidShell(): PhoneShellExecutor? = null
+    /** Context for AI brick-guard rules; null in minimal fake envs (unit tests). */
+    fun guardContext(): android.content.Context? = null
     fun uiText(): PhoneUiText = PhoneUiText.DEFAULT
     fun zone(): ZoneId
     /** Tells the person what to fix (accessibility off, …); at most once per task and kind. */
@@ -1703,7 +1705,8 @@ class PhoneCore(
         skillTrace.markIncomplete(owner, PhoneTaskTrace.Gap.UNCERTAIN_RESULT)
         val result = PhoneAndroidShell.run(request, owner, tasks, scope, env.androidShell(),
             env::enabled, env::isLocked, env::gate, ui,
-            alwaysAllow = { env.policies().confirmMode == ConfirmMode.ALWAYS })
+            alwaysAllow = { env.policies().confirmMode == ConfirmMode.ALWAYS },
+            guardContext = env.guardContext())
         val successfulExit = when (val code = result["exitCode"]) {
             is Int -> code == 0
             is Long -> code == 0L

@@ -365,6 +365,8 @@ data class ConfirmRequest(
     val visualScope: VisualScope? = null,
     /** Plan-start app approval: a task grant, with no single action to offer ALLOW_ONCE for. */
     val appPackages: Set<String> = emptySet(),
+    /** Optional custom card title (default native title when null). */
+    val title: String? = null,
 )
 
 /**

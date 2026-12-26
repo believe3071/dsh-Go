@@ -1,5 +1,7 @@
 package io.github.ccch1mneyyy.dsh_app.phone
 
+import android.content.Context
+
 /** The native backend is selected only by App settings, never by model arguments. */
 fun interface PhoneShellExecutor {
     fun execute(ownerId: Long, command: String, timeoutMs: Long, stillWanted: () -> Boolean,
@@ -49,7 +51,8 @@ object PhoneAndroidShell {
 
     fun run(request: Request, owner: PhoneTasks.Owner, tasks: PhoneTasks, scope: SerialWorker.Scope,
             executor: PhoneShellExecutor?, enabled: () -> Boolean, locked: () -> Boolean,
-            gate: () -> UserGate?, ui: PhoneUiText, alwaysAllow: () -> Boolean = { false }): Map<String, Any?> {
+            gate: () -> UserGate?, ui: PhoneUiText, alwaysAllow: () -> Boolean = { false },
+            guardContext: Context? = null): Map<String, Any?> {
         fun live() = tasks.isCurrent(owner) && !tasks.isPaused && enabled() && !locked() &&
             !Thread.currentThread().isInterrupted
         // 通道未开启 / 锁屏 / 本轮已结束 refuse this one command; they never end the turn.
@@ -57,7 +60,33 @@ object PhoneAndroidShell {
         if (locked()) return failure("locked")
         if (!tasks.isCurrent(owner) || tasks.isPaused || Thread.currentThread().isInterrupted) return failure("stopped")
         if (executor == null) return failure("unsupported")
+        var preApproved = false
+        var guardPostNote: String? = null
+        // AI 防变砖护栏：硬拒不弹卡直接拦；W1 在「始终免确认 / 本轮允许」豁免之前独立弹风险确认卡。
+        if (guardContext != null) {
+            when (val verdict = BrickGuard.decide(request.command, BrickGuardService.env(guardContext))) {
+                is BrickGuard.Verdict.Block -> return failure("brickGuardBlocked") + ("message" to verdict.message)
+                is BrickGuard.Verdict.Confirm -> {
+                    if (!live()) return failure("cancelled")
+                    val prompt = ConfirmRequest(
+                        sentence = verdict.sentence, appLabel = null, packageName = null,
+                        firstInApp = false, timeoutMs = 120_000L, allowRound = false, owner = owner, title = verdict.title,
+                    )
+                    val decision = scope.userWait {
+                        if (live()) gate()?.confirm(prompt) ?: Decision.UNAVAILABLE else Decision.STOP
+                    }
+                    val guardErr = confirmationError(decision)
+                    if (guardErr != null) {
+                        return failure(guardErr) + ("message" to "风险修改确认卡未放行（未点允许、超时或弹卡不可用），命令未执行。")
+                    }
+                    preApproved = true
+                    guardPostNote = verdict.postNote
+                }
+                BrickGuard.Verdict.Allow -> Unit
+            }
+        }
         val result = executor.execute(owner.taskId, request.command, request.timeoutMs, ::live) { backend, uid ->
+            if (preApproved) return@execute Decision.ALLOW_ONCE
             val grantName = "$GRANT:$backend:$uid"
             if (!live()) Decision.STOP
             else if (!io.github.ccch1mneyyy.dsh_app.phone.shell.ShellProtocol.validUid(backend, uid)) Decision.DENY
@@ -75,7 +104,8 @@ object PhoneAndroidShell {
                 if (live()) decision else Decision.STOP
             }
         }
-        return if (result["errorCode"] == "confirmationTimeout")
+        val base = if (result["errorCode"] == "confirmationTimeout")
             result + ("message" to "用户未回应确认卡；命令没有执行。") else result // l10n:keep agent tool result
+        return guardPostNote?.let { base + ("message" to it) } ?: base
     }
 }
