@@ -83,7 +83,9 @@ class RootfsSelfHealTest {
         val script = RootfsSelfHeal.reclaimScript(root, 10123)
         // -h is required so a root-owned pnpm project-registry symlink has its own
         // ownership changed, not that of its (already app-owned) target.
-        assertTrue(script.contains("-user 0 -exec chown -h 10123:10123 {} +"))
+        assertTrue(script.contains("-user 0 -print0"))
+        assertTrue(script.contains("xargs -0 -r -n 200 chown -h 10123:10123"))
+        assertFalse(script.contains("{} +"))
         assertTrue(script.contains("chmod 1777 '${root.absolutePath}/tmp'"))
         // Every uid-0 subtree the chroot guest can write is covered ("usr" covers
         // "usr/local" recursively; there is no top-level /local in the rootfs).

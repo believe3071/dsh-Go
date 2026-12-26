@@ -182,7 +182,9 @@ class ChrootLaunchTest {
         assertFalse(s.launch.contains("/usr/bin/setpriv"))
         assertTrue(s.identity.contains("\"0\" = 0") || s.launch.contains(" 0 0 "))
         // Root-owned files must go back to the app uid or the next tawcroot start breaks.
-        assertTrue(s.cleanup.contains("-user 0 -exec chown -h 10123:10123"))
+        assertTrue(s.cleanup.contains("-user 0 -print0"))
+        assertTrue(s.cleanup.contains("xargs -0 -r -n 200 chown -h 10123:10123"))
+        assertFalse(s.cleanup.contains("{} +"))
     }
 
     @Test

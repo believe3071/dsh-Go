@@ -149,8 +149,12 @@ object RootfsSelfHeal {
         // registry links under root/.local are exactly this case - a root-owned link that
         // the app uid cannot readlink/rename in a fake-root guest, and that fails DSH's
         // startup preflight. Changing the link itself clears both failures.
-        // `|| :` keeps a find warning (a path we did not create) from failing the repair.
-        return "find $roots -user 0 -exec chown -h $appUid:$appUid {} + 2>/dev/null || :; " +
+        // `-print0 | xargs -n 200` batches argv explicitly: KSU busybox find's `{} +`
+        // overflows ARG_MAX (`Argument list too long`) and then skips chown entirely,
+        // while `|| :` hides the failure so credentials stay root:root 0600 and get
+        // moved aside as unreadable on next start. `|| :` also absorbs per-file errors.
+        return "find $roots -user 0 -print0 2>/dev/null | " +
+            "xargs -0 -r -n 200 chown -h $appUid:$appUid 2>/dev/null || :; " +
             "chmod 1777 $tmp 2>/dev/null || :"
     }
 
