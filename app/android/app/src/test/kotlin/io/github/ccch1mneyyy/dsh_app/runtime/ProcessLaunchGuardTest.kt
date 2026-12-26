@@ -134,6 +134,9 @@ class ProcessLaunchGuardTest {
         // no user input. It must run before any launcher (including PRoot), so it cannot be
         // folded into ChrootLaunch, and it uses the same fd-closing Java ProcessBuilder.
         "app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt",
+        // [ProcessBuilder] One fixed read-only argv (`su -c "cat /proc/bootconfig ..."`) to read kernel
+        // boot parameters for the W1 bootloader-lock check; Java ProcessBuilder closes inherited fds.
+        "app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/BrickGuardService.kt",
     )
     private val localHelper = "app/lib/remote/ssh/remote_shell.dart"
     // Desktop-only Dart launchers (never invoked on Android, so outside API 26 fd-closing scope).
