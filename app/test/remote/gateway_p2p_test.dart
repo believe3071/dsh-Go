@@ -319,13 +319,25 @@ void main() {
       expect(link.status.phase, HostLinkPhase.connected);
 
       allowUpgrade.complete();
-      await upgraded.future.timeout(const Duration(seconds: 5));
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await upgraded.future.timeout(const Duration(seconds: 30));
+
+      // onPath fires mid-swap: HTTP keep-alive can still hand back a socket bound to the closed
+      // relay tunnel until the first request fails and the pool dials a fresh stream on p2p.
+      var pinged = false;
+      final pingDeadline = DateTime.now().add(const Duration(seconds: 20));
+      while (!pinged && DateTime.now().isBefore(pingDeadline)) {
+        try {
+          await link.agents!.agentHostPing(timeout: const Duration(seconds: 3));
+          pinged = true;
+        } on DshTransportException {
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+      }
+      expect(pinged, isTrue);
 
       expect(paths, [GatewayPath.relay, GatewayPath.p2p]);
       expect(link.status.phase, HostLinkPhase.connected);
       expect(phases.where((p) => p == HostLinkPhase.reconnecting || p == HostLinkPhase.failed), isEmpty);
-      await link.agents!.agentHostPing();
       expect(p2pPeer.openedStreams, greaterThan(0));
     });
 

@@ -158,14 +158,18 @@ void main() {
   test('asleep chat stores pending mode without mutating global defaults and applies it on resume', () async {
     const host = HostRef.ssh('pc-asleep');
     final tempDir = await Directory.systemTemp.createTemp('agent_perm_test_');
-    addTearDown(() => tempDir.delete(recursive: true));
+    late AgentTranscriptCache cache;
+    addTearDown(() async {
+      await cache.flush();
+      if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+    });
 
     SharedPreferences.setMockInitialValues({
       'agent_defaults.ssh.pc-asleep.claude': jsonEncode({'mode': 'default'}),
       'agent_session.ssh.pc-asleep.claude': jsonEncode({'sessionId': 's-old', 'cwd': '/work', 'title': 'Old chat'}),
     });
 
-    final cache = AgentTranscriptCache(root: () async => tempDir);
+    cache = AgentTranscriptCache(root: () async => tempDir);
     cache.write('ssh.pc-asleep', 'claude/s-old', [
       {'type': 'session.ready', 'permissionMode': 'default'},
       {'type': 'user.message', 'id': 'u1', 'seq': 1, 'time': 1, 'source': 'user', 'text': 'hello', 'blocks': <Object?>[]},
@@ -241,14 +245,18 @@ void main() {
   test('asleep chat falls back to setMode on resume when an older Host ignores open.mode', () async {
     const host = HostRef.ssh('pc-asleep-old');
     final tempDir = await Directory.systemTemp.createTemp('agent_perm_old_');
-    addTearDown(() => tempDir.delete(recursive: true));
+    late AgentTranscriptCache cache;
+    addTearDown(() async {
+      await cache.flush();
+      if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+    });
 
     SharedPreferences.setMockInitialValues({
       'agent_defaults.ssh.pc-asleep-old.claude': jsonEncode({'mode': 'default'}),
       'agent_session.ssh.pc-asleep-old.claude': jsonEncode({'sessionId': 's-old2', 'cwd': '/work', 'title': 'Old'}),
     });
 
-    final cache = AgentTranscriptCache(root: () async => tempDir);
+    cache = AgentTranscriptCache(root: () async => tempDir);
     cache.write('ssh.pc-asleep-old', 'claude/s-old2', [
       {'type': 'session.ready', 'permissionMode': 'default'},
       {'type': 'user.message', 'id': 'u1', 'seq': 1, 'time': 1, 'source': 'user', 'text': 'hi', 'blocks': <Object?>[]},
@@ -333,7 +341,11 @@ void main() {
   test('create passes default mode, setMode surfaces errors, and allowForSession switches to bypass with fallback', () async {
     const host = HostRef.ssh('pc-live');
     final tempDir = await Directory.systemTemp.createTemp('agent_perm_live_');
-    addTearDown(() => tempDir.delete(recursive: true));
+    late AgentTranscriptCache cache;
+    addTearDown(() async {
+      await cache.flush();
+      if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+    });
 
     SharedPreferences.setMockInitialValues({
       'agent_defaults.ssh.pc-live.claude': jsonEncode({'mode': 'acceptEdits'}),
@@ -376,11 +388,12 @@ void main() {
     final client = server.client();
     addTearDown(client.close);
 
+    cache = AgentTranscriptCache(root: () async => tempDir);
     final container = ProviderContainer(
       overrides: [
         activeHostProvider.overrideWith(() => _FixedHost(host)),
         agentBackendChoiceProvider.overrideWith(() => _FixedChoice('claude')),
-        agentTranscriptCacheProvider.overrideWithValue(AgentTranscriptCache(root: () async => tempDir)),
+        agentTranscriptCacheProvider.overrideWithValue(cache),
         activeConnectionProvider.overrideWithValue(
           AsyncData<HostConnection?>(HostConnection(client: client, isLocal: false, kind: HostKind.ssh, hostId: 'pc-live')),
         ),

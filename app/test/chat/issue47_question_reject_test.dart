@@ -96,10 +96,13 @@ void main() {
         await client.close();
       });
       client.events.add(const UserQuestionRequestedEvent(request));
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _until(() => container.read(chatProvider('s')).questions.isNotEmpty);
       expect(container.read(chatProvider('s')).questions, hasLength(1));
       final ok = await container.read(chatProvider('s').notifier).rejectQuestion(request);
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _until(() {
+        final s = container.read(chatProvider('s'));
+        return fails ? s.error != null : s.questions.isEmpty;
+      });
       expect(ok, !fails);
       final state = container.read(chatProvider('s'));
       if (fails) {
@@ -110,5 +113,12 @@ void main() {
         expect(state.questions, isEmpty);
       }
     });
+  }
+}
+
+Future<void> _until(bool Function() condition) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 10));
+  while (!condition() && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
   }
 }
