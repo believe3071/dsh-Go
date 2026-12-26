@@ -2,6 +2,8 @@
 >
 本仓库是**个人 fork**：跟随上游至 **v2.3.3**（上游 `pubspec.yaml` 为 `2.3.3+1`），核心改动包括 **chroot 启动引擎与真 root 引擎模式（实验）**、**Root 免宿主插件解锁开关**、**Android Shell 上限放宽与确认调整**、**AI 防变砖黑名单（覆盖 `android_shell` 与 `bash`）**、**低帧率动效**与**启动回退/自愈**，以及构建与守卫 CI。其中**插件描述自动翻译**移植自 [ghjicb/dsh-Go](https://github.com/ghjicb/dsh-Go)，上游同步与守卫机制、文末免责声明文案也源自/参考该仓库（详见致谢）。**默认 Release 只提供正式包，不默认提供测试包。**
 >
+> **安装包下载（本仓库发布页）：[Releases 发布页](https://github.com/believe3071/dsh-Go/releases)（[最新正式版直达](https://github.com/believe3071/dsh-Go/releases/latest)）**
+>
 > **AI 防变砖黑名单始终生效（无开关），不受「始终免确认」豁免；但它只针对写盘/分区等特定危险操作，不是 Root 沙箱，防不了所有变体命令或隐私读取。**
 >
 > **仅供测试与学习使用。请勿安装在存有重要数据、或你唯一的手机上。**
