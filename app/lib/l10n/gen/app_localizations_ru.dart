@@ -4115,7 +4115,8 @@ class L10nRu extends L10n {
   String get agentUninstallOptSessions => 'Также удалить локальную историю чатов (необратимо)';
 
   @override
-  String get agentUninstallOptData => 'Также отвязать канал и удалить сохранённые ключи API (общий канал и другие агенты сохранятся)';
+  String get agentUninstallOptData =>
+      'Также отвязать канал и удалить сохранённые ключи API (общий канал и другие агенты сохранятся)';
 
   @override
   String get agentUninstallConfirm => 'Удалить';

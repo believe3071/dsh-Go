@@ -3954,7 +3954,8 @@ class L10nEn extends L10n {
   String get agentUninstallOptSessions => 'Also delete local chat history (cannot be undone)';
 
   @override
-  String get agentUninstallOptData => 'Also unbind this channel and remove saved API keys (shared channels and other agents are kept)';
+  String get agentUninstallOptData =>
+      'Also unbind this channel and remove saved API keys (shared channels and other agents are kept)';
 
   @override
   String get agentUninstallConfirm => 'Uninstall';

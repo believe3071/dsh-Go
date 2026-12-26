@@ -454,6 +454,8 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                 ],
               ),
+              gap,
+              AgentCliDetailsSection(backend: backend, allowOverride: allowOverride),
               if (canInstall) ...[
                 gap,
                 ListPageCard(
@@ -472,8 +474,6 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                   ],
                 ),
               ],
-              gap,
-              AgentCliDetailsSection(backend: backend, allowOverride: allowOverride),
             ],
             if (_id.startsWith('acp:custom-')) ...[
               gap,

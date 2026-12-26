@@ -4009,7 +4009,8 @@ class L10nEs extends L10n {
   String get agentUninstallOptSessions => 'Borrar también el historial local (irreversible)';
 
   @override
-  String get agentUninstallOptData => 'Desvincular también el canal y borrar las claves API guardadas (se conservan el canal compartido y los demás agentes)';
+  String get agentUninstallOptData =>
+      'Desvincular también el canal y borrar las claves API guardadas (se conservan el canal compartido y los demás agentes)';
 
   @override
   String get agentUninstallConfirm => 'Desinstalar';
