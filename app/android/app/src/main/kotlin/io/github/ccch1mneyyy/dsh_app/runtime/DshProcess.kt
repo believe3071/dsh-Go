@@ -136,6 +136,8 @@ class DshProcess(
             (directEngine || tawcEngine || chrootEngine) && safe -> "safeRecovery"
             else -> null
         }
+        // 清理未完成提前拒绝时也要留下本次选定的启动方式，不能保留初始 null。
+        launchDiagnostics.selected(if (chroot) ChrootLaunch.MODE else if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
         check(!cleanup.ownedRemaining) { "runtime cleanup incomplete; stop the engine and retry" }
         if (!cleanup.complete) listener.onLog("[dsh-app] starting with incomplete process observation; no captured runtime identities remain", "system")
         val tmpDir = File(rootfs, "tmp")
