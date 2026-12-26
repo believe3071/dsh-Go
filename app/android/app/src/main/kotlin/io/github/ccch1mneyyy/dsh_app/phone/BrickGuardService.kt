@@ -107,6 +107,10 @@ object BrickGuardService {
                     val sentence = (args["sentence"] as? String).orEmpty().take(3800)
                     val title = (args["title"] as? String)?.takeIf { it.isNotBlank() } ?: BrickGuard.CARD_TITLE
                     if (sentence.isBlank()) return ToolOutput(Json.write(mapOf("decision" to "INVALID")), isError = true)
+                    // bash 调用不占原生手机操控任务，activeOwner 常为空导致 confirmFor 直接回 STOP；
+                    // 复用任务前确认用的 beforeTaskOwner 获取当前有效 owner（刚停止返回 null 则拒弹）。
+                    val promptOwner = tasks.activeOwner() ?: tasks.beforeTaskOwner()
+                        ?: return ToolOutput(Json.write(mapOf("decision" to "STOP")))
                     val prompt = ConfirmRequest(
                         sentence = sentence,
                         appLabel = null,
@@ -114,7 +118,8 @@ object BrickGuardService {
                         firstInApp = false,
                         timeoutMs = 120_000L,
                         allowRound = false,
-                        owner = tasks.activeOwner(),
+                        owner = promptOwner,
+                        title = title,
                     )
                     val decision = try {
                         gate()?.confirm(prompt) ?: Decision.UNAVAILABLE
