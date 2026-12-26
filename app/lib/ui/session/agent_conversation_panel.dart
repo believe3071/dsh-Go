@@ -685,13 +685,13 @@ class _Basics extends ConsumerWidget {
     final connection = ref.watch(passiveActiveConnectionProvider);
     final hostDisplay = connection?.label ??
         (host.isLocal ? l10n.commonThisPhone : hostLabel(host.kind, ref.watch(hostNameProvider(host))));
-    final model = view.model;
-    final modelName = caps.models.where((o) => o.id == model).firstOrNull?.label ?? agentShortModel(model);
-    final effort = switch (view.effort) {
-      final id? => effortLabel(id, caps.efforts.where((o) => o.id == id).firstOrNull?.label),
+    final controls = ref.watch(agentChatControlsProvider).view;
+    final model = controls.model;
+    final modelName = controls.capabilities.models.where((o) => o.id == model).firstOrNull?.label ?? agentShortModel(model);
+    final effort = switch (controls.effort) {
+      final id? => effortLabel(id, controls.capabilities.efforts.where((o) => o.id == id).firstOrNull?.label),
       null => null,
     };
-    final controls = ref.watch(agentChatControlsProvider).view;
     final modeOptions = controls.capabilities.modes;
     final modeId = controls.mode;
     final mode = switch (modeId) {
@@ -771,7 +771,7 @@ class _Basics extends ConsumerWidget {
                 leading: ThinkGlyph(size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 title: l10n.engineFieldReasoningEffort,
                 value: effort,
-                onTap: caps.efforts.isNotEmpty ? sheet(showAgentModelSheet) : null,
+                onTap: controls.capabilities.efforts.isNotEmpty ? sheet(showAgentModelSheet) : null,
               ),
             if (mode != null || modeOptions.isNotEmpty)
               setting(

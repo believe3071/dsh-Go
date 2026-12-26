@@ -16304,7 +16304,8 @@ function createClaudeControls(deps) {
   let terminalOnly = /* @__PURE__ */ new Set();
   const currentRow = () => rowOf(models, deps.currentModel());
   const effortsFor = (row) => {
-    if (row === void 0 || row.supportsEffort === false) return { levels: [] };
+    if (row?.supportsEffort === false) return { levels: [] };
+    if (row === void 0) return { levels: EFFORT_FALLBACK_TIERS.map((level) => ({ id: level, label: effortLabel(level) })), levelsFallback: true };
     const declared = row.supportedEffortLevels;
     const fallback = declared === void 0 || declared.length === 0;
     return {
