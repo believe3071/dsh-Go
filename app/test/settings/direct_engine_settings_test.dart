@@ -378,4 +378,50 @@ void main() {
       reason: 'root mode is meaningless unless chroot is selected',
     );
   });
+
+  testWidgets('chroot and root switches surface fallback instead of bare hints', (tester) async {
+    final l10n = lookupL10n(AppLocale.zhCN);
+    final runtime = _Runtime(
+      const RuntimeStatus(
+        phase: RuntimePhase.installed,
+        chrootEngineAvailable: true,
+        chrootEngineEnabled: true,
+        rootEngineAvailable: true,
+        rootEngineEnabled: true,
+      ),
+    );
+    await show(tester, runtime, _Bridge());
+    SettingsSwitchTile byKey(String key) =>
+        tester.widget<SettingsSwitchTile>(find.byKey(ValueKey(key)));
+    expect(byKey('chroot-engine').subtitle, l10n.phoneChrootHint);
+    expect(byKey('root-engine').subtitle, l10n.phoneRootHint);
+
+    runtime.update(
+      const RuntimeStatus(
+        phase: RuntimePhase.installed,
+        chrootEngineAvailable: true,
+        chrootEngineEnabled: true,
+        rootEngineAvailable: true,
+        rootEngineEnabled: true,
+        directEngineFallbackReason: 'chrootNoSu',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(byKey('chroot-engine').subtitle, l10n.phoneDirectCompatibleHint);
+    expect(byKey('root-engine').subtitle, l10n.phoneDirectCompatibleHint);
+
+    runtime.update(
+      const RuntimeStatus(
+        phase: RuntimePhase.running,
+        chrootEngineAvailable: true,
+        chrootEngineEnabled: true,
+        chrootEngineActive: true,
+        rootEngineAvailable: true,
+        rootEngineEnabled: true,
+        rootEngineActive: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(byKey('root-engine').subtitle, l10n.phoneDirectCompatibleHint);
+  });
 }

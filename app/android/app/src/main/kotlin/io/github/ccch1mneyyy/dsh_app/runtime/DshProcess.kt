@@ -139,7 +139,11 @@ class DshProcess(
             probe.delete()
         }.getOrDefault(false)
         var tmpUsable = tmpWritableNow()
-        if (!pidGone || !tmpUsable) {
+        // rootMode 写出的 root:root 0600 凭据权限位正常但 App uid 读不了，pid 与 /tmp 探针探测不到它。
+        val credentialsFile = File(rootfs, "root/.dsh/.credentials.yaml")
+        fun credentialsReadable() = !credentialsFile.exists() || credentialsFile.canRead()
+        var credUsable = credentialsReadable()
+        if (!pidGone || !tmpUsable || !credUsable) {
             val appUid = context.applicationInfo.uid
             listener.onLog("[dsh-app] rootfs is root-owned; asking su to hand it back", "system")
             val su = SuPath.resolve(context) { line -> listener.onLog(line, "system") }
@@ -147,6 +151,7 @@ class DshProcess(
                 listener.onLog("[dsh-app] rootfs ownership handed back to uid $appUid", "system")
                 pidGone = pidFile.delete() || !present(pidFile)
                 tmpUsable = tmpWritableNow()
+                credUsable = credentialsReadable()
             }
             if (!pidGone || !tmpUsable) {
                 // Root revoked, or the prompt was refused. Replacing the directory needs no
@@ -164,6 +169,7 @@ class DshProcess(
                 }
             }
             if (!tmpUsable) listener.onLog("[dsh-app] /tmp is not writable and could not be replaced", "system")
+        if (!credUsable) listener.onLog("[dsh-app] credentials are still unreadable after ownership reclaim", "system")
         }
         // Before any launcher: a fresh/tampered rootfs can lose its executable bits,
         // which would fail as exit 126 in proot, tawcroot and chroot alike. The stamp

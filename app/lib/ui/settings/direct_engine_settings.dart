@@ -46,17 +46,28 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
         runtime.loaded && stopped && !_saving && (status.tawcEngineAvailable || status.tawcEngineEnabled);
     final chrootEnabled =
         runtime.loaded && stopped && !_saving && (status.chrootEngineAvailable || status.chrootEngineEnabled);
+    final chrootFallback = status.chrootEngineEnabled &&
+        (fallback == 'chrootNoSu' ||
+            fallback == 'chrootUnsupported' ||
+            fallback == 'chrootFailed' ||
+            (status.phase == RuntimePhase.running && !status.chrootEngineActive));
     final chrootHint = !status.chrootEngineAvailable
         ? l10n.phoneChrootUnavailable
+        : chrootFallback
+        ? l10n.phoneDirectCompatibleHint
         : !stopped
         ? l10n.phoneDirectStopFirst
         : l10n.phoneChrootHint;
     final rootEnabled =
         runtime.loaded && stopped && !_saving && status.rootEngineAvailable && status.chrootEngineEnabled;
+    final rootFallback = chrootFallback ||
+        (status.rootEngineEnabled && status.phase == RuntimePhase.running && !status.rootEngineActive);
     final rootHint = !status.rootEngineAvailable
         ? l10n.phoneRootUnavailable
         : !status.chrootEngineEnabled
         ? l10n.phoneRootNeedsChroot
+        : rootFallback
+        ? l10n.phoneDirectCompatibleHint
         : l10n.phoneRootHint;
     final tawcHint = !status.tawcEngineAvailable
         ? l10n.phoneTawcUnavailable
