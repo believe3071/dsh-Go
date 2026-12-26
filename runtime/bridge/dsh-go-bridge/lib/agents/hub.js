@@ -1193,7 +1193,7 @@ export class AgentHub {
     const current = () => this.#catalogs.get(backendId) === scopes;
     const query = async () => {
       const sequence = ++entry.sequence;
-      if (kindOf(backendId) === 'acp' && typeof this.#vendor?.fileChannelTokens === 'function') {
+      if (typeof this.#vendor?.fileChannelTokens === 'function') {
         await this.#channelOp(channels =>
           channels.syncGatewayForBackend(backendId, target => this.#ensureGateway(target)));
       }
