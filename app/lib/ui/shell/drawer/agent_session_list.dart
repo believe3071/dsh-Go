@@ -14,6 +14,8 @@ import '../../../state/agent_backend_state.dart';
 import '../../../state/hosts_state.dart';
 import '../../../state/session_search.dart' show folderLabel;
 import '../../../state/workspaces_state.dart';
+import '../../common/app_dialog.dart';
+import '../../common/app_sheet.dart';
 import '../../common/empty_view.dart';
 import '../../common/pressable.dart';
 import '../../common/status_dot.dart';
@@ -28,10 +30,13 @@ import 'session_tile.dart';
 class AgentSessionsState {
   const AgentSessionsState({
     this.sessions = const [],
+    this.capabilities = (rename: false, archive: false, delete: false),
     this.loaded = false,
     this.refreshing = false,
     this.failed = false,
   });
+
+  final AgentCatalogCapabilities capabilities;
 
   /// Newest first.
   final List<AgentSessionSummary> sessions;
@@ -153,10 +158,11 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
     final client = _client;
     final backend = _backend;
     if (id == null || client == null) return;
-    if (!state.refreshing) state = AgentSessionsState(sessions: state.sessions, loaded: state.loaded, refreshing: true);
+    if (!state.refreshing) state = AgentSessionsState(sessions: state.sessions, capabilities: state.capabilities, loaded: state.loaded, refreshing: true);
     final lang = appL10n.localeName.startsWith('zh') ? 'zh' : 'en';
     try {
-      final listed = await client.agentBackendSessions(backend, cwd: cwd, lang: lang);
+      final page = await client.agentBackendSessionsPage(backend, cwd: cwd, lang: lang);
+      final listed = page.sessions;
       if (!ref.mounted || id != _id) return;
       final sessions = [...listed]
         ..sort(
@@ -166,12 +172,12 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
       // Stamp freshness only after a completed fetch so a cancelled or disposed request never
       // suppresses the next mount's load and leaves the skeleton stuck.
       _askedAt[id] = DateTime.now();
-      state = AgentSessionsState(sessions: sessions, loaded: true);
+      state = AgentSessionsState(sessions: sessions, capabilities: page.capabilities, loaded: true);
       unawaited(_keep(sessions));
     } catch (_) {
       _askedAt.remove(id);
       if (!ref.mounted || id != _id) return;
-      state = AgentSessionsState(sessions: state.sessions, loaded: state.loaded, failed: true);
+      state = AgentSessionsState(sessions: state.sessions, capabilities: state.capabilities, loaded: state.loaded, failed: true);
     }
   }
 
@@ -291,6 +297,10 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
   /// was last open on.
   bool _shown = false;
   Object? _list;
+  bool _selecting = false;
+  final Set<String> _selected = <String>{};
+  Set<String> _pinned = <String>{};
+  String? _pinKeyLoaded;
 
   @override
   Widget build(BuildContext context) {
@@ -325,7 +335,18 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     });
 
     if (rows.isEmpty && !list.loaded && !list.failed) return const AgentSessionSkeleton();
-    return RefreshIndicator(
+    final host = ref.watch(activeHostProvider);
+    final pinKey = 'agent_session_pins_v1.${host.kind.name}.${host.id}.$backend';
+    if (_pinKeyLoaded != pinKey) {
+      _pinKeyLoaded = pinKey;
+      unawaited(_loadPins(pinKey));
+    }
+    final orderedRows = [
+      ...rows.where((r) => _pinned.contains(r.session.id)),
+      ...rows.where((r) => !_pinned.contains(r.session.id)),
+    ];
+    final caps = list.capabilities;
+    final listView = RefreshIndicator(
       onRefresh: sessions.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -348,13 +369,22 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
               ),
             ),
-          for (final row in rows)
+          for (final row in orderedRows)
             AgentSessionTile(
               key: ValueKey(row.session.id),
               row: row,
               // Inside one folder every row would say the same.
               folder: cwd == null,
+              selecting: _selecting,
+              selected: _selected.contains(row.session.id),
+              onLongPress: () => unawaited(_showActions(context, backend, pinKey, row, caps)),
               onTap: () {
+                if (_selecting) {
+                  setState(() {
+                    if (!_selected.remove(row.session.id)) _selected.add(row.session.id);
+                  });
+                  return;
+                }
                 if (!row.current) unawaited(ref.read(agentChatProvider.notifier).resume(row.session));
                 widget.onClose();
               },
@@ -362,6 +392,218 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
         ],
       ),
     );
+    if (!_selecting) return listView;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            children: [
+              TextButton(
+                onPressed: () => setState(() {
+                  _selecting = false;
+                  _selected.clear();
+                }),
+                child: Text(l10n.commonCancel),
+              ),
+              Text('${_selected.length}'),
+              if (caps.archive)
+                TextButton(
+                  onPressed: _selected.isEmpty ? null : () => unawaited(_runBatch(backend, orderedRows.where((r) => _selected.contains(r.session.id)).toList(), 'archive')),
+                  child: Text(l10n.shellArchive),
+                ),
+              if (caps.delete)
+                TextButton(
+                  onPressed: _selected.isEmpty ? null : () => unawaited(_runBatch(backend, orderedRows.where((r) => _selected.contains(r.session.id)).toList(), 'delete')),
+                  style: TextButton.styleFrom(foregroundColor: scheme.error),
+                  child: Text(l10n.shellDeletePermanently),
+                ),
+            ],
+          ),
+        ),
+        Expanded(child: listView),
+      ],
+    );
+  }
+
+  Future<void> _loadPins(String pinKey) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(pinKey) ?? const <String>[];
+      if (mounted && _pinKeyLoaded == pinKey) setState(() => _pinned = saved.toSet());
+    } catch (_) {}
+  }
+
+  void _togglePin(String pinKey, String id) {
+    final next = {..._pinned};
+    if (!next.remove(id)) next.add(id);
+    setState(() => _pinned = next);
+    unawaited(_savePins(pinKey, next));
+  }
+
+  Future<void> _savePins(String pinKey, Set<String> next) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(pinKey, next.toList());
+    } catch (_) {}
+  }
+
+  Future<void> _showActions(BuildContext context, String backend, String pinKey, AgentSessionRow row, AgentCatalogCapabilities caps) async {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final pinned = _pinned.contains(row.session.id);
+    final action = await showAppSheet<String>(
+      context,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.push_pin_outlined),
+              title: Text(pinned ? l10n.shellUnpin : l10n.commonPin),
+              onTap: () => Navigator.pop(sheet, 'pin'),
+            ),
+            if (caps.rename)
+              ListTile(
+                leading: const Icon(Icons.drive_file_rename_outline),
+                title: Text(l10n.commonRename),
+                onTap: () => Navigator.pop(sheet, 'rename'),
+              ),
+            if (caps.archive || caps.delete)
+              ListTile(
+                leading: const Icon(Icons.checklist),
+                title: Text(l10n.shellMultiSelect),
+                onTap: () => Navigator.pop(sheet, 'select'),
+              ),
+            if (caps.archive)
+              ListTile(
+                enabled: !row.running,
+                leading: const Icon(Icons.archive_outlined),
+                title: Text(l10n.shellArchive),
+                subtitle: Text(row.running ? l10n.shellCurrentlyRunning : l10n.shellArchiveStopsTurn),
+                onTap: row.running ? null : () => Navigator.pop(sheet, 'archive'),
+              ),
+            if (caps.delete)
+              ListTile(
+                enabled: !row.running,
+                leading: Icon(Icons.delete_outline, color: row.running ? null : scheme.error),
+                title: Text(l10n.shellDeletePermanently, style: TextStyle(color: row.running ? null : scheme.error)),
+                subtitle: Text(row.running ? l10n.shellCurrentlyRunning : l10n.shellDeleteNoUndo),
+                onTap: row.running ? null : () => Navigator.pop(sheet, 'delete'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !context.mounted) return;
+    if (action == 'pin') {
+      _togglePin(pinKey, row.session.id);
+    } else if (action == 'select') {
+      setState(() {
+        _selecting = true;
+        _selected
+          ..clear()
+          ..add(row.session.id);
+      });
+    } else if (action == 'rename') {
+      await _rename(backend, row);
+    } else if (action == 'archive') {
+      await _runBatch(backend, [row], 'archive');
+    } else if (action == 'delete') {
+      await _runBatch(backend, [row], 'delete');
+    }
+  }
+
+  Future<void> _rename(String backend, AgentSessionRow row) async {
+    final ctx = context;
+    final l10n = ctx.l10n;
+    final controller = TextEditingController(text: agentSessionTitle(row.session, empty: ''));
+    try {
+      final title = await showAppDialog<String>(
+        context: ctx,
+        builder: (dialog) => AlertDialog(
+          title: Text(l10n.shellRenameChat),
+          content: TextField(controller: controller, autofocus: true, maxLines: 1),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
+            FilledButton(onPressed: () => Navigator.pop(dialog, controller.text), child: Text(l10n.commonSave)),
+          ],
+        ),
+      );
+      if (!mounted || title == null || title.trim().isEmpty) return;
+      final client = ref.read(agentBackendsConnectionProvider)?.client;
+      if (client == null) return;
+      try {
+        await client.renameAgentBackendSession(backend, row.session.id, title.trim(), cwd: row.session.cwd.isEmpty ? null : row.session.cwd);
+        if (mounted) ref.read(agentSessionsProvider(ref.read(selectedWorkspaceProvider)?.path).notifier).refresh();
+      } catch (error) {
+        _toast('$error');
+      }
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _runBatch(String backend, List<AgentSessionRow> rows, String mode) async {
+    final l10n = context.l10n;
+    final targets = rows.where((r) => !r.running).toList();
+    if (targets.isEmpty) {
+      _toast(l10n.shellCurrentlyRunning);
+      return;
+    }
+    if (mode == 'delete') {
+      final confirmed = await showAppDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l10n.shellDeletePermanently),
+          content: Text('${targets.length == 1 ? agentSessionTitle(targets.first.session, empty: '') : targets.length}\n${l10n.shellDeleteNoUndo}'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(l10n.shellDeletePermanently),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+    }
+    final client = ref.read(agentBackendsConnectionProvider)?.client;
+    if (client == null) return;
+    var ok = 0;
+    var failed = 0;
+    for (final row in targets) {
+      try {
+        await client.deleteAgentBackendSession(
+          backend,
+          row.session.id,
+          cwd: row.session.cwd.isEmpty ? null : row.session.cwd,
+          mode: mode,
+        );
+        ok++;
+      } catch (_) {
+        failed++;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _selecting = false;
+      _selected.clear();
+    });
+    ref.read(agentSessionsProvider(ref.read(selectedWorkspaceProvider)?.path).notifier).refresh();
+    _toast(failed == 0
+        ? (mode == 'archive' ? l10n.shellChatsArchived(ok) : l10n.shellChatsDeleted(ok))
+        : '${l10n.shellArchiveFailed} ($failed)');
+  }
+
+  void _toast(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
   }
 }
 
@@ -393,13 +635,19 @@ String agentSessionDetail(AgentSessionSummary session, {bool folder = true, bool
 /// One of an agent's sessions in the drawer: [SessionTile]'s row with a quiet
 /// line under the title (时间 · 文件夹).
 class AgentSessionTile extends StatelessWidget {
-  const AgentSessionTile({super.key, required this.row, required this.onTap, this.folder = true});
+  const AgentSessionTile({super.key, required this.row, required this.onTap, this.folder = true, this.onLongPress, this.selecting = false, this.selected = false});
 
   final AgentSessionRow row;
   final VoidCallback onTap;
 
   /// Whether the second line names the folder.
   final bool folder;
+
+  final VoidCallback? onLongPress;
+
+  final bool selecting;
+
+  final bool selected;
 
   static const height = 56.0;
 
@@ -412,6 +660,7 @@ class AgentSessionTile extends StatelessWidget {
     final title = agentSessionTitle(row.session, empty: l10n.commonNewChat);
     final detail = agentSessionDetail(row.session, folder: folder);
     final tap = feelTap(onTap);
+    final press = feelPress(onLongPress);
     final desktop = isDesktop;
     final dark = theme.brightness == Brightness.dark;
     return Semantics(
@@ -423,6 +672,7 @@ class AgentSessionTile extends StatelessWidget {
       ].join(l10n.shellSemanticsSeparator),
       button: true,
       onTap: tap,
+      onLongPress: press,
       excludeSemantics: true,
       child: Pressable(
         scale: 0.985,
@@ -431,6 +681,8 @@ class AgentSessionTile extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             onTap: tap,
+            onLongPress: press,
+            enableFeedback: press == null,
             customBorder: shape,
             mouseCursor: desktop ? SystemMouseCursors.click : null,
             hoverColor: desktop ? desktopHoverFill(context) : null,
@@ -463,6 +715,15 @@ class AgentSessionTile extends StatelessWidget {
               },
               child: Row(
                 children: [
+                  if (selecting)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Icon(
+                        selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                        size: 20,
+                        color: selected ? scheme.primary : theme.textTheme.bodySmall?.color,
+                      ),
+                    ),
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,

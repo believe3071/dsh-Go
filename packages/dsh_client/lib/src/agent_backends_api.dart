@@ -867,6 +867,24 @@ class AgentChannel {
     return result == null ? null : AgentSessionPreview.fromJson(result);
   }
 
+  /// Renames a saved session in the backend's own catalog without opening it.
+  Future<void> renameSavedSession(String backend, String sessionId, String title, {String? cwd}) =>
+      request('session-rename', {
+        'backend': backend,
+        'sessionId': sessionId,
+        'title': title,
+        if (cwd != null && cwd.isNotEmpty) 'cwd': cwd,
+      }, timeout: const Duration(seconds: 30));
+
+  /// Archives (`mode: 'archive'`) or permanently deletes (`mode: 'delete'`) a saved session.
+  Future<void> deleteSavedSession(String backend, String sessionId, {String? cwd, required String mode}) =>
+      request('session-delete', {
+        'backend': backend,
+        'sessionId': sessionId,
+        if (cwd != null && cwd.isNotEmpty) 'cwd': cwd,
+        'mode': mode,
+      }, timeout: const Duration(seconds: 60));
+
   Future<AgentAttachment> attach(String key) => _attachment('attach', {'key': key});
 
   Future<void> detach(String key) async {
@@ -1344,6 +1362,8 @@ class AgentChannel {
   }
 }
 
+typedef AgentCatalogCapabilities = ({bool rename, bool archive, bool delete});
+
 extension AgentBackendsApi on DshClient {
   /// Local routing capability. A remote Host plugin may still refuse the
   /// formal endpoints until its allowlist is upgraded.
@@ -1423,9 +1443,17 @@ extension AgentBackendsApi on DshClient {
     }
   }
 
-  Future<List<AgentSessionSummary>> agentBackendSessions(String backend, {String? cwd, String lang = 'zh'}) async {
+  Future<List<AgentSessionSummary>> agentBackendSessions(String backend, {String? cwd, String lang = 'zh'}) async =>
+      (await agentBackendSessionsPage(backend, cwd: cwd, lang: lang)).sessions;
+
+  Future<({List<AgentSessionSummary> sessions, AgentCatalogCapabilities capabilities})> agentBackendSessionsPage(
+    String backend, {
+    String? cwd,
+    String lang = 'zh',
+  }) async {
+    final Map<String, dynamic> map;
     if (carrier is! DshHttpCarrier) {
-      final result = asMapOrEmpty(
+      map = asMapOrEmpty(
         await _agentRemoteCall(this, {
           'op': 'sessions',
           'backend': backend,
@@ -1433,17 +1461,64 @@ extension AgentBackendsApi on DshClient {
           'lang': lang,
         }, const Duration(seconds: 45)),
       );
-      return asListOrEmpty(result['sessions']).map(AgentSessionSummary.fromJson).toList(growable: false);
+    } else {
+      const path = '$agentBackendsPath/sessions';
+      final response = await (await _agentConnection()).get(
+        path,
+        query: {'backend': backend, 'cwd': ?cwd, 'lang': lang},
+        timeout: const Duration(seconds: 45),
+      );
+      map = asMapOrEmpty(_agentJson(path, response));
     }
-    const path = '$agentBackendsPath/sessions';
-    final response = await (await _agentConnection()).get(
-      path,
-      query: {'backend': backend, 'cwd': ?cwd, 'lang': lang},
-      timeout: const Duration(seconds: 45),
-    );
-    return asListOrEmpty(
-      asMapOrEmpty(_agentJson(path, response))['sessions'],
-    ).map(AgentSessionSummary.fromJson).toList(growable: false);
+    final sessions = asListOrEmpty(map['sessions']).map(AgentSessionSummary.fromJson).toList(growable: false);
+    final rawCaps = map['capabilities'];
+    // Older Hosts omit capabilities: keep the known Codex/Claude defaults working.
+    final caps = rawCaps is Map
+        ? (
+            rename: rawCaps['rename'] == true,
+            archive: rawCaps['archive'] == true,
+            delete: rawCaps['delete'] == true,
+          )
+        : (
+            rename: backend == 'codex' || backend == 'claude',
+            archive: backend == 'codex',
+            delete: backend == 'codex' || backend == 'claude',
+          );
+    return (sessions: sessions, capabilities: caps);
+  }
+
+  /// Renames a saved session on this Host through remote op or HTTP.
+  Future<void> renameAgentBackendSession(String backend, String sessionId, String title, {String? cwd}) async {
+    final body = <String, Object?>{
+      'backend': backend,
+      'sessionId': sessionId,
+      'title': title,
+      if (cwd != null && cwd.isNotEmpty) 'cwd': cwd,
+    };
+    if (carrier is! DshHttpCarrier) {
+      await _agentRemoteCall(this, {'op': 'session-rename', ...body}, const Duration(seconds: 30));
+      return;
+    }
+    const path = '$agentBackendsPath/sessions/actions';
+    final response = await (await _agentConnection()).postJson(path, {'action': 'rename', ...body}, timeout: const Duration(seconds: 30));
+    _agentJson(path, response);
+  }
+
+  /// Archives or permanently deletes a saved session on this Host.
+  Future<void> deleteAgentBackendSession(String backend, String sessionId, {String? cwd, required String mode}) async {
+    final body = <String, Object?>{
+      'backend': backend,
+      'sessionId': sessionId,
+      if (cwd != null && cwd.isNotEmpty) 'cwd': cwd,
+      'mode': mode,
+    };
+    if (carrier is! DshHttpCarrier) {
+      await _agentRemoteCall(this, {'op': 'session-delete', ...body}, const Duration(seconds: 60));
+      return;
+    }
+    const path = '$agentBackendsPath/sessions/actions';
+    final response = await (await _agentConnection()).postJson(path, {'action': mode, ...body}, timeout: const Duration(seconds: 60));
+    _agentJson(path, response);
   }
 
   /// An image an agent event carries (see `AgentImage`).

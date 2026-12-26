@@ -429,7 +429,26 @@ export function createAgentCommands(hub, {
       return hub.settings({ idleMinutes, maxLive, scanWsl });
     },
     async sessions(message) {
-      return catalog(str(message.backend, 128) ?? '', { cwd: str(message.cwd), locale: message.lang, cached: message.cached === true });
+      const backend = str(message.backend, 128) ?? '';
+      const page = await catalog(backend, { cwd: str(message.cwd), locale: message.lang, cached: message.cached === true });
+      return typeof hub.catalogCapabilities === "function" ? { ...page, capabilities: await hub.catalogCapabilities(backend) } : page;
+    },
+    async 'session-rename'(message) {
+      const backend = str(message.backend, 128) ?? '';
+      const sessionId = str(message.sessionId, 256) ?? '';
+      const title = str(message.title, 1024) ?? '';
+      if (!backend || !sessionId || !title.trim()) throw bad('backend, sessionId and title are required');
+      await hub.renameCatalogSession(backend, sessionId, title, { cwd: str(message.cwd, 1024) });
+      return {};
+    },
+    async 'session-delete'(message) {
+      const backend = str(message.backend, 128) ?? '';
+      const sessionId = str(message.sessionId, 256) ?? '';
+      if (!backend || !sessionId || (message.mode !== 'archive' && message.mode !== 'delete')) {
+        throw bad('backend, sessionId and mode (archive or delete) are required');
+      }
+      await hub.deleteCatalogSession(backend, sessionId, { cwd: str(message.cwd, 1024), mode: message.mode });
+      return {};
     },
     async preview(message) {
       const sessionId = str(message.sessionId, 512);

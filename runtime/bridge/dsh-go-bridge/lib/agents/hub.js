@@ -1237,6 +1237,49 @@ export class AgentHub {
     return rows;
   }
 
+  async catalogCapabilities(backendId) {
+    const backend = (await this.#backends()).backends.get(backendId);
+    const catalog = backend?.catalog;
+    return {
+      rename: typeof catalog?.rename === 'function',
+      archive: catalog?.deleteAction === 'archive' && typeof catalog?.delete === 'function',
+      delete: typeof catalog?.deletePermanent === 'function' || (typeof catalog?.delete === 'function' && catalog.deleteAction !== 'archive'),
+    };
+  }
+
+  /** Rename one saved catalog session without opening it. */
+  async renameCatalogSession(backendId, sessionId, title, { cwd } = {}) {
+    const backend = (await this.#backends()).backends.get(backendId);
+    if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
+    if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
+    if (typeof backend.catalog?.rename !== 'function') throw new AgentError('unsupported', `${backendId} cannot rename a saved session`);
+    const clean = String(title ?? '').trim();
+    if (!clean) throw new AgentError('bad-request', 'title is required');
+    await backend.catalog.rename(sessionId, clean, cwd);
+    this.#catalogs.delete(backendId);
+    return {};
+  }
+
+  /** Archive or permanently delete a saved session through its backend catalog without starting the agent. */
+  async deleteCatalogSession(backendId, sessionId, { cwd, mode } = {}) {
+    const backend = (await this.#backends()).backends.get(backendId);
+    if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
+    if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
+    const catalog = backend.catalog;
+    if (mode === 'archive') {
+      if (typeof catalog?.delete !== 'function' || catalog.deleteAction !== 'archive') throw new AgentError('unsupported', `${backendId} cannot archive a saved session`);
+      await catalog.delete(sessionId, cwd);
+    } else if (mode === 'delete') {
+      if (typeof catalog?.deletePermanent === 'function') await catalog.deletePermanent(sessionId, cwd);
+      else if (typeof catalog?.delete === 'function' && catalog.deleteAction !== 'archive') await catalog.delete(sessionId, cwd);
+      else throw new AgentError('unsupported', `${backendId} cannot delete a saved session`);
+    } else {
+      throw new AgentError('bad-request', 'mode must be archive or delete');
+    }
+    this.#catalogs.delete(backendId);
+    return {};
+  }
+
   /** Open a session (or find the live one) and return its key; attach to receive its events. */
   async start(options) {
     for (;;) {

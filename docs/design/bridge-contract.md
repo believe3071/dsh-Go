@@ -184,6 +184,8 @@ ACP 重新检测期间可能暂时没有 catalog。此时 cached 请求仍回同
 
 `{op:'preview',backend,sessionId,cwd?,limit?}` 从磁盘读一个已保存会话最近的历史：不启动 agent，不占活会话名额，也不进计费、回合状态和实时去重。`limit` 是正整数的事件预算，省略时由后端取 200；为了从一个完整回合开头给起，返回的事件可能略多于 `limit`。
 
+`{op:'session-rename',backend,sessionId,title,cwd?}` 重命名后端目录中未打开的已保存会话（Codex `thread/name/set`、Claude `renameSession`），成功返回 `{}` 并使该后端目录缓存失效。`{op:'session-delete',backend,sessionId,mode,cwd?}` 处理已保存会话：`mode:'archive'` 仅用于 `deleteAction==='archive'` 的目录（Codex `thread/archive`，可恢复）；`mode:'delete'` 优先调目录的 `deletePermanent`（Codex `thread/delete` 永久删除），无 `deletePermanent` 时调真删型 `catalog.delete`（Claude `deleteSession`），不可恢复。目录不支持对应操作时报 `unsupported`，参数缺失时报 `bad-request`；两者均不启动 agent 或占用活会话名额。HTTP 对应 `POST /dsh-go/v1/agent-backends/sessions/actions`，JSON 体 `{action:'rename'|'archive'|'delete',backend,sessionId,title?,cwd?}`（`archive`/`delete` 动作即 `mode`），返回 `{v:1,ok:true}`。Codex 自定义渠道有渠道模型映射时，`capabilities.models.list` 只返回渠道模型并保底保留当前模型；自定义模型缺少官方 `supportedReasoningEfforts` 时思考档位兜底为 `low/medium/high`，自定义渠道启动参数带 `model_context_window=1048576`。
+
 ```json
 {"id":7,"op":"preview","backend":"claude","sessionId":"0b1c…","cwd":"/work/app","limit":200}
 {"id":7,"ok":true,"result":{"events":[{"type":"user.message","id":"u1","text":"…"}],"hasEarlier":true}}

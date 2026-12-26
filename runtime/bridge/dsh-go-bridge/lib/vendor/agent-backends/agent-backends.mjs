@@ -20557,6 +20557,7 @@ function codexChannelLaunch(profile, tokens) {
   if (token === void 0 && new URL(valid.baseUrl).protocol !== "http:") throw new Error(codexText("codex-channel-token-missing", { name: valid.name }));
   const provider = "dshtui-" + valid.id;
   const overrides = {
+    model_context_window: 1048576,
     model_provider: provider,
     ["model_providers." + provider + ".name"]: valid.name,
     ["model_providers." + provider + ".base_url"]: valid.baseUrl,
@@ -21987,6 +21988,15 @@ function createCodexCatalog(deps) {
         await hub.call(CLIENT.threadArchive, { threadId });
       } catch (error) {
         if (rpcCode(error) === RPC_ERROR.invalidRequest && /active.*worker/iu.test(error instanceof Error ? error.message : "")) throw new Error(codexText("codex-archive-busy"));
+        throw error;
+      }
+    }),
+    deletePermanent: (threadId, cwd) => borrow(cwd, async (hub) => {
+      try {
+        await hub.call("thread/delete", { threadId });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (rpcCode(error) === RPC_ERROR.invalidRequest && /no rollout found|not found|does not exist/iu.test(message)) return;
         throw error;
       }
     })
@@ -24125,7 +24135,12 @@ function createCodexControls(deps) {
       const id = str3(row.model) ?? str3(row.id);
       return id === void 0 ? [] : [{ id, label: str3(row.displayName) ?? id, ...str3(row.description) === void 0 ? {} : { description: str3(row.description) } }];
     });
-    for (const mapped of deps.mappedModels?.() ?? []) if (!options.some((option) => option.id === mapped.id)) options.push(mapped);
+    const mapped = deps.mappedModels?.() ?? [];
+    if (mapped.length > 0) {
+      const customOptions = mapped.map((item) => ({ ...item }));
+      if (settings.model !== void 0 && !customOptions.some((option) => option.id === settings.model)) customOptions.unshift({ id: settings.model, label: settings.model });
+      return customOptions;
+    }
     return options;
   };
   const currentRow = () => rows?.find((row) => row.model === settings.model || row.id === settings.model);
@@ -24177,6 +24192,12 @@ function createCodexControls(deps) {
     const labels = { none: codexText("codex-effort-none"), minimal: codexText("codex-effort-minimal"), low: codexText("codex-effort-low"), medium: codexText("codex-effort-medium"), high: codexText("codex-effort-high"), xhigh: codexText("codex-effort-xhigh"), ultra: codexText("codex-effort-ultra") };
     return [{ id, label: labels[id] ?? id }];
   });
+  const availableEfforts = () => {
+    const levels = effortLevels(currentRow());
+    if (levels.length > 0 || (deps.mappedModels?.() ?? []).length === 0) return levels;
+    const labels = { low: codexText("codex-effort-low"), medium: codexText("codex-effort-medium"), high: codexText("codex-effort-high") };
+    return ["low", "medium", "high"].map((id) => ({ id, label: labels[id] }));
+  };
   const capabilities = {
     models: {
       list: models,
@@ -24202,7 +24223,7 @@ function createCodexControls(deps) {
       get levelsAvailable() {
         return rows !== void 0;
       },
-      levels: () => effortLevels(currentRow()),
+      levels: () => availableEfforts(),
       forModel: (ref) => {
         const model = deps.actualModel?.(ref.model) ?? ref.model;
         const row = rows?.find((row2) => row2.model === model || row2.id === model);
@@ -24211,7 +24232,8 @@ function createCodexControls(deps) {
       current: () => settings.effort ?? void 0,
       async set(id) {
         if (rows === void 0 || rows.length === 0) await models();
-        if (id !== null && !effortLevels(currentRow()).some((option) => option.id === id)) throw new Error(codexText("effort-invalid", { id, ids: effortLevels(currentRow()).map((option) => option.id).join(", ") }));
+        const effortOptions = availableEfforts();
+        if (id !== null && !effortOptions.some((option) => option.id === id)) throw new Error(codexText("effort-invalid", { id, ids: effortOptions.map((option) => option.id).join(", ") }));
         const applied = id ?? str3(currentRow()?.defaultReasoningEffort) ?? null;
         await update({ effort: applied });
         settings.effort = applied;
@@ -27332,6 +27354,7 @@ var AcpConnection = class {
 var QUERY_TIMEOUT_MS = 1e4;
 var advertised = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var supportsAcpList = (init) => advertised(init.agentCapabilities?.sessionCapabilities?.list);
+var supportsAcpDelete = (init) => advertised(init.agentCapabilities?.sessionCapabilities?.delete);
 var supportsAcpResume = (init) => advertised(init.agentCapabilities?.sessionCapabilities?.resume);
 async function withAcpAgent(launch, host, use, borrowed) {
   const connection = borrowed?.connection ?? new AcpConnection(launch, {
@@ -27455,6 +27478,25 @@ function createAcpCatalog(backendId, getContext) {
           cursor = page.nextCursor;
           cursors.add(cursor);
         }
+      }, borrowed);
+    },
+    async delete(sessionId) {
+      const context = getContext();
+      if (context === void 0) throw new Error(`${backendId}: session catalog is unavailable`);
+      const { launch, host, discovery } = context;
+      const env = { ...process.env, ...launch.env };
+      let borrowed;
+      for (const [connection, { init, host: owner, env: started }] of discovery.connections ?? []) {
+        if (owner !== host || !connection.alive || Object.keys(env).length !== Object.keys(started).length || Object.entries(env).some(([name, value]) => started[name] !== value)) continue;
+        if (supportsAcpDelete(init)) {
+          borrowed = { connection, init };
+          break;
+        }
+      }
+      return withAcpAgent({ ...launch, env }, host, async (connection, init, signal) => {
+        if (!supportsAcpDelete(init)) throw new Error(`${backendId}: session/delete unsupported`);
+        await connection.request("session/delete", { sessionId }, void 0, void 0, signal);
+        return {};
       }, borrowed);
     }
   };

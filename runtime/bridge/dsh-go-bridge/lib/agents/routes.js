@@ -22,9 +22,10 @@ import { readAgentImage } from './image-bytes.js';
 export const AGENTS_ROOT = '/dsh-go/v1/agent-backends';
 export const AGENTS_CHANNEL_PATH = `${AGENTS_ROOT}/channel`;
 const SESSIONS_PATH = `${AGENTS_ROOT}/sessions`;
+const SESSION_ACTIONS_PATH = `${AGENTS_ROOT}/sessions/actions`;
 const IMAGE_PATH = `${AGENTS_ROOT}/image`;
 const MAX_MESSAGE = 4 * 1024 * 1024;
-const STATUS = new Map([['bad-request', 400], ['unknown-backend', 404], ['not-live', 404], ['not-found', 404], ['too-large', 413]]);
+const STATUS = new Map([['bad-request', 400], ['unknown-backend', 404], ['not-live', 404], ['not-found', 404], ['too-large', 413], ['unsupported', 400]]);
 
 const SNAPSHOT = Symbol('snapshot');
 
@@ -33,8 +34,9 @@ export function createAgentRoutes({ send, getHub }) {
   let disposed = false;
 
   async function handle(req, res, path, url) {
-    if (path !== AGENTS_ROOT && path !== SESSIONS_PATH && path !== IMAGE_PATH) return false;
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+    if (path !== AGENTS_ROOT && path !== SESSIONS_PATH && path !== SESSION_ACTIONS_PATH && path !== IMAGE_PATH) return false;
+    const allowed = path === SESSION_ACTIONS_PATH ? req.method === 'POST' : (req.method === 'GET' || req.method === 'HEAD');
+    if (!allowed) {
       send(res, 405, { error: { code: 'method-not-allowed', message: 'method not allowed' } });
       return true;
     }
@@ -73,8 +75,30 @@ export function createAgentRoutes({ send, getHub }) {
         });
       } else if (path === SESSIONS_PATH) {
         const backend = url.searchParams.get('backend') ?? '';
-        const sessions = await getHub().sessions(backend, { cwd: url.searchParams.get('cwd') || undefined, locale });
-        send(res, 200, { v: 1, sessions });
+        const hub = getHub();
+        const sessions = await hub.sessions(backend, { cwd: url.searchParams.get('cwd') || undefined, locale });
+        send(res, 200, typeof hub.catalogCapabilities === 'function' ? { v: 1, sessions, capabilities: await hub.catalogCapabilities(backend) } : { v: 1, sessions });
+      } else if (path === SESSION_ACTIONS_PATH) {
+        let raw = '';
+        for await (const chunk of req) {
+          raw += chunk.toString('utf8');
+          if (raw.length > 65536) throw new AgentError('too-large', 'request body too large');
+        }
+        let body;
+        try { body = JSON.parse(raw || '{}'); } catch { throw new AgentError('bad-request', 'invalid JSON body'); }
+        const hub = getHub();
+        const backend = typeof body?.backend === 'string' ? body.backend : '';
+        const sessionId = typeof body?.sessionId === 'string' ? body.sessionId : '';
+        const cwd = typeof body?.cwd === 'string' && body.cwd ? body.cwd : undefined;
+        if (!backend || !sessionId) throw new AgentError('bad-request', 'backend and sessionId are required');
+        if (body.action === 'rename' && typeof body.title === 'string' && body.title.trim()) {
+          await hub.renameCatalogSession(backend, sessionId, body.title, { cwd });
+        } else if (body.action === 'archive' || body.action === 'delete') {
+          await hub.deleteCatalogSession(backend, sessionId, { cwd, mode: body.action });
+        } else {
+          throw new AgentError('bad-request', 'action must be rename, archive or delete');
+        }
+        send(res, 200, { v: 1, ok: true });
       } else {
         const { ref, bytes } = await readAgentImage(getHub(), url.searchParams.get('key') ?? '', url.searchParams.get('id') ?? '');
         res.writeHead(200, {
