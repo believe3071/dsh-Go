@@ -1269,6 +1269,17 @@ class AgentChannel {
   Future<AgentInstallResult> installBackend(String backend) async =>
       AgentInstallResult.fromJson(await request('install', {'backend': backend}, timeout: const Duration(minutes: 10)));
 
+  Future<AgentInstallResult> uninstallBackend(
+    String backend, {
+    bool deleteSessions = false,
+    bool deleteCredentials = false,
+  }) async =>
+      AgentInstallResult.fromJson(await request('uninstall', {
+        'backend': backend,
+        'deleteSessions': deleteSessions,
+        'deleteCredentials': deleteCredentials,
+      }, timeout: const Duration(minutes: 5)));
+
   Future<Object?> request(
     String op,
     Map<String, Object?> args, {

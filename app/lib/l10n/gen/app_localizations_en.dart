@@ -3942,6 +3942,30 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get agentUninstallTitle => 'Uninstall Agent';
+
+  @override
+  String get agentUninstallSubtitle => 'Remove the program; tick below to also clean up its data';
+
+  @override
+  String get agentUninstallRunning => 'Uninstalling…';
+
+  @override
+  String get agentUninstallOptSessions => 'Also delete local chat history (cannot be undone)';
+
+  @override
+  String get agentUninstallOptData => 'Also unbind this channel and remove saved API keys (shared channels and other agents are kept)';
+
+  @override
+  String get agentUninstallConfirm => 'Uninstall';
+
+  @override
+  String get agentUninstallDone => 'Agent uninstalled';
+
+  @override
+  String get agentUninstallFailed => 'Uninstall did not finish:';
+
+  @override
   String get agentSlashGroupApp => 'App';
 
   @override

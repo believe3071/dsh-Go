@@ -4103,6 +4103,30 @@ class L10nRu extends L10n {
   }
 
   @override
+  String get agentUninstallTitle => 'Удалить агента';
+
+  @override
+  String get agentUninstallSubtitle => 'Удалить программу; дополнительно отметьте очистку данных';
+
+  @override
+  String get agentUninstallRunning => 'Удаление…';
+
+  @override
+  String get agentUninstallOptSessions => 'Также удалить локальную историю чатов (необратимо)';
+
+  @override
+  String get agentUninstallOptData => 'Также отвязать канал и удалить сохранённые ключи API (общий канал и другие агенты сохранятся)';
+
+  @override
+  String get agentUninstallConfirm => 'Удалить';
+
+  @override
+  String get agentUninstallDone => 'Агент удалён';
+
+  @override
+  String get agentUninstallFailed => 'Не удалось завершить удаление:';
+
+  @override
   String get agentSlashGroupApp => 'Приложение';
 
   @override

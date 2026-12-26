@@ -3823,6 +3823,30 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get agentUninstallTitle => '에이전트 제거';
+
+  @override
+  String get agentUninstallSubtitle => '프로그램만 제거합니다. 아래에서 데이터 삭제를 추가로 선택할 수 있습니다';
+
+  @override
+  String get agentUninstallRunning => '제거 중…';
+
+  @override
+  String get agentUninstallOptSessions => '로컬 대화 기록도 삭제 (복구 불가)';
+
+  @override
+  String get agentUninstallOptData => '채널 연결 해제 및 저장된 API 키도 삭제 (공유 채널과 다른 에이전트는 유지)';
+
+  @override
+  String get agentUninstallConfirm => '제거 확인';
+
+  @override
+  String get agentUninstallDone => '제거 완료';
+
+  @override
+  String get agentUninstallFailed => '제거가 완료되지 않았습니다:';
+
+  @override
   String get agentSlashGroupApp => '앱';
 
   @override

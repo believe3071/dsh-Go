@@ -3997,6 +3997,30 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get agentUninstallTitle => 'Desinstalar agente';
+
+  @override
+  String get agentUninstallSubtitle => 'Quitar el programa; marca abajo para borrar también sus datos';
+
+  @override
+  String get agentUninstallRunning => 'Desinstalando…';
+
+  @override
+  String get agentUninstallOptSessions => 'Borrar también el historial local (irreversible)';
+
+  @override
+  String get agentUninstallOptData => 'Desvincular también el canal y borrar las claves API guardadas (se conservan el canal compartido y los demás agentes)';
+
+  @override
+  String get agentUninstallConfirm => 'Desinstalar';
+
+  @override
+  String get agentUninstallDone => 'Agente desinstalado';
+
+  @override
+  String get agentUninstallFailed => 'No se completó la desinstalación:';
+
+  @override
   String get agentSlashGroupApp => 'App';
 
   @override

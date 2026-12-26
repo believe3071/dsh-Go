@@ -7015,6 +7015,54 @@ abstract class L10n {
   /// **'没能改：{detail}'**
   String agentLimitsFailed(String detail);
 
+  /// No description provided for @agentUninstallTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载 Agent'**
+  String get agentUninstallTitle;
+
+  /// No description provided for @agentUninstallSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载程序本体；可勾选是否连同数据一起清理'**
+  String get agentUninstallSubtitle;
+
+  /// No description provided for @agentUninstallRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在卸载…'**
+  String get agentUninstallRunning;
+
+  /// No description provided for @agentUninstallOptSessions.
+  ///
+  /// In zh, this message translates to:
+  /// **'同时删除本地历史对话（不可恢复）'**
+  String get agentUninstallOptSessions;
+
+  /// No description provided for @agentUninstallOptData.
+  ///
+  /// In zh, this message translates to:
+  /// **'同时解绑渠道并清除此 Agent 已存的 API Key（不动共享渠道和其它 Agent）'**
+  String get agentUninstallOptData;
+
+  /// No description provided for @agentUninstallConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认卸载'**
+  String get agentUninstallConfirm;
+
+  /// No description provided for @agentUninstallDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载完成'**
+  String get agentUninstallDone;
+
+  /// No description provided for @agentUninstallFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载未完成：'**
+  String get agentUninstallFailed;
+
   /// No description provided for @agentSlashGroupApp.
   ///
   /// In zh, this message translates to:

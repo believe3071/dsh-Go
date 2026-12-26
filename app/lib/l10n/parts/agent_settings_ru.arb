@@ -91,5 +91,13 @@
   "agentLimitsIdleMinutes": "{minutes, plural, one{{minutes} минута} few{{minutes} минуты} many{{minutes} минут} other{{minutes} минуты}}",
   "agentLimitsMax": "Максимум одновременно",
   "agentLimitsNote": "Завершаются только простаивающие сессии, не открытые ни на одном устройстве; активные или ждущие подтверждения не затрагиваются.",
-  "agentLimitsFailed": "Не удалось изменить: {detail}"
+  "agentLimitsFailed": "Не удалось изменить: {detail}",
+  "agentUninstallTitle": "Удалить агента",
+  "agentUninstallSubtitle": "Удалить программу; дополнительно отметьте очистку данных",
+  "agentUninstallRunning": "Удаление…",
+  "agentUninstallOptSessions": "Также удалить локальную историю чатов (необратимо)",
+  "agentUninstallOptData": "Также отвязать канал и удалить сохранённые ключи API (общий канал и другие агенты сохранятся)",
+  "agentUninstallConfirm": "Удалить",
+  "agentUninstallDone": "Агент удалён",
+  "agentUninstallFailed": "Не удалось завершить удаление:"
 }

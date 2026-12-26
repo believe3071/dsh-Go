@@ -6,12 +6,12 @@
 import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { installClaudeSdk } from './claude-sdk.js';
+import { claudeSdkDir, installClaudeSdk } from './claude-sdk.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
-import { installPackages, runManager } from './package-install.js';
+import { installPackages, managerCommand, runManager } from './package-install.js';
 
 const CODEX_VERSION = '0.180.0';
 const PI_VERSION = '1.12.0';
@@ -160,5 +160,64 @@ export async function installAgent(id, module, dataRoot, { signal: shutdown, ins
   } catch (error) {
     onProgress?.({ stage: 'failed', manager });
     return { ok: false, tail: [cleanAgentDiagnostic(error.message)] };
+  }
+}
+
+/** Removes what `installAgent` put on this host. History and channel cleanup run first while CLIs still exist. */
+export async function uninstallAgent(id, module, dataRoot, {
+  signal, onProgress, env, deleteSessions = false, deleteCredentials = false,
+  deleteSessionData, unbindChannel,
+} = {}) {
+  const spec = installationOf(id, module);
+  if (!spec) return { ok: false, tail: [`${id} has nothing to uninstall`] };
+  const manager = spec.kind === 'agy-release' ? 'agy' : 'npm';
+  const progress = (stage, details = {}) => onProgress?.({ stage, manager, ...details });
+  const warnings = [];
+  try {
+    if (deleteSessions && deleteSessionData) {
+      progress('output', { text: 'Removing local session history...' });
+      try { await deleteSessionData(); } catch (error) { warnings.push(`Session cleanup incomplete: ${cleanAgentDiagnostic(error?.message || String(error))}`); }
+    }
+    if (deleteCredentials && unbindChannel) {
+      progress('output', { text: 'Unbinding channel and saved API keys...' });
+      try { await unbindChannel(); } catch (error) { warnings.push(`Channel cleanup incomplete: ${cleanAgentDiagnostic(error?.message || String(error))}`); }
+    }
+    progress('starting');
+    let ok = false;
+    if (spec.kind === 'claude-sdk') {
+      const target = resolve(claudeSdkDir(dataRoot));
+      const root = resolve(dataRoot);
+      if (target !== root && target.startsWith(`${root}${sep}`)) {
+        rmSync(target, { recursive: true, force: true });
+        module.useClaudeSdkModule?.(undefined, undefined);
+      }
+      ok = !existsSync(claudeSdkDir(dataRoot));
+    } else if (spec.kind === 'agy-release') {
+      const target = join(agyRelease.dir, 'agy');
+      rmSync(target, { force: true });
+      ok = !existsSync(target);
+    } else {
+      const npm = managerCommand('npm', { env: env ?? process.env });
+      if (!npm) return { ok: false, tail: ['npm was not found on this host.'] };
+      const result = await runManager(npm, ['uninstall', '--global', '--no-audit', '--no-fund', ...spec.packages.map(pkg => pkg.name)], {
+        signal,
+        env,
+        onLine: text => progress('output', { text }),
+      });
+      ok = result.code === 0 && !signal?.aborted;
+      if (!ok) {
+        progress('failed');
+        return { ok: false, tail: [...warnings, ...result.tail.slice(-20)] };
+      }
+    }
+    if (!ok || signal?.aborted) {
+      progress('failed');
+      return { ok: false, tail: [...warnings, signal?.aborted ? 'Agent uninstall was cancelled.' : 'Agent uninstall did not remove its component.'] };
+    }
+    progress('complete');
+    return { ok: true, tail: warnings };
+  } catch (error) {
+    progress('failed');
+    return { ok: false, tail: [...warnings, cleanAgentDiagnostic(error.message)] };
   }
 }

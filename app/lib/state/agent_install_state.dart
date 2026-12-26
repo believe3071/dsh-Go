@@ -50,6 +50,37 @@ class AgentInstalls extends Notifier<Map<String, String>> {
     if (identical(host, _host)) ref.read(agentBackendsRefreshProvider.notifier).refresh();
     return failure;
   }
+
+  /// Same progress slot as [install]: one job per backend on screen at a time.
+  Future<String?> uninstall(AgentBackendInfo backend, {required bool deleteSessions, required bool deleteCredentials}) async {
+    final connection = ref.read(agentBackendsConnectionProvider);
+    if (connection == null || state.containsKey(backend.id)) return null;
+    final host = _host;
+    void put(String? line) {
+      if (!identical(host, _host)) return;
+      state = line == null ? ({...state}..remove(backend.id)) : {...state, backend.id: line};
+    }
+
+    put('');
+    String? failure;
+    try {
+      failure = await uninstallAgentBackend(
+        connection.client,
+        backend.id,
+        deleteSessions: deleteSessions,
+        deleteCredentials: deleteCredentials,
+        onLine: put,
+      );
+    } catch (error) {
+      failure = switch (error) {
+        DshException(:final message) => message,
+        _ => '$error',
+      };
+    }
+    put(null);
+    if (identical(host, _host)) ref.read(agentBackendsRefreshProvider.notifier).refresh();
+    return failure;
+  }
 }
 
 final agentInstallsProvider = NotifierProvider<AgentInstalls, Map<String, String>>(AgentInstalls.new);

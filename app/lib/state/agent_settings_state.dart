@@ -66,6 +66,31 @@ Future<String?> installAgentBackend(DshClient client, String backend, {required 
   }
 }
 
+/// Uninstalls [backend]'s program on the Host, optionally also clearing local
+/// sessions and this agent's channel binding / saved API keys.
+Future<String?> uninstallAgentBackend(
+  DshClient client,
+  String backend, {
+  required bool deleteSessions,
+  required bool deleteCredentials,
+  required ValueChanged<String> onLine,
+}) async {
+  final channel = client.openAgentChannel();
+  final progress = channel.installProgress.listen((update) {
+    final line = update.text?.trim();
+    if (update.backend == backend && line != null && line.isNotEmpty) onLine(line);
+  });
+  try {
+    final result = await channel.uninstallBackend(backend, deleteSessions: deleteSessions, deleteCredentials: deleteCredentials);
+    return result.ok
+        ? (result.tail.isEmpty ? null : result.tail.last)
+        : (result.tail.isEmpty ? '' : result.tail.last);
+  } finally {
+    unawaited(progress.cancel());
+    unawaited(channel.dispose());
+  }
+}
+
 /// What new chats with one agent start with; null picks leave it to the agent.
 @immutable
 class AgentChatDefaults {

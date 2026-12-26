@@ -94,6 +94,67 @@ Future<void> installAgentWithNotice(BuildContext context, WidgetRef ref, AgentBa
   );
 }
 
+/// Confirms and uninstalls [backend]'s program; both extra cleanups default off.
+Future<void> uninstallAgentWithNotice(BuildContext context, WidgetRef ref, AgentBackendInfo backend) async {
+  final l10n = context.l10n;
+  var deleteSessions = false;
+  var deleteCredentials = false;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        title: Text(l10n.agentUninstallTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${backend.label} · ${l10n.agentUninstallSubtitle}'),
+              const SizedBox(height: 12),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: deleteSessions,
+                onChanged: (v) => setDialogState(() => deleteSessions = v == true),
+                title: Text(l10n.agentUninstallOptSessions),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: deleteCredentials,
+                onChanged: (v) => setDialogState(() => deleteCredentials = v == true),
+                title: Text(l10n.agentUninstallOptData),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.agentUninstallConfirm),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final failure = await ref.read(agentInstallsProvider.notifier).uninstall(
+    backend,
+    deleteSessions: deleteSessions,
+    deleteCredentials: deleteCredentials,
+  );
+  if (!context.mounted) return;
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(failure == null ? l10n.agentUninstallDone : '${l10n.agentUninstallFailed} $failure'),
+    ),
+  );
+}
+
 class AgentSettingsPage extends ConsumerStatefulWidget {
   const AgentSettingsPage({super.key, required this.backendId});
 
@@ -393,6 +454,24 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                 ],
               ),
+              if (canInstall) ...[
+                gap,
+                ListPageCard(
+                  children: [
+                    ListPageRow(
+                      key: const ValueKey('agent-uninstall'),
+                      icon: AppIcons.delete,
+                      iconColor: colors.danger,
+                      title: installing ? l10n.agentUninstallRunning : l10n.agentUninstallTitle,
+                      subtitle: installing && progress.isNotEmpty ? progress : l10n.agentUninstallSubtitle,
+                      subtitleMaxLines: 2,
+                      trailing: installing ? const AgentRowSpinner() : null,
+                      chevron: false,
+                      onTap: installing ? null : () => unawaited(uninstallAgentWithNotice(context, ref, backend)),
+                    ),
+                  ],
+                ),
+              ],
               gap,
               AgentCliDetailsSection(backend: backend, allowOverride: allowOverride),
             ],

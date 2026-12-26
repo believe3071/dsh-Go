@@ -3817,6 +3817,30 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get agentUninstallTitle => '卸载 Agent';
+
+  @override
+  String get agentUninstallSubtitle => '卸载程序本体；可勾选是否连同数据一起清理';
+
+  @override
+  String get agentUninstallRunning => '正在卸载…';
+
+  @override
+  String get agentUninstallOptSessions => '同时删除本地历史对话（不可恢复）';
+
+  @override
+  String get agentUninstallOptData => '同时解绑渠道并清除此 Agent 已存的 API Key（不动共享渠道和其它 Agent）';
+
+  @override
+  String get agentUninstallConfirm => '确认卸载';
+
+  @override
+  String get agentUninstallDone => '卸载完成';
+
+  @override
+  String get agentUninstallFailed => '卸载未完成：';
+
+  @override
   String get agentSlashGroupApp => 'App';
 
   @override

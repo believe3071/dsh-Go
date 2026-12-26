@@ -91,5 +91,13 @@
   "agentLimitsIdleMinutes": "{minutes, plural, other{{minutes}分}}",
   "agentLimitsMax": "最大同時実行数",
   "agentLimitsNote": "待機中でかつどこでも開かれていないセッションのみ自動終了します。作業中や確認待ちのセッションは終了しません。",
-  "agentLimitsFailed": "変更できませんでした：{detail}"
+  "agentLimitsFailed": "変更できませんでした：{detail}",
+  "agentUninstallTitle": "Agent をアンインストール",
+  "agentUninstallSubtitle": "本体のみ削除します。下の項目でデータの削除も選択できます",
+  "agentUninstallRunning": "アンインストール中…",
+  "agentUninstallOptSessions": "ローカルの履歴も削除する（元に戻せません）",
+  "agentUninstallOptData": "チャンネルの紐付け解除と保存済み API キーも削除（共有チャンネルと他の Agent は維持）",
+  "agentUninstallConfirm": "アンインストール",
+  "agentUninstallDone": "アンインストールしました",
+  "agentUninstallFailed": "アンインストールが完了していません："
 }

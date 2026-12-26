@@ -3817,6 +3817,30 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get agentUninstallTitle => 'Agent をアンインストール';
+
+  @override
+  String get agentUninstallSubtitle => '本体のみ削除します。下の項目でデータの削除も選択できます';
+
+  @override
+  String get agentUninstallRunning => 'アンインストール中…';
+
+  @override
+  String get agentUninstallOptSessions => 'ローカルの履歴も削除する（元に戻せません）';
+
+  @override
+  String get agentUninstallOptData => 'チャンネルの紐付け解除と保存済み API キーも削除（共有チャンネルと他の Agent は維持）';
+
+  @override
+  String get agentUninstallConfirm => 'アンインストール';
+
+  @override
+  String get agentUninstallDone => 'アンインストールしました';
+
+  @override
+  String get agentUninstallFailed => 'アンインストールが完了していません：';
+
+  @override
   String get agentSlashGroupApp => 'アプリ';
 
   @override

@@ -36,7 +36,7 @@ import { CliEnvironmentManager, dshCliEnv, fallbackLocateExecutable, normalizeEn
 import { CliPaths } from './cli-paths.js';
 import { nativeDeleteCatalogSession, supportsNativeSessionDelete } from './native-session-delete.js';
 import { WslScanner, indexWslMatches } from './wsl-scan.js';
-import { installationOf, installAgent } from './agent-install.js';
+import { installationOf, installAgent, uninstallAgent } from './agent-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
 import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
@@ -192,6 +192,7 @@ export class AgentHub {
   #uncleaned = new Set(); // StagedImages of retired sessions whose removal failed
   #uncleanedUploads = new Set();
   #installing = new Map();
+  #uninstalling = new Set();
   #installTimeoutMs;
   #stopInstall = new AbortController();
   #login = new AgentLogin({
@@ -1159,6 +1160,37 @@ export class AgentHub {
     });
     if (result.ok && !this.#disposed && backend.id === 'claude') useInstalledClaudeSdk(module, this.#dataRoot);
     return result;
+  }
+
+  /** Uninstalls one agent's program on this Host, optionally clearing its sessions and channel binding first. */
+  async uninstall(backendId, onProgress, { deleteSessions = false, deleteCredentials = false } = {}) {
+    const { module } = await this.#backends();
+    if (!installationOf(backendId, module)) throw new AgentError('unsupported', `${backendId} has nothing to uninstall`);
+    if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
+    if (this.#installing.has(backendId) || this.#uninstalling.has(backendId)) throw new AgentError('busy', `${backendId} is already installing or uninstalling`);
+    this.#uninstalling.add(backendId);
+    try {
+      return await uninstallAgent(backendId, module, this.#dataRoot, {
+        onProgress,
+        deleteSessions,
+        deleteCredentials,
+        deleteSessionData: async () => {
+          const rows = await this.sessions(backendId, { cached: false });
+          let failed = 0;
+          for (const row of rows) {
+            try { await this.deleteCatalogSession(backendId, row.id, { cwd: row.cwd, mode: 'delete' }); } catch { failed += 1; }
+          }
+          this.#catalogs.delete(backendId);
+          if (failed > 0) throw new Error(`${failed} session(s) could not be deleted`);
+        },
+        unbindChannel: () => this.#channelOp(channels =>
+          channels.use(null, backendId, false, { ensureGateway: target => this.#ensureGateway(target) })),
+      });
+    } finally {
+      this.#uninstalling.delete(backendId);
+      this.#invalidateDetection(backendId);
+      this.#catalogs.delete(backendId);
+    }
   }
 
   /** A saved session's recent history read from disk: no agent starts and nothing here is kept. */

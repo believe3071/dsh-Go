@@ -91,5 +91,13 @@
   "agentLimitsIdleMinutes": "{minutes, plural, other{{minutes}분}}",
   "agentLimitsMax": "최대 동시 실행 수",
   "agentLimitsNote": "유휴 상태이면서 어느 화면에도 열려 있지 않은 세션만 종료돼요. 작업 중이거나 확인을 기다리는 세션은 종료되지 않아요.",
-  "agentLimitsFailed": "변경하지 못했어요: {detail}"
+  "agentLimitsFailed": "변경하지 못했어요: {detail}",
+  "agentUninstallTitle": "에이전트 제거",
+  "agentUninstallSubtitle": "프로그램만 제거합니다. 아래에서 데이터 삭제를 추가로 선택할 수 있습니다",
+  "agentUninstallRunning": "제거 중…",
+  "agentUninstallOptSessions": "로컬 대화 기록도 삭제 (복구 불가)",
+  "agentUninstallOptData": "채널 연결 해제 및 저장된 API 키도 삭제 (공유 채널과 다른 에이전트는 유지)",
+  "agentUninstallConfirm": "제거 확인",
+  "agentUninstallDone": "제거 완료",
+  "agentUninstallFailed": "제거가 완료되지 않았습니다:"
 }
