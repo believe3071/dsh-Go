@@ -4,11 +4,12 @@ import { existsSync, readFileSync, readdirSync, realpathSync, renameSync, unlink
 import { homedir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
 import { AgentError } from './hub.js';
+import { deleteGeminiCatalogSession } from './gemini-catalog.js';
 
 const SAFE_SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
 export function supportsNativeSessionDelete(backendId) {
-  return backendId === 'acp:agy' || backendId === 'acp:pi' || backendId === 'acp:opencode';
+  return backendId === 'acp:agy' || backendId === 'acp:pi' || backendId === 'acp:opencode' || backendId === 'acp:gemini';
 }
 
 function checkId(sessionId) {
@@ -145,6 +146,8 @@ export async function nativeDeleteCatalogSession(backendId, sessionId, options =
     await runAgyClean(options.agyBin, sessionId);
   } else if (backendId === 'acp:opencode') {
     await runOpenCodeDelete(options.opencodeBin, sessionId);
+  } else if (backendId === 'acp:gemini') {
+    await deleteGeminiCatalogSession(options.dataRoot, sessionId);
   } else {
     removePiSession(sessionId, options);
   }

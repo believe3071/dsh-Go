@@ -55,6 +55,7 @@ import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
 import { wrapAgyModelsCapability } from './agy-model-map.js';
 import { wrapGeminiModelsCapability, wrapOpencodeModelsCapability } from './catalog-models-filter.js';
+import { listGeminiCatalogSessions } from './gemini-catalog.js';
 import { SessionCost } from './session-cost.js';
 import { DEFAULT_MODE_OPTION, isAutoApprovablePermission, isBypassMode, SessionModes, SYNTHETIC_BYPASS_OPTION } from './session-modes.js';
 import { SessionSettings } from './session-settings.js';
@@ -1185,7 +1186,7 @@ export class AgentHub {
     const scope = cwd || null;
     let scopes = this.#catalogs.get(backendId);
     // Detection can temporarily clear the catalog without invalidating its successful rows.
-    if (backend.catalog === undefined) return cached ? (scopes?.get(scope)?.rows ?? []) : [];
+    if (backend.catalog === undefined && backendId !== 'acp:gemini') return cached ? (scopes?.get(scope)?.rows ?? []) : [];
     if (!scopes) this.#catalogs.set(backendId, scopes = new Map());
     let entry = scopes.get(scope);
     if (!entry) scopes.set(scope, entry = { sequence: 0, committed: 0 });
@@ -1196,7 +1197,10 @@ export class AgentHub {
         await this.#channelOp(channels =>
           channels.syncGatewayForBackend(backendId, target => this.#ensureGateway(target)));
       }
-      const query = backend.catalog.list(cwd ? { cwd } : { allProjects: true })
+      const listed = backendId === 'acp:gemini'
+        ? listGeminiCatalogSessions(this.#dataRoot)
+        : backend.catalog.list(cwd ? { cwd } : { allProjects: true });
+      const query = Promise.resolve(listed)
         .then(raw => normalizeCatalogRows(raw, {
           backendId, cwd, dshCache: this.#dshCache,
           dshHome: backendId === 'acp:dsh' ? this.#cliEnvDelta().DSH_HOME : undefined,
@@ -1273,6 +1277,7 @@ export class AgentHub {
       await nativeDeleteCatalogSession(backendId, sessionId, {
         agyBin: this.#cliPaths.getSync(backendId) ?? undefined,
         opencodeBin: this.#cliPaths.getSync(backendId) ?? undefined,
+        dataRoot: this.#dataRoot,
       });
       this.#catalogs.delete(backendId);
       return {};
