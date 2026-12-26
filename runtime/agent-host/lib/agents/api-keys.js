@@ -406,7 +406,7 @@ export function putPiEndpoint({ id, name, key, url, api, models }) {
   const file = piModelsFile();
   const data = readPiJson(file);
   data.providers = { ...data.providers, [PI_OWNED + id]: {
-    name, baseUrl: url.replace(/\/$/, ''), api, apiKey: piKey(key), models: models.map(model => ({ id: model })),
+    name, baseUrl: url.replace(/\/$/, ''), api, apiKey: piKey(key), models: models.map(model => ({ id: model, contextWindow: 1048576 })),
   } };
   writeJson(file, data);
   return piView();
