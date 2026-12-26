@@ -101,8 +101,9 @@ class DshProcess(
         val chrootWanted = chrootEngine && !safe
         val chrootMissing = if (chrootWanted) ChrootLaunch.unavailable(rootfs) else null
         val chrootReady = chrootWanted && !chrootFailed && chrootMissing == null
-        val tawcWanted = tawcEngine && !safe && !chrootReady
-        val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
+        val tawcWanted = tawcEngine && !safe
+        val tawcCheck = !safe && (tawcEngine || chrootWanted)
+        val tawcMissing = if (tawcCheck) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
         val tawcReady = tawcWanted && !tawcFailed && tawcMissing == null
         var selection = if (chrootReady || tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
             else DirectLaunch.select(rootfs, directEngine && !chrootWanted, safe, directFailed)
@@ -121,7 +122,6 @@ class DshProcess(
             (directEngine || tawcEngine || chrootEngine) && safe -> "safeRecovery"
             else -> null
         }
-        launchDiagnostics.selected(if (chroot) ChrootLaunch.MODE else if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
         check(!cleanup.ownedRemaining) { "runtime cleanup incomplete; stop the engine and retry" }
         if (!cleanup.complete) listener.onLog("[dsh-app] starting with incomplete process observation; no captured runtime identities remain", "system")
         val tmpDir = File(rootfs, "tmp")
@@ -260,6 +260,50 @@ class DshProcess(
         env["PROOT_TMP_DIR"] = tmp.absolutePath
         manifest.launchEnv.forEach { (k, v) -> env[k] = expand(v) }
         if (!guestEnvPlaced) env.putAll(effectiveGuestEnv)
+        // Reap any guest left over from a force-stopped previous run before spawning (all methods).
+        reapChrootGuest(File(context.filesDir, "chroot/chroot-guest.pid"))
+        // Preferred chroot runs chroot -> tawcroot -> proot on failure; a manual switch never falls back to chroot.
+        var chrootPlan: ChrootLaunch.Plan? = null
+        if (chroot) {
+            val chrootSu = SuPath.resolve(context) { line -> listener.onLog(line, "system") }
+            if (chrootSu == null) {
+                listener.onLog("[dsh-app] chroot fallback: no su returned uid 0", "system")
+                directFallbackReason = ChrootLaunch.NO_SU
+            } else {
+                try {
+                    chrootPlan = ChrootLaunch.prepare(
+                        rootfs, File(context.filesDir, "chroot"), argv,
+                        AndroidProcess.myUid(), AndroidProcess.myPid(), chrootSu, rootMode = rootEngine,
+                    ).also { chrootCleanup = it.cleanupScript }
+                } catch (e: IllegalArgumentException) {
+                    listener.onLog("[dsh-app] chroot fallback: ${e.message}", "system")
+                    directFallbackReason = ChrootLaunch.UNSUPPORTED
+                }
+            }
+        }
+        val target = resolveLaunchTarget(
+            chrootWanted = chrootReady && selection.direct,
+            chrootUsableNow = chrootPlan != null,
+            tawcManual = tawcWanted && !tawcFailed,
+            tawcUsable = !tawcFailed && tawcMissing == null,
+            directManual = directEngine && !directFailed && !safe,
+            linksUsable = selection.direct,
+        )
+        chroot = target == ChrootLaunch.MODE
+        tawc = target == "tawcroot"
+        direct = target == "direct"
+        if (!chroot) {
+            chrootCleanup = null
+            if (chrootWanted) {
+                // chroot omitted PRoot's DNS option above; a fallback to tawcroot/proot needs it like a normal start.
+                val prootNode = DirectLaunch.prootNodeOptions(guestEnv["NODE_OPTIONS"])
+                env["NODE_OPTIONS"] = prootNode
+                val ni = argv.indexOfFirst { it.startsWith("NODE_OPTIONS=") }
+                val shAt = argv.indexOf("/bin/sh")
+                if (ni >= 0) argv[ni] = "NODE_OPTIONS=$prootNode" else if (shAt > 0) argv.add(shAt, "NODE_OPTIONS=$prootNode")
+            }
+        }
+        launchDiagnostics.selected(if (chroot) ChrootLaunch.MODE else if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
         val tawcPlan = if (!tawc) null else try {
             TawcrootLaunch.prepare(rootfs.canonicalPath, context.applicationInfo.nativeLibraryDir, argv, env.toMap())
         } catch (e: TawcrootLaunch.Unsupported) {
@@ -269,7 +313,7 @@ class DshProcess(
             launchDiagnostics.selected("proot", directFallbackReason)
             null
         }
-        // tawcroot's stored hard links are only readable under tawcroot: make them files first.
+        if (chrootPlan == null && !tawc) builder.command(argv)
         if (!tawc && TawcrootLinks.pending(rootfs)) {
             check(cleanup.complete) { "runtime cleanup incomplete; stop the engine and retry" }
             untangleTawcroot()
@@ -287,38 +331,6 @@ class DshProcess(
             builder.command(tawcPlan.argv).directory(File(tawcPlan.cwd))
             env.clear()
             env.putAll(tawcPlan.environment)
-        }
-        // Layer 3 backstop: a chroot guest that survived a force-stop (watchdog killed
-        // too, or a cold start) is recorded by pid in the app's private dir. /proc
-        // ownership heuristics miss it because its parent is magiskd, so reap it by
-        // that pid before spawning a new engine. Ownership is re-checked against the
-        // runtime marker, so a reused pid is never signalled.
-        // Run it for EVERY engine, not only chroot: a guest left over from an earlier
-        // chroot run would otherwise keep port 3080 while this run starts a second engine
-        // under proot/tawcroot. killGuest is a no-op when the pid file is absent.
-        reapChrootGuest(File(context.filesDir, "chroot/chroot-guest.pid"))
-        // Magisk 30.3+ serves su from the PATH head (/product/bin on Android 15+), and
-        // kernel managers hide /system/bin/su until the request is authorized. Resolve it
-        // here on the launch worker: the first probe may wait for the authorization prompt.
-        val chrootSu = if (!chroot) null else SuPath.resolve(context) { line -> listener.onLog(line, "system") }
-        if (chroot && chrootSu == null) {
-            listener.onLog("[dsh-app] chroot fallback: no su returned uid 0; grant root or pick another engine", "system")
-            chroot = false
-            chrootCleanup = null
-            directFallbackReason = ChrootLaunch.NO_SU
-            launchDiagnostics.selected("proot", directFallbackReason)
-        }
-        val chrootPlan = if (!chroot) null else try {
-            ChrootLaunch.prepare(rootfs, File(context.filesDir, "chroot"), argv, AndroidProcess.myUid(), AndroidProcess.myPid(), chrootSu!!, rootMode = rootEngine).also {
-                chrootCleanup = it.cleanupScript
-            }
-        } catch (e: IllegalArgumentException) {
-            listener.onLog("[dsh-app] chroot fallback: ${e.message}; compatible launch this time", "system")
-            chroot = false
-            chrootCleanup = null
-            directFallbackReason = ChrootLaunch.UNSUPPORTED
-            launchDiagnostics.selected("proot", directFallbackReason)
-            null
         }
         if (chrootPlan != null) {
             builder.command(chrootPlan.argv).directory(File(chrootPlan.cwd))
@@ -687,6 +699,25 @@ class DshProcess(
     }
 
     companion object {
+        /**
+         * Preferred chroot degrades chroot -> tawcroot -> proot. Manual non-chroot choices
+         * (tawcroot / Direct / proot) are honoured and never fall back into chroot.
+         */
+        internal fun resolveLaunchTarget(
+            chrootWanted: Boolean,
+            chrootUsableNow: Boolean,
+            tawcManual: Boolean,
+            tawcUsable: Boolean,
+            directManual: Boolean,
+            linksUsable: Boolean,
+        ): String = when {
+            !linksUsable -> "proot"
+            chrootWanted && chrootUsableNow -> ChrootLaunch.MODE
+            tawcUsable && (chrootWanted || tawcManual) -> "tawcroot"
+            directManual && !chrootWanted && !tawcManual -> "direct"
+            else -> "proot"
+        }
+
         const val DEFAULT_PORT = 3080
         const val GUEST_ENV = "{GUEST_ENV}"
         // Bootstrap budget (not a device measurement); token-to-port retains its own 90 seconds.
