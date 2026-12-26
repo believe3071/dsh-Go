@@ -1,13 +1,20 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/phone_state.dart';
+import 'package:dsh_app/state/plugins_state.dart' show localSafeModeProvider;
+import 'package:dsh_app/state/root_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
+import '../../root/support.dart' show gateMap;
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/phone/android_shell_page.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
+import 'package:dsh_app/ui/root/root_settings_sheet.dart' show RootSettingsSheet;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodCall, MethodChannel, MissingPluginException;
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,17 +39,32 @@ class _Phone extends PhoneController {
   Future<bool> refreshStatus() async => true;
 }
 
-Future<ShellNative> _pump(WidgetTester tester, {ShellNative? native, bool phoneEnabled = true}) async {
+Future<ShellNative> _pump(
+  WidgetTester tester, {
+  ShellNative? native,
+  bool phoneEnabled = true,
+  Future<Object?>? Function(MethodCall)? root,
+  List<Override> overrides = const [],
+}) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(390 * 2, 2600 * 2);
   addTearDown(tester.view.reset);
   final fake = native ?? ShellNative();
   fake.install();
+  if (root case final handler?) {
+    // Only the fork switch talks to the native gate directly; an unmocked
+    // channel would leave that tap pending forever.
+    const rootMethods = MethodChannel('dsh/root');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(rootMethods, handler);
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(rootMethods, null));
+  }
   await tester.pumpWidget(
     goldenApp(
       home: const AndroidShellPage(),
       brightness: Brightness.light,
-      overrides: [phoneProvider.overrideWith(() => _Phone(enabled: phoneEnabled))],
+      overrides: [phoneProvider.overrideWith(() => _Phone(enabled: phoneEnabled)), ...overrides],
     ),
   );
   await settlePhone(tester);
@@ -59,6 +81,34 @@ Future<void> _tap(WidgetTester tester, String key) async {
 }
 
 Switch _switch(WidgetTester tester) => tester.widget(find.byKey(const ValueKey('android-shell-enable')));
+
+class _Gate extends LocalRootController {
+  _Gate(this.unlocked, {this.unlockWithoutPlugin = false});
+
+  final bool unlocked;
+  final bool unlockWithoutPlugin;
+
+  @override
+  RootGateStatus? build() =>
+      RootGateStatus(unlocked: unlocked, revision: 1, unlockWithoutPlugin: unlockWithoutPlugin);
+}
+
+List<Override> _root({required bool unlocked, bool unlockWithoutPlugin = false}) => [
+  operatingSystemProvider.overrideWithValue('android'),
+  localSafeModeProvider.overrideWithValue(false),
+  localRootStateProvider.overrideWith(() => _Gate(unlocked, unlockWithoutPlugin: unlockWithoutPlugin)),
+];
+
+Map<String, Object?> _rootStatus({
+  bool enabled = false,
+  String backend = 'shizuku',
+  bool available = true,
+  String? reasonCode = 'disabled',
+}) => {
+  ...shellStatus(enabled: enabled, backend: backend, reasonCode: reasonCode),
+  'rootUnlocked': available,
+  'root': {'available': available, 'connected': false, 'starting': false},
+};
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -379,5 +429,111 @@ void main() {
       }
       expect(androidShellErrorText(l10n, 'futureError'), l10n.androidShellErrorUnknown);
     }
+  });
+
+  group('root backend', () {
+    testWidgets('hidden while Root is locked, even when the native side lists it', (tester) async {
+      await _pump(tester, native: ShellNative(status: _rootStatus()));
+      expect(find.byKey(const ValueKey('android-shell-backend-shizuku')), findsOneWidget);
+      expect(find.byKey(const ValueKey('android-shell-backend-adb')), findsOneWidget);
+      expect(find.byKey(const ValueKey('android-shell-backend-root')), findsNothing);
+      expect(find.byKey(const ValueKey('android-shell-root-settings')), findsNothing);
+    });
+
+    testWidgets('unlocked: a third choice, switching to it is a high-risk confirmation', (tester) async {
+      final native = await _pump(tester, native: ShellNative(status: _rootStatus()), overrides: _root(unlocked: true));
+      await _tap(tester, 'android-shell-backend-root');
+      expect(find.text(appL10n.androidShellRootRiskTitle), findsOneWidget);
+      expect(find.byKey(const ValueKey('risk-silence')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('risk-confirm')));
+      await tester.pumpAndSettle();
+      expect(native.callsOf('configureAndroidShell').single.arguments, {'enabled': false, 'backend': 'root'});
+      expect(find.byKey(const ValueKey('android-shell-connect-root')), findsOneWidget);
+      expect(find.byKey(const ValueKey('android-shell-authorize')), findsNothing);
+      expect(find.byKey(const ValueKey('android-shell-pair')), findsNothing);
+    });
+
+    testWidgets('declining the notice keeps the backend', (tester) async {
+      final native = await _pump(tester, native: ShellNative(status: _rootStatus()), overrides: _root(unlocked: true));
+      await _tap(tester, 'android-shell-backend-root');
+      await tester.tap(find.descendant(of: find.byType(SheetHeader), matching: find.byType(SheetIconButton)));
+      await tester.pumpAndSettle();
+      expect(native.callsOf('configureAndroidShell'), isEmpty);
+    });
+
+    testWidgets('a Root selection left by a removed plugin says why and switches back', (tester) async {
+      final native = await _pump(
+        tester,
+        native: ShellNative(status: _rootStatus(backend: 'root', available: false, reasonCode: 'rootPluginRequired')),
+      );
+      expect(find.byKey(const ValueKey('android-shell-root-locked')), findsOneWidget);
+      expect(find.byKey(const ValueKey('android-shell-backend-root')), findsNothing);
+      await _tap(tester, 'android-shell-backend-shizuku');
+      expect(native.callsOf('configureAndroidShell').single.arguments, {'enabled': false, 'backend': 'shizuku'});
+      expect(find.byKey(const ValueKey('android-shell-root-locked')), findsNothing);
+    });
+
+    testWidgets('turning off a leftover enabled Root switch falls back to Shizuku cleanly', (tester) async {
+      final native = await _pump(
+        tester,
+        native: ShellNative(
+          status: _rootStatus(enabled: true, backend: 'root', available: false, reasonCode: 'rootPluginRequired'),
+        ),
+      );
+      expect(_switch(tester).value, isTrue);
+      await _tap(tester, 'android-shell-enable');
+      expect(native.callsOf('configureAndroidShell').single.arguments, {'enabled': false, 'backend': 'shizuku'});
+      expect(_switch(tester).value, isFalse);
+      expect(find.byKey(const ValueKey('android-shell-root-locked')), findsNothing);
+    });
+
+    test('root error codes are localized', () {
+      final l10n = appL10n;
+      for (final code in ['rootPluginRequired', 'rootCancelled', 'rootStartFailed', 'rootTimeout']) {
+        expect(androidShellErrorText(l10n, code), isNot(l10n.androidShellErrorUnknown));
+      }
+      expect(androidShellErrorText(l10n, 'rootTimeout'), l10n.androidShellErrorTimeout);
+    });
+  });
+
+  group('fork: unlock without plugin', () {
+    testWidgets('shows the switch; enabling goes through the risk notice and the dsh/root channel', (tester) async {
+      final gateCalls = <MethodCall>[];
+      await _pump(
+        tester,
+        native: ShellNative(status: _rootStatus()),
+        root: (call) async {
+          gateCalls.add(call);
+          if (call.method == 'status') return gateMap(unlockWithoutPlugin: false);
+          if (call.method == 'setUnlockWithoutPlugin') {
+            return {'ok': true, 'errorCode': null, 'status': gateMap(unlockWithoutPlugin: true)};
+          }
+          throw MissingPluginException(call.method);
+        },
+      );
+      expect(find.byKey(const ValueKey('android-shell-root-unlock-switch')), findsOneWidget);
+      expect(find.text(appL10n.rootUnlockWithoutPlugin), findsOneWidget);
+      // Root settings entry hidden while locked.
+      expect(find.byKey(const ValueKey('android-shell-root-settings')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('android-shell-root-unlock-switch')));
+      await tester.pump();
+      expect(find.text(appL10n.rootUnlockWithoutPluginRiskTitle), findsOneWidget);
+      await tester.tap(find.text(appL10n.rootUnlockWithoutPluginRiskAction));
+      await tester.pumpAndSettle();
+      expect(gateCalls.where((c) => c.method == 'setUnlockWithoutPlugin').single.arguments, {'enabled': true});
+    });
+
+    testWidgets('unlocked shows the Root settings entry that opens the sheet', (tester) async {
+      await _pump(
+        tester,
+        native: ShellNative(status: _rootStatus()),
+        overrides: [..._root(unlocked: true, unlockWithoutPlugin: true)],
+      );
+      expect(find.byKey(const ValueKey('android-shell-root-settings')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('android-shell-root-settings')));
+      await tester.pump();
+      expect(find.byType(RootSettingsSheet), findsOneWidget);
+    });
   });
 }

@@ -223,6 +223,14 @@ if ! python3 -I "$ROOT/runtime/tawcroot/build.py"; then
   echo "build-apk: building without libtawcroot.so; the tawcroot launch option will be unavailable" >&2
 fi
 
+# libdsh-pty.so for interactive root PTY sessions (host-root plugin or the fork no-plugin unlock).
+# Release builds must carry it; other builds go on without it (PTY reports ptyHelperNotBundled).
+if ! python3 -I "$ROOT/runtime/root-pty/build.py"; then
+  [[ $mode == release ]] && die "root-pty: libdsh-pty.so did not build"
+  rm -rf "$ROOT/runtime/out-root-pty"
+  echo "build-apk: building without libdsh-pty.so; interactive root PTY will be unavailable" >&2
+fi
+
 # aapt2 to read back what was built (optional).
 aapt2=$(command -v aapt2 || true)
 if [[ -z $aapt2 ]]; then
@@ -239,9 +247,9 @@ for i in "${!flavors[@]}"; do
   (cd "$APP" && eval "${commands[$i]}")
   apk="$OUT/app-$f-$mode.apk"
   [[ -f $apk ]] || die "$f: no APK at $apk"
-  # R8 renaming what ONNX Runtime's JNI looks up by name aborts the app when a call starts.
+  # A missing Flutter registrant crashes startup; renamed ONNX JNI classes crash calls.
   if [[ $mode == release ]]; then
-    python3 -I "$ROOT/tooling/check_apk_jni.py" "$apk" || die "$f: see proguard-rules.pro"
+    python3 -I "$ROOT/tooling/check_apk_jni.py" "$apk" || die "$f: check flutter pub get and proguard-rules.pro"
     ((companion)) && { python3 -I "$ROOT/tooling/companion_pack.py" check "$apk" || die "$f: companion pack"; }
   fi
   if [[ -n $aapt2 ]]; then

@@ -18,7 +18,6 @@ import 'launch/launch_state.dart';
 import 'links/page_links.dart' show registerPageLink, tavernPageLink;
 import 'runtime/local_paths.dart';
 import 'state/agent_backend_state.dart' show AgentBackendChoiceController;
-import 'state/chat_pills_state.dart' show ChatPillsNotifier;
 import 'state/hosts_state.dart' show HostRef;
 import 'state/locale_state.dart';
 import 'state/session_pill_state.dart' show SessionPillNotifier;
@@ -45,7 +44,6 @@ Future<void> _startApp([List<String> args = const []]) async {
     LaunchController.begin(),
     LocalPaths.load(),
     AgentBackendChoiceController.preload(defaultHost: isDesktop ? HostRef.thisComputer : HostRef.local),
-    ChatPillsNotifier.preload(),
     SessionPillNotifier.preload(),
   ]);
   // MIT / OFL notices must ship with the APK, not just the sources.

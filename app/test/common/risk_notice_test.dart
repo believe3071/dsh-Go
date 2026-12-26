@@ -128,7 +128,7 @@ void main() {
 
       await bench.open();
       expect(find.text('始终免确认？'), findsOneWidget);
-      expect(find.text('打开 App、点按、发送、删除都直接做，不再问你。'), findsOneWidget);
+      expect(find.text('打开 App、点按、发送、删除，以及 Android Shell 命令（包括 Root）都会直接执行，不再询问。'), findsOneWidget);
       expect(find.descendant(of: _confirm, matching: find.text('始终免确认')), findsOneWidget);
       expect(find.byType(Checkbox), findsNothing);
       // The danger colour, with its own text colour.

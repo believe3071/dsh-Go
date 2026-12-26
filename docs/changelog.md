@@ -2,6 +2,164 @@
 
 每个版本先中文、后英文。发版时把对应版本的正文（不含版本标题）作为 Release 正文，见 `docs/release.md`。
 
+## 2.3.3 · 2026-12-23
+
+### 中文
+
+- **Skydive 后台屏** 可以搜索并选择要打开的应用，在悬浮窗里实时查看操作。小窗支持拖动、调整大小和最小化。无法显示悬浮窗时，回到 Skydive 页面也能查看预览。应用没能在后台屏打开时会给出提示。
+- **操控权限** 在 Skydive 首页统一管理五项权限。开关自动保存，下次开始实时会话时生效，停止后保留。允许操作 DSH Go 自身后，助手也能点击「停止」和「确认」。
+- **主屏和语音** 首次使用默认选择主屏并打开语音，点「开始」后就能说出任务。已有的屏幕和语音选择会保留。
+- **连接状态** 页面会跟随无障碍和 Shizuku 等通道的连接变化刷新。移除了固定的客户端版本请求头，遇到 403 时会给出更具体的提示。
+
+### English
+
+- **Skydive background screen** Search for an app and watch it run in a floating preview. Drag, resize or minimize the window. An in-page preview is available when the floating window cannot appear. Skydive now tells you if the selected app fails to open on the background screen.
+- **Control permissions** Manage all five switches on the Skydive home screen. Changes are saved for the next live session and persist after you stop. Allowing control of DSH Go lets the assistant tap Stop and Confirm in the app.
+- **Main screen and voice** New users can tap Start and speak their task. Existing screen and voice preferences are preserved.
+- **Connections** Skydive updates its status as accessibility and services such as Shizuku connect or disconnect. The client no longer sends a hardcoded version header, and 403 errors have clearer guidance.
+
+## 2.3.2 · 2026-12-23
+
+### 中文
+
+- **Android 紧急修复** 修复 2.3.1 正式包缺少 Flutter 插件注册代码导致的启动闪退。已安装 2.3.1 且无法打开应用的用户，请下载完整 APK 直接覆盖安装，保留应用数据。请勿卸载或清除数据。
+- **Skydive 实验室** 保留 Shizuku 和自连 ADB 下 UID 2000 与调用包名不匹配的修复。2.3.0 用户可直接增量更新到 2.3.2。
+
+### English
+
+- **Android hotfix** Restored Flutter plugin registration to fix the launch crash in 2.3.1. If you cannot open 2.3.1, install the full APK over it to keep your data. Do not uninstall the app or clear its data.
+- **Skydive Lab** Includes the fix for the UID 2000 package mismatch with Shizuku and wireless ADB. Users on 2.3.0 can update directly to 2.3.2 with a delta.
+
+## 2.3.1 · 2026-12-23
+
+### 中文
+
+- **Android · Skydive 实验室** 修复部分设备使用 Shizuku 或自连 ADB 时，发送第一条指令后因系统校验调用包名与 UID 2000 失败，导致「后台屏」无法启动的问题。已配对的设备无需重新配对。
+
+### English
+
+- **Android · Skydive Lab** Fixed a startup failure on some devices where sending the first instruction with Shizuku or wireless ADB connected triggered a package name mismatch for UID 2000. Existing ADB pairings remain valid.
+
+## 2.3.0 · 2026-12-22
+
+### 中文
+
+欢迎来到 **DSH Go `2.3.0`**！本次版本迎来两大里程碑：Android 端全新实验功能 **Skydive 实验室**正式合入主线，让你能直接与 ChatGPT 实时共享屏幕、开口对话、看它在屏幕上落笔圈画并替你操控手机；与此同时，**macOS（Apple 芯片 / Intel）与 Linux x64 桌面端**正式加入，与 Windows 一起实现桌面三端齐发；蜂巢（Agent Hive）与伙伴小屋也迎来 Super Agent 总控台与 WebDSH / 官方 DSH Desktop 互通升级。
+
+如果 DSH Go 帮到了你，欢迎去 [GitHub 给仓库点一颗 Star](https://github.com/ccch1mneyyy/dsh-go) 支持一下！
+
+#### 新功能
+
+- **重磅实验功能：Skydive 实验室（Android 实时看屏、语音对话、画屏批注与控屏执行）。**
+  - **边看、边说、边操作**：在 Android 端开启 Skydive 并登录支持 Skydive 的 ChatGPT 订阅账号（凭据加密存于本机）后，写下任务或直接留空开口说话，即可将所选屏幕（及可选麦克风）实时共享给 ChatGPT，由它实时看懂屏幕内容、语音回应并直接动手执行操作。
+  - **三种操控方式按需切换**：支持**「后台屏」**（在独立虚拟屏后台干活、你继续正常刷手机，单次任务默认走后台屏）、**「主屏」**（经 Shizuku / 无线 ADB / Root 直控眼前屏幕）与**「主屏 · 无障碍」**（无需 Shizuku，开启系统无障碍即可使用）。
+  - **实时语音、无限画屏批注与双模式可视光标**：支持实时语音外放与随时打断播报、实时字幕展示；AI 可在屏幕上自由落笔圈选与箭头批注（取消笔画数量与点数上限，历史笔画自动合成底图、千级笔画零卡顿，支持一键清除）；提供**「丝滑优先」**（默认，光标滑到位后二次复核安全规则再点击）与**「速度优先」**（零等待即时落点）两种光标手感。
+  - **全新居中展开灵动悬浮岛与严格安全护栏**：与手机操控条共用全新的「先宽后高」平滑展开悬浮岛（告别展开抖动），实时显示共享/等你确认/安全暂停状态；须手动点击「开始」才会开启共享，银行、支付、密码等敏感页面完整沿用手机操控安全规则。
+- **桌面端三平台齐发：新增 macOS（Apple 芯片 & Intel）与 Linux x64，全桌面统一升级。**
+  - **全新 macOS 桌面端（macOS 13+，`.dmg` 双架构）**：原生壳深度适配——系统红绿灯居中融入 40pt 标题栏（全屏/缩放/浅深色切换自动归位）、跟随 App 六语切换的原生菜单栏与 `⌘` 快捷键、单色模板菜单栏图标、`⌘V` 粘贴图/文件与拖拽上传、提示音、登录项自启、关窗收起与 `⌘Q` 优雅停主机，密钥安全存入登录钥匙串；内置 Node 22 与 npm 并支持应用内下载 `.dmg` 校验签名原地更新（暂未 Apple 公证，首次打开请在系统设置放行）。
+  - **全新 Linux x64 桌面端（自包含 `.AppImage` / `.tar.gz`）**：基于 Ubuntu 22.04（glibc 2.35）基线内嵌 Node 22，解压或双击即用，AppImage 升级后自动更新桌面自启项路径。
+  - **Windows 桌面端持续同步（`-setup.exe` / `.zip`）**：与 macOS / Linux 共用统一桌面壳、独立主机与加密网关。
+- **蜂巢（Agent Hive）生态互通与体验全面焕新。**
+  - **接入 WebDSH 与官方 DSH Desktop**：支持与 WebDSH 及官方 DSH Desktop 互通，复用原生会话与插件并支持会话邀请、群成员选择与本地日志补全 ACP 历史。
+  - **同后端多实例成员 & 逐席位精细配置**：同一 Agent 后端可在蜂巢中添加多个独立实例成员，支持按席位独立配置模型、思考深度与工作区，普通成员也可按需拉人协作。
+  - **蜂巢群聊与总览重排**：群聊支持「气泡（默认，顶嵌被回复原话）」与「纯文字」双排版，抬头清晰标注谁问谁、谁回复谁与时间；重构蜂巢总览、成员侧栏与可拖拽时间轴。
+- **伙伴小屋升级为蜂巢 Super Agent 总控台 & 「她一直在」原地对话。**
+  - **Super Agent 总控台与精修视觉**：伙伴小屋可直接作为蜂巢总控台调度多 Agent，工具与蜂巢改用卡片呈现；新增思考与工具过程默认隐藏开关，精修无框三轴与流光表现，聊天页支持按设备记忆「气泡 / 纯文字」。
+  - **「她一直在」看屏吐槽原地续聊**：点她或点看屏吐槽即可原地展开同一条对话（自动带上当时看到的内容）并汇入记忆整理。
+- **媒体生图多渠道拓展**：拓展 **千问、智谱、MiniMax、xAI** 渠道支持，完善媒体与模型配置。
+
+#### 修复
+
+- **蜂巢与跨主机稳定性。** 强化跨主机 Agent 提问/接手/撤回回执与投递顺序，修复蜂巢中继回卷流控死锁与 DSH Remote 重连恢复隐患。
+- **生图、外部 Agent 与 UI 细节修复。** 修复生图审批、Windows / 鸿蒙适配与折叠泄漏；修复外部 Agent 会话列表 1970 时间戳、`acp:dsh` 空白回退与失效临时目录刷屏；修复胶囊/卡片收展换位时露出方形灰底以及 Skydive 纯黑批注色 NaN 闪退问题。
+
+### English
+
+Welcome to **DSH Go `2.3.0`**! This release marks two major milestones: the experimental **Skydive Lab** on Android arrives on `main` — letting ChatGPT view your chosen screen live, talk with you by voice, annotate directly on screen, and operate your phone hands-free — alongside full **macOS (Apple Silicon & Intel)** and **Linux x64** Desktop apps joining Windows for complete three-platform desktop parity, plus Companion Room's upgrade into a Hive Super Agent console and WebDSH / official DSH Desktop integration.
+
+If DSH Go helps your workflow, please consider [giving the repository a Star on GitHub](https://github.com/ccch1mneyyy/dsh-go)!
+
+#### New Features
+
+- **Spotlight — Skydive Lab (Android live screen sharing, voice, on-screen annotations & control).**
+  - **See, speak, and act in real time:** Sign into an eligible ChatGPT subscription (credentials encrypted locally), describe a task or simply start speaking, and share your chosen screen (plus optional microphone) live with ChatGPT so it can see what is on screen, respond by voice, and drive actions directly.
+  - **Three control modes:** Choose **Background display** (operates on an isolated virtual display while you keep using your phone; default for single tasks), **Main screen** (via Shizuku, wireless ADB, or Root), or **Main screen · Accessibility** (works without Shizuku).
+  - **Live voice, unlimited on-screen drawings & dual pointer feel:** Includes live voice with speaker/interrupt controls and captions, unlimited on-screen pen/callout annotations (older strokes flatten onto a backing bitmap for lag-free rendering with one-tap clear), and selectable pointer modes — **Smooth first** (default, glides into place and re-checks safety rules before tapping) or **Speed first** (instant taps).
+  - **Refined floating island & safety guardrails:** Shares the new jitter-free center-expanding floating island with Phone Control to show sharing, approval, and safety-pause states; sharing starts only on explicit tap, and sensitive screens (banking, payments, passwords) inherit all Phone Control safety blocks.
+- **Full Desktop Trio — New macOS (Apple Silicon & Intel) & Linux x64 alongside Windows.**
+  - **macOS Desktop (macOS 13+, Apple Silicon & Intel `.dmg`):** Native shell with vertically centered traffic lights in a 40pt title bar, 6-language localized menu bar with `⌘` shortcuts, monochrome template menu bar icon, `⌘V` image/file paste & drag-and-drop, sound cues, Launch at Login, hide-on-close / clean `⌘Q` host shutdown, Login Keychain storage, bundled Node 22 + npm, and SHA-256/signature-verified in-app `.dmg` updates (not yet Apple-notarized; allow on first launch in System Settings).
+  - **Linux x64 Desktop (`.AppImage` & `.tar.gz`):** Self-contained Ubuntu 22.04 (glibc 2.35) baseline with bundled Node 22 and automatic autostart path updates when upgrading AppImages.
+  - **Windows Desktop (`-setup.exe` & `.zip`):** Continues in lockstep on the shared desktop shell, managed host, and encrypted gateway.
+- **Agent Hive ecosystem & UX overhaul.**
+  - **WebDSH & official DSH Desktop integration:** Interoperates with WebDSH and official DSH Desktop with native session/plugin reuse, session invites, member picking, and local-log ACP history backfill.
+  - **Multi-instance backends & per-seat configuration:** Add multiple instances of the same backend into a Hive, configure model / reasoning effort / workspace per seat, and let members invite peers on demand.
+  - **Refreshed Hive group chat & overview:** Switchable Bubble (default, with embedded reply quotes) and Plain-text styles with explicit sender/recipient headers and timestamps, redesigned overview/member sidebar, and a seekable activity timeline.
+- **Companion Room as Hive Super Agent Console & inline "Always Here" chat.**
+  - **Super Agent hub & UI polish:** Companion Room can orchestrate Hives directly with card-based tool/Hive rows, a default-hide toggle for reasoning/tool traces, refined frameless tri-axis/aurora visuals, and per-device Bubble/Plain-text preference.
+  - **Inline chat from screen commentary:** Tap your companion or a screen remark to expand the same conversation in place (carrying what was seen on screen) and fold it into memory consolidation.
+- **Expanded media channels:** Added **Qwen, Zhipu, MiniMax, and xAI** provider channels for media and models.
+
+#### Fixes
+
+- **Cross-host Hive reliability.** Hardened cross-host delivery receipts, ordering, and recovery; fixed Hive relay backpressure deadlocks and DSH Remote reconnect issues.
+- **Media, external Agents & UI polish.** Fixed image-generation approvals, Windows/OHOS issues, and collapse leaks; fixed 1970 timestamps in external Agent session lists, `acp:dsh` empty fallback, and stale temp-directory spam; fixed gray background flash on capsule expand/collapse and a pure-black annotation NaN crash in Skydive.
+
+## 2.2.0 · 2026-12-20
+
+### 中文
+
+这是 `2.1.2` 之后的一次重量级跨网协同与插件生态升级：为蜂巢带来零依赖自建盲中继、WebRTC P2P 直连升级、无需安装 DSH 的内置 DSH Remote 接入以及桌面端 SSH 蜂巢；原生插件协议升级至 **NA v1.5**，全面打通全接缝本体 UI 插槽、外部 Agent 对话页原生 UI 平权、离线轻沙箱画布与声明式主题包；并打通手机操控与插件 MCP 的多后端共享。
+
+如果 DSH Go 帮到了你，欢迎去 [GitHub 给仓库点一颗 Star](https://github.com/ccch1mneyyy/dsh-go) 支持一下！
+
+#### 新功能
+
+- **跨网自建中继与 P2P 直连、内置 DSH Remote 接入与桌面端 SSH 蜂巢。**
+  - **免登录自建盲中继与 P2P 升级**：新增零依赖加密盲中继服务（`services/gateway-relay`，支持 Node 22 / Docker 与 Cloudflare Workers Durable Objects），端到端 Noise IK 加密透传、中继节点不可见明文，配对链接支持携带中继地址（`&r=`）并支持配对后随时修改；跨网连通后自动在加密通道内升级为 WebRTC P2P 直连降低延迟（鸿蒙端保持纯中继路径）。
+  - **桌面端内置 DSH Remote（免装 DSH）**：桌面独立 `agent-host` 原生集成 `ds-harness-remote` v1 接入，支持邮箱密码 + 2FA、OAuth 扫码、8 位配对码及自建服务端，无需在电脑预装 DSH 即可跨网使用外部 Agent 并参与多主机并发蜂巢。
+  - **同公钥统一路由与多源蜂巢**：手机端按主机身份公钥自动合并局域网配对电脑与同机 DSH Remote 主机，自动按「局域网 → 自建中继 / P2P → DSH Remote」智能回退；单码统一扫描、支持离线主机移除与局域网/跨网可见范围标识。
+  - **桌面端与移动端 SSH 蜂巢**：桌面端新增 SSH 主机卡片，双端均支持将 SSH 主机（含「仅外部 Agent、不装 DSH」模式）一键接入蜂巢（开启前强制 TOFU 主机指纹确认），并补齐移动端配对电脑的中继与 SSH 编辑入口。
+- **NA v1.5 插件自由度拓展与外部 Agent 原生 UI 平权。**
+  - **全接缝本体 UI 插槽**：新增设置中心分组、对话顶栏、空态起始卡、快捷面板、侧边抽屉、终端工具条、概览卡及文件 / 产物 / Diff 上下文入口；所有接缝带来源插件徽标并支持在设置中自由显隐与置顶。
+  - **外部 Agent 对话页全平权**：Claude Code、Codex 与各类 ACP 智能体对话页现可同等使用原生插件插槽、自定义 `/` 斜杠指令、`@` 提及、零 WebView 声明式围栏卡片与常驻 Dock。
+  - **新交互效果、钩子、存储与画布/主题包**：新增 `attach` / 带参 `open` / `prompt` 效果、生命周期钩子、可选发送前钩子（默认关闭、超时自动放行并带市场风险标识）、插件私有 KV 存储与桌面端文件能力；支持声明式主题包（全仓 WCAG 4.5:1 对比度兜底）与离线本地轻沙箱画布（无 WebView 平台自动回退至原生面板，并与网页版插槽自动去重）。
+- **多后端 MCP 共享与插件门控的 Android 底层能力基建。**
+  - **多后端 MCP 共享**：打通 `dsh-go-bridge` 的手机操控 MCP（`phone`）与插件注册的 MCP 服务共享，Claude Code、Codex、Antigravity、Gemini、OpenCode、Qwen 及自定义 ACP 等外部后端现均可直接调用手机操控与插件 MCP 工具。
+  - **插件门控的 Android 通用 Root 基建（默认不自带、不开启）**：DSH Go 应用本身**不附带 Root 能力，也不默认开放 Root 权限**，App 侧对 Root 权限保持严格限制与中性协议门控（停用/卸载对应插件或进入安全模式时立即回收全部授权与进程）；本次仅预留底层插件门控基建，如有进阶需求请在充分了解系统与数据风险的前提下自行探索。
+
+#### 修复
+
+- **外部 Agent 活跃回合停止键修复。** 修复 Claude 等外部 Agent 正在流式输出时因日志窗口裁剪或状态同步遗漏导致状态误回空闲、输入框停止按钮消失的问题，确保活跃回合始终可稳定显示停止键并可靠取消。
+- **桌面端工作区选择兜底修复。** 修复桌面端连接本机引擎添加工作区遇到 `pickerUnavailable` 卡在报错页且无法手动输入路径的问题，本机连接现自动回退至系统文件夹选择窗口，同时支持直接输入路径创建工作区。
+- **DeepSeek 缺 API Key 一键切账号线路。** 修复已登录 DeepSeek 账号但旧对话停留在 API Key 线路导致反复报缺凭据的问题；账号线路存在同名模型时，提示行直接提供一键「改用 DeepSeek 账号」并自动重发本轮。
+
+### English
+
+This release follows `2.1.2` with major cross-network Agent Hive upgrades and a leap forward for the native plugin ecosystem: zero-dependency self-hosted blind relays with WebRTC P2P direct upgrades, built-in DSH Remote support without installing DSH, desktop SSH Hive hosting, the **NA v1.5** plugin expansion (full UI seams, external-agent UI parity, hooks/KV storage, offline sandbox canvases, and declarative theme packs), and multi-backend MCP sharing.
+
+If DSH Go helps your workflow, please consider [giving the repository a Star on GitHub](https://github.com/ccch1mneyyy/dsh-go)!
+
+#### New Features
+
+- **Cross-network self-hosted relay & P2P, built-in DSH Remote, and Desktop SSH Hive.**
+  - **Account-free blind relay & WebRTC P2P upgrade:** Added a zero-dependency encrypted blind relay (`services/gateway-relay` for Node 22/Docker and Cloudflare Workers Durable Objects) with Noise IK end-to-end encryption, `&r=` relay pairing links, post-pairing relay editing, and automatic in-band WebRTC DataChannel P2P upgrades (HarmonyOS stays on pure relay).
+  - **Built-in DSH Remote on Desktop (no DSH required):** `agent-host` now ships a native `ds-harness-remote` v1 adapter supporting email/password + 2FA, OAuth QR sign-in, 8-digit pairing codes, and self-hosted servers so external agents join cross-network Hives without installing DSH.
+  - **Unified public-key routing & multi-source Hives:** Mobile automatically merges LAN-paired computers and matching DSH Remote hosts by 32-byte identity key with smart `LAN → self-hosted relay/P2P → DSH Remote` fallback, unified QR scanning, offline host removal, and clear LAN vs. cross-network indicators.
+  - **Desktop & mobile SSH Hive support:** Added the Desktop SSH hosts card and `joinHive` support across SSH hosts (including Agents-only mode without DSH) with strict TOFU host-key pinning, plus mobile relay/SSH editing for paired computers.
+- **NA v1.5 native plugin expansion & external-agent UI parity.**
+  - **Full native UI seams:** Added plugin mount points across Settings groups, chat headers, empty-state starters, quick panels, drawers, terminal toolbars, overview cards, and file/artifact/diff contexts — all labeled with source plugin badges and user visibility/pinning controls.
+  - **External-agent UI parity:** Native plugin seams, custom `/` commands, `@` mentions, zero-WebView declarative fence cards, and persistent docks now work across Claude Code, Codex, and ACP agent chats.
+  - **Effects, hooks, KV storage, theme packs & sandbox canvases:** Added `attach`, parameterized `open`, and `prompt` effects, lifecycle hooks, opt-in `beforeSend` guards (off by default, fail-open with marketplace risk badges), private KV storage, desktop file capabilities, declarative theme packs with WCAG 4.5:1 contrast guards, and offline sandboxed canvases with automatic non-WebView fallback and web-slot deduplication.
+- **Multi-backend MCP sharing & plugin-gated Android Root foundation.**
+  - **Shared MCP across all Agent backends:** External backends (Claude Code, Codex, Antigravity, Gemini, OpenCode, Qwen, and custom ACP) can now access the Android phone-control MCP (`phone`) and plugin-registered MCP servers through `dsh-go-bridge`.
+  - **Plugin-gated Android Root foundation (restricted & off by default):** DSH Go itself **does not bundle or enable Root access**, and strictly restricts Root permissions on the app side behind neutral plugin capability gating (immediately tearing down active processes and sessions when a plugin is disabled/uninstalled or Safe Mode is entered). This release only provides the underlying gated infrastructure for advanced users to explore at their own discretion after understanding the risks.
+
+#### Fixes
+
+- **Keep active external turns stoppable.** Fixed an issue where streaming external Agent turns (especially Claude Code) could drop back to `idle` and hide the stop button due to feed compaction or state sync gaps, ensuring reliable live status and cancellation.
+- **Desktop workspace folder picker fallback.** Fixed adding a workspace on local Desktop engines stalling on `pickerUnavailable`; local hosts now fall back to the native system folder picker and allow direct typed path creation.
+- **One-tap DeepSeek account switch on missing API key.** When signed into a DeepSeek account while an older chat remains on the API key route, the missing-credential notice now offers a one-tap switch to the DeepSeek account route and retries automatically.
+
 ## 2.1.2 · 2026-12-19
 
 ### 中文

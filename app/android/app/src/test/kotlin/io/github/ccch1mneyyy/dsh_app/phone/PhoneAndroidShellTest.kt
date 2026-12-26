@@ -83,6 +83,7 @@ class PhoneAndroidShellTest {
         assertEquals(command, request.command)
         assertEquals(30_000L, request.timeoutMs)
         assertEquals(100L, checkNotNull(parse("id", mapOf("timeout_ms" to 100))).timeoutMs)
+        assertEquals(60_000L, checkNotNull(parse("id", mapOf("timeout_ms" to 60_000L))).timeoutMs)
         assertEquals(120_000L, checkNotNull(parse("id", mapOf("timeout_ms" to 120_000L))).timeoutMs)
     }
 
@@ -154,17 +155,6 @@ class PhoneAndroidShellTest {
         }
     }
 
-    @Test fun rootBackendRequiresAndAcceptsARealRootUid() {
-        Fixture().use { f ->
-            f.backend = "root"
-            f.uid = 0
-            val out = f.call()
-            assertFalse(out.isError)
-            assertEquals("root", f.asks.single().sentence.substringAfter("（").substringBefore("，"))
-            assertEquals(1, f.dispatches)
-        }
-    }
-
     @Test fun onlyOnceOrTheShellsOwnRoundGrantCanAuthorizeACommand() {
         for (decision in Decision.entries) Fixture().use { f ->
             f.decision = decision
@@ -178,15 +168,29 @@ class PhoneAndroidShellTest {
         }
     }
 
-    @Test fun taskAndAppWaiversAndAlwaysModeNeverSkipOrPersistShellConfirmation() {
+    @Test fun taskAndAppWaiversNeverSkipShellConfirmation() {
         Fixture().use { f ->
             f.tasks.begin()
             f.tasks.waive()
             f.tasks.approve("example.app")
-            f.policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
             repeat(2) { assertFalse(f.call().isError) }
             assertEquals(2, f.asks.size)
             assertEquals(2, f.dispatches)
+        }
+    }
+
+    @Test fun alwaysModeSkipsEveryShellCommandWithoutPersistingARoundGrant() {
+        Fixture().use { f ->
+            f.policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+            repeat(2) { assertFalse(f.call().isError) }
+            assertEquals(0, f.asks.size)
+            assertEquals(2, f.dispatches)
+
+            // Leaving always mode restores confirmation immediately; no round grant was recorded.
+            f.policies = PhonePolicies(confirmMode = ConfirmMode.ASK)
+            assertFalse(f.call().isError)
+            assertEquals(1, f.asks.size)
+            assertEquals(3, f.dispatches)
         }
     }
 
@@ -280,14 +284,35 @@ class PhoneAndroidShellTest {
     }
 
     @Test fun backendAndActualUidMustBeRecognizedBeforeAsking() {
-        for ((backend, uid) in listOf("adb" to 2000, "shizuku" to 0, "shizuku" to 2000,
-                "adb" to 0, "adb" to 10000, "shizuku" to -1, "unknown" to 0)) Fixture().use { f ->
+        for ((backend, uid) in listOf("adb" to 2000, "shizuku" to 0, "shizuku" to 2000, "root" to 0,
+                "root" to 2000, "adb" to 0, "adb" to 10000, "shizuku" to -1, "unknown" to 0)) Fixture().use { f ->
             f.backend = backend
             f.uid = uid
-            val valid = (backend == "adb" && uid == 2000) || (backend == "shizuku" && uid in setOf(0, 2000))
+            val valid = (backend == "adb" && uid == 2000) ||
+                (backend == "shizuku" && uid in setOf(0, 2000)) ||
+                (backend == "root" && uid == 0)
             assertEquals(!valid, f.call().isError)
             assertEquals(if (valid) 1 else 0, f.asks.size)
             assertEquals(if (valid) 1 else 0, f.dispatches)
+        }
+    }
+
+    @Test fun roundGrantIsIsolatedPerBackendAndUid() {
+        Fixture().use { f ->
+            f.backend = "shizuku"
+            f.uid = 2000
+            f.decision = Decision.ALLOW_APP_FOR_TASK
+            assertFalse(f.call().isError)
+            assertEquals(1, f.asks.size)
+            // Same backend+uid reuses round grant.
+            assertFalse(f.call().isError)
+            assertEquals(1, f.asks.size)
+            // Escalating to root uid 0 within the same turn must ask again.
+            f.backend = "root"
+            f.uid = 0
+            f.decision = Decision.ALLOW_ONCE
+            assertFalse(f.call().isError)
+            assertEquals(2, f.asks.size)
         }
     }
 

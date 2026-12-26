@@ -36,6 +36,11 @@ on:
         required: false
         default: false
         type: boolean
+      side:
+        description: Build the side-by-side test package (applicationId *.test)
+        required: false
+        default: false
+        type: boolean
       build_number:
         description: versionCode to build with (default is the build minute, tooling/build_number.py)
         required: false
@@ -55,7 +60,7 @@ env:
   GRADLE_VERSION: 9.3.1
   # Bound the JVM so parallel CI jobs on one host do not OOM; also disables VFS
   # watching, which crashes daemons that share a checkout between jobs.
-  GRADLE_OPTS: -Xmx2560m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
+  GRADLE_OPTS: -Xmx6g -XX:MaxMetaspaceSize=1024m -XX:ReservedCodeCacheSize=512m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
 
 jobs:
   apk:
@@ -281,6 +286,7 @@ jobs:
           extra=()
           [ "$HAS_COMPANION" = "true" ] || extra+=(--no-companion)
           if [ -n "$BUILD_NUMBER" ]; then extra+=(-n "$BUILD_NUMBER"); fi
+          if [ "${{ inputs.side }}" = "true" ]; then extra+=(--side); fi
           tooling/build-apk.sh --build-name "$VERSION_NAME" "${extra[@]}"
 
       # Android generates a fresh debug key when none exists, and a beta build
@@ -336,6 +342,26 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           cat "$out/SHA256SUMS"
 
+      # side=true builds carry the .test package id and cannot be a formal update;
+      # release_assets.py refuses them via check_package, so skip the manifest.
+      - name: Write update.json manifest
+        if: ${{ !inputs.side }}
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          OUT: ${{ steps.assets.outputs.out }}
+          RELEASE_APK: ${{ steps.assets.outputs.release }}
+        run: |
+          set -euo pipefail
+          manifest_dir=$(mktemp -d)
+          python3 tooling/release_assets.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --version "$VERSION_NAME" \
+            --delta-from 0 \
+            --out "$manifest_dir" \
+            "arm64=$OUT/$RELEASE_APK"
+          cp "$manifest_dir/update.json" "$OUT/update.json"
+          cat "$OUT/update.json"
+
       - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks" app/android/key.properties
@@ -347,6 +373,7 @@ jobs:
           path: |
             ${{ steps.assets.outputs.out }}/dsh-go-*.apk
             ${{ steps.assets.outputs.out }}/SHA256SUMS
+            ${{ steps.assets.outputs.out }}/update.json
           retention-days: 14
 
       - name: Attach them to the release
@@ -377,6 +404,7 @@ jobs:
           assets=("$OUT/$RELEASE_APK")
           [ -n "$DEBUG_APK" ] && assets+=("$OUT/$DEBUG_APK")
           assets+=("$OUT/SHA256SUMS")
+          [ -f "$OUT/update.json" ] && assets+=("$OUT/update.json")
           gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY"
 
       - name: Publish the release

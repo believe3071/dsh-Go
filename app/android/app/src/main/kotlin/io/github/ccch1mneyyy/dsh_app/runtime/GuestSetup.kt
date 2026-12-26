@@ -45,6 +45,13 @@ object GuestSetup {
         |- 没点名界面载体时，手机上的默认目标是 dsh-go 原生界面；先确定载体再选技能，不要按加载顺序决定。
         |- dsh-go 原生插件不是 Cordis bundle：目录在 `${'$'}DSH_HOME/dsh-go/plugins/`，安装用 `dsh plugin --profile web add`；官方技能里的「工作区建包 + plugin_manager install_bundle」只用于 Cordis 插件，两套不要混用。
         |- 用户报障、排查问题、写 bug 反馈时加载 `dsh-go-support` 技能：它教你怎么读本机诊断、按症状定位、生成脱敏的 issue 草稿。
+""" +
+        // l10n:keep agent prompt
+        """        |
+        |## Root 自检
+        |
+        |- 先测 bash（不信裸 `id`，proot 会伪造 0）：`C=${'$'}(sed -n 's/^CapEff:[[:space:]]*//p' /proc/self/status); [ ${'$'}((16#${'$'}C & 0x200000)) -ne 0 ]`；成立即 bash 已是真 root，直接用 bash 跑（不套 `su -c`，真机根在 `/proc/1/root`）。
+        |- 否则用 `android_shell` 跑 `id -u` 只看返回 JSON 顶层 `uid`：`0` 才是 root（走该工具，不套 `su -c`），`2000` 是 ADB/Shizuku 非 root；`rootUnavailable`/`su` 失败提醒查 App 门禁解锁和 Root 管理器（KernelSU/Magisk/APatch）授权。两者皆无则告知当前无 root。
         |""").trimMargin()
 
     private val AGENTS_MD_EN = """
@@ -63,6 +70,11 @@ object GuestSetup {
         |- If the user does not specify an interface, the default target on the phone is the dsh-go native interface. Identify the interface first, then choose a skill; do not choose based on loading order.
         |- dsh-go native plugins are not Cordis bundles: their directory is `${'$'}DSH_HOME/dsh-go/plugins/`, and they are installed with `dsh plugin --profile web add`. The official skills' "create a package in the workspace + plugin_manager install_bundle" workflow is only for Cordis plugins; do not mix the two.
         |- When the user reports an issue, when troubleshooting, or when writing a bug report, load the `dsh-go-support` skill: it explains how to read local diagnostics, investigate by symptom, and generate a redacted issue draft.
+        |
+        |## Root check
+        |
+        |- Probe bash first (bare `id` can be faked by proot): `C=${'$'}(sed -n 's/^CapEff:[[:space:]]*//p' /proc/self/status); [ ${'$'}((16#${'$'}C & 0x200000)) -ne 0 ]`; if true bash already has real root — run it directly (no `su -c`; real Android root is `/proc/1/root`).
+        |- Otherwise run `id -u` via `android_shell` and read only the top-level `uid` in the JSON result: `0` is root (use that tool, no `su -c`); `2000` is non-root ADB/Shizuku; on `rootUnavailable`/su failure remind the user to unlock Root in the App and grant this App in the root manager (KernelSU/Magisk/APatch). If neither works, say plainly there is no root.
         |""".trimMargin()
 
     /**

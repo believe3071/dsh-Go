@@ -77,12 +77,12 @@ class ShellJobCoreTest {
     }
 
     @Test fun invalidUtf8DoesNotExpandTheByteBudget() {
-        val child = Child(ByteArray(70_000) { 0xff.toByte() })
+        val child = Child(ByteArray(ShellProtocol.MAX_OUTPUT_BYTES + 10_000) { 0xff.toByte() })
         val core = ShellJobCore { _, _ -> child }
         try {
             core.start("job", "command", 2000)
             val text = finished(core)["stdout"] as String
-            assertEquals(65_536, text.toByteArray(Charsets.UTF_8).size)
+            assertEquals(ShellProtocol.MAX_OUTPUT_BYTES, text.toByteArray(Charsets.UTF_8).size)
             assertFalse(text.contains('\ufffd'))
         } finally { core.destroy() }
     }
@@ -240,7 +240,7 @@ class ShellJobCoreTest {
         try {
             assertEquals("invalidArguments", core.start("../bad", "command", 1000)["errorCode"])
             assertEquals("invalidCommand", core.start("job", "\u0000", 1000)["errorCode"])
-            assertEquals("invalidTimeout", core.start("job", "command", 60_001)["errorCode"])
+            assertEquals("invalidTimeout", core.start("job", "command", 120_001)["errorCode"])
             assertEquals(0, launches.get())
         } finally { core.destroy() }
     }
@@ -291,5 +291,32 @@ class ShellJobCoreTest {
         val core = ShellJobCore { _, _ -> Child() }
         try { assertEquals("jobNotFound", core.poll("unknown")["errorCode"]) }
         finally { core.destroy() }
+    }
+
+    @Test fun completedJobRemainsPollableAfterNextJobStarts() {
+        val secondChild = Child("second".toByteArray(), waitUntilKilled = true)
+        val launches = AtomicInteger()
+        val core = ShellJobCore { _, _ ->
+            if (launches.incrementAndGet() == 1) Child("first".toByteArray()) else secondChild
+        }
+        try {
+            core.start("job-1", "echo first", 1000)
+            val done1 = finished(core, "job-1")
+            assertEquals("first", done1["stdout"])
+
+            // Starting job-2 must not lose job-1's terminal snapshot for a late poller.
+            val started2 = core.start("job-2", "echo second", 2000)
+            assertEquals(true, started2["ok"])
+            assertTrue(secondChild.prepared.await(1, TimeUnit.SECONDS))
+            assertEquals("busy", core.start("job-3", "echo third", 1000)["errorCode"])
+
+            val latePoll1 = core.poll("job-1")
+            assertEquals(true, latePoll1["done"])
+            assertEquals("first", latePoll1["stdout"])
+            assertEquals(0, latePoll1["exitCode"])
+
+            core.cancel("job-2")
+            finished(core, "job-2")
+        } finally { core.destroy() }
     }
 }

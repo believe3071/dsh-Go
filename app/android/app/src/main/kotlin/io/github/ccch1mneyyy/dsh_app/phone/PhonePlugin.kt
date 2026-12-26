@@ -1,6 +1,7 @@
 package io.github.ccch1mneyyy.dsh_app.phone
 
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
+import io.github.ccch1mneyyy.dsh_app.root.RootAccessGate
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundPreview
 import android.app.Activity
@@ -457,33 +458,11 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                     result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
                 } else if (enabled && !control.isEnabled()) {
                     result.success(mapOf("ok" to false, "errorCode" to "disabled"))
+                } else if (enabled && backend == "root" && !RootAccessGate.get(appContext).refresh().unlocked) {
+                    result.success(mapOf("ok" to false, "errorCode" to "rootPluginRequired"))
                 } else async(result, shortControl = true) { control.shell.configure(enabled, backend!!) }
             }
             "androidShellRequestPermission" -> async(result) { control.shell.requestShizukuPermission() }
-            "requestRootShellAuthorization" -> async(result) { control.shell.requestRootAuthorization() }
-            "setRootShellMode" -> {
-                val args = call.arguments as? Map<*, *>
-                val mode = args?.get("mode") as? String
-                if (args?.keys != setOf("mode") || mode !in setOf("original", "safe", "full")) {
-                    result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
-                } else async(result, shortControl = true) { control.shell.setRootShellMode(mode!!) }
-            }
-            "setRootShellAllowedCommands" -> {
-                val args = call.arguments as? Map<*, *>
-                val commands = args?.get("commands") as? List<*>
-                if (args?.keys != setOf("commands") || commands == null || commands.any { it !is String }) {
-                    result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
-                } else async(result, shortControl = true) {
-                    control.shell.setRootShellAllowedCommands(commands.filterIsInstance<String>().toSet())
-                }
-            }
-            "setRootShellSdcardAllowed" -> {
-                val args = call.arguments as? Map<*, *>
-                val on = args?.get("on") as? Boolean
-                if (args?.keys != setOf("on") || on == null) {
-                    result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
-                } else async(result, shortControl = true) { control.shell.setRootShellSdcardAllowed(on) }
-            }
             "androidShellStartPairing" -> async(result) { control.shell.startAdbPairing() }
             "androidShellPair" -> {
                 val args = call.arguments as? Map<*, *>
@@ -568,22 +547,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 }
             }
             "openAccessibilitySettings" -> result.success(startActivity(control.accessibilitySettingsIntent()))
-            "setShellMode" -> {
-                val mode = ShellMode.of(call.argument<String>("mode"))
-                control.setShellMode(mode)
-                result.success(linkedMapOf("ok" to true, "mode" to mode.key))
-            }
-            "setAllowedCommands" -> {
-                val list = call.argument<List<String>>("commands").orEmpty()
-                    .filter { name -> ShellCommands.CATALOG.any { it["name"] == name } }
-                    .toSet()
-                control.setAllowedCommands(list)
-                result.success(linkedMapOf("ok" to true, "count" to list.size))
-            }
-            "setSdcardAllowed" -> {
-                control.setSdcardAllowed(call.argument<Boolean>("on") ?: false)
-                result.success(mapOf("ok" to true))
-            }
             "openAppDetails" -> result.success(startActivity(control.appDetailsIntent()))
             "testScreen" -> async(result) { control.testScreen() }
             "setBackgroundMode" -> {

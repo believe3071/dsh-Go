@@ -11,23 +11,35 @@ class _AgentFeeds {
   final void Function(AgentChannelPush push) _push;
   final HiveNode node;
   HiveLink? _link;
+  int _linkEpoch = 0;
 
   /// The Host's node, as it named itself when this link began.
   String? host;
+  bool get isLinked => _link != null;
   final _early = <List<Object?>>[]; // frames ahead of the answer that names the Host
   final _sessions = <String, _SessionFeed>{};
 
   void linked(String host, void Function(List<Object?> frame) write) {
     this.host = host;
-    _link = node.link(host, write);
-    _early
-      ..forEach(_link!.receive)
-      ..clear();
+    final epoch = ++_linkEpoch;
+    final link = node.link(host, write);
+    if (_linkEpoch != epoch) {
+      link.down();
+      return;
+    }
+    _link = link;
+    final early = _early.toList(growable: false);
+    _early.clear();
+    for (final frame in early) {
+      if (_linkEpoch != epoch) break;
+      link.receive(frame);
+    }
   }
 
   void receive(List<Object?> frame) => _link == null ? _early.add(frame) : _link!.receive(frame);
 
   void down() {
+    _linkEpoch++;
     _early.clear();
     _link?.down();
     _link = null;
@@ -73,7 +85,7 @@ class _SessionFeed {
   final String key;
   final String feed;
   final void Function(AgentChannelPush push) _push;
-  final _copy = Feed(epoch: '', maxEntries: 20000); // as many as the Host keeps
+  final _copy = Feed(epoch: '', maxEntries: 20001); // Host MAX_LOG + 1 host.state slot
   FeedSubscription? _sub;
   Completer<void>? _ready;
 
@@ -82,6 +94,7 @@ class _SessionFeed {
 
   /// How far whoever attached has been told; null while nobody listens.
   int? _told;
+  bool _resetPending = false;
   JsonMap? _state;
 
   bool get followed => _sub != null;
@@ -103,6 +116,7 @@ class _SessionFeed {
   /// another, but says nothing until somebody attaches again.
   void pause() {
     _told = _aim = null;
+    _resetPending = false;
     if (_ready?.isCompleted ?? false) _ready = null;
   }
 
@@ -116,6 +130,7 @@ class _SessionFeed {
     if (change.reset) {
       _copy.restart(change.epoch, change.floor ?? 0);
       _state = null;
+      if (_told == null) _resetPending = true;
     }
     _copy.accept(entries);
     _aim ??= change.head;
@@ -145,12 +160,22 @@ class _SessionFeed {
   ];
 
   AgentAttachment attachment(JsonMap view) {
+    // Seed state from the attach view when a trimmed feed predates `host.state`
+    // so subsequent delta pushes keep the active turn target for cancel.
+    _state ??= {
+      if (view.containsKey('instanceId')) 'instanceId': view['instanceId'],
+      if (view.containsKey('activeTurn')) 'activeTurn': view['activeTurn'],
+      if (view.containsKey('cost')) 'cost': view['cost'],
+    };
     final at = _copy.head;
+    _resetPending = false;
     // Whoever attached takes the log in before it is told what came since.
     Timer.run(() {
       if (_sub == null || _aim == null) return;
+      final reset = _resetPending;
+      _resetPending = false;
       _told = at;
-      _tell();
+      _tell(reset: reset);
     });
     return AgentAttachment.fromJson({...view, ...?_state, 'events': _eventsAfter(0)});
   }

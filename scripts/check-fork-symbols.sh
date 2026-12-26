@@ -8,42 +8,33 @@ check() {
   grep -qF "$sym" "$file" || { echo "MISSING SYMBOL '$sym' in $file"; fail=1; }
 }
 K=app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone
-check $K/ShellGuard.kt 'object ShellGuard'
-check $K/ShellGuard.kt 'fun judge('
-check $K/shell/RootShellExecutor.kt ': PhoneShellExecutor'
-check $K/shell/RootShellExecutor.kt 'ShellGuard.judge('
-check $K/shell/RootShellExecutor.kt 'RootProcess.launchRedirected'
-check $K/shell/AndroidShellController.kt 'RootShellExecutor(this.context, onChanged)'
-check $K/shell/AndroidShellController.kt 'root.execute(ownerId, command, timeoutMs, ::wanted, confirm)'
+R=app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/root
 check $K/PhoneControl.kt 'shell.execute(ownerId, command, timeoutMs, live, confirm)'
 check $K/PhoneToolCatalog.kt 'const val ANDROID_SHELL'
 if grep -qF 'const val SHELL = "shell"' "$K/PhoneToolCatalog.kt" || grep -qF '            SHELL,' "$K/PhoneToolCatalog.kt"; then
   echo 'UNEXPECTED extra shell tool: Android Shell must reuse android_shell'
   fail=1
 fi
-check app/lib/phone/phone_channel.dart 'setShellMode'
-check app/lib/phone/phone_channel.dart 'PhoneShellStatus'
-check app/lib/state/phone_state.dart 'shell'
+# 上游插件门控 Root 子系统（main 的 Root 能力完全跟随上游）
+check $R/RootAccessGate.kt 'class RootAccessGate'
+check $R/RootController.kt 'class RootController'
+check $R/RootController.kt 'unlockWithoutPlugin'
+check app/lib/root/root_channel.dart 'setUnlockWithoutPlugin'
+check $R/RootHostMain.kt 'object RootHostMain'
+check $R/RootPtyManager.kt 'class RootPtyManager'
+check $K/shell/ShellRootBackend.kt 'class ShellRootBackend'
+check app/lib/state/root_state.dart 'localRootUnlockedProvider'
 # chroot 启动引擎与 su 路径解析（KSU/Magisk/APatch 全靠 SuPath 的候选表）
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'object ChrootLaunch'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'SuPath.cached'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/SuPath.kt 'object SuPath'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/SuPath.kt '/data/adb/ksu/bin/su'
-# 两个胶囊开关（终端胶囊 / 会话胶囊，各自独立）
-check app/lib/state/chat_pills_state.dart 'chatPillsVisibleProvider'
-check app/lib/state/chat_pills_state.dart 'class ChatPillsNotifier'
+# 会话胶囊开关（独立功能，与已移除的终端档位胶囊无关）
 check app/lib/state/session_pill_state.dart 'sessionPillVisibleProvider'
 check app/lib/state/session_pill_state.dart 'class SessionPillNotifier'
-check app/lib/ui/chat/dock/root_pill.dart 'class RootPill'
-check app/lib/ui/phone/shell_permissions_page.dart 'class ShellPermissionsPage'
 check app/lib/ui/plugins/plugin_translate.dart 'class PluginTranslator'
 check app/lib/ui/plugins/plugin_translate.dart 'class TranslatableDescription'
-# 引用关系：页面/胶囊/翻译被真正挂上去
-check app/lib/ui/chat/dock/chat_dock.dart 'root_pill.dart'
-check app/lib/ui/chat/chat_screen.dart 'root_pill.dart'
-check app/lib/ui/settings/settings_screen.dart 'shell_permissions_page.dart'
-check app/lib/ui/settings/index/spots.dart 'phoneShell'
-check app/lib/ui/settings/index/settings_pages.dart 'SettingsPageId.phoneShell'
+# 引用关系：翻译被真正挂到详情页
 check app/lib/ui/plugins/plugin_detail_sheet.dart 'plugin_translate.dart'
 # 只读条也挂在 PetPerch 上（由 patch-readonly-perch.py 注射，宠物不再悬空）
 check app/lib/ui/chat/chat_screen.dart 'PerchKind.composer, child: ReadOnlyBar'

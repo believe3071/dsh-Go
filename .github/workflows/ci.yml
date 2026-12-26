@@ -648,6 +648,9 @@ jobs:
           (cd app && flutter pub get --enforce-lockfile && python3 tool/l10n_merge.py --no-gen && flutter gen-l10n)
       - name: Replay fifteen fixtures without a model service
         if: ${{ !cancelled() && needs.changes.outputs.memory == 'true' }}
+        env:
+          # Keep dart test's implicit pub check on the same mirror used to prepare dsh_client's lockfile.
+          PUB_HOSTED_URL: https://pub.flutter-io.cn
         run: >-
           python3 tooling/companion/replay-memory.py
           --engine-report "$RUNNER_TEMP/companion-engine.xml"
@@ -700,7 +703,7 @@ jobs:
       # Without the Flutter build task: it compiles the Dart side for the APK, close to a
       # minute, and the JVM tests read none of it.
       - working-directory: app/android
-        run: gradle --stacktrace :app:testArm64DebugUnitTest -x :app:compileFlutterBuildArm64Debug
+        run: gradle --stacktrace -Pkotlin.daemon.jvmargs=-Xmx2g :app:testArm64DebugUnitTest -x :app:compileFlutterBuildArm64Debug
       - name: Compare simulated phone wait policies
         run: |
           python3 tooling/phone_compare.py app/build/reports/phone-benchmark/core-baseline.tsv app/build/reports/phone-benchmark/core-runtime.tsv --format tsv --output app/build/reports/phone-benchmark/core-wait-comparison.tsv

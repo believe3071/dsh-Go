@@ -198,7 +198,7 @@
   "phoneConfirmAlwaysHint": "묻지 않고 바로 작업해요",
   "phoneConfirmTitle": "확인 방식",
   "phoneConfirmAlwaysTitle": "확인을 항상 생략할까요?",
-  "phoneConfirmAlwaysBody": "앱 열기, 탭, 전송, 삭제가 묻지 않고 바로 실행돼요.",
+  "phoneConfirmAlwaysBody": "앱 열기, 탭, 보내기, 삭제뿐 아니라 Android Shell 명령(Root 포함)도 묻지 않고 실행합니다.",
   "phoneConfirmSaveFailed": "변경하지 못했어요. 잠시 후 다시 시도해 주세요.",
   "phoneEnableFailed": "켜지 못했어요. 잠시 후 다시 시도해 주세요.",
   "phoneDisableFailed": "끄지 못했어요. 잠시 후 다시 시도해 주세요.",
