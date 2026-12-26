@@ -146,7 +146,7 @@ test('pi holds a channel as its own provider key or as a custom endpoint, and le
   await f.run({ op: 'channel-save', name: 'Relay', endpoints: { responses: 'https://relay.example.com/v1' }, models: ['m1', 'm2'], key: OTHER });
   assert.deepEqual((await f.run({ op: 'channel-use', channelId: 'relay', backend: 'acp:pi', on: true })).result.channel.uses, ['acp:pi']);
   assert.deepEqual(f.piModels()['dsh-go-relay'], { name: 'Relay', baseUrl: 'https://relay.example.com/v1', api: 'openai-responses', apiKey: OTHER,
-    models: [{ id: 'm1' }, { id: 'm2' }] });
+    models: [{ id: 'm1', contextWindow: 1048576 }, { id: 'm2', contextWindow: 1048576 }] });
   await f.run({ op: 'channel-use', channelId: 'relay', backend: 'acp:pi', on: false });
   assert.deepEqual(f.piModels(), {});
 });
