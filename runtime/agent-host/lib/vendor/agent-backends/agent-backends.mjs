@@ -26257,7 +26257,7 @@ async function openCodexSession(deps) {
     debug,
     ...deps.auth === void 0 ? {} : { account: () => deps.auth.account() },
     mappedModels: () => Object.entries(channelModels).map(([id, actual]) => ({ id, label: actual })),
-    customChannel: launch.provider !== void 0,
+    customChannel: deps.customChannel === true,
     actualModel
   });
   const sideQueries = createCodexSideQuery({ hub, settings, cwd: opened.cwd, clock, threadId: () => threadId, closed: () => disposing || permanentlyLost, debug });
@@ -26999,6 +26999,7 @@ async function prepareCodexRuntime(target, host, options = {}) {
       auth,
       channels,
       channelModels,
+      customChannel: launch.provider !== void 0,
       codexHome: resolve4(settings.cwd, str3(hub.info?.codexHome) || codexHomeDir(settings.env)),
       catalogSource: catalogSource(settings.env, hub.info?.codexHome),
       ...startNotices === void 0 ? {} : { startNotices },
