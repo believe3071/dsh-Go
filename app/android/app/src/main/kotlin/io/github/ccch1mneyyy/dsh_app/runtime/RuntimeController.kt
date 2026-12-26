@@ -280,10 +280,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     private fun chrootEngine(): DirectLaunch.Preference {
         val available = chrootEngineUnavailable() == null
         return DirectLaunch.Preference(
-            // On by default where root/chroot/setpriv exist: chroot -> tawcroot -> proot.
-            // A start that never gets DSH up marks K_CHROOT_FAILED so tawcroot takes over.
+            // On by default unless another launch method was chosen: chroot -> tawcroot -> proot.
+            // Revoking root only affects this run's chrootReady, never the user's saved preference.
             saved = if (prefs.contains(K_CHROOT_ENGINE)) prefs.getBoolean(K_CHROOT_ENGINE, false)
-                else available && !prefs.getBoolean(K_DIRECT_ENGINE, false),
+                else !prefs.getBoolean(K_DIRECT_ENGINE, false),
             available = available,
             failedRuntime = prefs.getString(K_CHROOT_FAILED, null),
             runtime = runCatching { manifest.runtimeVersion }.getOrNull(),

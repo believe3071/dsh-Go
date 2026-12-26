@@ -132,7 +132,7 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
           key: const ValueKey('root-engine'),
           title: l10n.phoneRootEngine,
           subtitle: rootHint,
-          value: status.rootEngineEnabled,
+          value: status.rootEngineEnabled && status.rootEngineAvailable && status.chrootEngineEnabled && !rootFallback,
           onChanged: rootEnabled ? _changeRoot : null,
         ),
       ],

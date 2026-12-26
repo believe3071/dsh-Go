@@ -177,6 +177,23 @@ object RootfsSelfHeal {
 
     private fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 
+    /**
+     * A root:root 0600 credentials file left by a uid-0 guest can still be renamed without root:
+     * rename(2) checks write permission on the parent directory (.dsh, owned by the app uid), not
+     * the file owner. Moving it aside keeps the old secrets intact for recovery and lets a fresh
+     * app-owned credentials file be created instead of failing EACCES on startup. Returns the
+     * backup path when renamed, null when the file is already readable or the rename failed.
+     */
+    fun moveAsideUnreadableCredentials(file: File): File? {
+        if (!file.exists() || file.canRead()) return null
+        val parent = file.parentFile ?: return null
+        if (!parent.isDirectory) return null
+        var backup = File(parent, file.name + ".root-backup")
+        if (backup.exists()) backup = File(parent, file.name + ".root-backup-" + System.currentTimeMillis())
+        // rename 会保留原 0600/000 权限位；补属主读位，保证备份归当前用户可读且密钥内容不变。
+        return if (file.renameTo(backup)) backup.also { it.setReadable(true, true) } else null
+    }
+
     /** [replaced] is false when even the parent directory refused the rename. */
     data class TmpReset(val replaced: Boolean, val stale: File?)
 

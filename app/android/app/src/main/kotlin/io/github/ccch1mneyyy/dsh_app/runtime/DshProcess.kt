@@ -96,6 +96,17 @@ class DshProcess(
      */
     fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, rootEngine: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
+        // Resolve su at most once per launch: credential/tmp reclaim, bin self-heal and chroot
+        // all share one result so a refused root does not raise or time out three probes.
+        var suProbed = false
+        var cachedSu: String? = null
+        fun resolveSuOnce(): String? {
+            if (!suProbed) {
+                cachedSu = SuPath.resolve(context) { line -> listener.onLog(line, "system") }
+                suProbed = true
+            }
+            return cachedSu
+        }
         // Priority: chroot > tawcroot > Direct > PRoot. All three opt-ins need PRoot's
         // fake hard links gone, and safe mode always boots the compatible PRoot path.
         val chrootWanted = chrootEngine && !safe
@@ -105,8 +116,10 @@ class DshProcess(
         val tawcCheck = !safe && (tawcEngine || chrootWanted)
         val tawcMissing = if (tawcCheck) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
         val tawcReady = tawcWanted && !tawcFailed && tawcMissing == null
-        var selection = if (chrootReady || tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
-            else DirectLaunch.select(rootfs, directEngine && !chrootWanted, safe, directFailed)
+        // chrootWanted 也要触发兼容性选择：chroot 这次不可用（例如撤 root）时要能继续落到 tawcroot。
+        var selection = if (directSelectionRequested(chrootWanted, tawcReady, directEngine))
+            DirectLaunch.select(rootfs, requested = true, safe = false)
+            else DirectLaunch.select(rootfs, false, safe, directFailed)
         // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
         val cleanup = reapStrays(allowObservationGap = true)
@@ -146,7 +159,7 @@ class DshProcess(
         if (!pidGone || !tmpUsable || !credUsable) {
             val appUid = context.applicationInfo.uid
             listener.onLog("[dsh-app] rootfs is root-owned; asking su to hand it back", "system")
-            val su = SuPath.resolve(context) { line -> listener.onLog(line, "system") }
+            val su = resolveSuOnce()
             if (su != null && RootfsSelfHeal.reclaim(rootfs, appUid, su)) {
                 listener.onLog("[dsh-app] rootfs ownership handed back to uid $appUid", "system")
                 pidGone = pidFile.delete() || !present(pidFile)
@@ -169,7 +182,20 @@ class DshProcess(
                 }
             }
             if (!tmpUsable) listener.onLog("[dsh-app] /tmp is not writable and could not be replaced", "system")
-        if (!credUsable) listener.onLog("[dsh-app] credentials are still unreadable after ownership reclaim", "system")
+            if (!credUsable) {
+                val backup = RootfsSelfHeal.moveAsideUnreadableCredentials(credentialsFile)
+                if (backup != null) {
+                    credUsable = credentialsReadable()
+                    listener.onLog(
+                        "[dsh-app] moved unreadable root-owned credentials aside to ${backup.name} (backup kept; fresh file will be created)",
+                        "system",
+                    )
+                }
+            }
+        }
+        check(credUsable) {
+            "root/.dsh/.credentials.yaml is unreadable by the app and root was not granted to reclaim it; " +
+                "grant root once to restore ownership, or move that file aside to start fresh"
         }
         // Before any launcher: a fresh/tampered rootfs can lose its executable bits,
         // which would fail as exit 126 in proot, tawcroot and chroot alike. The stamp
@@ -182,7 +208,7 @@ class DshProcess(
             // A root-owned bin tree defeats the app-uid chmod; su is usually available in
             // exactly the setups that produced the root-owned files, so retry once.
             listener.onLog("[dsh-app] rootfs self-heal failed on: ${healed.failed.joinToString(", ")}; asking su to repair", "system")
-            val su = SuPath.resolve(context) { line -> listener.onLog(line, "system") }
+            val su = resolveSuOnce()
             if (su != null && RootfsSelfHeal.reclaim(rootfs, context.applicationInfo.uid, su)) {
                 healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
             }
@@ -265,7 +291,7 @@ class DshProcess(
         // Preferred chroot runs chroot -> tawcroot -> proot on failure; a manual switch never falls back to chroot.
         var chrootPlan: ChrootLaunch.Plan? = null
         if (chroot) {
-            val chrootSu = SuPath.resolve(context) { line -> listener.onLog(line, "system") }
+            val chrootSu = resolveSuOnce()
             if (chrootSu == null) {
                 listener.onLog("[dsh-app] chroot fallback: no su returned uid 0", "system")
                 directFallbackReason = ChrootLaunch.NO_SU
@@ -282,8 +308,8 @@ class DshProcess(
             }
         }
         val target = resolveLaunchTarget(
-            chrootWanted = chrootReady && selection.direct,
-            chrootUsableNow = chrootPlan != null,
+            chrootWanted = chrootWanted,
+            chrootUsableNow = chroot && chrootPlan != null,
             tawcManual = tawcWanted && !tawcFailed,
             tawcUsable = !tawcFailed && tawcMissing == null,
             directManual = directEngine && !directFailed && !safe,
@@ -703,6 +729,9 @@ class DshProcess(
          * Preferred chroot degrades chroot -> tawcroot -> proot. Manual non-chroot choices
          * (tawcroot / Direct / proot) are honoured and never fall back into chroot.
          */
+        internal fun directSelectionRequested(chrootWanted: Boolean, tawcReady: Boolean, directEngine: Boolean): Boolean =
+            chrootWanted || tawcReady || directEngine
+
         internal fun resolveLaunchTarget(
             chrootWanted: Boolean,
             chrootUsableNow: Boolean,
