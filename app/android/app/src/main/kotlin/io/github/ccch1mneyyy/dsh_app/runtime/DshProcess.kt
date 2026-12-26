@@ -117,8 +117,9 @@ class DshProcess(
         val tawcMissing = if (tawcCheck) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
         val tawcReady = tawcWanted && !tawcFailed && tawcMissing == null
         // chrootWanted 也要触发兼容性选择：chroot 这次不可用（例如撤 root）时要能继续落到 tawcroot。
-        var selection = if (directSelectionRequested(chrootWanted, tawcReady, directEngine))
-            DirectLaunch.select(rootfs, requested = true, safe = false)
+        // safe 模式始终走兼容 PRoot：按 direct 选路会把同路径别名 bind 混进 PRoot 参数并漏掉其 DNS 选项。
+        var selection = if (!safe && directSelectionRequested(chrootWanted, tawcReady, directEngine))
+            DirectLaunch.select(rootfs, requested = true, safe = false, failed = directFailed)
             else DirectLaunch.select(rootfs, false, safe, directFailed)
         // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
