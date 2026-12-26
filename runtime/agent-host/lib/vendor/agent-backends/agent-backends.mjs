@@ -24137,7 +24137,7 @@ function createCodexControls(deps) {
       return id === void 0 ? [] : [{ id, label: str3(row.displayName) ?? id, ...str3(row.description) === void 0 ? {} : { description: str3(row.description) } }];
     });
     const mapped = deps.mappedModels?.() ?? [];
-    if (mapped.length > 0) {
+    if (deps.customChannel === true && mapped.length > 0) {
       const customOptions = mapped.map((item) => ({ ...item }));
       if (settings.model !== void 0 && !customOptions.some((option) => option.id === settings.model)) customOptions.unshift({ id: settings.model, label: settings.model });
       return customOptions;
@@ -24195,7 +24195,7 @@ function createCodexControls(deps) {
   });
   const availableEfforts = () => {
     const levels = effortLevels(currentRow());
-    if (levels.length > 0 || (deps.mappedModels?.() ?? []).length === 0) return levels;
+    if (deps.customChannel !== true || levels.length > 0 || (deps.mappedModels?.() ?? []).length === 0) return levels;
     const labels = { low: codexText("codex-effort-low"), medium: codexText("codex-effort-medium"), high: codexText("codex-effort-high") };
     return ["low", "medium", "high"].map((id) => ({ id, label: labels[id] }));
   };
@@ -26257,6 +26257,7 @@ async function openCodexSession(deps) {
     debug,
     ...deps.auth === void 0 ? {} : { account: () => deps.auth.account() },
     mappedModels: () => Object.entries(channelModels).map(([id, actual]) => ({ id, label: actual })),
+    customChannel: launch.provider !== void 0,
     actualModel
   });
   const sideQueries = createCodexSideQuery({ hub, settings, cwd: opened.cwd, clock, threadId: () => threadId, closed: () => disposing || permanentlyLost, debug });
