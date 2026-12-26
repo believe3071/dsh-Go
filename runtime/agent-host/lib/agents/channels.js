@@ -683,8 +683,22 @@ export class ModelChannels {
    * `models.json`, or `channel-homes/`) points to the current loopback port and token.
    */
   async syncGatewayForBackend(backendId, ensureGateway) {
-    if (!this.isBackendGatewayActive(backendId)) return false;
     const store = this.#readStore();
+    if (!this.isBackendGatewayActive(backendId)) {
+      // A native profile can still point at an old /gw/ port after bindings or CHANNEL_ refs were cleared.
+      if (backendId === 'acp:pi' || !isNativeBacked(backendId)) return false;
+      const rows = apiKeyRows(this.#module, backendId, this.#dirOf(backendId), this.#debug, { scope: this.#scope });
+      const activeRow = rows.keys.find(row => row.id === rows.active);
+      const ch = activeRow && isGatewayUrl(activeRow.baseUrl)
+        ? store.channels.find(each => each.transport === 'gateway' && nativeId(each, backendId) === activeRow.id)
+        : undefined;
+      const key = ch && this.#key(ch);
+      if (!ch || !key) return false;
+      store.bindings[backendId] = ch.id;
+      this.#writeStore(store);
+      await this.#apply(backendId, ch, key, undefined, this.#natives(store.bindings), store, { ensureGateway });
+      return true;
+    }
     const natives = this.#natives(store.bindings);
     if (backendId === 'acp:pi') {
       const providers = readPiJson(piFile('models.json')).providers ?? {};

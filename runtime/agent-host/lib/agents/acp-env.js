@@ -171,13 +171,45 @@ function ensureOpenCodeConfig(dataRoot, channel, gatewayEndpoint) {
 /** Prepares/refreshes any isolated on-disk config needed by an ACP backend channel binding. */
 export function syncAcpChannelFiles(dataRoot, backendId, channel, { gatewayEndpoint } = {}) {
   if (!channel) {
-    if (backendId === 'acp:gemini' || backendId === 'acp:opencode') cleanChannelHome(dataRoot, backendId);
+    if (backendId === 'acp:gemini' || backendId === 'acp:opencode' || backendId === 'acp:qwen') cleanChannelHome(dataRoot, backendId);
     return;
   }
   // Never rewrite isolated configs into direct mode while a gateway channel awaits gateway startup.
   if (channel.transport === 'gateway' && !gatewayEndpoint) return;
   if (backendId === 'acp:gemini') ensureGeminiHome(dataRoot);
   else if (backendId === 'acp:opencode') ensureOpenCodeConfig(dataRoot, channel, gatewayEndpoint);
+  else if (backendId === 'acp:qwen') ensureQwenSettings(dataRoot, channel, gatewayEndpoint);
+}
+
+// Without a modelProviders declaration Qwen treats --model / OPENAI_MODEL as a `$runtime` model
+// snapshot and omits `reasoning_effort` (thought_level). Declaring channel models via a dedicated
+// system-settings file (QWEN_CODE_SYSTEM_SETTINGS_PATH) leaves ~/.qwen/settings.json untouched
+// and lets Qwen natively emit and apply `reasoning_effort` on upstream requests.
+function ensureQwenSettings(dataRoot, channel, gatewayEndpoint) {
+  const isGateway = Boolean(gatewayEndpoint);
+  const baseUrl = isGateway ? gatewayEndpoint.v1Url : (channel.endpoints?.openai || OPENAI_DEFAULT);
+  const models = [...new Set([...(channel.models ?? []), primaryModelOf(channel)].filter(Boolean))];
+  const dir = channelHomeDir(dataRoot, 'acp:qwen');
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const file = join(dir, 'settings.json');
+  writeJson(file, {
+    modelProviders: {
+      openai: models.map(model => ({
+        id: model,
+        name: model,
+        baseUrl,
+        capabilities: {
+          reasoning: {
+            thinking: true,
+            disableField: 'reasoning_effort',
+            efforts: ['low', 'medium', 'high'],
+            defaultEffort: 'medium',
+          },
+        },
+      })),
+    },
+  });
+  return file;
 }
 
 /** Resolves dynamic spawn `args` for `acp:qwen` without touching user `~/.qwen/settings.json`. */
@@ -241,10 +273,12 @@ export function resolveAcpChannelEnv({ dataRoot, backendId, channel, key, gatewa
 
   if (backendId === 'acp:qwen') {
     const baseUrl = isGateway ? gatewayEndpoint.v1Url : (channel.endpoints?.openai || OPENAI_DEFAULT);
+    const settingsFile = ensureQwenSettings(dataRoot, channel, gatewayEndpoint);
     return {
       ...extra,
       OPENAI_BASE_URL: baseUrl,
       OPENAI_API_KEY: effectiveKey,
+      QWEN_CODE_SYSTEM_SETTINGS_PATH: settingsFile,
       ...(primaryModel ? { OPENAI_MODEL: primaryModel, QWEN_MODEL: primaryModel } : {}),
     };
   }
