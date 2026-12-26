@@ -577,6 +577,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     if (client == null) return;
     var ok = 0;
     var failed = 0;
+    var removedOpenChat = false;
     for (final row in targets) {
       try {
         await client.deleteAgentBackendSession(
@@ -586,6 +587,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
           mode: mode,
         );
         ok++;
+        if (row.session.id == ref.read(agentChatProvider).sessionId) removedOpenChat = true;
       } catch (_) {
         failed++;
       }
@@ -595,6 +597,11 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
       _selecting = false;
       _selected.clear();
     });
+    // Otherwise agentSessionRowsProvider re-inserts the still-open chat into the list.
+    if (removedOpenChat && ref.read(activeAgentBackendProvider) == backend) {
+      await ref.read(agentChatProvider.notifier).newChat();
+    }
+    if (!mounted) return;
     ref.read(agentSessionsProvider(ref.read(selectedWorkspaceProvider)?.path).notifier).refresh();
     _toast(failed == 0
         ? (mode == 'archive' ? l10n.shellChatsArchived(ok) : l10n.shellChatsDeleted(ok))
