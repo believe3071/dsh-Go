@@ -4043,7 +4043,7 @@ class L10nKo extends L10n {
 
   @override
   String get androidShellRiskBody =>
-      '선택한 채널의 실제 UID로 실행되며 앱, 시스템 설정, 공유 파일을 수정할 수 있어 화면 앱 제한 목록으로 완전히 차단되지 않아요.\n\n모든 명령은 여전히 네이티브 확인이 필요해요. 신뢰할 수 있는 명령만 허용하세요.';
+      '선택한 채널의 실제 UID로 실행되며 앱, 시스템 설정, 공유 파일을 수정할 수 있어 화면 앱 제한 목록으로 완전히 차단되지 않아요.\n\n기본적으로 확인하며, 「항상 허용」에서는 묻지 않습니다. 신뢰할 수 있는 명령만 허용하세요.';
 
   @override
   String get androidShellRiskAction => 'Android Shell 허용';
@@ -26933,7 +26933,7 @@ class L10nKo extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'AI가 시작한 명령은 UID 0으로 실행되어 어떤 시스템 파일이든 바꿀 수 있습니다. 명령마다 확인은 필요하지만, 확인 전에 내용을 꼭 살펴보세요.';
+      'AI가 시작한 명령은 UID 0으로 실행되어 어떤 시스템 파일이든 바꿀 수 있습니다. 기본적으로 하나씩 확인하지만 「항상 허용」에서는 묻지 않습니다. 확인 전에 내용을 꼭 살펴 보세요.';
 
   @override
   String get androidShellRootRiskAction => 'Root 사용';
@@ -26961,7 +26961,7 @@ class L10nKo extends L10n {
   String get androidShellErrorRootStartFailed => 'Root 채널을 시작하지 못했습니다. Root 관리자가 허용했는지 확인하세요';
 
   @override
-  String get androidShellRootHint => 'Root 백엔드는 UID 0으로 명령을 실행하며 하나씩 확인해야 합니다. Root 플러그인이 켜져 있을 때만 쓸 수 있습니다.';
+  String get androidShellRootHint => 'Root 백엔드는 UID 0으로 명령을 실행하며 기본적으로 하나씩 확인합니다(「항상 허용」에서는 묻지 않습니다). 플러그인 없이 Root 잠금 해제 또는 Root 플러그인을 켜면 사용할 수 있습니다.';
 
   @override
   String get androidShellConnectRoot => 'Root 채널 연결';

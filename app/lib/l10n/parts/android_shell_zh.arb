@@ -7,7 +7,7 @@
   "androidShellConfirmationNote": "默认逐条确认；选择「始终免确认」后不再询问。命令可能修改系统和文件。",
   "androidShellMasterOff": "先在上一页打开「手机操控」。",
   "androidShellRiskTitle": "允许执行 Android 系统命令？",
-  "androidShellRiskBody": "按所选通道的实际 UID 执行，可改应用、系统设置和共享文件，不受屏幕应用名单完整保护。\n\n每条命令仍需原生确认，请只放行可信命令。",
+  "androidShellRiskBody": "按所选通道的实际 UID 执行，可改应用、系统设置和共享文件，不受屏幕应用名单完整保护。\n\n默认逐条确认；选择「始终免确认」后不再询问。请只放行可信命令。",
   "androidShellRiskAction": "允许 Android Shell",
   "androidShellBackend": "连接方式",
   "androidShellDetails": "详情",

@@ -4033,7 +4033,7 @@ class L10nZh extends L10n {
   String get androidShellRiskTitle => '允许执行 Android 系统命令？';
 
   @override
-  String get androidShellRiskBody => '按所选通道的实际 UID 执行，可改应用、系统设置和共享文件，不受屏幕应用名单完整保护。\n\n每条命令仍需原生确认，请只放行可信命令。';
+  String get androidShellRiskBody => '按所选通道的实际 UID 执行，可改应用、系统设置和共享文件，不受屏幕应用名单完整保护。\n\n默认逐条确认；选择「始终免确认」后不再询问。请只放行可信命令。';
 
   @override
   String get androidShellRiskAction => '允许 Android Shell';
@@ -26806,7 +26806,7 @@ class L10nZh extends L10n {
   String get androidShellRootRiskTitle => '让 AI Shell 用 Root 运行命令？';
 
   @override
-  String get androidShellRootRiskBody => 'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。每条命令仍需你确认，但确认前请看清内容。';
+  String get androidShellRootRiskBody => 'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。默认每条命令仍需确认（选择「始终免确认」后不再询问），确认前请看清内容。';
 
   @override
   String get androidShellRootRiskAction => '使用 Root';
@@ -26833,7 +26833,7 @@ class L10nZh extends L10n {
   String get androidShellErrorRootStartFailed => 'Root 通道没有启动，看看 Root 管理器是否已授权';
 
   @override
-  String get androidShellRootHint => 'Root 后端以 UID 0 运行命令，仍需逐条确认；只在 Root 插件启用时可用。';
+  String get androidShellRootHint => 'Root 后端以 UID 0 运行命令，默认逐条确认（「始终免确认」下不再询问）；开启无插件 Root 解锁或启用 Root 插件后可用。';
 
   @override
   String get androidShellConnectRoot => '连接 Root 通道';

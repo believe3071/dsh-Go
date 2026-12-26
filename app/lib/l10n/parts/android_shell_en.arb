@@ -7,7 +7,7 @@
   "androidShellConfirmationNote": "Commands ask by default; “Always allow” skips confirmation. They may change system settings and files.",
   "androidShellMasterOff": "Turn on Phone control on the previous page first.",
   "androidShellRiskTitle": "Allow Android system commands?",
-  "androidShellRiskBody": "Runs with the channel's actual UID and can modify apps, settings, and shared files—screen app rules can't fully block it.\n\nEvery command still needs native approval. Only allow commands you trust.",
+  "androidShellRiskBody": "Runs with the channel's actual UID and can modify apps, settings, and shared files—screen app rules can't fully block it.\n\nCommands ask by default; “Always allow” skips confirmation. Only allow commands you trust.",
   "androidShellRiskAction": "Allow Android Shell",
   "androidShellBackend": "Connection method",
   "androidShellDetails": "Details",

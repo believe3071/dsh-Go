@@ -342,6 +342,26 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           cat "$out/SHA256SUMS"
 
+      # side=true builds carry the .test package id and cannot be a formal update;
+      # release_assets.py refuses them via check_package, so skip the manifest.
+      - name: Write update.json manifest
+        if: ${{ !inputs.side }}
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          OUT: ${{ steps.assets.outputs.out }}
+          RELEASE_APK: ${{ steps.assets.outputs.release }}
+        run: |
+          set -euo pipefail
+          manifest_dir=$(mktemp -d)
+          python3 tooling/release_assets.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --version "$VERSION_NAME" \
+            --delta-from 0 \
+            --out "$manifest_dir" \
+            "arm64=$OUT/$RELEASE_APK"
+          cp "$manifest_dir/update.json" "$OUT/update.json"
+          cat "$OUT/update.json"
+
       - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks" app/android/key.properties
@@ -353,6 +373,7 @@ jobs:
           path: |
             ${{ steps.assets.outputs.out }}/dsh-go-*.apk
             ${{ steps.assets.outputs.out }}/SHA256SUMS
+            ${{ steps.assets.outputs.out }}/update.json
           retention-days: 14
 
       - name: Attach them to the release
@@ -383,4 +404,5 @@ jobs:
           assets=("$OUT/$RELEASE_APK")
           [ -n "$DEBUG_APK" ] && assets+=("$OUT/$DEBUG_APK")
           assets+=("$OUT/SHA256SUMS")
+          [ -f "$OUT/update.json" ] && assets+=("$OUT/update.json")
           gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY"

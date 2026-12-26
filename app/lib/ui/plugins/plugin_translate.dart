@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../state/connection_state.dart';
 import '../../state/provider_keys.dart';
 import '../../state/providers_state.dart';
 import '../../state/settings_state.dart';
@@ -24,7 +25,7 @@ class TranslationOutcome {
 
 /// 一次翻译要打到哪儿：哪个端点、哪个模型、用什么 key。
 ///
-/// 不再写死 DeepSeek：优先用用户在「设置 → 模型」里配好的自定义 provider，
+/// 不再写死 DeepSeek：优先用本机引擎在「设置 → 模型」里配好的自定义 provider，
 /// 只有那里什么都没有时才回退到 DeepSeek 官方 + 设置页里那个 key。
 class TranslatorTarget {
   const TranslatorTarget({
@@ -50,8 +51,8 @@ class TranslatorTarget {
 
 /// 插件描述的机器翻译。
 ///
-/// 默认走用户自己配的模型（OpenAI 兼容协议），用 App 里已经存下的 key；
-/// 没有自定义 provider 时回退到 DeepSeek 官方接口 + 设置页的 DeepSeek key。
+/// 默认走**本手机**引擎里用户配的模型（OpenAI 兼容协议）和手机本地钥匙串里的 key，
+/// 不受当前聊天切到远程主机影响；本机没有可用自定义 provider 时回退到 DeepSeek 官方接口 + 设置页的 DeepSeek key。
 /// 结果按「插件 + 语言」缓存在 SharedPreferences 里，同一段说明只翻一次。
 class PluginTranslator {
   const PluginTranslator();
@@ -169,6 +170,49 @@ class PluginTranslator {
 
 final pluginTranslatorProvider = Provider<PluginTranslator>((ref) => const PluginTranslator());
 
+/// 从本机 provider 列表里挑翻译端点：只配本机 `vault` 里的 key，避免把别的 key 发去别的端点。
+/// 优先本机默认模型所在的 provider（且列表里含该模型），否则取第一个可用 provider 的首个模型。
+TranslatorTarget? pickLocalTranslatorTarget(
+  List<ProviderProfile> profiles,
+  Map<String, String> vault, {
+  String? preferredRoute,
+  String? preferredModel,
+}) {
+  TranslatorTarget? targetFor(ProviderProfile p, String? model) {
+    // 订阅型 route 不是用户可用的自定义端点。
+    if (isSubscriptionRoute(p)) return null;
+    // 只支持 OpenAI Chat Completions 协议；Anthropic / Responses 不发。
+    if (p.protocol != ProviderApi.openaiCompletions) return null;
+    final base = (p.baseUrl ?? '').trim();
+    if (base.isEmpty || p.models.isEmpty) return null;
+    // 本地端点（Ollama、LM Studio）本来就不要 key。
+    final keyless = (p.apiKeyEnv ?? '').trim().isEmpty;
+    final key = (vault[p.route] ?? '').trim();
+    if (key.isEmpty && !keyless) return null;
+    final modelId = model != null && p.models.any((m) => m.id == model) ? model : p.models.first.id;
+    return TranslatorTarget(
+      baseUrl: base,
+      model: modelId,
+      apiKey: key,
+      headers: p.headers,
+    );
+  }
+
+  if (preferredRoute != null && preferredRoute.isNotEmpty) {
+    for (final p in profiles) {
+      if (p.route != preferredRoute) continue;
+      final hit = targetFor(p, preferredModel);
+      if (hit != null) return hit;
+      break;
+    }
+  }
+  for (final p in profiles) {
+    final hit = targetFor(p, null);
+    if (hit != null) return hit;
+  }
+  return null;
+}
+
 /// 一段可翻译的说明文字：默认显示原文，右上角一个「翻译」入口，
 /// 点开后就地换成译文，并给出「原文 / 译文」切换。
 class TranslatableDescription extends ConsumerStatefulWidget {
@@ -218,42 +262,33 @@ class _TranslatableDescriptionState extends ConsumerState<TranslatableDescriptio
     return code == 'en' ? 'en' : 'zh';
   }
 
-  /// 找一个能用的模型：先看用户配的 provider，再看 DeepSeek 官方 key。
-  ///
-  /// 自定义 provider 的 key 有两处来源：`ProviderKeyVault` 里 App 侧留的副本，
-  /// 以及引擎自己的凭证库。这里只读得到前者——Web 端建的 provider 可能没有副本，
-  /// 那种情况会跳过它，落到下一个候选。
+  /// 找一个能用的模型：先看**本机**引擎的 provider，再看 DeepSeek 官方 key。
+  /// `ProviderKeyVault` 只存本机 provider 的 key（Web 端建的 provider 可能没副本，跳过即可）。
   Future<(TranslatorTarget?, String?)> _resolveTarget() async {
-    final backend = ref.read(providerBackendProvider);
-    if (backend != null) {
+    final client = ref.read(localConnectionProvider).value?.client;
+    if (client != null) {
       try {
-        final settings = await backend.read();
+        final settings = await client.providerSettings();
         if (settings != null) {
           final vault = await ref.read(providerKeyVaultProvider).readAll();
-          for (final p in settings.profiles) {
-            // 订阅型 route 不是用户可用的自定义端点。
-            if (isSubscriptionRoute(p)) continue;
-            // 只支持 OpenAI Chat Completions 协议；Anthropic / Responses 不发。
-            if (p.protocol != ProviderApi.openaiCompletions) continue;
-            final base = (p.baseUrl ?? '').trim();
-            if (base.isEmpty || p.models.isEmpty) continue;
-            // 本地端点（Ollama、LM Studio）本来就不要 key。
-            final keyless = (p.apiKeyEnv ?? '').trim().isEmpty;
-            final key = (vault[p.route] ?? '').trim();
-            if (key.isEmpty && !keyless) continue;
-            return (
-              TranslatorTarget(
-                baseUrl: base,
-                model: p.models.first.id,
-                apiKey: key,
-                headers: p.headers,
-              ),
-              null,
-            );
+          String? preferredRoute, preferredModel;
+          try {
+            final value = (await client.describeSettings()).namespaces['agent-default-model']?.value;
+            if (value?['provider'] is String) preferredRoute = value!['provider'] as String;
+            if (value?['model'] is String) preferredModel = value!['model'] as String;
+          } catch (_) {
+            // 默认模型读不到时退回第一个可用的本机 provider。
           }
+          final target = pickLocalTranslatorTarget(
+            settings.profiles,
+            vault,
+            preferredRoute: preferredRoute,
+            preferredModel: preferredModel,
+          );
+          if (target != null) return (target, null);
         }
       } catch (_) {
-        // 引擎没连上或读配置失败：走下面的回退。
+        // 本机引擎没连上或读配置失败：走下面的回退。
       }
     }
     final legacy = ref.read(settingsProvider).apiKey.trim();

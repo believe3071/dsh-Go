@@ -65,6 +65,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('unlock without plugin shows the local-settings source instead of a blank row', (tester) async {
+    await _pump(tester, gate: gateMap(providers: const [], unlockWithoutPlugin: true));
+    final row = find.byKey(const ValueKey('root-settings-providers'));
+    expect(row, findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text(appL10n.rootUnlockSourceLocal)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('loosening the policy needs the high-risk notice; declining changes nothing', (tester) async {
     final channel = await _pump(tester);
     await _tap(tester, 'root-policy-askForWrites');

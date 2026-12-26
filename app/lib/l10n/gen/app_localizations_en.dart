@@ -4166,7 +4166,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellRiskBody =>
-      'Runs with the channel\'s actual UID and can modify apps, settings, and shared files—screen app rules can\'t fully block it.\n\nEvery command still needs native approval. Only allow commands you trust.';
+      'Runs with the channel\'s actual UID and can modify apps, settings, and shared files—screen app rules can\'t fully block it.\n\nCommands ask by default; “Always allow” skips confirmation. Only allow commands you trust.';
 
   @override
   String get androidShellRiskAction => 'Allow Android Shell';
@@ -28073,7 +28073,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'Commands the AI starts will run as UID 0 and can change any system file. Each one still needs your confirmation; read it before you confirm.';
+      'Commands the AI starts will run as UID 0 and can change any system file. By default each one still needs confirmation (“Always allow” skips it); read it before you confirm.';
 
   @override
   String get androidShellRootRiskAction => 'Use Root';
@@ -28104,7 +28104,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellRootHint =>
-      'The Root backend runs commands as UID 0, each still confirmed; it\'s available only while a Root plugin is enabled.';
+      'The Root backend runs commands as UID 0, asking by default (“Always allow” skips confirmation); available with plugin-free Root unlock or an enabled Root plugin.';
 
   @override
   String get androidShellConnectRoot => 'Connect the Root channel';

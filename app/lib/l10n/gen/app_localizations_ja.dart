@@ -4036,7 +4036,7 @@ class L10nJa extends L10n {
 
   @override
   String get androidShellRiskBody =>
-      '選択した経路の実際のUIDで実行され、アプリ・システム設定・共有ファイルを変更できるため、画面アプリルールでは完全に保護できません。\n\n各コマンドには引き続きネイティブ確認が必要です。信頼できるコマンドのみ許可してください。';
+      '選択した経路の実際のUIDで実行され、アプリ・システム設定・共有ファイルを変更できるため、画面アプリルールでは完全に保護できません。\n\n既定では確認が必要ですが、「常に許可」では確認しません。信頼できるコマンドだけを許可してください。';
 
   @override
   String get androidShellRiskAction => 'Android Shellを許可';
@@ -26885,7 +26885,7 @@ class L10nJa extends L10n {
   String get androidShellRootRiskTitle => 'AI Shell に Root でコマンドを実行させますか？';
 
   @override
-  String get androidShellRootRiskBody => 'AI が始めるコマンドは UID 0 で実行され、どのシステムファイルも変更できます。1 件ずつ確認は必要ですが、確認前に内容をよく見てください。';
+  String get androidShellRootRiskBody => 'AIが開始したコマンドはUID 0で実行され、あらゆるシステムファイルを変更できます。既定では1つずつ確認が必要ですが、「常に許可」では確認しません。実行前に内容をよく読んでください。';
 
   @override
   String get androidShellRootRiskAction => 'Root を使う';
@@ -26913,7 +26913,7 @@ class L10nJa extends L10n {
   String get androidShellErrorRootStartFailed => 'Root チャネルを開始できませんでした。Root マネージャーの許可を確認してください';
 
   @override
-  String get androidShellRootHint => 'Root バックエンドは UID 0 でコマンドを実行し、1 件ずつ確認が必要です。Root プラグインが有効なときだけ使えます。';
+  String get androidShellRootHint => 'RootバックエンドはUID 0でコマンドを実行し、既定では1つずつ確認します（「常に許可」では確認しません）。プラグイン不要のRootロック解除またはRootプラグインの有効化で使えます。';
 
   @override
   String get androidShellConnectRoot => 'Root チャネルに接続';

@@ -4221,7 +4221,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellRiskBody =>
-      'Se ejecuta con el UID real del canal seleccionado y puede modificar apps, ajustes del sistema y archivos compartidos; las reglas de apps de pantalla no lo bloquean por completo.\n\nCada comando seguirá requiriendo aprobación nativa. Autoriza solo comandos en los que confíes.';
+      'Se ejecuta con el UID real del canal seleccionado y puede modificar apps, ajustes del sistema y archivos compartidos; las reglas de apps de pantalla no lo bloquean por completo.\n\nSe pide confirmación por defecto; «Permitir siempre» la omite. Autoriza solo comandos en los que confíes.';
 
   @override
   String get androidShellRiskAction => 'Permitir Android Shell';
@@ -28423,7 +28423,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'Los comandos que inicie la IA se ejecutarán como UID 0 y podrán cambiar cualquier archivo del sistema. Cada uno sigue necesitando tu confirmación; léelo antes de confirmar.';
+      'Los comandos que inicia la IA se ejecutarán como UID 0 y pueden cambiar cualquier archivo del sistema. Por defecto hay que confirmar cada uno («Permitir siempre» lo omite); léelo antes de confirmar.';
 
   @override
   String get androidShellRootRiskAction => 'Usar root';
@@ -28454,7 +28454,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellRootHint =>
-      'El backend root ejecuta comandos como UID 0 y cada uno se confirma; solo está disponible mientras un plugin de root esté activo.';
+      'El backend Root ejecuta comandos como UID 0 y por defecto los confirma uno a uno («Permitir siempre» la omite); disponible con el desbloqueo de Root sin plugin o con un plugin Root activado.';
 
   @override
   String get androidShellConnectRoot => 'Conectar el canal root';

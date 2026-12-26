@@ -149,7 +149,9 @@ class _RootSettingsSheetState extends ConsumerState<RootSettingsSheet> {
             key: const ValueKey('root-settings-providers'),
             icon: AppIcons.plugin,
             title: l10n.rootSettingsProviders,
-            subtitle: status.providers.join(' · '),
+            subtitle: status.providers.isEmpty
+                ? l10n.rootUnlockSourceLocal
+                : status.providers.join(' · '),
             subtitleMaxLines: 3,
           ),
           ListPageRow(

@@ -324,6 +324,9 @@ def main() -> None:
     parser.add_argument("--out", type=pathlib.Path, default=ROOT / "dist")
     parser.add_argument("--base-url", help="absolute or relative URL prefix for the APKs in update.json")
     parser.add_argument(
+        "--repo", default=REPO, help="owner/repo for the page URL in update.json (default: %(default)s)"
+    )
+    parser.add_argument(
         "--delta-from",
         type=int,
         default=3,
@@ -488,7 +491,7 @@ def main() -> None:
         if args.base_url and "arm64" in assets:
             manifest["page"] = args.base_url.rstrip("/") + "/" + assets["arm64"]["name"]
     else:
-        manifest["page"] = f"https://github.com/{REPO}/releases/tag/{tag}"
+        manifest["page"] = f"https://github.com/{args.repo}/releases/tag/{tag}"
     if patches:
         manifest["patches"] = {"arm64": patches}
     (args.out / "update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
