@@ -324,7 +324,7 @@ test('cache counts never carry over to a new Chat or Gemini response', () => {
     const wire = frames(first, tail) + 'data: [DONE]\n\n';
     const usage = JSON.parse(runFragmentedStream('openai', 'responses', wire).at(-1).data).response.usage;
     assert.equal(usage.total_tokens, 19);
-    assert.deepEqual(usage.input_tokens_details, {});
+    assert.deepEqual(usage.input_tokens_details, { cached_tokens: 0 });
   }
   const gemini = frames(
     { responseId: 'a', usageMetadata: { promptTokenCount: 100, cachedContentTokenCount: 70 } },
@@ -332,7 +332,7 @@ test('cache counts never carry over to a new Chat or Gemini response', () => {
   );
   const usage = JSON.parse(runFragmentedStream('gemini', 'responses', gemini).at(-1).data).response.usage;
   assert.equal(usage.total_tokens, 19);
-  assert.deepEqual(usage.input_tokens_details, {});
+  assert.deepEqual(usage.input_tokens_details, { cached_tokens: 0 });
 });
 
 test('OpenAI Chat SSE -> Responses SSE emits exact Codex event sequence, monotonic sequence_number, and delayed usage', () => {

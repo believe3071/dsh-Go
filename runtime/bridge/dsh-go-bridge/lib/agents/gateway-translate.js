@@ -1091,7 +1091,7 @@ function anthropicCounts(usage) {
 
 function openaiInputDetails({ cachedTokens, cacheWriteTokens }) {
   return {
-    cached_tokens: cachedTokens ?? 0,
+    ...(cachedTokens != null ? { cached_tokens: cachedTokens } : {}),
     ...(cacheWriteTokens != null ? { cache_write_tokens: cacheWriteTokens } : {}),
   };
 }
@@ -1330,7 +1330,7 @@ function encodeResponse(protocol, resp, opts = {}) {
         input_tokens: u.inputTokens,
         output_tokens: u.outputTokens,
         total_tokens: u.inputTokens + u.outputTokens,
-        input_tokens_details: openaiInputDetails(u),
+        input_tokens_details: { cached_tokens: 0, ...openaiInputDetails(u) },
         output_tokens_details: { reasoning_tokens: u.reasoningTokens ?? 0 },
       },
     };
@@ -1929,7 +1929,7 @@ export function createDownstreamStreamEncoder(protocol, opts = {}) {
                 input_tokens: usage.inputTokens,
                 output_tokens: usage.outputTokens,
                 total_tokens: usage.inputTokens + usage.outputTokens,
-                input_tokens_details: openaiInputDetails(usage),
+                input_tokens_details: { cached_tokens: 0, ...openaiInputDetails(usage) },
                 output_tokens_details: { reasoning_tokens: usage.reasoningTokens ?? 0 },
               },
             },
