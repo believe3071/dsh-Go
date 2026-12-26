@@ -15,6 +15,8 @@ import {
   translateResponse,
 } from './gateway-translate.js';
 
+import { agySelectedModel } from './agy-model-map.js';
+
 const MAX_BODY_BYTES = 32 * 1024 * 1024;
 const DEFAULT_TTFB_TIMEOUT_MS = 25_000;
 const MAX_FAILOVER_ATTEMPTS = 3;
@@ -235,7 +237,11 @@ function selectUpstreamProtocol(inboundProtocol, channel) {
   return null;
 }
 
-function resolveTargetModel(requestedModel, channel, translated, { routeChanged = false } = {}) {
+function resolveTargetModel(requestedModel, channel, translated, { routeChanged = false, backendKey } = {}) {
+  if (backendKey === 'acp:agy' || backendKey === 'agy') {
+    const selected = agySelectedModel(channel?.id);
+    if (selected) return selected;
+  }
   const reqModel = typeof requestedModel === 'string' ? requestedModel.trim() : '';
   const slots = channel?.modelSlots && typeof channel.modelSlots === 'object' ? channel.modelSlots : null;
   const models = Array.isArray(channel?.models) ? channel.models : [];
@@ -700,7 +706,7 @@ export function createChannelGateway({
       if (!url) return sendJson(res, 200, { input_tokens: estimateAnthropicInputTokens(body) });
 
       const { routeChanged } = routeChangeState(backendKey, cand, route, i, body.model);
-      const targetModel = resolveTargetModel(body.model, cand.channel, false, { routeChanged });
+      const targetModel = resolveTargetModel(body.model, cand.channel, false, { routeChanged, backendKey });
       const outBody = targetModel && targetModel !== body.model ? JSON.stringify({ ...body, model: targetModel }) : rawBody;
       const headers = buildUpstreamHeaders('anthropic', cand.token, cand.channel, req.headers, false, true);
       const t0 = performance.now();
@@ -784,7 +790,7 @@ export function createChannelGateway({
 
       const { protocol: upstreamProtocol, baseUrl, translated } = chosen;
       const { isFailover, routeChanged } = routeChangeState(backendKey, cand, route, i, requestedModel);
-      const targetModel = resolveTargetModel(requestedModel, cand.channel, translated, { routeChanged });
+      const targetModel = resolveTargetModel(requestedModel, cand.channel, translated, { routeChanged, backendKey });
       statFor(backendKey, cand.channel, upstreamProtocol, translated);
 
       const url = upstreamInferenceUrl(upstreamProtocol, baseUrl, targetModel, isStream);

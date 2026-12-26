@@ -53,6 +53,7 @@ import { PeerDefaults } from './peer-defaults.js';
 import { Peers } from './peers.js';
 import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
+import { wrapAgyModelsCapability } from './agy-model-map.js';
 import { SessionCost } from './session-cost.js';
 import { DEFAULT_MODE_OPTION, isAutoApprovablePermission, isBypassMode, SessionModes, SYNTHETIC_BYPASS_OPTION } from './session-modes.js';
 import { SessionSettings } from './session-settings.js';
@@ -1447,6 +1448,15 @@ export class AgentHub {
     for (const event of this.#withContext(live, history)) this.#log(live, this.#relay(live, event));
     this.#tellState(live, { instanceId: live.instanceId, activeTurn: live.activeTurn, cost: live.cost.snapshot() });
     live.feed.onLeft = () => { live.lastActive = Date.now(); this.#notifySlot(); if (this.#idleMs === 0) this.#reap(); };
+    if (backendId === 'acp:agy' && session?.capabilities?.models) {
+      const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend('acp:agy')?.channel;
+      if (Array.isArray(resolvedChannel?.models) && resolvedChannel.models.length > 0) {
+        session.capabilities = {
+          ...session.capabilities,
+          models: wrapAgyModelsCapability(session.capabilities.models, resolvedChannel.models, resolvedChannel.id),
+        };
+      }
+    }
     this.#live.set(key, live);
     this.#closedLogs.delete(key);
     this.#mcpKeys.set(key, mcpKey);
