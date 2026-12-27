@@ -54,6 +54,7 @@ import { Peers } from './peers.js';
 import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
 import { wrapAgyModelsCapability } from './agy-model-map.js';
+import { wrapClaudeModelsCapability } from './claude-model-map.js';
 import { wrapGeminiModelsCapability, wrapOpencodeModelsCapability } from './catalog-models-filter.js';
 import { listGeminiCatalogSessions } from './gemini-catalog.js';
 import { SessionCost } from './session-cost.js';
@@ -1466,6 +1467,7 @@ export class AgentHub {
     try {
       live.unsubscribe = session.subscribe(batch => (buffered ? buffered.push(batch) : this.#receive(live, batch)));
       history = await session.history();
+      if (backendId === 'acp:gemini') history = cleanGeminiHistory(history);
       if (backendId === 'acp:dsh' && target.kind === 'resume' &&
           !history.some(event => event.type === 'user.message' || event.type === 'assistant.message')) {
         const saved = await dshPreview(dshStoreHome(envSnapshot?.env.DSH_HOME), target.sessionId);
@@ -1489,13 +1491,22 @@ export class AgentHub {
     for (const event of this.#withContext(live, history)) this.#log(live, this.#relay(live, event));
     this.#tellState(live, { instanceId: live.instanceId, activeTurn: live.activeTurn, cost: live.cost.snapshot() });
     live.feed.onLeft = () => { live.lastActive = Date.now(); this.#notifySlot(); if (this.#idleMs === 0) this.#reap(); };
+    if (typeof this.#vendor?.fileChannelTokens === 'function' && backendId === 'claude' && session?.capabilities?.models) {
+      const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend('claude')?.channel;
+      if (Array.isArray(resolvedChannel?.models) && resolvedChannel.models.length > 0) {
+        const logicalModels = await wrapClaudeModelsCapability(session.capabilities.models, resolvedChannel.models);
+        if (logicalModels !== session.capabilities.models) {
+          session.capabilities = { ...session.capabilities, models: logicalModels };
+          live.logicalModels = logicalModels;
+        }
+      }
+    }
     if (typeof this.#vendor?.fileChannelTokens === 'function' && backendId === 'acp:agy' && session?.capabilities?.models) {
       const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend('acp:agy')?.channel;
       if (Array.isArray(resolvedChannel?.models) && resolvedChannel.models.length > 0) {
-        session.capabilities = {
-          ...session.capabilities,
-          models: wrapAgyModelsCapability(session.capabilities.models, resolvedChannel.models, resolvedChannel.id),
-        };
+        const logicalModels = wrapAgyModelsCapability(session.capabilities.models, resolvedChannel.models, resolvedChannel.id);
+        session.capabilities = { ...session.capabilities, models: logicalModels };
+        live.logicalModels = logicalModels;
       }
     }
     if (typeof this.#vendor?.fileChannelTokens === 'function' && (backendId === 'acp:gemini' || backendId === 'acp:opencode') && session?.capabilities?.models) {
@@ -2129,7 +2140,8 @@ export class AgentHub {
       cost: live.cost.snapshot(),
       cwd: live.session.cwd,
       status: live.session.status,
-      model: live.model,
+      // Agy custom channel borrows an ACP slot; report the logical custom model in the chip as well.
+      model: live.logicalModels?.current()?.model ?? live.model,
       title: live.title,
       ...(live.syntheticBypass ? { syntheticBypass: true } : {}),
     };
@@ -2138,6 +2150,12 @@ export class AgentHub {
   #receive(live, batch) {
     if (this.#live.get(live.key) !== live) return;
     batch = this.#filterModeEvents(live, batch);
+    if (live.logicalModels) {
+      // Agy custom models ride a borrowed ACP slot; keep model.changed on the logical model too,
+      // because the client transcript's model takes precedence over capabilities.model.
+      const logical = live.logicalModels.current()?.model;
+      if (logical) batch = batch.map(ev => (ev.type === 'model.changed' && ev.model !== logical ? { ...ev, model: logical } : ev));
+    }
     const disposed = live.session.status === 'disposed' || batch.some(event => event.type === 'session.status' && event.status === 'disposed');
     if (batch.length === 0 && !disposed) return;
     this.#updateTurns(live, batch);
@@ -2785,4 +2803,26 @@ export class AgentHub {
     for (const live of this.#live.values()) if (live.feed.readers.size > 0) live.lastActive = Date.now();
     for (const live of this.#live.values()) if (this.#idle(live) && (this.#idleMs === 0 || live.lastActive < cutoff)) void this.close(live.key);
   }
+}
+
+/** Strips Gemini's internal session_context and tool/thought serialization leaked into session/load replay bubbles. */
+export function cleanGeminiHistory(events) {
+  const stripContext = s => s.replace(/<session_context>[\s\S]*?<\/session_context>/g, '').trim();
+  const stripThought = s => s.replace(/(?:\[Thought:\s*true\]\s*)+/g, '');
+  const out = [];
+  for (const ev of events) {
+    if (ev?.type === 'user.message' && typeof ev.text === 'string') {
+      const text = stripContext(ev.text);
+      if (!text || text.startsWith('[Function Response:')) continue;
+      const blocks = Array.isArray(ev.blocks) ? ev.blocks.map(b => b?.type === 'text' && typeof b.text === 'string' ? { ...b, text: stripContext(b.text) } : b) : ev.blocks;
+      out.push({ ...ev, text, ...(blocks ? { blocks } : {}) });
+      continue;
+    }
+    if (ev?.type === 'assistant.message' && Array.isArray(ev.blocks)) {
+      out.push({ ...ev, blocks: ev.blocks.map(b => b?.type === 'text' && typeof b.text === 'string' ? { ...b, text: stripThought(b.text) } : b) });
+      continue;
+    }
+    out.push(ev);
+  }
+  return out;
 }

@@ -409,7 +409,7 @@ object ChrootLaunch {
                 // symlinks and changes their target instead of the link, so the link stays
                 // unreadable to the app uid and poisons the next tawcroot install / chroot
                 // preflight. Change the link itself.
-                append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -user 0 -print0 2>/dev/null | ")
+                append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -name 'claude-*' -prune -o ! -path \"\$_c_root/tmp\" -user 0 -print0 2>/dev/null | ")
                     .append("xargs -0 -r -n 200 chown -h ").append(appUid).append(':').append(appUid)
                     .append(" 2>/dev/null || :\n")
                 append("done\n")

@@ -446,16 +446,26 @@ export function saveApiKey(module, backend, dir, raw, debug) {
   return putApiKey(module, backend, dir, { id: module.channelProfileSlug(name), name, key, url, model: text(raw?.model, 256) }, debug);
 }
 
-function claudeEnvOf({ model, modelSlots, headers, extraEnv, gateway }) {
+// With multiple channel models and no explicit modelSlots, spread them across Claude's named slots
+// instead of repeating the first model on every card and every slot's env.
+function defaultSlotsForModels(models) {
+  const list = Array.isArray(models) ? [...new Set(models.filter(m => typeof m === 'string' && m.trim()).map(m => m.trim()))] : [];
+  if (list.length < 2) return undefined;
+  return { default: list[0], sonnet: list[0], opus: list[1], haiku: list[list.length - 1] };
+}
+
+function claudeEnvOf({ model, models, modelSlots, headers, extraEnv, gateway }) {
   const env = {};
   if (isObject(extraEnv)) {
     for (const [k, v] of Object.entries(extraEnv)) {
       if (VALID_ENV_KEY.test(k) && typeof v === 'string') env[k] = v;
     }
   }
-  const fallback = modelSlots?.default || model;
+  const hasExplicitSlots = isObject(modelSlots) && Object.values(modelSlots).some(v => typeof v === 'string' && v.trim() !== '');
+  const slots = hasExplicitSlots ? modelSlots : defaultSlotsForModels(models);
+  const fallback = slots?.default || model;
   for (const [slot, envKey] of CLAUDE_SLOT_ENV) {
-    const value = modelSlots?.[slot] || fallback;
+    const value = slots?.[slot] || fallback;
     if (value) env[envKey] = value;
   }
   if (!gateway && isObject(headers) && Object.keys(headers).length > 0) {
@@ -492,7 +502,7 @@ export function putApiKey(module, backend, dir, { id, name, key, url, model, mod
   if (backend === 'acp:agy') {
     row = { id, name, tokenRef };
   } else if (backend === 'claude') {
-    const env = claudeEnvOf({ model, modelSlots, headers, extraEnv, gateway });
+    const env = claudeEnvOf({ model, models, modelSlots, headers, extraEnv, gateway });
     // The vendors document their base URLs without the trailing slash URL parsing adds to a bare host.
     row = { id, name, baseUrl: url.replace(/\/$/, ''), tokenRef, ...(env ? { env } : {}) };
   } else {

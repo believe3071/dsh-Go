@@ -153,7 +153,8 @@ object RootfsSelfHeal {
         // overflows ARG_MAX (`Argument list too long`) and then skips chown entirely,
         // while `|| :` hides the failure so credentials stay root:root 0600 and get
         // moved aside as unreadable on next start. `|| :` also absorbs per-file errors.
-        return "find $roots -user 0 -print0 2>/dev/null | " +
+        // Never re-own a CLI's per-uid temp dir (e.g. /tmp/claude-0): a root guest refuses a 10186-owned one.
+        return "find $roots -name 'claude-*' -prune -o ! -path $tmp -user 0 -print0 2>/dev/null | " +
             "xargs -0 -r -n 200 chown -h $appUid:$appUid 2>/dev/null || :; " +
             "chmod 1777 $tmp 2>/dev/null || :"
     }

@@ -197,6 +197,7 @@ function ensureQwenSettings(dataRoot, channel, gatewayEndpoint) {
       openai: models.map(model => ({
         id: model,
         name: model,
+        envKey: 'OPENAI_API_KEY',
         baseUrl,
         capabilities: {
           reasoning: {

@@ -84,6 +84,8 @@ class RootfsSelfHealTest {
         // -h is required so a root-owned pnpm project-registry symlink has its own
         // ownership changed, not that of its (already app-owned) target.
         assertTrue(script.contains("-user 0 -print0"))
+        assertTrue(script.contains("-name 'claude-*' -prune"))
+        assertTrue(script.contains("! -path "))
         assertTrue(script.contains("xargs -0 -r -n 200 chown -h 10123:10123"))
         assertFalse(script.contains("{} +"))
         assertTrue(script.contains("chmod 1777 '${root.absolutePath}/tmp'"))
