@@ -65,6 +65,7 @@ UBUNTU_MIRROR="https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage/ubuntu-base/r
 NODE_MIRROR="https://npmmirror.com/mirrors/node"
 NPM_REGISTRY="https://registry.npmmirror.com"
 TERMUX_REPO="https://packages.termux.dev/apt/termux-main"
+TERMUX_FALLBACK="https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main"   # same pool layout when upstream pool drops old pins
 UBUNTU_ARCHIVE_AMD64="https://mirrors.tuna.tsinghua.edu.cn/ubuntu"        # InRelease verified with gpgv
 UBUNTU_ARCHIVE_ARM64="https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports"
 UBUNTU_DEB_FALLBACK="https://launchpad.net/ubuntu/+archive/primary/+files"
@@ -175,11 +176,12 @@ node_dist() {  # $1 = node arch (arm64|x64); echoes path
 termux_deb() {  # $1 = package, $2 = version, $3 = termux arch; echoes path
   local pkg="$1" ver="$2" arch="$3" name="$1_$2_$3.deb"
   local dest="$CACHE/termux/$name" pin; pin="$(pin_of "$name")"
-  local file
+  local file fallback=""
   if [[ -n "$pin" ]]; then
     # Debian pool convention: lib* uses four characters, other names use one.
     local pool="${pkg:0:1}"; [[ "$pkg" != lib* ]] || pool="${pkg:0:4}"
     file="pool/main/$pool/$pkg/$name"
+    fallback="$TERMUX_FALLBACK/$file"
   else
     # Unknown overrides still resolve path + hash from the original Packages index.
     local idx="$CACHE/termux/Packages-$arch"
@@ -189,7 +191,7 @@ termux_deb() {  # $1 = package, $2 = version, $3 = termux arch; echoes path
     [[ -n "$rec" ]] || die "Termux index no longer has $pkg $ver for $arch (bump the pin in build-runtime.sh)"
     file="$(sed -n 's/^Filename: //p' <<<"$rec")"; pin="$(sed -n 's/^SHA256: //p' <<<"$rec")"
   fi
-  fetch "$TERMUX_REPO/$file" "$dest" "$pin"
+  fetch "$TERMUX_REPO/$file" "$dest" "$pin" "$fallback"
   printf '%s' "$dest"
 }
 
