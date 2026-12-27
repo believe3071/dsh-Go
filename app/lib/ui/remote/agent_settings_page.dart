@@ -73,6 +73,18 @@ import 'model_channels_page.dart';
 /// the Host says when asked.
 const _installable = {'claude', 'codex', 'acp:pi', 'acp:agy'};
 
+// Install-supported built-ins whose uninstaller also exists once installed
+// (installVersion is null after install, so `canInstall` cannot gate this).
+const _uninstallable = {
+  'claude',
+  'codex',
+  'acp:pi',
+  'acp:agy',
+  'acp:gemini',
+  'acp:opencode',
+  'acp:qwen',
+};
+
 /// Whether the Host can install or update [backend] automatically.
 bool agentBackendCanInstall(AgentBackendInfo backend) =>
     _installable.contains(backend.id) || backend.installVersion != null;
@@ -456,7 +468,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
               ),
               gap,
               AgentCliDetailsSection(backend: backend, allowOverride: allowOverride),
-              if (canInstall) ...[
+              if (_uninstallable.contains(_id)) ...[
                 gap,
                 ListPageCard(
                   children: [
