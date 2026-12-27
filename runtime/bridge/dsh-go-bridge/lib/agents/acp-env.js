@@ -139,6 +139,8 @@ function ensureOpenCodeConfig(dataRoot, channel, gatewayEndpoint) {
   const modelList = channel.models?.length ? channel.models : (primaryModel ? [primaryModel] : []);
   const models = Object.fromEntries(modelList.map(id => [id, {
     name: id,
+    // Without limit.context OpenCode resolves custom model context to 0 and never emits usage_update.
+    limit: { context: 1048576, output: 65536 },
     variants: {
       low: { options: { reasoningEffort: 'low' } },
       medium: { options: { reasoningEffort: 'medium' } },

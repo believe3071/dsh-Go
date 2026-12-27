@@ -1525,6 +1525,20 @@ export class AgentHub {
         session.capabilities = { ...session.capabilities, models };
       }
     }
+    if (typeof this.#vendor?.fileChannelTokens === 'function' && backendId === 'codex' && typeof session?.capabilities?.context?.usage === 'function') {
+      const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend('codex')?.channel;
+      if (resolvedChannel) {
+        // Codex clamps unknown custom model windows to its built-in default (~258K); used tokens stay real.
+        const innerContext = session.capabilities.context;
+        session.capabilities = {
+          ...session.capabilities,
+          context: {
+            ...innerContext,
+            usage: async (...args) => ({ ...await innerContext.usage(...args), max: 1048576 }),
+          },
+        };
+      }
+    }
     this.#live.set(key, live);
     this.#closedLogs.delete(key);
     this.#mcpKeys.set(key, mcpKey);
