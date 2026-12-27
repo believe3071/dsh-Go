@@ -10,9 +10,11 @@ import { nativeDeleteCatalogSession, supportsNativeSessionDelete } from '../brid
 
 function fixture() {
   const dataRoot = mkdtempSync(join(tmpdir(), 'gemini-cat-'));
-  const projectDir = join(channelHomeDir(dataRoot, 'acp:gemini'), '.gemini', 'tmp', 'workspace');
+  const homeDir = channelHomeDir(dataRoot, 'acp:gemini');
+  const projectDir = join(homeDir, '.gemini', 'tmp', 'workspace');
   const chatsDir = join(projectDir, 'chats');
   mkdirSync(chatsDir, { recursive: true });
+  writeFileSync(join(homeDir, '.gemini', 'settings.json'), '{"security":{}}');
   writeFileSync(join(projectDir, '.project_root'), '/root/workspace');
   const writeChat = (file, id, extra) => {
     const p = join(chatsDir, file);

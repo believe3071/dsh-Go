@@ -16,6 +16,7 @@ import {
 } from './gateway-translate.js';
 
 import { agySelectedModel } from './agy-model-map.js';
+import { claudeSelectedModel } from './claude-model-map.js';
 
 const MAX_BODY_BYTES = 32 * 1024 * 1024;
 const DEFAULT_TTFB_TIMEOUT_MS = 25_000;
@@ -240,6 +241,10 @@ function selectUpstreamProtocol(inboundProtocol, channel) {
 function resolveTargetModel(requestedModel, channel, translated, { routeChanged = false, backendKey } = {}) {
   if (backendKey === 'acp:agy' || backendKey === 'agy') {
     const selected = agySelectedModel(channel?.id);
+    if (selected) return selected;
+  }
+  if (backendKey === 'claude' || backendKey === 'acp:claude') {
+    const selected = claudeSelectedModel(channel?.id);
     if (selected) return selected;
   }
   const reqModel = typeof requestedModel === 'string' ? requestedModel.trim() : '';

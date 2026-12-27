@@ -171,7 +171,11 @@ function ensureOpenCodeConfig(dataRoot, channel, gatewayEndpoint) {
 /** Prepares/refreshes any isolated on-disk config needed by an ACP backend channel binding. */
 export function syncAcpChannelFiles(dataRoot, backendId, channel, { gatewayEndpoint } = {}) {
   if (!channel) {
-    if (backendId === 'acp:gemini' || backendId === 'acp:opencode' || backendId === 'acp:qwen') cleanChannelHome(dataRoot, backendId);
+    if (backendId === 'acp:gemini') {
+      // Keep .gemini/tmp chats: unbinding a custom channel must not delete the user's local history.
+      // Removing settings.json also marks this isolated home as inactive for the catalog.
+      try { rmSync(join(channelHomeDir(dataRoot, 'acp:gemini'), '.gemini', 'settings.json'), { force: true }); } catch {}
+    } else if (backendId === 'acp:opencode' || backendId === 'acp:qwen') cleanChannelHome(dataRoot, backendId);
     return;
   }
   // Never rewrite isolated configs into direct mode while a gateway channel awaits gateway startup.

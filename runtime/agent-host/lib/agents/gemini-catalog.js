@@ -1,6 +1,7 @@
 // Gemini CLI 0.74+ ACP advertises neither session/list nor session/delete (only loadSession
 // + session/close), so the backend's ACP catalog.list() always returns []. List and delete
 // saved conversations directly from Gemini CLI's own session-*.jsonl store instead.
+import { existsSync } from 'node:fs';
 import { readFile, readdir, realpath, stat, unlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, sep } from 'node:path';
@@ -8,14 +9,12 @@ import { channelHomeDir } from './acp-env.js';
 
 const TITLE_LIMIT = 80;
 
-// Custom-channel Gemini runs with GEMINI_CLI_HOME=<channel home>, placing chats in
-// <home>/.gemini/tmp; official login leaves it unset and uses ~/.gemini/tmp.
+// Only list chats from the home Gemini actually runs with right now; session/load looks in that home
+// alone, so listing both homes would offer rows that always fail to resume.
 export function geminiTmpRoots(dataRoot) {
-  const roots = [
-    dataRoot ? join(channelHomeDir(dataRoot, 'acp:gemini'), '.gemini', 'tmp') : null,
-    join(homedir(), '.gemini', 'tmp'),
-  ].filter(Boolean);
-  return [...new Set(roots)];
+  const channelTmp = dataRoot ? join(channelHomeDir(dataRoot, 'acp:gemini'), '.gemini', 'tmp') : null;
+  const channelHomeActive = channelTmp !== null && existsSync(join(channelHomeDir(dataRoot, 'acp:gemini'), '.gemini', 'settings.json'));
+  return [channelHomeActive ? channelTmp : join(homedir(), '.gemini', 'tmp')];
 }
 
 function toMs(value) {

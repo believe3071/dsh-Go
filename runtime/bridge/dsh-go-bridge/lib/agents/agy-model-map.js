@@ -23,10 +23,17 @@ export function wrapAgyModelsCapability(modelsCap, channelModels, channelId) {
       const slotOptions = await modelsCap.list();
       const slot = slotOptions.find(o => typeof o?.id === 'string')?.id;
       if (!slot) throw new Error('agy ACP has no model slots available');
-      const result = await modelsCap.set({ model: slot });
-      if (result?.kind === 'refused') throw new Error(result.reason || 'agy refused model switch');
+      // Set before calling the backend: it emits model.changed inside set(), and #receive reads current() then.
+      const prev = state.current;
       state.current = id;
-      return result ?? { kind: 'switched' };
+      try {
+        const result = await modelsCap.set({ model: slot });
+        if (result?.kind === 'refused') throw new Error(result.reason || 'agy refused model switch');
+        return result ?? { kind: 'switched' };
+      } catch (error) {
+        state.current = prev;
+        throw error;
+      }
     },
   };
 }

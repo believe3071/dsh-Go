@@ -550,7 +550,8 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
 
   Future<void> _runBatch(String backend, List<AgentSessionRow> rows, String mode) async {
     final l10n = context.l10n;
-    final targets = rows.where((r) => !r.running).toList();
+    // Deleting closes matching live sessions on the Host first; only archive skips busy rows.
+    final targets = mode == 'delete' ? rows : rows.where((r) => !r.running).toList();
     if (targets.isEmpty) {
       _toast(l10n.shellCurrentlyRunning);
       return;
@@ -602,7 +603,8 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
       await ref.read(agentChatProvider.notifier).newChat();
     }
     if (!mounted) return;
-    ref.read(agentSessionsProvider(ref.read(selectedWorkspaceProvider)?.path).notifier).refresh();
+    await ref.read(agentSessionsProvider(ref.read(selectedWorkspaceProvider)?.path).notifier).refresh();
+    if (!mounted) return;
     _toast(failed == 0
         ? (mode == 'archive' ? l10n.shellChatsArchived(ok) : l10n.shellChatsDeleted(ok))
         : (mode == 'archive' ? '${l10n.shellArchiveFailed} ($failed)' : l10n.shellDeleteFailed));

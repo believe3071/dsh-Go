@@ -1305,6 +1305,13 @@ export class AgentHub {
     const backend = (await this.#backends()).backends.get(backendId);
     if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
     if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
+    if (mode === 'delete') {
+      // Close matching live runs before deleting files: a live agent keeps serving or rewrites
+      // its session store on exit, and keeps the row in liveSessions until it retires.
+      for (const live of [...this.#live.values()]) {
+        if (live.backendId === backendId && live.session?.ref?.sessionId === sessionId) await this.close(live.key);
+      }
+    }
     const catalog = backend.catalog;
     if (mode === 'delete' && supportsNativeSessionDelete(backendId)) {
       await nativeDeleteCatalogSession(backendId, sessionId, {
@@ -1494,7 +1501,7 @@ export class AgentHub {
     if (typeof this.#vendor?.fileChannelTokens === 'function' && backendId === 'claude' && session?.capabilities?.models) {
       const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend('claude')?.channel;
       if (Array.isArray(resolvedChannel?.models) && resolvedChannel.models.length > 0) {
-        const logicalModels = await wrapClaudeModelsCapability(session.capabilities.models, resolvedChannel.models);
+        const logicalModels = await wrapClaudeModelsCapability(session.capabilities.models, resolvedChannel.models, resolvedChannel.id);
         if (logicalModels !== session.capabilities.models) {
           session.capabilities = { ...session.capabilities, models: logicalModels };
           live.logicalModels = logicalModels;
@@ -1864,6 +1871,8 @@ export class AgentHub {
     const live = this.#require(key);
     const prevModel = live.model;
     const result = await this.#capability(key, 'models', 'cannot switch models').set({ model });
+    // A refused switch never ran on the agent: keep live.model on what the session actually runs.
+    if (result?.kind === 'refused') return result;
     if (this.#live.get(key) === live) {
       if (live.model === prevModel) {
         const current = live.session.capabilities.models?.current?.()?.model;
@@ -2807,14 +2816,27 @@ export class AgentHub {
 
 /** Strips Gemini's internal session_context and tool/thought serialization leaked into session/load replay bubbles. */
 export function cleanGeminiHistory(events) {
-  const stripContext = s => s.replace(/<session_context>[\s\S]*?<\/session_context>/g, '').trim();
+  // Gemini prepends its injected context block; only strip a leading wrapper so user-quoted XML stays intact.
+  const stripContext = s => {
+    let out = s;
+    for (;;) {
+      const next = out.replace(/^\s*<session_context>[\s\S]*?<\/session_context>\s*/, '');
+      if (next === out) return out.trim();
+      out = next;
+    }
+  };
   const stripThought = s => s.replace(/(?:\[Thought:\s*true\]\s*)+/g, '');
   const out = [];
   for (const ev of events) {
     if (ev?.type === 'user.message' && typeof ev.text === 'string') {
       const text = stripContext(ev.text);
-      if (!text || text.startsWith('[Function Response:')) continue;
-      const blocks = Array.isArray(ev.blocks) ? ev.blocks.map(b => b?.type === 'text' && typeof b.text === 'string' ? { ...b, text: stripContext(b.text) } : b) : ev.blocks;
+      const nonText = Array.isArray(ev.blocks) ? ev.blocks.filter(b => b?.type !== 'text') : [];
+      if ((text === '' || text.startsWith('[Function Response:')) && nonText.length === 0) continue;
+      const blocks = Array.isArray(ev.blocks)
+        ? (nonText.length > 0 && (text === '' || text.startsWith('[Function Response:'))
+          ? nonText
+          : ev.blocks.map(b => b?.type === 'text' && typeof b.text === 'string' ? { ...b, text: stripContext(b.text) } : b))
+        : ev.blocks;
       out.push({ ...ev, text, ...(blocks ? { blocks } : {}) });
       continue;
     }
