@@ -16358,6 +16358,12 @@ function createClaudeControls(deps) {
         return current === "" ? void 0 : deps.modelTruth?.().actualFor(current);
       },
       async set(ref) {
+        if (ref?.customModel === true && typeof ref.model === "string" && ref.model !== "") {
+          await deps.query().setModel(ref.model);
+          deps.prefs.write({ model: ref.model });
+          deps.emit(deps.noteModel(ref.model));
+          return { kind: "switched" };
+        }
         const row = rowOf(models, ref.model) ?? rowOf(await refreshModels(), ref.model);
         if (row === void 0) return { kind: "refused", reason: claudeText("claude-model-unknown", { model: ref.model }) };
         await deps.query().setModel(row.value);
@@ -19687,7 +19693,7 @@ var CODEX_BACKEND_LABEL = "Codex";
 function codexResumeCommand(threadId) {
   return `dsh-tui --backend codex --resume ${threadId}`;
 }
-var VALIDATED_CODEX_VERSIONS = ["0.177.4"];
+var VALIDATED_CODEX_VERSIONS = ["0.177.4", "0.180.0"];
 var MIN_CODEX_VERSION = "0.144.0";
 var MIN_CODEX_BEFORE_TURN_FORK_VERSION = "0.160.1";
 function parseCodexVersion(text2) {

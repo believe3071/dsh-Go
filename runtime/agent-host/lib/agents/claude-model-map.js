@@ -1,6 +1,7 @@
 // Claude Code lists a fixed set of model slots (default/opus/sonnet/haiku/…), while a custom
-// channel can list any number of models. Borrow a valid slot id for the CLI and record the
-// logical model per channel so the model gateway rewrites upstream requests to the real model.
+// channel can list any number of models. The CLI's setModel accepts arbitrary custom model
+// strings between turns (verified via Claude Agent SDK), so pass the real model id through and
+// also record it per channel for the model gateway's upstream rewrite.
 const selectedByChannel = new Map();
 
 /** Logical model currently selected for this Claude channel (used by the model gateway). */
@@ -10,31 +11,16 @@ export function claudeSelectedModel(channelId) {
 
 export async function wrapClaudeModelsCapability(modelsCap, channelModels, channelId) {
   const clean = [...new Set((channelModels ?? []).filter(m => typeof m === 'string' && m.trim()).map(m => m.trim()))];
-  if (clean.length === 0 || !channelId || typeof modelsCap?.list !== 'function' || typeof modelsCap?.set !== 'function') {
+  if (clean.length === 0 || !channelId || typeof modelsCap?.set !== 'function') {
     return modelsCap;
-  }
-  let rows = [];
-  try {
-    rows = (await modelsCap.list()).filter(row => typeof row?.id === 'string' && row.id !== '');
-  } catch {
-    return modelsCap;
-  }
-  if (rows.length === 0) return modelsCap;
-  const actualOf = row => (typeof row?.label === 'string' && row.label.trim() !== '' ? row.label.trim() : undefined);
-  const rowForModel = new Map();
-  for (const row of rows) {
-    const actual = actualOf(row);
-    if (actual !== undefined && !rowForModel.has(actual)) rowForModel.set(actual, row);
   }
 
   const currentAcp = modelsCap.current?.()?.model;
-  const currentActual = actualOf(rows.find(row => row?.id === currentAcp));
   let state = selectedByChannel.get(channelId);
   if (!state) {
-    state = { current: clean.includes(currentActual) ? currentActual : clean[0] };
+    state = { current: clean.includes(currentAcp) ? currentAcp : clean[0] };
     selectedByChannel.set(channelId, state);
   }
-  const slotFor = model => (rowForModel.get(model) ?? rows[0]).id;
 
   return {
     list: async () => clean.map(model => ({ id: model, label: model })),
@@ -46,7 +32,7 @@ export async function wrapClaudeModelsCapability(modelsCap, channelModels, chann
       const prev = state.current;
       state.current = model;
       try {
-        const result = await modelsCap.set({ model: slotFor(model) });
+        const result = await modelsCap.set({ model, customModel: true });
         if (result?.kind === 'refused') throw new Error(result.reason || 'Claude refused the model switch');
         return result ?? { kind: 'switched' };
       } catch (error) {

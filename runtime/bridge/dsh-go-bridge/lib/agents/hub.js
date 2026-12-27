@@ -1529,6 +1529,7 @@ export class AgentHub {
       const resolvedChannel = this.#getChannels(this.#vendor).resolveForBackend('codex')?.channel;
       if (resolvedChannel) {
         // Codex clamps unknown custom model windows to its built-in default (~258K); used tokens stay real.
+        live.contextWindowCap = 1048576;
         const innerContext = session.capabilities.context;
         session.capabilities = {
           ...session.capabilities,
@@ -2178,6 +2179,11 @@ export class AgentHub {
       // because the client transcript's model takes precedence over capabilities.model.
       const logical = live.logicalModels.current()?.model;
       if (logical) batch = batch.map(ev => (ev.type === 'model.changed' && ev.model !== logical ? { ...ev, model: logical } : ev));
+    }
+    if (live.contextWindowCap) {
+      // Codex pushes native context.usage with its clamped modelContextWindow and stops polling once it does.
+      batch = batch.map(ev => ev.type === 'context.usage' && ev.max != null ? { ...ev, max: live.contextWindowCap }
+        : ev.type === 'context.capacity' ? { ...ev, contextWindow: live.contextWindowCap } : ev);
     }
     const disposed = live.session.status === 'disposed' || batch.some(event => event.type === 'session.status' && event.status === 'disposed');
     if (batch.length === 0 && !disposed) return;

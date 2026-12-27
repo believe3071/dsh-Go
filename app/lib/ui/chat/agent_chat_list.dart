@@ -165,9 +165,9 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
           seq: c.seq,
           done: c.done,
           success: c.ok,
+          // c.summary for Claude is the CLI's internal continuation prompt, not user-facing text.
           text:
               c.error ??
-              c.summary ??
               (c.preTokens != null && c.postTokens != null
                   ? context.l10n.agentCompactedTokens(c.preTokens!, c.postTokens!)
                   : null),
