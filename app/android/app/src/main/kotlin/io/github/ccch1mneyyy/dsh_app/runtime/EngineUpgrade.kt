@@ -48,8 +48,23 @@ internal class EngineUpgrade(
 
     fun isPending(): Boolean = present(pending)
 
-    /** Old payload from a committed upgrade; never resumes or discards an unfinished one. */
-    fun cleanupCommitted() = remove(done)
+    /**
+     * Old payload from a committed upgrade; never resumes or discards an unfinished one.
+     * Root-run tools can leave root-owned non-writable dirs (e.g. Python __pycache__) inside
+     * retired engine trees, where recursive Files.delete fails with AccessDeniedException.
+     * Committed cleanup is housekeeping: never block startup with it, and never leave the
+     * canonical `done` path non-empty where the next commit's rename into `done` would fail
+     * with ENOTEMPTY. Rename only needs write permission on `base`, not on files inside `done`.
+     */
+    fun cleanupCommitted() {
+        runCatching { remove(done) }
+        if (present(done)) {
+            runCatching { move(done, File(base, "engine.done.retired-${System.nanoTime()}")) }
+        }
+        for (stale in base.listFiles()?.filter { it.name.startsWith("engine.done.retired-") } ?: emptyList()) {
+            runCatching { remove(stale) }
+        }
+    }
 
     fun activate(version: String, spec: EngineUpgradeSpec) {
         spec.validate()

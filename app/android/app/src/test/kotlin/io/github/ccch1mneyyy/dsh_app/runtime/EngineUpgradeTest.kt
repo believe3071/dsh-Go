@@ -14,7 +14,10 @@ class EngineUpgradeTest {
     private val users = listOf("usr/bin/gh", "usr/local/bin/custom", "var/lib/dpkg/status", "etc/apt/sources.list",
         "usr/local/lib/node_modules/custom/index.js", "opt/python/lib/site-packages/custom.py", "root/.config/gh/config.yml")
 
-    @After fun cleanup() { base.deleteRecursively() }
+    @After fun cleanup() {
+        base.walkBottomUp().forEach { it.setWritable(true, false) }
+        base.deleteRecursively()
+    }
 
     private fun write(path: String, text: String = path): File = File(base, path).apply {
         parentFile!!.mkdirs(); writeText(text)
@@ -222,5 +225,39 @@ class EngineUpgradeTest {
         }
         assertUsers()
         assertEquals("old", File(base, "rootfs.version").readText())
+    }
+
+    @Test fun nonWritableCommittedLeftoversNeverBlockRecoverOrNextUpgrade() {
+        installed()
+        // Simulate root-run Python __pycache__ left inside the retired backup (0755 owned by another uid).
+        val stuckCache = File(base, "engine.done/old/opt/node/__pycache__")
+        stuckCache.mkdirs()
+        File(stuckCache, "init.pyc").writeText("old-cache")
+        assertTrue(stuckCache.setWritable(false))
+        try {
+            if (!stuckCache.canWrite()) {
+                assertNull(EngineUpgrade(base, sync = {}).recover())
+                assertFalse(File(base, "engine.done").exists())
+
+                // Now make the NEXT committed backup contain an unremovable cache too: activation
+                // already published the new version and must not report failure or leave `done` occupied.
+                val activeCache = File(base, "rootfs/opt/node/__pycache__")
+                activeCache.mkdirs()
+                File(activeCache, "init.pyc").writeText("active-cache")
+                assertTrue(activeCache.setWritable(false))
+                EngineUpgrade(base, sync = {}).activate("new", spec)
+                assertCurrent()
+                assertFalse(File(base, "engine.done").exists())
+                activeCache.setWritable(true)
+            }
+        } finally {
+            stuckCache.setWritable(true)
+        }
+    }
+
+    @Test fun writableCommittedLeftoversAreStillDeletedInPlace() {
+        File(base, "engine.done/old/opt/node").apply { mkdirs(); File(this, "old.js").writeText("x") }
+        EngineUpgrade(base, sync = {}).cleanupCommitted()
+        assertFalse(File(base, "engine.done").exists())
     }
 }
