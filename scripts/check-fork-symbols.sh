@@ -100,5 +100,22 @@ check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/Root
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RootfsSelfHeal.kt '.selfheal-'
 # 自愈被真正接进启动链（DshProcess 启动前调用）
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'RootfsSelfHeal.run('
+# AI 防变砖黑名单（fork 私有，bash 补丁与 android_shell 双通道）
+check $K/BrickGuard.kt 'object BrickGuard'
+check $K/BrickGuardService.kt 'object BrickGuardService'
+check $K/PhoneAndroidShell.kt 'BrickGuard.decide(request.command, BrickGuardService.env('
+check $K/PhoneAndroidShell.kt 'return failure("brickGuardBlocked")'
+check app/android/app/src/test/resources/brick-guard-cases.json '"cmd":'
+check runtime/patches/companion/dsh-tool-bash.diff '// [brick-guard:pure:start]'
+check runtime/patches/companion/dsh-tool-bash.diff 'brickGuardBlocked'
+# 外部多 Agent 私有增强：卸载入口、会话置顶与永久删除（含原生删除实现及 hub 接入）、切模型同步档位
+check app/lib/ui/remote/agent_settings_page.dart 'Future<void> uninstallAgentWithNotice('
+check app/lib/state/agent_install_state.dart 'Future<String?> uninstall(AgentBackendInfo backend, {required bool deleteSessions'
+check app/lib/ui/shell/drawer/agent_session_list.dart "'agent_session_pins_v1."
+check app/lib/ui/shell/drawer/agent_session_list.dart 'l10n.shellDeletePermanently'
+check packages/dsh_client/lib/src/agent_backends_api.dart "request('session-delete', {"
+check runtime/agent-host/lib/agents/native-session-delete.js 'export async function nativeDeleteCatalogSession('
+check runtime/agent-host/lib/agents/hub.js 'nativeDeleteCatalogSession('
+check app/lib/state/agent_backend_state.dart 'final fresh = await _channel!.capabilities(key);'
 if [ $fail -ne 0 ]; then echo "FORK FEATURES MISSING"; exit 1; fi
 echo "fork features intact"
