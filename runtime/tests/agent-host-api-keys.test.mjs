@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createAgentCommands, runAgentCommand } from '../agent-host/lib/agents/commands.js';
+import { agyApiKeyEnv, normalizeCredentialStoreOwner } from '../agent-host/lib/agents/api-keys.js';
 import { AgentHub } from '../agent-host/lib/agents/hub.js';
 
 const vendor = await import('../agent-host/lib/vendor/agent-backends/agent-backends.mjs');
@@ -167,4 +168,17 @@ test('input is checked at the edge: URLs as the adapters accept them, printable 
   assert.equal((await f.run({ op: 'api-key-use', backend: 'claude' })).error.code, 'bad-request');
   assert.equal((await f.run({ op: 'api-key-remove', backend: 'codex', keyId: 'nope' })).error.code, 'unknown-api-key');
   assert.deepEqual((await f.run({ op: 'api-keys', backend: 'codex' })).result, { backend: 'codex', active: null, keys: [] });
+});
+
+test('missing agy credential token reports a missing-store entry distinctly from a write failure', t => {
+  const root = mkdtempSync(join(tmpdir(), 'agy-missing-token-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(join(root, 'api-keys.json'), JSON.stringify({ active: 'k1', keys: [{ id: 'k1', name: 'K', tokenRef: 'CHANNEL_MISSING' }] }));
+  const module = { fileChannelTokens: () => ({ read: () => undefined }), channelTokenRef: s => s };
+  assert.throws(() => agyApiKeyEnv(module, root, () => {}), (error) => {
+    assert.equal(error.code, 'api-key-store-failed');
+    assert.match(error.message, /missing from the host credential store/);
+    return true;
+  });
+  assert.doesNotThrow(() => normalizeCredentialStoreOwner(join(root, 'nonexistent-home')));
 });

@@ -125,6 +125,7 @@ check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/Engi
 # 近期网关与外部模型能力：Responses cached_tokens、Pi 1M/reasoning、Claude/agy 模型映射接线
 check runtime/agent-host/lib/agents/gateway-translate.js 'input_tokens_details: { cached_tokens: 0, ...openaiInputDetails('
 check runtime/agent-host/lib/agents/api-keys.js 'contextWindow: 1048576, reasoning: true'
+check runtime/agent-host/lib/agents/api-keys.js 'normalizeCredentialStoreOwner'
 check runtime/agent-host/lib/agents/claude-model-map.js 'function wrapClaudeModelsCapability('
 check runtime/agent-host/lib/agents/hub.js 'wrapClaudeModelsCapability('
 check runtime/agent-host/lib/agents/agy-model-map.js 'export function wrapAgyModelsCapability('

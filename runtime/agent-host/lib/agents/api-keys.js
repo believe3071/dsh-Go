@@ -12,7 +12,7 @@
 // live there under provider ids it owns (`dsh-go-<id>`), the rest of the file
 // is the user's. pi picks a model per session, so none is active.
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, chownSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { AgentError } from './errors.js';
@@ -37,6 +37,18 @@ const PI_OWNED = 'dsh-go-';
 
 const text = (value, max) => (typeof value === 'string' && value.trim() && value.length <= max ? value.trim() : undefined);
 export const storeFailed = () => new AgentError('api-key-store-failed', 'the API key could not be read or saved on this host');
+
+/** A root guest's atomic token write leaves root:root 0600 behind; hand the file back to the app-owned home uid. */
+export function normalizeCredentialStoreOwner(home = process.env.DSH_HOME || join(homedir(), '.dsh')) {
+  if (process.getuid?.() !== 0) return;
+  const owner = (() => { try { return statSync(home); } catch { return undefined; } })();
+  if (!owner || owner.uid === 0) return;
+  try {
+    const file = join(home, '.credentials.yaml');
+    chownSync(file, owner.uid, owner.gid);
+    chmodSync(file, 0o600);
+  } catch {}
+}
 
 /** Replaces `file` whole, readable only by this user. */
 export function writeJson(file, data) {
@@ -98,11 +110,18 @@ function storesOf(module, backend, dir, debug, scope) {
   const legacyRef = id => module.channelTokenRef(`dsh-go-${backend}-${id}`);
   const derivedScope = scope ?? credentialScopeOf(dirname(dirname(dir)));
   const scopedRef = id => module.channelTokenRef(`dsh-go-${derivedScope}-${backend}-${id}`);
+  const rawTokens = module.fileChannelTokens(undefined, debug);
   return {
     backend, dir,
     channels: agy ? agyMetadata(dir) : claude ? module.fileClaudeChannels(dir, debug) : module.fileCodexChannels(dir, debug),
     prefs: agy ? undefined : claude ? module.fileClaudePrefs(dir, debug) : module.fileCodexPrefs(dir, debug),
-    tokens: module.fileChannelTokens(undefined, debug),
+    tokens: {
+      ...rawTokens,
+      write: (ref, value) => {
+        rawTokens.write(ref, value);
+        normalizeCredentialStoreOwner();
+      },
+    },
     legacyRef,
     scopedRef,
     ref: id => (scope ? scopedRef(id) : legacyRef(id)),
@@ -214,7 +233,7 @@ export function agyApiKeyEnv(module, dir, debug) {
   if (data.active === null) return {};
   const channel = data.channels.find(row => row.id === data.active);
   const key = channel && stores.tokens.read(channel.tokenRef);
-  if (!key) throw storeFailed();
+  if (!key) throw new AgentError('api-key-store-failed', 'the active API key is missing from the host credential store (check host root access or re-enter the key)');
   return { GEMINI_API_KEY: key };
 }
 

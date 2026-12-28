@@ -183,20 +183,32 @@ object RootfsSelfHeal {
     private fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 
     /**
-     * A root:root 0600 credentials file left by a uid-0 guest can still be renamed without root:
-     * rename(2) checks write permission on the parent directory (.dsh, owned by the app uid), not
-     * the file owner. Moving it aside keeps the old secrets intact for recovery and lets a fresh
-     * app-owned credentials file be created instead of failing EACCES on startup. Returns the
-     * backup path when renamed, null when the file is already readable or the rename failed.
+     * A uid-0 guest rewrites root/.dsh/.credentials.yaml atomically, leaving root:root 0600
+     * behind even when the parent directory belongs to the app uid. Re-own just that single
+     * file so the app uid can read it in milliseconds; never rename it aside, which strands
+     * every channel tokenRef and forces users to re-enter all keys.
      */
-    fun moveAsideUnreadableCredentials(file: File): File? {
-        if (!file.exists() || file.canRead()) return null
-        val parent = file.parentFile ?: return null
-        if (!parent.isDirectory) return null
-        var backup = File(parent, file.name + ".root-backup")
-        if (backup.exists()) backup = File(parent, file.name + ".root-backup-" + System.currentTimeMillis())
-        // rename 会保留原 0600/000 权限位；补属主读位，保证备份归当前用户可读且密钥内容不变。
-        return if (file.renameTo(backup)) backup.also { it.setReadable(true, true) } else null
+    internal fun reclaimCredentialsScript(file: File, appUid: Int): String {
+        val target = shellQuote(file.absolutePath)
+        return "chown -h $appUid:$appUid $target 2>/dev/null && chmod 600 $target 2>/dev/null"
+    }
+
+    fun reclaimCredentials(file: File, appUid: Int, suPath: String, timeoutMs: Long = 8_000L): Boolean {
+        if (!file.exists()) return true
+        val command = listOf(suPath, "-c", reclaimCredentialsScript(file, appUid))
+        return try {
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            process.outputStream.close()
+            process.inputStream.use { it.readBytes() }
+            if (process.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                process.exitValue() == 0
+            } else {
+                process.destroyForcibly()
+                false
+            }
+        } catch (_: IOException) {
+            false
+        }
     }
 
     /** [replaced] is false when even the parent directory refused the rename. */

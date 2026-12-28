@@ -35,24 +35,17 @@ class EngineLaunchChainTest {
     }
 
 
-    @Test fun unreadableRootCredentialsMoveAsideKeepsBackupWithoutRootRename() {
-        val dir = java.nio.file.Files.createTempDirectory("cred-rescue").toFile()
-        try {
-            val cred = java.io.File(dir, ".credentials.yaml")
-            cred.writeText("token: secret")
-            cred.setReadable(false, false)
-            org.junit.Assume.assumeTrue("runner uid must not bypass file mode", !cred.canRead())
-            val backup = io.github.ccch1mneyyy.dsh_app.runtime.RootfsSelfHeal.moveAsideUnreadableCredentials(cred)
-            org.junit.Assert.assertNotNull(backup)
-            org.junit.Assert.assertFalse(cred.exists())
-            org.junit.Assert.assertEquals("token: secret", backup!!.readText())
-            // Already readable: no move needed
-            val ok = java.io.File(dir, "ok.yaml").apply { writeText("a: b") }
-            org.junit.Assert.assertNull(io.github.ccch1mneyyy.dsh_app.runtime.RootfsSelfHeal.moveAsideUnreadableCredentials(ok))
-        } finally {
-            dir.listFiles()?.forEach { it.setReadable(true, true); it.delete() }
-            dir.delete()
-        }
+    @Test fun unreadableRootCredentialsAreReclaimedInPlaceWithoutRename() {
+        val cred = java.io.File("/tmp/rootfs/root/.dsh/.credentials.yaml")
+        val script = io.github.ccch1mneyyy.dsh_app.runtime.RootfsSelfHeal.reclaimCredentialsScript(cred, 10364)
+        org.junit.Assert.assertEquals(
+            "chown -h 10364:10364 '${cred.absolutePath}' 2>/dev/null && chmod 600 '${cred.absolutePath}' 2>/dev/null",
+            script,
+        )
+        org.junit.Assert.assertFalse(script.contains("find"))
+        org.junit.Assert.assertFalse(script.contains("mv "))
+        val missing = java.io.File("/tmp/nonexistent-dsh-test-dir/.credentials.yaml")
+        org.junit.Assert.assertTrue(io.github.ccch1mneyyy.dsh_app.runtime.RootfsSelfHeal.reclaimCredentials(missing, 10364, "/bin/true"))
     }
 
     @Test fun preferredChrootStillRequestsCompatibleSelectionWhenChrootUnavailable() {

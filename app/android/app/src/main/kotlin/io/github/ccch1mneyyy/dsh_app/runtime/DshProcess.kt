@@ -159,7 +159,16 @@ class DshProcess(
         val credentialsFile = File(rootfs, "root/.dsh/.credentials.yaml")
         fun credentialsReadable() = !credentialsFile.exists() || credentialsFile.canRead()
         var credUsable = credentialsReadable()
-        if (!pidGone || !tmpUsable || !credUsable) {
+        // 凭据文件单独走单文件 chown（毫秒级、不依赖全量 find 完成），保住原文件与全部 tokenRef。
+        if (!credUsable) {
+            val appUid = context.applicationInfo.uid
+            val su = resolveSuOnce()
+            if (su != null && RootfsSelfHeal.reclaimCredentials(credentialsFile, appUid, su) && credentialsReadable()) {
+                credUsable = true
+                listener.onLog("[dsh-app] reclaimed credentials ownership for uid $appUid (keys kept in place)", "system")
+            }
+        }
+        if (!pidGone || !tmpUsable) {
             val appUid = context.applicationInfo.uid
             listener.onLog("[dsh-app] rootfs is root-owned; asking su to hand it back", "system")
             val su = resolveSuOnce()
@@ -185,20 +194,10 @@ class DshProcess(
                 }
             }
             if (!tmpUsable) listener.onLog("[dsh-app] /tmp is not writable and could not be replaced", "system")
-            if (!credUsable) {
-                val backup = RootfsSelfHeal.moveAsideUnreadableCredentials(credentialsFile)
-                if (backup != null) {
-                    credUsable = credentialsReadable()
-                    listener.onLog(
-                        "[dsh-app] moved unreadable root-owned credentials aside to ${backup.name} (backup kept; fresh file will be created)",
-                        "system",
-                    )
-                }
-            }
         }
         check(credUsable) {
-            "root/.dsh/.credentials.yaml is unreadable by the app and root was not granted to reclaim it; " +
-                "grant root once to restore ownership, or move that file aside to start fresh"
+            "root/.dsh/.credentials.yaml is unreadable by the app and root was not granted to reclaim its ownership; " +
+                "the file and saved API keys were kept in place — grant root once to restore access without losing keys"
         }
         // Before any launcher: a fresh/tampered rootfs can lose its executable bits,
         // which would fail as exit 126 in proot, tawcroot and chroot alike. The stamp
