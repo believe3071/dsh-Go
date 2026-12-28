@@ -349,16 +349,28 @@ os.replace(sys.argv[1], sys.argv[2])
                 with self.subTest(pkg=pkg, arch=arch):
                     name = f"{pkg}_{version}_{arch}.deb"
                     primary = f"https://packages.termux.dev/apt/termux-main/pool/main/{pool}/{pkg}/{name}"
+                    mirror = f"https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/pool/main/{pool}/{pkg}/{name}"
                     cas = f"{self.store}/sha256-{self.sha}"
-                    self.routes = {primary: [22, "404"], cas: [0, self.payload]}
-                    before = len(self.calls())
                     entry = ('PIN["$TEST_NAME"]="$EXPECTED"\n'
                              f'value="$(termux_deb {pkg} {version} {arch})"\nprintf "%s" "$value"')
+                    # Both mirrors down: CAS still serves the pinned hash without a live index.
+                    self.routes = {primary: [22, "404"], mirror: [22, "404"], cas: [0, self.payload]}
+                    before = len(self.calls())
                     result = self.run_shell(entry, dict(TEST_NAME=name, EXPECTED=self.sha,
                                                        RUNTIME_INPUT_STORE_URL=self.store))
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(Path(result.stdout).read_text(), self.payload)
-                    self.assertEqual(self.calls()[before:], [primary, cas])
+                    self.assertEqual(self.calls()[before:], [primary, mirror, cas])
+
+                    # Official pool drops the pin (404) but mirror serves it: CAS is never needed.
+                    (self.cache / "termux" / name).unlink(missing_ok=True)
+                    self.routes = {primary: [22, "404"], mirror: [0, self.payload]}
+                    before = len(self.calls())
+                    result = self.run_shell(entry, dict(TEST_NAME=name, EXPECTED=self.sha,
+                                                       RUNTIME_INPUT_STORE_URL=self.store))
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(Path(result.stdout).read_text(), self.payload)
+                    self.assertEqual(self.calls()[before:], [primary, mirror])
 
     def test_unknown_overrides_still_resolve_original_metadata(self):
         mirror = "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release"

@@ -117,5 +117,26 @@ check packages/dsh_client/lib/src/agent_backends_api.dart "request('session-dele
 check runtime/agent-host/lib/agents/native-session-delete.js 'export async function nativeDeleteCatalogSession('
 check runtime/agent-host/lib/agents/hub.js 'nativeDeleteCatalogSession('
 check app/lib/state/agent_backend_state.dart 'final fresh = await _channel!.capabilities(key);'
+# 近期私有运行时与构建链：Termux 镜像回退、tawcroot 回退、busybox chown、旧引擎备份清理容错
+check runtime/build-runtime.sh 'mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'val tawcCheck = !safe && (tawcEngine || chrootWanted)'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/ChrootLaunch.kt 'xargs -0 -r -n 200 chown -h'
+check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/EngineUpgrade.kt 'fun cleanupCommitted()'
+# 近期网关与外部模型能力：Responses cached_tokens、Pi 1M/reasoning、Claude/agy 模型映射接线
+check runtime/agent-host/lib/agents/gateway-translate.js 'input_tokens_details: { cached_tokens: 0, ...openaiInputDetails('
+check runtime/agent-host/lib/agents/api-keys.js 'contextWindow: 1048576, reasoning: true'
+check runtime/agent-host/lib/agents/claude-model-map.js 'function wrapClaudeModelsCapability('
+check runtime/agent-host/lib/agents/hub.js 'wrapClaudeModelsCapability('
+check runtime/agent-host/lib/agents/agy-model-map.js 'export function wrapAgyModelsCapability('
+check runtime/agent-host/lib/agents/hub.js 'wrapAgyModelsCapability('
+check runtime/agent-host/lib/agents/gateway.js 'agySelectedModel'
+# 安装卸载器导出、Qwen 思考档与 OpenCode limit、原生删除后端支持、会话重命名与删当前会话清理
+check runtime/agent-host/lib/agents/agent-install.js 'export async function installAgent('
+check runtime/agent-host/lib/agents/agent-install.js 'export async function uninstallAgent('
+check runtime/agent-host/lib/agents/acp-env.js 'ensureQwenSettings('
+check runtime/agent-host/lib/agents/acp-env.js 'limit: { context: 1048576, output: 65536 }'
+check runtime/agent-host/lib/agents/native-session-delete.js 'export function supportsNativeSessionDelete('
+check packages/dsh_client/lib/src/agent_backends_api.dart 'session-rename'
+check app/lib/ui/shell/drawer/agent_session_list.dart 'var removedOpenChat = false;'
 if [ $fail -ne 0 ]; then echo "FORK FEATURES MISSING"; exit 1; fi
 echo "fork features intact"

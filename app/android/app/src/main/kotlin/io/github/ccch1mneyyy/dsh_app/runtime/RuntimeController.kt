@@ -1566,7 +1566,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 log("[dsh-app] chroot launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with compatible launch", "system")
                 error = null
                 setPhase(Phase.STARTING)
-                restartNow("with compatible launch")
+                scheduleRestart("with compatible launch")
                 return
             }
             val tail = synchronized(runTail) { runTail.toList() }
