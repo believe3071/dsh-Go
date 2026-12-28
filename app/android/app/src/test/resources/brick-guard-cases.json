@@ -542,5 +542,65 @@
     "cmd": "python3 - <<'EOF'\nprint(1)\nEOF\nrm -f /data/adb/ksud",
     "bl": false,
     "expect": "Block"
+  },
+  {
+    "name": "read-only mount and du check with command substitution loop allowed",
+    "cmd": "R=/proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs; echo \"== 挂载检查 ==\"; grep -E \"rootfs/tmp\" /proc/1/root/proc/mounts 2>/dev/null || grep -E \"rootfs/tmp\" /proc/mounts; echo \"== 占用进程 ==\"; for p in /proc/[0-9]*; do c=$(readlink \"$p/cwd\" 2>/dev/null); case \"$c\" in */rootfs/tmp/*) echo \"$(basename $p) $c\";; esac; done | head -20; echo \"== 待删清单 ==\"; du -sm \"$R\"/tmp/rel235_artifacts \"$R\"/tmp/wt-root-gt2 \"$R\"/tmp/wt-root-gt3 \"$R\"/tmp/jdk17-local \"$R\"/tmp/chroot_* \"$R\"/tmp/dsh-workspace-changes-* \"$R\"/tmp/dsh-subprocess-* \"$R\"/tmp/dsh-spill-* \"$R\"/root/.npm/_cacache \"$R\"/usr/local/lib/node_modules/pnpm 2>/dev/null | sort -rn | awk '{s+=$1; print} END{print \"合计\", s, \"MB\"}'",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "read-only du and awk field sum check allowed",
+    "cmd": "grep -E \"rootfs/tmp\" /proc/mounts; echo \"== 占用进程 ==\"; for p in /proc/[0-9]*; do c=$(readlink \"$p/cwd\" 2>/dev/null); case \"$c\" in */rootfs/tmp/*) echo \"$(basename $p) $c\";; esac; done | head -20; echo \"== 待删清单 ==\"; du -sm /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/tmp/rel235_artifacts /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/tmp/wt-root-gt2 /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/tmp/wt-root-gt3 /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/tmp/jdk17-local /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/tmp/chroot_* /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/tmp/dsh-workspace-changes-* /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/tmp/dsh-subprocess-* /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/tmp/dsh-spill-* /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/root/.npm/_cacache /proc/1/root/data/data/io.github.ccch1mneyyy.dsh_app/files/runtime/rootfs/usr/local/lib/node_modules/pnpm 2>/dev/null | sort -rn | awk '{s+=$1; print} END{print \"合计\", s, \"MB\"}'",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "awk positional field alone is not a write path",
+    "cmd": "awk '{print $1}' /proc/mounts",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "for loop with readlink command substitution allowed",
+    "cmd": "for p in /proc/[0-9]*; do c=$(readlink \"$p/cwd\" 2>/dev/null); echo \"$c\"; done",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "awk script field plus shell redirect to protected file still blocked",
+    "cmd": "awk '{print $1}' /proc/mounts > /data/system/packages.xml",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "awk positional field with unresolved shell redirect target still blocked",
+    "cmd": "awk '{print $1}' /proc/mounts > $OUT",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "rm with unresolved variable target still blocked",
+    "cmd": "rm -rf $UNKNOWN_DIR",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "rm with command substitution target still blocked",
+    "cmd": "rm -rf $(cat /tmp/list)",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "mv with unresolved variable target still blocked",
+    "cmd": "mv a $UNKNOWN_DIR",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "redirect with unresolved variable target still blocked",
+    "cmd": "echo x > $UNKNOWN_FILE",
+    "bl": false,
+    "expect": "Block"
   }
 ]

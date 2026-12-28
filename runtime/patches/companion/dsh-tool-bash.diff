@@ -1,7 +1,7 @@
 # Native execution facts: upstream bash results have no producer identity for trusted, committed companion outcomes (companion-tools-runtime.test.mjs).
 --- a/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js
-@@ -1,11 +1,653 @@
+@@ -1,11 +1,666 @@
 +export const dshGoCompanionResultVersion = 1;
  import z from "@deepseek-ai/schemastery";
  import { isAbsolute, posix, sep } from "node:path";
@@ -27,6 +27,7 @@
 +	"du", "df", "md5sum", "sha256sum", "realpath", "test", "[", "basename", "dirname",
 +	"echo", "printf", "pwd", "id", "true", "false"
 +]);
++const BG_CTRL_CMDS = new Set(["for","while","until","if","then","else","elif","fi","do","done","case","in","esac","select"]);
 +const BG_G3_FILES = new Set([
 +	"/data/system/packages.xml", "/data/system/packages.list",
 +	"/data/system/locksettings.db", "/data/system/locksettings.db-wal", "/data/system/locksettings.db-shm",
@@ -107,6 +108,17 @@
 +		}
 +		if (c === "'" || c === '"') { quote = c; inWord = true; i++; continue; }
 +		if (c === "\\" && i + 1 < command.length) { cur += command[i + 1]; inWord = true; i += 2; continue; }
++		if (c === "$" && command[i + 1] === "(") {
++			let depth = 1, q = null, j = i + 2;
++			for (; j < command.length && depth > 0; j++) {
++				const ch = command[j];
++				if (q !== null) { if (ch === q) q = null; continue; }
++				if (ch === "'" || ch === '"') { q = ch; continue; }
++				if (ch === "(") depth++;
++				else if (ch === ")") depth--;
++			}
++			cur += command.slice(i, j); inWord = true; i = j; continue;
++		}
 +		if (c === " " || c === "\t" || c === "\r") { flushWord(); i++; continue; }
 +		if (c === ">" || c === "<") {
 +			const redirect = c === ">";
@@ -383,7 +395,8 @@
 +	else if (cmd === "tee") folderPaths = bgPosArgs(args, new Set());
 +	else if (cmd === "cp") folderPaths = pos.length ? [pos[pos.length - 1]] : [];
 +	else if (cmd === "find") folderPaths = args.includes("-delete") ? pos : [];
-+	else if (BG_READ_CMDS.has(cmd)) folderPaths = [];
++	// Positional args of control keywords and awk are script/input tokens, not write targets; skip BG_UNRESOLVED on $1.
++	else if (BG_READ_CMDS.has(cmd) || BG_CTRL_CMDS.has(cmd) || cmd === "awk") folderPaths = [];
 +	else folderPaths = pos;
 +	for (const fp of folderPaths) {
 +		const expanded = bgExpand(fp, vars);
@@ -655,7 +668,7 @@
  //#region lib/types/background.js
  /**
  * Generic-job adaptation for bash process handles: the terminal outcome the
-@@ -964,7 +1606,7 @@
+@@ -964,7 +1619,7 @@
  				...stopped !== void 0 ? { stopped } : {}
  			};
  		};
@@ -664,7 +677,7 @@
  			name: "bash",
  			description: bashDescription(),
  			parameters: {
-@@ -1206,6 +1848,8 @@
+@@ -1206,6 +1861,8 @@
  			presentCall: presentBashCall,
  			presentResult: presentBashResult
  		});

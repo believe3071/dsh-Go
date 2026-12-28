@@ -23,6 +23,7 @@ object BrickGuard {
         "du", "df", "md5sum", "sha256sum", "realpath", "test", "[", "basename", "dirname",
         "echo", "printf", "pwd", "id", "true", "false",
     )
+    private val CTRL_CMDS = setOf("for", "while", "until", "if", "then", "else", "elif", "fi", "do", "done", "case", "in", "esac", "select")
     private val G3_FILES = setOf(
         "/data/system/packages.xml",
         "/data/system/packages.list",
@@ -180,6 +181,20 @@ object BrickGuard {
             when {
                 c == '\'' || c == '"' -> { quote = c; inWord = true; i++ }
                 c == '\\' && i + 1 < command.length -> { cur.append(command[i + 1]); inWord = true; i += 2 }
+                c == '$' && command.getOrNull(i + 1) == '(' -> {
+                    var depth = 1
+                    var q: Char? = null
+                    var j = i + 2
+                    while (j < command.length && depth > 0) {
+                        val ch = command[j]
+                        if (q != null) { if (ch == q) q = null; j++; continue }
+                        if (ch == '\'' || ch == '"') q = ch
+                        else if (ch == '(') depth++
+                        else if (ch == ')') depth--
+                        j++
+                    }
+                    cur.append(command.substring(i, j)); inWord = true; i = j
+                }
                 c == ' ' || c == '\t' || c == '\r' -> { flushWord(); i++ }
                 c == '>' || c == '<' -> {
                     val redirect = c == '>'
@@ -503,7 +518,8 @@ object BrickGuard {
             cmd == "tee" -> positionalArgs(args, emptySet())
             cmd == "cp" -> pos.lastOrNull()?.let { listOf(it) } ?: emptyList()
             cmd == "find" -> if (args.contains("-delete")) pos else emptyList()
-            cmd in READ_CMDS -> emptyList()
+            // Control keywords and awk args are script/input tokens, not write targets (avoid BG_UNRESOLVED on $1).
+            cmd in READ_CMDS || cmd in CTRL_CMDS || cmd == "awk" -> emptyList()
             // Every positional argument can name a protected target; a value that is not a path
             // simply resolves to nothing. Never pre-filter by a leading "/" (that hid `$VAR`).
             else -> pos
