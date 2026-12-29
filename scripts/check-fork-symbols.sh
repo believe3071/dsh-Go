@@ -103,6 +103,8 @@ check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshP
 # AI 防变砖黑名单（fork 私有，bash 补丁与 android_shell 双通道）
 check $K/BrickGuard.kt 'object BrickGuard'
 check $K/BrickGuardService.kt 'object BrickGuardService'
+check $K/W1Confirm.kt 'internal object W1Confirm'
+check $K/PhoneAndroidShell.kt 'W1Confirm.decide('
 check $K/PhoneAndroidShell.kt 'BrickGuard.decide(request.command, BrickGuardService.env('
 check $K/PhoneAndroidShell.kt 'return failure("brickGuardBlocked")'
 check app/android/app/src/test/resources/brick-guard-cases.json '"cmd":'

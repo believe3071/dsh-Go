@@ -69,17 +69,33 @@ object PhoneAndroidShell {
                 is BrickGuard.Verdict.Block -> return failure("brickGuardBlocked") + ("message" to verdict.message)
                 is BrickGuard.Verdict.Confirm -> {
                     if (!live()) return failure("cancelled")
-                    if (!promptAvailable()) {
+                    // 前台走 root 高危卡（FLAG_SECURE、防误触、不依赖 phone 任务 owner）；
+                    // 后台交回无障碍浮层：root 卡在后台只发通知并等 App 回前台，会拖住命令。
+                    var noPrompt = false
+                    val decision = W1Confirm.decide(
+                        title = verdict.title,
+                        sentence = verdict.sentence,
+                        timeoutMs = 60_000L,
+                        stillWanted = ::live,
+                        fallback = {
+                            if (!promptAvailable()) {
+                                noPrompt = true
+                                Decision.UNAVAILABLE
+                            } else {
+                                val prompt = ConfirmRequest(
+                                    sentence = verdict.sentence, appLabel = null, packageName = null,
+                                    firstInApp = false, timeoutMs = 60_000L, allowRound = false, owner = owner, title = verdict.title,
+                                )
+                                scope.userWait {
+                                    if (live()) gate()?.confirm(prompt) ?: Decision.UNAVAILABLE else Decision.STOP
+                                }
+                            }
+                        },
+                    )
+                    if (noPrompt) {
                         return failure("brickGuardNoPrompt") + ("message" to
                             "无法弹出「风险修改确认」卡：本应用当前没有可用的确认界面，命令未执行。" +
                             "请在系统设置里为本应用开启无障碍服务（或把 App 切到前台）后重试；不要绕过。")
-                    }
-                    val prompt = ConfirmRequest(
-                        sentence = verdict.sentence, appLabel = null, packageName = null,
-                        firstInApp = false, timeoutMs = 60_000L, allowRound = false, owner = owner, title = verdict.title,
-                    )
-                    val decision = scope.userWait {
-                        if (live()) gate()?.confirm(prompt) ?: Decision.UNAVAILABLE else Decision.STOP
                     }
                     val guardErr = confirmationError(decision)
                     if (guardErr != null) {

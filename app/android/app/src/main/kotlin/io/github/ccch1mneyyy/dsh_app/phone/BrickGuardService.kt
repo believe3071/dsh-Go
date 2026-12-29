@@ -107,25 +107,37 @@ object BrickGuardService {
                     val sentence = (args["sentence"] as? String).orEmpty().take(3800)
                     val title = (args["title"] as? String)?.takeIf { it.isNotBlank() } ?: BrickGuard.CARD_TITLE
                     if (sentence.isBlank()) return ToolOutput(Json.write(mapOf("decision" to "INVALID")), isError = true)
-                    // bash 调用不占原生手机操控任务，activeOwner 常为空导致 confirmFor 直接回 STOP；
-                    // 复用任务前确认用的 beforeTaskOwner 获取当前有效 owner（刚停止返回 null 则拒弹）。
-                    val promptOwner = tasks.activeOwner() ?: tasks.beforeTaskOwner()
-                        ?: return ToolOutput(Json.write(mapOf("decision" to "STOP")))
-                    val prompt = ConfirmRequest(
-                        sentence = sentence,
-                        appLabel = null,
-                        packageName = null,
-                        firstInApp = false,
-                        timeoutMs = 120_000L,
-                        allowRound = false,
-                        owner = promptOwner,
+                    // 与 bash 通道同一条选择：前台用 root 高危卡，后台交回 gate（无障碍浮层/通知）。
+                    val decision = W1Confirm.decide(
                         title = title,
+                        sentence = sentence,
+                        timeoutMs = 120_000L,
+                        stillWanted = { true },
+                        fallback = {
+                            // bash 调用不占原生手机操控任务，activeOwner 常为空导致 confirmFor 直接回 STOP；
+                            // 复用任务前确认用的 beforeTaskOwner 获取当前有效 owner（刚停止返回 null 则拒弹）。
+                            val promptOwner = tasks.activeOwner() ?: tasks.beforeTaskOwner()
+                            if (promptOwner == null) {
+                                Decision.STOP
+                            } else {
+                                val prompt = ConfirmRequest(
+                                    sentence = sentence,
+                                    appLabel = null,
+                                    packageName = null,
+                                    firstInApp = false,
+                                    timeoutMs = 120_000L,
+                                    allowRound = false,
+                                    owner = promptOwner,
+                                    title = title,
+                                )
+                                try {
+                                    gate()?.confirm(prompt) ?: Decision.UNAVAILABLE
+                                } catch (_: Throwable) {
+                                    Decision.UNAVAILABLE
+                                }
+                            }
+                        },
                     )
-                    val decision = try {
-                        gate()?.confirm(prompt) ?: Decision.UNAVAILABLE
-                    } catch (_: Throwable) {
-                        Decision.UNAVAILABLE
-                    }
                     ToolOutput(Json.write(mapOf("decision" to decision.name)))
                 }
                 else -> ToolOutput(Json.write(mapOf("error" to "unknown op")), isError = true)

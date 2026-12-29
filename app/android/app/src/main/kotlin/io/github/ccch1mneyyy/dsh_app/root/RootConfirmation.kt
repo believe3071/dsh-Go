@@ -60,6 +60,8 @@ class RootConfirmation(
         val client: String,
         val detail: String,
         val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
+        /** Overrides the root-shaped title for non-root callers (W1 brick guard). */
+        val title: String? = null,
     )
 
     private class Pending(
@@ -94,6 +96,13 @@ class RootConfirmation(
             }
         }
     }
+
+    /**
+     * True when [confirm] would show the card immediately. Callers that keep a background
+     * fallback (the W1 brick guard's accessibility overlay) use this to pick a channel:
+     * in the background this dialog only posts a notification and waits for the app to return.
+     */
+    fun canConfirmNow(): Boolean = activity?.let { isUsableForeground(it) } == true
 
     fun onActivityResumed(resumed: Activity) {
         activity = resumed
@@ -259,7 +268,7 @@ class RootConfirmation(
         }
         card.addView(
             TextView(ctx).apply {
-                text = AppStrings.get(ctx, R.string.root_confirm_title)
+                text = pending.request.title ?: AppStrings.get(ctx, R.string.root_confirm_title)
                 textSize = 15f
                 setTextColor(danger)
                 typeface = Typeface.DEFAULT_BOLD
