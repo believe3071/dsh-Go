@@ -181,6 +181,34 @@ class RootfsSelfHealTest {
     }
 
     @Test
+    fun relabelScriptRepairsOnlyFailedBinDirsFromParentContext() {
+        val root = rootfs()
+        val script = RootfsSelfHeal.relabelScript(root, listOf("usr/bin", "usr/local/bin"))
+        assertTrue(script.contains("stat -c %C '${root.absolutePath}/usr'"))
+        assertTrue(script.contains("stat -c %C '${root.absolutePath}/usr/local'"))
+        assertTrue(script.contains("find '${root.absolutePath}/usr/bin' -print0"))
+        assertTrue(script.contains("find '${root.absolutePath}/usr/local/bin' -print0"))
+        assertTrue(script.contains("xargs -0 -r -n 200 chcon -h \"\$_ref\""))
+        assertFalse(script.contains("{} +"))
+        assertFalse(script.contains("chown"))
+        assertTrue(script.endsWith("; :"))
+    }
+
+    @Test
+    fun relabelScriptSkipsNonBinFailures() {
+        assertEquals("", RootfsSelfHeal.relabelScript(rootfs(), listOf("tmp", "credentials")))
+    }
+
+    @Test
+    fun relabelScriptEscapesQuotesInTheRootPath() {
+        val parent = Files.createTempDirectory("selfheal-relabel-quote").toFile()
+        val root = File(parent, "it's").apply { mkdirs() }
+        val script = RootfsSelfHeal.relabelScript(root, listOf("usr/bin"))
+        assertTrue(script.contains("find '${parent.absolutePath}/it'\\''s/usr/bin'"))
+        assertTrue(script.contains("stat -c %C '${parent.absolutePath}/it'\\''s/usr'"))
+    }
+
+    @Test
     fun reclaimScriptEscapesQuotesInTheRootPath() {
         val parent = Files.createTempDirectory("selfheal-quote").toFile()
         val root = File(parent, "it's").apply { mkdirs() }

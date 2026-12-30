@@ -160,6 +160,45 @@ object RootfsSelfHeal {
     }
 
     /**
+     * Targeted SELinux context repair for failed bin dirs. A uid-0 (`su` domain) writer creates
+     * files labelled `app_data_file:s0` without the app's MLS categories; chown never changes
+     * that label and app-uid chmod then fails with EPERM. Restoring entries from the parent
+     * directory's context fixes the label in milliseconds without walking the whole rootfs.
+     */
+    internal fun relabelScript(rootfs: File, failed: List<String>): String {
+        val pairs = failed.filter { it in binDirs }.map { rel ->
+            val f = File(rootfs, rel)
+            (f.parentFile?.absolutePath ?: rootfs.absolutePath) to f.absolutePath
+        }
+        if (pairs.isEmpty()) return ""
+        return pairs.joinToString("; ") { (parent, dir) ->
+            "_ref=\$(stat -c %C ${shellQuote(parent)} 2>/dev/null); " +
+                "if [ -n \"\$_ref\" ]; then " +
+                "find ${shellQuote(dir)} -print0 2>/dev/null | xargs -0 -r -n 200 chcon -h \"\$_ref\" 2>/dev/null; " +
+                "fi"
+        } + "; :"
+    }
+
+    fun relabel(rootfs: File, failed: List<String>, suPath: String, timeoutMs: Long = 15_000L): Boolean {
+        val script = relabelScript(rootfs, failed)
+        if (script.isEmpty()) return false
+        val command = listOf(suPath, "-c", script)
+        return try {
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            process.outputStream.close()
+            process.inputStream.use { it.readBytes() }
+            if (process.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                process.exitValue() == 0
+            } else {
+                process.destroyForcibly()
+                false
+            }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    /**
      * Runs [reclaimScript] through `su`. Blocking; only called when the rootfs is actually
      * dirty, so a normal start never waits on an authorization prompt.
      */

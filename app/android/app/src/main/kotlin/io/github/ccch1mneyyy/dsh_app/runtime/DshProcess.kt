@@ -207,15 +207,20 @@ class DshProcess(
             listener.onLog("[dsh-app] removed ${healed.removedLinks.size} root-owned link(s) left by a uid-0 install", "system")
         }
         if (healed.failed.isNotEmpty()) {
-            // A root-owned bin tree defeats the app-uid chmod; su is usually available in
-            // exactly the setups that produced the root-owned files, so retry once.
-            listener.onLog("[dsh-app] rootfs self-heal failed on: ${healed.failed.joinToString(", ")}; asking su to repair", "system")
+            listener.onLog("[dsh-app] rootfs self-heal failed on: ${healed.failed.joinToString(", ")}; repairing SELinux labels with su", "system")
             val su = resolveSuOnce()
-            if (su != null && RootfsSelfHeal.reclaim(rootfs, context.applicationInfo.uid, su)) {
+            if (su != null && RootfsSelfHeal.relabel(rootfs, healed.failed, su)) {
                 healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
             }
             if (healed.failed.isNotEmpty()) {
-                listener.onLog("[dsh-app] rootfs self-heal still failing on: ${healed.failed.joinToString(", ")}", "system")
+                // Label repair cannot fix a root-owned tree; fall back to ownership reclaim.
+                listener.onLog("[dsh-app] rootfs self-heal still failing on: ${healed.failed.joinToString(", ")}; asking su to repair", "system")
+                if (su != null && RootfsSelfHeal.reclaim(rootfs, context.applicationInfo.uid, su)) {
+                    healed = RootfsSelfHeal.run(rootfs, manifest.runtimeVersion)
+                }
+                if (healed.failed.isNotEmpty()) {
+                    listener.onLog("[dsh-app] rootfs self-heal still failing on: ${healed.failed.joinToString(", ")}", "system")
+                }
             }
         }
         check(pidGone) { "cannot remove stale runtime pid file: ${pidFile.absolutePath}" }
