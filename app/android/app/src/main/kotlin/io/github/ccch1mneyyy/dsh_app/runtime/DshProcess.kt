@@ -347,6 +347,9 @@ class DshProcess(
             null
         }
         if (chrootPlan == null && !tawc) builder.command(argv)
+        if (chrootPlan == null && !RootfsSelfHeal.ensureLabels(rootfs, suPath = { resolveSuOnce() })) {
+            listener.onLog("[dsh-app] legacy rootfs SELinux labels not cleaned yet; non-root modes may fail on bare-s0 files", "system")
+        }
         if (!tawc && TawcrootLinks.pending(rootfs)) {
             check(cleanup.complete) { "runtime cleanup incomplete; stop the engine and retry" }
             untangleTawcroot { resolveSuOnce() }

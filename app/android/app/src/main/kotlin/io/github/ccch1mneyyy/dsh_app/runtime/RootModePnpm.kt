@@ -79,7 +79,7 @@ object RootModePnpm {
         return s
     }
 
-    private fun readSelfLevel(): String? = runCatching {
+    internal fun readSelfLevel(): String? = runCatching {
         val raw = File("/proc/self/attr/current").readText().trim('\u0000')
         val parts = raw.split(':', limit = 4)
         if (parts.size == 4) parts[3] else null

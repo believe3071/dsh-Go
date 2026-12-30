@@ -347,6 +347,7 @@ object ChrootLaunch {
             append("chroot ").append(shellQuote(root))
             append(" /usr/bin/env -i")
             assignments.forEach { a -> append(' '); append(shellQuote(a)) }
+            if (ChrootLabelLevel.prepare(rootfs, appUid)) append(' ').append(ChrootLabelLevel.GUEST_BIN)
             if (!rootMode) append(" /usr/bin/setpriv --reuid=$appUid --regid=$appUid $groupsArg")
             append(" /bin/sh -c ").append(guardedQuoted).append(" &\n")
             append("child=\$!\n")

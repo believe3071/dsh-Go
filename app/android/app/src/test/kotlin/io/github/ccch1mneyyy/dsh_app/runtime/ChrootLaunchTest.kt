@@ -177,6 +177,27 @@ class ChrootLaunchTest {
     }
 
     @Test
+    fun guestStartsWithAppLabelLevelBeforeAnyDrop() {
+        val root = Files.createTempDirectory("chroot-level-root").toFile()
+        val scripts = Files.createTempDirectory("chroot-level-scripts").toFile()
+        val argv = listOf("/lib/libproot.so", "--rootfs=" + root.absolutePath,
+            "/usr/bin/env", "-i", "HOME=/root", "/bin/sh", "-c", "exec dsh web")
+        for (rootMode in listOf(false, true)) {
+            val plan = ChrootLaunch.prepare(root, scripts, argv, 10123, 4242, "/system/bin/su", rootMode = rootMode)
+            val s = plan.launchScript.readText()
+            assertTrue(ChrootLabelLevel.prepare(root, 10123))
+            assertTrue(File(root, "var/lib/dsh-app/chroot-level").canExecute())
+            val chrootAt = s.indexOf("chroot '${root.absolutePath}'")
+            val levelAt = s.indexOf(ChrootLabelLevel.GUEST_BIN, chrootAt)
+            assertTrue(chrootAt >= 0 && levelAt > chrootAt)
+            if (!rootMode) {
+                val setprivAt = s.indexOf("/usr/bin/setpriv", levelAt)
+                assertTrue("level wrapper must run before dropping uid", setprivAt > levelAt)
+            }
+        }
+    }
+
+    @Test
     fun rootModeKeepsUidZeroAndRestoresOwnershipOnExit() {
         val s = planScripts(rootMode = true)
         assertFalse(s.launch.contains("/usr/bin/setpriv"))

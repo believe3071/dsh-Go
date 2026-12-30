@@ -224,6 +224,61 @@ class RootfsSelfHealTest {
     }
 
     @Test
+    fun labelScriptReferencesRootContextAndSkipsMounts() {
+        val root = rootfs()
+        val s = RootfsSelfHeal.labelScript(root)
+        assertTrue(s.contains("stat -c %C '${root.absolutePath}'"))
+        assertTrue(s.contains("-xdev"))
+        assertTrue(s.contains("-prune"))
+        assertTrue(s.contains("chcon -h \"\$_ref\""))
+        assertFalse(s.contains("{} +"))
+        assertFalse(s.contains("chown"))
+        assertFalse(s.contains("rm "))
+        for (name in listOf("dev", "proc", "sys")) {
+            assertTrue(s.contains("-path '${root.absolutePath}/$name'"))
+        }
+    }
+
+    private fun fakeSu(dir: File, exitCode: Int): Pair<File, File> {
+        val log = File(dir, "su-calls.txt")
+        val su = File(dir, "fake-su").apply {
+            writeText("#!/bin/sh\necho called >> '${log.absolutePath}'\nexit $exitCode\n")
+            setExecutable(true, false)
+        }
+        return su to log
+    }
+
+    @Test
+    fun ensureLabelsRunsOnceThenNeverProbesSuAgain() {
+        val root = rootfs()
+        val (su, log) = fakeSu(Files.createTempDirectory("label-su-ok").toFile(), 0)
+        assertTrue(RootfsSelfHeal.ensureLabels(root, { su.absolutePath }))
+        assertTrue(File(root, RootfsSelfHeal.LABEL_STAMP).isFile)
+        assertEquals(1, log.readLines().size)
+        // Clean stamp: zero su probes, zero work on later launches.
+        assertTrue(RootfsSelfHeal.ensureLabels(root, { throw IllegalStateException("must not probe su") }))
+    }
+
+    @Test
+    fun failedLabelPassBacksOffThenRetriesAfterBackoff() {
+        val root = rootfs()
+        val (bad, log) = fakeSu(Files.createTempDirectory("label-su-bad").toFile(), 7)
+        val t0 = 1_000_000L
+        assertFalse(RootfsSelfHeal.ensureLabels(root, { bad.absolutePath }, now = t0))
+        assertFalse(File(root, RootfsSelfHeal.LABEL_STAMP).exists())
+        assertEquals(1, log.readLines().size)
+        // Backoff window: must not re-prompt root.
+        assertFalse(RootfsSelfHeal.ensureLabels(root, { throw IllegalStateException("must not probe in backoff") }, now = t0 + 1000))
+        // Without su: fails cleanly and backs off without throwing.
+        val fresh = rootfs()
+        assertFalse(RootfsSelfHeal.ensureLabels(fresh, { null }, now = t0))
+        // After backoff: retries and succeeds.
+        val (good, _) = fakeSu(Files.createTempDirectory("label-su-good").toFile(), 0)
+        assertTrue(RootfsSelfHeal.ensureLabels(root, { good.absolutePath }, now = t0 + RootfsSelfHeal.LABEL_RETRY_BACKOFF_MS + 1))
+        assertTrue(File(root, RootfsSelfHeal.LABEL_STAMP).isFile)
+    }
+
+    @Test
     fun relabelScriptEscapesQuotesInTheRootPath() {
         val parent = Files.createTempDirectory("selfheal-relabel-quote").toFile()
         val root = File(parent, "it's").apply { mkdirs() }

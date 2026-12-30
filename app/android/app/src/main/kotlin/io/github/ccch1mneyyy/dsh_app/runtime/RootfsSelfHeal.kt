@@ -205,6 +205,53 @@ object RootfsSelfHeal {
         return runSu(suPath, relabelPathsScript(rootfs, paths), timeoutMs)
     }
 
+    internal const val LABEL_STAMP = "var/lib/dsh-app/.selinux-labels-v1"
+    private const val LABEL_RETRY_REL = "var/lib/dsh-app/.selinux-labels-retry"
+    internal const val LABEL_RETRY_BACKOFF_MS: Long = 60L * 60L * 1000L
+
+    /**
+     * Whole-rootfs label pass for files written by older chroot builds (root domain, bare `s0`).
+     * Uses the rootfs directory's own context as reference and never follows symlinks, crosses
+     * filesystems (`-xdev`), or enters dev/proc/sys. Any chcon failure fails the pipeline.
+     */
+    internal fun labelScript(rootfs: File): String {
+        val r = shellQuote(rootfs.absolutePath)
+        val prune = listOf("dev", "proc", "sys", "system", "apex", "sdcard", "storage")
+            .joinToString(" -o ") { "-path ${shellQuote(File(rootfs, it).absolutePath)}" }
+        return "_ref=\$(stat -c %C $r 2>/dev/null); [ -n \"\$_ref\" ] || exit 1; " +
+            "find $r -xdev \\( $prune \\) -prune -o -print0 2>/dev/null | xargs -0 -r -n 200 chcon -h \"\$_ref\""
+    }
+
+    /**
+     * One-time migration of legacy bare-s0 labels, run only before a non-root launch (chroot
+     * itself reads them fine). The stamp check and the failure backoff check happen before
+     * [suPath] is resolved, so a clean rootfs pays zero su probes and zero filesystem walks.
+     */
+    fun ensureLabels(
+        rootfs: File,
+        suPath: () -> String?,
+        timeoutMs: Long = 120_000L,
+        now: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val stamp = File(rootfs, LABEL_STAMP)
+        if (stamp.isFile) return true
+        val retry = File(rootfs, LABEL_RETRY_REL)
+        val nextRetry = runCatching { retry.readText().trim().toLong() }.getOrDefault(0L)
+        if (now < nextRetry) return false
+        val su = suPath()
+        val ok = su != null && runSu(su, labelScript(rootfs), timeoutMs)
+        runCatching {
+            stamp.parentFile?.mkdirs()
+            if (ok) {
+                stamp.writeText("ok\n")
+                retry.delete()
+            } else {
+                retry.writeText((now + LABEL_RETRY_BACKOFF_MS).toString())
+            }
+        }
+        return ok
+    }
+
     private fun runSu(suPath: String, script: String, timeoutMs: Long): Boolean {
         if (script.isEmpty()) return false
         val command = listOf(suPath, "-c", script)
