@@ -121,6 +121,7 @@ class TawcrootLinksTest {
 
         assertEquals(1, result.names)
         assertEquals(1, result.unreadableLinks)
+        assertEquals(listOf("root/.dsh/profiles/web/node_modules/.bin/modlens"), result.unreadablePaths)
         assertTrue(result.unseen)
         assertFalse(result.storeRemoved)
         assertTrue(store.exists())
@@ -177,8 +178,33 @@ class TawcrootLinksTest {
             assertEquals(0, result.missingObjects)
             assertFalse(result.storeRemoved)
             assertTrue(store.exists())
+            assertEquals(listOf("home"), result.unreadablePaths)
         } finally {
             Files.setPosixFilePermissions(home.toPath(), PosixFilePermissions.fromString("rwx------"))
+        }
+    }
+
+    /**
+     * Root-mode tools leave private /tmp trees owned by root:root 0700 (e.g. claude-0) that
+     * ownership reclaim deliberately never re-owns. They are ephemeral, not plugin data, and
+     * holding the store for them made every later start re-walk the whole rootfs.
+     */
+    @Test fun unreadableRootTmpDirectoryDoesNotKeepTheStore() {
+        obj("8", "x")
+        name("root/n", "8")
+        val claude = File(root, "tmp/claude-0").apply { mkdirs() }
+        Files.setPosixFilePermissions(claude.toPath(), PosixFilePermissions.fromString("---------"))
+        try {
+            val result = migration().run() as TawcrootLinks.Result.Done
+            if (claude.canRead()) return
+            assertFalse(result.unseen)
+            assertEquals(0, result.unreadableDirs)
+            assertTrue(result.unreadablePaths.isEmpty())
+            assertTrue(result.storeRemoved)
+            assertFalse(store.exists())
+            assertEquals("x", File(root, "root/n").readText())
+        } finally {
+            Files.setPosixFilePermissions(claude.toPath(), PosixFilePermissions.fromString("rwx------"))
         }
     }
 

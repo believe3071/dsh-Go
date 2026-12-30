@@ -201,6 +201,29 @@ class RootfsSelfHealTest {
     }
 
     @Test
+    fun relabelPathsScriptUsesRootfsContextAndOnlyTheNamedEntries() {
+        val root = rootfs()
+        val script = RootfsSelfHeal.relabelPathsScript(root, listOf("tmp/wt2/am", "root/.bin/mod lens"))
+        assertTrue(script.contains("stat -c %C '${root.absolutePath}'"))
+        assertTrue(script.contains("chcon -h \"\$_ref\" '${root.absolutePath}/tmp/wt2/am' '${root.absolutePath}/root/.bin/mod lens'"))
+        assertTrue(script.contains("2>/dev/null"))
+        assertTrue(script.endsWith("; fi; :"))
+        // Never touch content, ownership or other directories.
+        assertFalse(script.contains("find "))
+        assertFalse(script.contains("chown"))
+        assertFalse(script.contains("rm "))
+        assertFalse(script.contains("mv "))
+    }
+
+    @Test
+    fun relabelPathsScriptSkipsAnEmptyListAndBatchesLongLists() {
+        assertEquals("", RootfsSelfHeal.relabelPathsScript(rootfs(), emptyList()))
+        val many = (1..450).map { "tmp/p$it" }
+        val script = RootfsSelfHeal.relabelPathsScript(rootfs(), many)
+        assertEquals(3, "chcon -h".toRegex().findAll(script).count())
+    }
+
+    @Test
     fun relabelScriptEscapesQuotesInTheRootPath() {
         val parent = Files.createTempDirectory("selfheal-relabel-quote").toFile()
         val root = File(parent, "it's").apply { mkdirs() }

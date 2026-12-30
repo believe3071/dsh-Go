@@ -41,9 +41,11 @@ class TawcrootLinks(
     sealed class Result {
         /** [names] became real files; [storeRemoved] when the whole tree was done; [unseen] when a
          * directory could not be read ([unreadableDirs]) or a name's target could not be read
-         * ([unreadableLinks]), in which case the store stays. [missingObjects] counts dangling
-         * names whose object is already gone; those are reported but no longer hold the store,
-         * which used to make every later start re-walk the whole rootfs for no recovery. */
+         * ([unreadableLinks]), in which case the store stays. [unreadablePaths] lists those
+         * rootfs-relative entries so the caller can repair their SELinux label and retry rather
+         * than leave the store behind forever. [missingObjects] counts dangling names whose
+         * object is already gone; those are reported but no longer hold the store, which used
+         * to make every later start re-walk the whole rootfs for no recovery. */
         data class Done(
             val names: Int,
             val storeRemoved: Boolean,
@@ -51,6 +53,7 @@ class TawcrootLinks(
             val unreadableDirs: Int = 0,
             val missingObjects: Int = 0,
             val unreadableLinks: Int = 0,
+            val unreadablePaths: List<String> = emptyList(),
         ) : Result()
         data class NotEnoughSpace(val need: Long, val free: Long) : Result()
     }
@@ -58,7 +61,11 @@ class TawcrootLinks(
     private val root = rootfs.canonicalFile.toPath()
     private val store = storeOf(rootfs).toPath()
     private val objects = store.resolve("link")
+    private val tmp = root.resolve("tmp")
     private val random = SecureRandom()
+
+    /** Rootfs-relative name for [path] in [Result.Done.unreadablePaths]. */
+    private fun relative(path: Path): String = root.relativize(path).toString()
 
     /** Throws on an IO error, leaving every name readable. [onSlow] runs once when this takes more than a moment. */
     fun run(onSlow: () -> Unit = {}): Result {
@@ -75,6 +82,7 @@ class TawcrootLinks(
         var unreadableDirs = 0
         var missingObjects = 0
         var unreadableLinks = 0
+        val unreadablePaths = ArrayList<String>()
         val starts = within?.map { root.resolve(it.trimStart('/')).normalize() }?.filter { it.startsWith(root) } ?: listOf(root)
         for (start in starts) {
             try {
@@ -83,13 +91,20 @@ class TawcrootLinks(
                 continue
             } catch (_: IOException) {
                 unreadableDirs++ // can't tell: never treat it as absent
+                unreadablePaths += relative(start)
                 continue
             }
             Files.walkFileTree(start, object : SimpleFileVisitor<Path>() {
                 override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
                     // The runtime's and phone storage's bind mount points can't be read by the app,
                     // and tawcroot never stores links through a bind.
-                    if (file.parent != root || file.fileName.toString() !in MOUNT_POINTS) unreadableDirs++
+                    // A root-mode tool's private /tmp tree (e.g. claude-0, root:root 0700) is
+                    // ephemeral by design and is deliberately never re-owned: it must not hold
+                    // the link store forever for data that is not a plugin.
+                    if ((file.parent != root || file.fileName.toString() !in MOUNT_POINTS) && !file.startsWith(tmp)) {
+                        unreadableDirs++
+                        unreadablePaths += relative(file)
+                    }
                     return FileVisitResult.CONTINUE
                 }
 
@@ -104,6 +119,7 @@ class TawcrootLinks(
                             linkTarget(file)
                         } catch (_: IOException) {
                             unreadableLinks++
+                            unreadablePaths += relative(file)
                             return FileVisitResult.CONTINUE
                         }
                         if (target.startsWith(PREFIX)) {
@@ -125,6 +141,7 @@ class TawcrootLinks(
                                     false
                                 } catch (_: IOException) {
                                     unreadableLinks++ // can't tell: keep the store for this name
+                                    unreadablePaths += relative(file)
                                     false
                                 }
                                 if (readable) names += file to obj
@@ -178,7 +195,9 @@ class TawcrootLinks(
         // every later non-tawc start re-walked the whole rootfs for no recovery. Only an
         // unreadable dir/name can still hold data we must not discard.
         val incomplete = unreadableDirs > 0 || unreadableLinks > 0
-        if (within != null || incomplete) return Result.Done(done, false, incomplete, unreadableDirs, missingObjects, unreadableLinks)
+        if (within != null || incomplete) {
+            return Result.Done(done, false, incomplete, unreadableDirs, missingObjects, unreadableLinks, unreadablePaths)
+        }
         flush()
         deleteTree(store)
         return Result.Done(done, true, missingObjects = missingObjects)

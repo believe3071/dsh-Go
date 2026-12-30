@@ -181,7 +181,31 @@ object RootfsSelfHeal {
     }
 
     fun relabel(rootfs: File, failed: List<String>, suPath: String, timeoutMs: Long = 15_000L): Boolean {
-        val script = relabelScript(rootfs, failed)
+        return runSu(suPath, relabelScript(rootfs, failed), timeoutMs)
+    }
+
+    /**
+     * Relabels just the entries [TawcrootLinks] reported unreadable, so the app can read their
+     * link targets on the next pass. A uid-0 tawcroot/root-mode writer leaves bare-s0 labels on
+     * symlinks the app cannot readlink; moving or deleting them would break the guest's own
+     * links (e.g. a plugin's `.bin` entry), while relabelling changes no content. The rootfs
+     * directory itself always carries the app's full label, so it is the reference context.
+     */
+    internal fun relabelPathsScript(rootfs: File, paths: List<String>): String {
+        if (paths.isEmpty()) return ""
+        val files = paths.map { File(rootfs, it.trimStart('/')) }
+        return "_ref=\$(stat -c %C ${shellQuote(rootfs.absolutePath)} 2>/dev/null); " +
+            "if [ -n \"\$_ref\" ]; then " +
+            files.chunked(200).joinToString("; ") { batch ->
+                "chcon -h \"\$_ref\" " + batch.joinToString(" ") { shellQuote(it.absolutePath) } + " 2>/dev/null"
+            } + "; fi; :"
+    }
+
+    fun relabelPaths(rootfs: File, paths: List<String>, suPath: String, timeoutMs: Long = 15_000L): Boolean {
+        return runSu(suPath, relabelPathsScript(rootfs, paths), timeoutMs)
+    }
+
+    private fun runSu(suPath: String, script: String, timeoutMs: Long): Boolean {
         if (script.isEmpty()) return false
         val command = listOf(suPath, "-c", script)
         return try {

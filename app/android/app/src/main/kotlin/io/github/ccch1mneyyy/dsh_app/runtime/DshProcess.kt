@@ -349,7 +349,7 @@ class DshProcess(
         if (chrootPlan == null && !tawc) builder.command(argv)
         if (!tawc && TawcrootLinks.pending(rootfs)) {
             check(cleanup.complete) { "runtime cleanup incomplete; stop the engine and retry" }
-            untangleTawcroot()
+            untangleTawcroot { resolveSuOnce() }
         }
         if (direct) {
             val plan = DirectLaunch.prepare(rootfs, manifest.abi, argv, env.toMap())
@@ -458,19 +458,24 @@ class DshProcess(
      * files ([TawcrootLinks]). Without room this start fails with what to do; nothing
      * is lost, tawcroot can still read every name.
      */
-    private fun untangleTawcroot() {
+    private fun untangleTawcroot(suPath: () -> String?) {
         val started = System.nanoTime()
-        val result = try {
-            TawcrootLinks(rootfs, ::syncFilesystems).run(onSlow = { listener.onTidying(true) })
-        } finally {
-            listener.onTidying(false)
+        var done = convertTawcrootLinks()
+        var converted = done.names
+        if (done.unreadablePaths.isNotEmpty()) {
+            // Legacy root-mode files carry bare-s0 labels the app cannot readlink. Relabel only
+            // those entries (never move or delete them) and retry so the store can be retired.
+            val su = suPath()
+            if (su != null && RootfsSelfHeal.relabelPaths(rootfs, done.unreadablePaths, su)) {
+                listener.onLog(
+                    "[dsh-app] tawcroot: relabelled ${done.unreadablePaths.size} unreadable entry(ies); retrying conversion",
+                    "system",
+                )
+                done = convertTawcrootLinks()
+                converted += done.names
+            }
         }
-        if (result is TawcrootLinks.Result.NotEnoughSpace) {
-            throw IllegalStateException("files from the tawcroot launch need ${result.need shr 20} MB plus " +
-                "${L2sMigration.MARGIN shr 20} MB spare to switch back, ${result.free shr 20} MB free; free up space or turn tawcroot on again")
-        }
-        val done = result as TawcrootLinks.Result.Done
-        listener.onLog("[dsh-app] tawcroot: turned ${done.names} linked names into files in ${(System.nanoTime() - started) / 1_000_000} ms", "system")
+        listener.onLog("[dsh-app] tawcroot: turned $converted linked names into files in ${(System.nanoTime() - started) / 1_000_000} ms", "system")
         if (done.missingObjects > 0) {
             listener.onLog(
                 "[dsh-app] tawcroot: ${done.missingObjects} link(s) point to an object that is already gone; left as-is and link store not held for them",
@@ -483,6 +488,19 @@ class DshProcess(
                 "system",
             )
         }
+    }
+
+    private fun convertTawcrootLinks(): TawcrootLinks.Result.Done {
+        val result = try {
+            TawcrootLinks(rootfs, ::syncFilesystems).run(onSlow = { listener.onTidying(true) })
+        } finally {
+            listener.onTidying(false)
+        }
+        if (result is TawcrootLinks.Result.NotEnoughSpace) {
+            throw IllegalStateException("files from the tawcroot launch need ${result.need shr 20} MB plus " +
+                "${L2sMigration.MARGIN shr 20} MB spare to switch back, ${result.free shr 20} MB free; free up space or turn tawcroot on again")
+        }
+        return result as TawcrootLinks.Result.Done
     }
 
     /** Waits for cleanup and exit reporting; zero waits until completion. */
