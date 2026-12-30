@@ -136,7 +136,7 @@ object ChrootLaunch {
         val guestPrefix = prootArgv.subList(envAt + 1, prootArgv.size)
         val shellAt = guestPrefix.indexOf("/bin/sh")
         require(shellAt > 1 && guestPrefix[0] == "-i" && guestPrefix.getOrNull(shellAt + 1) == "-c") { "chroot: no guest shell" }
-        val assignments = guestPrefix.subList(1, shellAt)
+        val baseAssignments = guestPrefix.subList(1, shellAt)
         val command = guestPrefix.getOrNull(shellAt + 2).orEmpty()
         require(command.isNotEmpty()) { "chroot: empty guest command" }
 
@@ -147,6 +147,9 @@ object ChrootLaunch {
         val groups = appSupplementalGroups()
         require(groups.isNotEmpty()) { "chroot: cannot read app supplemental groups from /proc/self/status" }
         val groupsArg = "--groups=" + groups.joinToString(",")
+        val assignments = if (rootMode && RootModePnpm.prepare(rootfs, appUid, groupsArg)) {
+            RootModePnpm.prependPath(baseAssignments)
+        } else baseAssignments
 
         val launch = File(scriptDir, "chroot-launch.sh")
         val cleanup = File(scriptDir, "chroot-cleanup.sh")

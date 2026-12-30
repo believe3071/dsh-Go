@@ -156,6 +156,7 @@ object RootfsSelfHeal {
         // Never re-own a CLI's per-uid temp dir (e.g. /tmp/claude-0): a root guest refuses a 10186-owned one.
         return "find $roots -name 'claude-*' -prune -o ! -path $tmp -user 0 -print0 2>/dev/null | " +
             "xargs -0 -r -n 200 chown -h $appUid:$appUid 2>/dev/null || :; " +
+            "chown -h $appUid:$appUid $tmp 2>/dev/null || :; " +
             "chmod 1777 $tmp 2>/dev/null || :"
     }
 
