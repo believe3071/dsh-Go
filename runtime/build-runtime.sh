@@ -52,8 +52,9 @@ UBUNTU_VERSION="${UBUNTU_VERSION:-24.04.5}"
 PROOT_VERSION="5.1.107.106"
 TALLOC_VERSION="2.6.0"
 SHMEM_VERSION="0.7"
-# libatomic1: official Node 26 binaries link libatomic.so.1 (not in Ubuntu Base).
-UBUNTU_EXTRA="${UBUNTU_EXTRA:-tzdata ca-certificates git libatomic1}"   # extra noble debs (+ dependency closure)
+# libatomic1: official Node 26 binaries link libatomic.so.1 (not in Ubuntu Base). The remaining
+# entries pull newer noble-updates revisions of Base packages into the rootfs.
+UBUNTU_EXTRA="${UBUNTU_EXTRA:-tzdata ca-certificates git libatomic1 apt bsdutils dpkg gcc-14-base gpgv libapt-pkg6.0t64 libaudit-common libaudit1 libblkid1 libc-bin libc6 libgcc-s1 liblzma5 libmount1 libpcre2-8-0 libsmartcols1 libssl3t64 libstdc++6 libsystemd0 libudev1 libuuid1 libzstd1 login mount passwd perl-base tar util-linux zlib1g}"   # extra noble debs / base updates (+ dependency closure)
 PYTHON_VERSION="${PYTHON_VERSION:-3.12.16}"
 PBS_RELEASE="${PBS_RELEASE:-20261215}"    # astral-sh/python-build-standalone release tag
 COMPRESS="${COMPRESS:-xz}"          # xz | gz

@@ -4,9 +4,60 @@
     "tzdata",
     "ca-certificates",
     "git",
-    "libatomic1"
+    "libatomic1",
+    "apt",
+    "bsdutils",
+    "dpkg",
+    "gcc-14-base",
+    "gpgv",
+    "libapt-pkg6.0t64",
+    "libaudit-common",
+    "libaudit1",
+    "libblkid1",
+    "libc-bin",
+    "libc6",
+    "libgcc-s1",
+    "liblzma5",
+    "libmount1",
+    "libpcre2-8-0",
+    "libsmartcols1",
+    "libssl3t64",
+    "libstdc++6",
+    "libsystemd0",
+    "libudev1",
+    "libuuid1",
+    "libzstd1",
+    "login",
+    "mount",
+    "passwd",
+    "perl-base",
+    "tar",
+    "util-linux",
+    "zlib1g"
   ],
   "packages": [
+    {
+      "package": "apt",
+      "version": "2.8.4ubuntu0.1",
+      "architecture": "amd64",
+      "filename": "pool/main/a/apt/apt_2.8.4ubuntu0.1_amd64.deb",
+      "sha256": "ad2ea7f107f250ba88b0bfdba31812a341e3247589647aa2b03b9dc4e8abf8ed",
+      "size": 1396574,
+      "installedSize": 4108,
+      "upgradesBase": "2.8.3",
+      "neededBy": "requested"
+    },
+    {
+      "package": "bsdutils",
+      "version": "1:2.39.3-9ubuntu6.7",
+      "architecture": "amd64",
+      "filename": "pool/main/u/util-linux/bsdutils_2.39.3-9ubuntu6.7_amd64.deb",
+      "sha256": "eed5a443b29f2e55bba5ac9a7f8e2f0f54d32133a09d74cb27ea8de0a443c493",
+      "size": 96762,
+      "installedSize": 289,
+      "upgradesBase": "1:2.39.3-9ubuntu6.6",
+      "neededBy": "requested"
+    },
     {
       "package": "ca-certificates",
       "version": "20261130ubuntu0.24.04.1",
@@ -19,6 +70,17 @@
       "neededBy": "requested"
     },
     {
+      "package": "dpkg",
+      "version": "1.22.6ubuntu6.7",
+      "architecture": "amd64",
+      "filename": "pool/main/d/dpkg/dpkg_1.22.6ubuntu6.7_amd64.deb",
+      "sha256": "50bac6c36952bc5cef45d6c1feb6d103569d823560e2668dab3d7594eb684c7b",
+      "size": 1281700,
+      "installedSize": 6238,
+      "upgradesBase": "1.22.6ubuntu6.6",
+      "neededBy": "requested"
+    },
+    {
       "package": "gcc-14-base",
       "version": "14.2.0-4ubuntu2~24.04.2",
       "architecture": "amd64",
@@ -27,7 +89,7 @@
       "size": 51148,
       "installedSize": 113,
       "upgradesBase": "14.2.0-4ubuntu2~24.04.1",
-      "neededBy": "libatomic1"
+      "neededBy": "requested"
     },
     {
       "package": "git",
@@ -52,6 +114,28 @@
       "neededBy": "git"
     },
     {
+      "package": "gpgv",
+      "version": "2.4.4-2ubuntu17.7",
+      "architecture": "amd64",
+      "filename": "pool/main/g/gnupg2/gpgv_2.4.4-2ubuntu17.7_amd64.deb",
+      "sha256": "d369de05cf79c8436c35ed9d795049a21a9124e2c5d48a67fcbc241ec296042a",
+      "size": 158436,
+      "installedSize": 337,
+      "upgradesBase": "2.4.4-2ubuntu17.6",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libapt-pkg6.0t64",
+      "version": "2.8.4ubuntu0.1",
+      "architecture": "amd64",
+      "filename": "pool/main/a/apt/libapt-pkg6.0t64_2.8.4ubuntu0.1_amd64.deb",
+      "sha256": "a50f3e68a793f90b05f44a4b5f2f59f3ec7687e39b5d8bbd1da44c84671fa3d6",
+      "size": 985236,
+      "installedSize": 3250,
+      "upgradesBase": "2.8.3",
+      "neededBy": "requested"
+    },
+    {
       "package": "libatomic1",
       "version": "14.2.0-4ubuntu2~24.04.2",
       "architecture": "amd64",
@@ -60,6 +144,39 @@
       "size": 10466,
       "installedSize": 49,
       "upgradesBase": null,
+      "neededBy": "requested"
+    },
+    {
+      "package": "libaudit-common",
+      "version": "1:3.1.2-2.1ubuntu0.1",
+      "architecture": "all",
+      "filename": "pool/main/a/audit/libaudit-common_3.1.2-2.1ubuntu0.1_all.deb",
+      "sha256": "b1b6fca3f7ed86db971c073352a6741f1f60f4a94eeb2c1eb0aca8a7e4b11660",
+      "size": 5948,
+      "installedSize": 18,
+      "upgradesBase": "1:3.1.2-2.1build1.1",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libaudit1",
+      "version": "1:3.1.2-2.1ubuntu0.1",
+      "architecture": "amd64",
+      "filename": "pool/main/a/audit/libaudit1_3.1.2-2.1ubuntu0.1_amd64.deb",
+      "sha256": "326a55fce45a620f12b98baf581fb037eb0fcea1ab3969c54cf177f51be8abfe",
+      "size": 47082,
+      "installedSize": 152,
+      "upgradesBase": "1:3.1.2-2.1build1.1",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libblkid1",
+      "version": "2.39.3-9ubuntu6.7",
+      "architecture": "amd64",
+      "filename": "pool/main/u/util-linux/libblkid1_2.39.3-9ubuntu6.7_amd64.deb",
+      "sha256": "fc5c1719f0ab587554d299f8362523257fb1033aed987168d50697b95cf50562",
+      "size": 124580,
+      "installedSize": 290,
+      "upgradesBase": "2.39.3-9ubuntu6.6",
       "neededBy": "requested"
     },
     {
@@ -72,6 +189,28 @@
       "installedSize": 843,
       "upgradesBase": null,
       "neededBy": "libcurl3t64-gnutls"
+    },
+    {
+      "package": "libc-bin",
+      "version": "2.39-0ubuntu8.14",
+      "architecture": "amd64",
+      "filename": "pool/main/g/glibc/libc-bin_2.39-0ubuntu8.14_amd64.deb",
+      "sha256": "0e0338d2f768c6956f36de80d2687a78f383039aed87858460480026529e712b",
+      "size": 681732,
+      "installedSize": 2186,
+      "upgradesBase": "2.39-0ubuntu8.8",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.14",
+      "architecture": "amd64",
+      "filename": "pool/main/g/glibc/libc6_2.39-0ubuntu8.14_amd64.deb",
+      "sha256": "d8a19cfaa7f524f8027ba84763c984c2ca1667cc73f22c8bf9b9f8160e1019b6",
+      "size": 3267734,
+      "installedSize": 13430,
+      "upgradesBase": "2.39-0ubuntu8.8",
+      "neededBy": "requested"
     },
     {
       "package": "libcurl3t64-gnutls",
@@ -105,6 +244,17 @@
       "installedSize": 426,
       "upgradesBase": null,
       "neededBy": "git"
+    },
+    {
+      "package": "libgcc-s1",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "architecture": "amd64",
+      "filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-4ubuntu2~24.04.2_amd64.deb",
+      "sha256": "7f73898296df2842701361260233d9938c7d3b4a8bbdf358db315ad7f156f193",
+      "size": 78378,
+      "installedSize": 197,
+      "upgradesBase": "14.2.0-4ubuntu2~24.04.1",
+      "neededBy": "requested"
     },
     {
       "package": "libgdbm-compat4t64",
@@ -195,6 +345,28 @@
       "neededBy": "libcurl3t64-gnutls"
     },
     {
+      "package": "liblzma5",
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "architecture": "amd64",
+      "filename": "pool/main/x/xz-utils/liblzma5_5.6.1+really5.4.5-1ubuntu0.4_amd64.deb",
+      "sha256": "5bcf5da2339331e21d3f42a831e82c61c54c6b2f29804010e8d59abd0ae52167",
+      "size": 127704,
+      "installedSize": 379,
+      "upgradesBase": "5.6.1+really5.4.5-1ubuntu0.3",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libmount1",
+      "version": "2.39.3-9ubuntu6.7",
+      "architecture": "amd64",
+      "filename": "pool/main/u/util-linux/libmount1_2.39.3-9ubuntu6.7_amd64.deb",
+      "sha256": "ba2d9375c6464167172a07578e89ab7487ce2cfa8159a2fdae664563990bf47b",
+      "size": 134208,
+      "installedSize": 368,
+      "upgradesBase": "2.39.3-9ubuntu6.6",
+      "neededBy": "requested"
+    },
+    {
       "package": "libnghttp2-14",
       "version": "1.59.0-1ubuntu0.5",
       "architecture": "amd64",
@@ -204,6 +376,17 @@
       "installedSize": 201,
       "upgradesBase": null,
       "neededBy": "libcurl3t64-gnutls"
+    },
+    {
+      "package": "libpcre2-8-0",
+      "version": "10.42-4ubuntu2.2",
+      "architecture": "amd64",
+      "filename": "pool/main/p/pcre2/libpcre2-8-0_10.42-4ubuntu2.2_amd64.deb",
+      "sha256": "f41da7cb7e979d6b037ea92650c72ec8ec532ec3c93aa8d5b997207de56695ea",
+      "size": 228546,
+      "installedSize": 636,
+      "upgradesBase": "10.42-4ubuntu2.1",
+      "neededBy": "requested"
     },
     {
       "package": "libperl5.38t64",
@@ -261,6 +444,17 @@
       "neededBy": "libsasl2-2"
     },
     {
+      "package": "libsmartcols1",
+      "version": "2.39.3-9ubuntu6.7",
+      "architecture": "amd64",
+      "filename": "pool/main/u/util-linux/libsmartcols1_2.39.3-9ubuntu6.7_amd64.deb",
+      "sha256": "d14cc8058ed0a3722294ea14019ac079b7040ab9e160bd67cb5cd04f2fd7d3ad",
+      "size": 66516,
+      "installedSize": 172,
+      "upgradesBase": "2.39.3-9ubuntu6.6",
+      "neededBy": "requested"
+    },
+    {
       "package": "libssh-4",
       "version": "0.10.6-2ubuntu0.6",
       "architecture": "amd64",
@@ -272,6 +466,94 @@
       "neededBy": "libcurl3t64-gnutls"
     },
     {
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.18",
+      "architecture": "amd64",
+      "filename": "pool/main/o/openssl/libssl3t64_3.0.13-0ubuntu3.18_amd64.deb",
+      "sha256": "c2c941886904b537c1ce781eb0f6a4ff212c57daa699a1c721863693422049b9",
+      "size": 1944668,
+      "installedSize": 6615,
+      "upgradesBase": "3.0.13-0ubuntu3.15",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libstdc++6",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "architecture": "amd64",
+      "filename": "pool/main/g/gcc-14/libstdc++6_14.2.0-4ubuntu2~24.04.2_amd64.deb",
+      "sha256": "6bbdae98df0b6ecaa52f552a6c09669f9b36421fa7f1062b364b08eef4caf82d",
+      "size": 792116,
+      "installedSize": 3110,
+      "upgradesBase": "14.2.0-4ubuntu2~24.04.1",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libsystemd0",
+      "version": "255.4-1ubuntu8.19",
+      "architecture": "amd64",
+      "filename": "pool/main/s/systemd/libsystemd0_255.4-1ubuntu8.19_amd64.deb",
+      "sha256": "341983d7034366a9c2f34c2288805404802f2011032ffcdbcadb3194edbf161e",
+      "size": 436534,
+      "installedSize": 1028,
+      "upgradesBase": "255.4-1ubuntu8.17",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libudev1",
+      "version": "255.4-1ubuntu8.19",
+      "architecture": "amd64",
+      "filename": "pool/main/s/systemd/libudev1_255.4-1ubuntu8.19_amd64.deb",
+      "sha256": "bab9dc308d71f6a5d7b91a50503ff3de70d49bcdad5e3aacfcbf951c88bb9260",
+      "size": 178270,
+      "installedSize": 317,
+      "upgradesBase": "255.4-1ubuntu8.17",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libuuid1",
+      "version": "2.39.3-9ubuntu6.7",
+      "architecture": "amd64",
+      "filename": "pool/main/u/util-linux/libuuid1_2.39.3-9ubuntu6.7_amd64.deb",
+      "sha256": "43c6f2ea80e8042f0635ba60e1d0aae78e83a07388ac6258befc938d492379a0",
+      "size": 36680,
+      "installedSize": 85,
+      "upgradesBase": "2.39.3-9ubuntu6.6",
+      "neededBy": "requested"
+    },
+    {
+      "package": "libzstd1",
+      "version": "1.5.5+dfsg2-2ubuntu0.1",
+      "architecture": "amd64",
+      "filename": "pool/main/libz/libzstd/libzstd1_1.5.5+dfsg2-2ubuntu0.1_amd64.deb",
+      "sha256": "e1fde746dfc7e66f0606c2d4e2c55c8f1f430f37ac3a634680ba77e73c114bdb",
+      "size": 299934,
+      "installedSize": 762,
+      "upgradesBase": "1.5.5+dfsg2-2build1.1",
+      "neededBy": "requested"
+    },
+    {
+      "package": "login",
+      "version": "1:4.13+dfsg1-4ubuntu3.4",
+      "architecture": "amd64",
+      "filename": "pool/main/s/shadow/login_4.13+dfsg1-4ubuntu3.4_amd64.deb",
+      "sha256": "6b746d6b5a1181d3b966edcaa7c7fa7cdeda5049153ba6f41cfeedae973616b0",
+      "size": 202592,
+      "installedSize": 884,
+      "upgradesBase": "1:4.13+dfsg1-4ubuntu3.2",
+      "neededBy": "requested"
+    },
+    {
+      "package": "mount",
+      "version": "2.39.3-9ubuntu6.7",
+      "architecture": "amd64",
+      "filename": "pool/main/u/util-linux/mount_2.39.3-9ubuntu6.7_amd64.deb",
+      "sha256": "240ce50f6385da193e7d0b622e40b3b780bf2ba1755bf88ee6cf4709a1c53cd7",
+      "size": 118184,
+      "installedSize": 349,
+      "upgradesBase": "2.39.3-9ubuntu6.6",
+      "neededBy": "requested"
+    },
+    {
       "package": "openssl",
       "version": "3.0.13-0ubuntu3.18",
       "architecture": "amd64",
@@ -281,6 +563,17 @@
       "installedSize": 1885,
       "upgradesBase": null,
       "neededBy": "ca-certificates"
+    },
+    {
+      "package": "passwd",
+      "version": "1:4.13+dfsg1-4ubuntu3.4",
+      "architecture": "amd64",
+      "filename": "pool/main/s/shadow/passwd_4.13+dfsg1-4ubuntu3.4_amd64.deb",
+      "sha256": "58a25490f051a4e0d40407d908d619c60c0dfecf23fa6bc1fb8af3c93227a892",
+      "size": 844800,
+      "installedSize": 2414,
+      "upgradesBase": "1:4.13+dfsg1-4ubuntu3.2",
+      "neededBy": "requested"
     },
     {
       "package": "perl",
@@ -302,7 +595,7 @@
       "size": 1829902,
       "installedSize": 7922,
       "upgradesBase": "5.38.2-3.2ubuntu0.4",
-      "neededBy": "perl"
+      "neededBy": "requested"
     },
     {
       "package": "perl-modules-5.38",
@@ -316,6 +609,17 @@
       "neededBy": "perl"
     },
     {
+      "package": "tar",
+      "version": "1.35+dfsg-3ubuntu0.5",
+      "architecture": "amd64",
+      "filename": "pool/main/t/tar/tar_1.35+dfsg-3ubuntu0.5_amd64.deb",
+      "sha256": "179af9f65a1823b510bd298b4007b7948b339c939e5e2bd48c1d441051c4d8ef",
+      "size": 258902,
+      "installedSize": 720,
+      "upgradesBase": "1.35+dfsg-3ubuntu0.4",
+      "neededBy": "requested"
+    },
+    {
       "package": "tzdata",
       "version": "2026f-0ubuntu0.24.04.1",
       "architecture": "all",
@@ -324,6 +628,28 @@
       "size": 283204,
       "installedSize": 1391,
       "upgradesBase": null,
+      "neededBy": "requested"
+    },
+    {
+      "package": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "architecture": "amd64",
+      "filename": "pool/main/u/util-linux/util-linux_2.39.3-9ubuntu6.7_amd64.deb",
+      "sha256": "87935e6e31f3619836c2976dfd3febf4c0f9a4a5b9c63a40adc77934f2ad5086",
+      "size": 1128238,
+      "installedSize": 3439,
+      "upgradesBase": "2.39.3-9ubuntu6.6",
+      "neededBy": "requested"
+    },
+    {
+      "package": "zlib1g",
+      "version": "1:1.3.dfsg-3.1ubuntu2.3",
+      "architecture": "amd64",
+      "filename": "pool/main/z/zlib/zlib1g_1.3.dfsg-3.1ubuntu2.3_amd64.deb",
+      "sha256": "376249c8de139568221dbb242318cc8cb8f02299e3a62b7432948e1754fbddf9",
+      "size": 63158,
+      "installedSize": 163,
+      "upgradesBase": "1:1.3.dfsg-3.1ubuntu2.2",
       "neededBy": "requested"
     }
   ]

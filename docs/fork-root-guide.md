@@ -436,7 +436,7 @@ PIN=(
 
 ### 7.2 `runtime/locks/ubuntu-noble-{arm64,amd64}.json`
 
-重新解析 noble 24.04.5 的包（原 27 个加 `libatomic1` 共 28 个直接包 + 精确版本联动的 `gcc-14-base`，合计 29 个；`libatomic1` 供 Node 26 运行，并同步了 11 个 noble-updates 安全修订）：`ca-certificates`、`tzdata`、`openssl`、`git`、`perl`、`krb5`、`libsasl2`、`libssh`、`libexpat`、`libnghttp2`、`libbrotli` 等。
+`UBUNTU_EXTRA` 在 `tzdata ca-certificates git libatomic1` 外纳入 29 个 noble-updates 有安全修订的 Base 包（其中 `gcc-14-base`、`perl-base` 原已在锁内，新增 27 个），锁内共 **56 个包**：`libatomic1` 供 Node 26 运行，11 个原扩展包同步安全修订，其余 27 个原扩展包版本不变，29 个 Base 包升到当前 noble-updates 修订（含 `libc6`、`libssl3t64`、`libstdc++6`、`libgcc-s1`）。
 
 ### 7.3 `runtime/RuntimeUpgradeCompatibility.kt`（修改，+28 行）
 
