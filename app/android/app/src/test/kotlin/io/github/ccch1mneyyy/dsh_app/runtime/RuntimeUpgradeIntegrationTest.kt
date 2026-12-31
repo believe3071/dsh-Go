@@ -154,7 +154,9 @@ class RuntimeUpgradeIntegrationTest {
     @Test fun anIncompatiblePayloadDoesNotDiscardTheRetiredTree() {
         installed(true); stage()
         val retired = write("rootfs.old/usr/bin/retired-tool", "retired user tool")
-        write("rootfs/etc/dsh-app/runtime.json", info("old", id = "b".repeat(64)).toString())
+        // [fork] A differing baseId alone no longer blocks (see the production-route test below);
+        // an actual ABI mismatch still must leave the retired tree untouched.
+        write("rootfs/etc/dsh-app/runtime.json", info("old").put("abi", "x86_64").toString())
         val error = assertThrows(RuntimeUpgradeBlocked::class.java) { activate() }
         assertEquals("runtime_upgrade_blocked:base", error.message)
         assertEquals("retired user tool", retired.readText())

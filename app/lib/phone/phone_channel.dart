@@ -1774,10 +1774,10 @@ class PhoneChannel {
 
   Future<List<PhoneLogEntry>?> actionLog({int limit = 100}) async {
     try {
-      // The native side answers with a list; a channel stub that answers
-      // something else (a test returning one map for every method) must read as
-      // "no entries" rather than fail the type cast.
+      // Null means the read failed. Another non-list reply (a test stub returning
+      // one map for every method) degrades to no entries instead of a failed cast.
       final raw = await _methods.invokeMethod<Object?>('actionLog', {'limit': limit});
+      if (raw == null) return null;
       if (raw is! List) return const [];
       return [
         for (final e in raw)

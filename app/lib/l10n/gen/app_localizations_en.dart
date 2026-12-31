@@ -4189,6 +4189,7 @@ class L10nEn extends L10n {
   @override
   String get agentUninstallFailed => 'Uninstall did not finish:';
 
+  @override
   String get agentCodexServerCrash =>
       'The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host. Include the crash time when reporting it.';
 
@@ -4428,7 +4429,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellConfirmationNote =>
-
+      'Commands ask by default; “Always allow” skips confirmation. They may change system settings and files.';
 
   @override
   String get androidShellMasterOff => 'Turn on Phone control on the previous page first.';
@@ -4438,7 +4439,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellRiskBody =>
-
+      'Runs with the channel\'s actual UID and can modify apps, settings, and shared files—screen app rules can\'t fully block it.\n\nCommands ask by default; “Always allow” skips confirmation. Only allow commands you trust.';
 
   @override
   String get androidShellRiskAction => 'Allow Android Shell';
@@ -22781,7 +22782,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneConfirmAlwaysBody =>
-
+      'Opening apps, tapping, sending, deleting, and Android Shell commands (including Root) will run without asking you.';
 
   @override
   String get phoneConfirmSaveFailed => 'Couldn’t change. Try again later.';
@@ -24284,6 +24285,7 @@ class L10nEn extends L10n {
   @override
   String get phoneShellPermissions => 'Terminal permissions';
 
+  @override
   String get phoneRuntimeUpgradeObservationFailed =>
       'Could not verify that the old engine has stopped. The update is paused. Restart your phone and try again. If it still fails, export diagnostics. Do not reset the environment or uninstall the app.';
 
@@ -30397,7 +30399,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-
+      'Commands the AI starts will run as UID 0 and can change any system file. By default each one still needs confirmation (“Always allow” skips it); read it before you confirm.';
 
   @override
   String get androidShellRootRiskAction => 'Use Root';
@@ -30428,7 +30430,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellRootHint =>
-
+      'The Root backend runs commands as UID 0, asking by default (“Always allow” skips confirmation); available with plugin-free Root unlock or an enabled Root plugin.';
 
   @override
   String get androidShellConnectRoot => 'Connect the Root channel';

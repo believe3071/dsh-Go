@@ -135,7 +135,7 @@ class PhoneAndroidShellTest {
             rejected("private-marker", "timeout_ms", mapOf("timeout_ms" to null))
             rejected("private-marker", "timeout_ms", mapOf("timeout_ms" to "30000"))
             rejected("private-marker\u200e", "command")
-            rejected("private-marker".repeat(200), "command")
+            rejected("private-marker".repeat(600), "command")
             assertTrue(f.asks.isEmpty())
             assertEquals(0, f.executorCalls)
         }

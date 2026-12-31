@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { getDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -134,7 +135,7 @@ for (const mode of ['shim', 'direct']) {
     const timeout = () => readFile(join(f.root, 'attempt-timeout'), 'utf8');
     const slow = { DSH_GO_SLOW_CONNECT: '1', NODE_OPTIONS: '' };
     started(f.start('1', { DSH_GO_SLOW_CONNECT: '0', NODE_OPTIONS: '' }));
-    assert.equal(await timeout(), '250');
+    assert.equal(await timeout(), String(getDefaultAutoSelectFamilyAttemptTimeout()));
     started(f.start('1', slow));
     assert.equal(await timeout(), '2000');
     for (const ms of ['800', '250']) {

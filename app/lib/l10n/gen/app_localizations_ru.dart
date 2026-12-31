@@ -4352,6 +4352,7 @@ class L10nRu extends L10n {
   @override
   String get agentUninstallFailed => 'Не удалось завершить удаление:';
 
+  @override
   String get agentCodexServerCrash =>
       'Сервер Codex аварийно завершился (SIGSEGV / 139). Проверьте версию CLI и среду запуска на хосте. В отчёте укажите время сбоя.';
 
@@ -4591,7 +4592,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellConfirmationNote =>
-
+      'По умолчанию требуется подтверждение; в режиме «Всегда разрешать» запросов нет. Команды могут изменять систему и файлы.';
 
   @override
   String get androidShellMasterOff => 'Сначала включите «Управление телефоном» на предыдущем экране.';
@@ -4601,7 +4602,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellRiskBody =>
-
+      'Команды выполняются с фактическим UID выбранного канала и могут менять приложения, системные настройки и общие файлы — правила экранного доступа защищают не полностью.\n\nПо умолчанию требуется подтверждение; в режиме «Всегда разрешать» запросов нет. Разрешайте только те команды, которым доверяете.';
 
   @override
   String get androidShellRiskAction => 'Разрешить Android Shell';
@@ -23596,7 +23597,7 @@ class L10nRu extends L10n {
 
   @override
   String get phoneConfirmAlwaysBody =>
-
+      'Открытие приложений, нажатия, отправка, удаление, а также команды Android Shell (включая Root) будут выполняться без запроса.';
 
   @override
   String get phoneConfirmSaveFailed => 'Не удалось изменить — повторите позже';
@@ -25138,6 +25139,7 @@ class L10nRu extends L10n {
   @override
   String get phoneShellPermissions => 'Права терминала';
 
+  @override
   String get phoneRuntimeUpgradeObservationFailed =>
       'Не удалось убедиться, что предыдущий движок остановлен. Обновление приостановлено. Перезагрузите телефон и повторите попытку. Если ошибка повторится, экспортируйте диагностику. Не сбрасывайте окружение и не удаляйте приложение.';
 
@@ -31575,7 +31577,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-
+      'Команды, запущенные ИИ, будут выполняться от UID 0 и смогут менять любые системные файлы. По умолчанию каждую нужно подтвердить (в режиме «Всегда разрешать» запросов нет) — прочитайте её перед этим.';
 
   @override
   String get androidShellRootRiskAction => 'Использовать Root';
@@ -31605,7 +31607,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellRootHint =>
-
+      'Бэкенд Root выполняет команды от UID 0, по умолчанию спрашивая каждую (в режиме «Всегда разрешать» запросов нет); доступен при разблокировке Root без плагина или с включённым плагином Root.';
 
   @override
   String get androidShellConnectRoot => 'Подключить канал Root';

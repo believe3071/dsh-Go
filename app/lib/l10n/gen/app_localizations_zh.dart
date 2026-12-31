@@ -4044,6 +4044,7 @@ class L10nZh extends L10n {
   @override
   String get agentUninstallFailed => '卸载未完成：';
 
+  @override
   String get agentCodexServerCrash => 'Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。';
 
   @override
@@ -23128,6 +23129,7 @@ class L10nZh extends L10n {
   @override
   String get phoneShellPermissions => '终端权限';
 
+  @override
   String get phoneRuntimeUpgradeObservationFailed => '无法确认旧引擎是否已经退出，更新已暂停。请重启手机后再试，仍失败可导出诊断。请勿重置环境或卸载应用。';
 
   @override
@@ -28985,7 +28987,7 @@ class L10nZh extends L10n {
   String get rootUnlockSourceLocal => '本机设置';
 
   @override
-  String get phoneRuntimeUpgradeBase => '新引擎和现有 Linux 环境可能不兼容，更新已暂停，原有环境和工具都完好。\n\n请先完整备份再联系维护者迁移，千万别直接重置或卸载 App。';
+  String get phoneRuntimeUpgradeBase => '无法确认新引擎与现有 Linux 环境兼容，更新已暂停。\n\n请先完整备份，再联系维护者检查环境和迁移方式。请勿直接重置或卸载应用。';
 
   @override
   String get phoneRuntimeUpgradeManifest => '运行时更新清单校验失败，更新已暂停，原环境完好。请核对安装包并联系维护者，不要重置环境。';

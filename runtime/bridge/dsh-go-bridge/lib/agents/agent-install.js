@@ -303,6 +303,11 @@ export async function uninstallAgent(id, module, dataRoot, {
       if (hasManagedAgy(dataRoot)) {
         await cleanup();
         ok = removeManagedAgy(dataRoot);
+      } else {
+        signal?.throwIfAborted();
+        const target = join(agyRelease.dir, 'agy');
+        rmSync(target, { force: true });
+        ok = !existsSync(target);
       }
     } else if (hasManagedNpm(dataRoot, id)) {
       ok = await removeManagedNpm(dataRoot, id, {

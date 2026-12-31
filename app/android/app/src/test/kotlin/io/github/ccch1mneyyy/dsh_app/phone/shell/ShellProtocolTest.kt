@@ -45,6 +45,7 @@ class ShellProtocolTest {
         assertEquals(ShellProtocol.MAX_COMMAND_BYTES, ShellProtocol.ROOT_MAX_COMMAND_BYTES)
         assertEquals(ShellProtocol.MAX_TIMEOUT_MS, ShellProtocol.ROOT_MAX_TIMEOUT_MS)
         assertEquals(ShellProtocol.MAX_OUTPUT_BYTES, ShellProtocol.ROOT_MAX_OUTPUT_BYTES)
+    }
     @Test fun aRejectedProtocolIsNotReportedAsAChangedProcessIdentity() {
         val reply = mapOf("ok" to true, "revision" to ShellProtocol.REVISION, "uid" to 2000, "instance" to "test")
         val rejected = ShellProtocol.failure("protocolMismatch")

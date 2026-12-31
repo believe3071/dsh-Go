@@ -3,10 +3,33 @@ import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/state/direct_hosts_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_client/dsh_client.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+
+class _Prefs extends InMemorySharedPreferencesStore {
+  _Prefs() : super.withData({});
+
+  bool refuseFlag = false;
+  final stored = <String, Object>{};
+
+  @override
+  Future<Map<String, Object>> getAll() async => Map<String, Object>.of(stored);
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (refuseFlag && key == 'flutter.${DirectHosts.prefsKey}') return false;
+    stored[key] = value;
+    return true;
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    stored.remove(key);
+    return true;
+  }
+}
 
 class _Vault extends MemorySecretStore {
   bool unavailable = false;
@@ -26,11 +49,10 @@ class _Vault extends MemorySecretStore {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('plugins.flutter.io/shared_preferences');
-  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final url = Uri.parse('https://fixture.invalid/dsh');
   late _Vault vault;
-  late bool refuse;
+  late _Prefs backend;
+  late SharedPreferencesStorePlatform previousStore;
   late ProviderContainer scope;
   DirectHosts hosts() => scope.read(directHostsProvider.notifier);
 
@@ -42,23 +64,10 @@ void main() {
   );
 
   setUp(() async {
+    previousStore = SharedPreferencesStorePlatform.instance;
     SharedPreferences.resetStatic();
-    final stored = <String, Object>{};
-    refuse = false;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'getAll' || call.method == 'getAllWithParameters') return Map<String, Object>.of(stored);
-      final args = call.arguments as Map;
-      final key = args['key'] as String;
-      if (refuse && key == 'flutter.${DirectHosts.prefsKey}') return false;
-      if (call.method.startsWith('set')) {
-        stored[key] = args['value'] as Object;
-      } else if (call.method == 'remove') {
-        stored.remove(key);
-      } else {
-        throw StateError(call.method);
-      }
-      return true;
-    });
+    backend = _Prefs();
+    SharedPreferencesStorePlatform.instance = backend;
     vault = _Vault();
     scope = ProviderContainer(overrides: [secretStoreProvider.overrideWithValue(vault)]);
     await scope.read(directHostsProvider.future);
@@ -66,17 +75,17 @@ void main() {
 
   tearDown(() {
     scope.dispose();
-    messenger.setMockMethodCallHandler(channel, null);
     SharedPreferences.resetStatic();
+    SharedPreferencesStorePlatform.instance = previousStore;
   });
 
   test('failed creation never reappears in the cached host list or on disk', () async {
-    refuse = true;
+    backend.refuseFlag = true;
     await expectLater(save('unlisted'), throwsStateError);
     expect(vault.values, isEmpty);
     scope.invalidate(directHostsProvider);
     expect(await scope.read(directHostsProvider.future), isEmpty);
-    refuse = false;
+    backend.refuseFlag = false;
     vault.unavailable = true;
     await expectLater(save('no session'), throwsStateError);
     await (await SharedPreferences.getInstance()).reload();
@@ -91,7 +100,7 @@ void main() {
       final active = scope.read(activeHostProvider.notifier);
       await active.ready;
       active.select(HostRef.direct(host.id));
-      refuse = failure == 'preferences';
+      backend.refuseFlag = failure == 'preferences';
       vault.unavailable = failure == 'vault';
 
       await expectLater(save('replacement', existing: host), throwsStateError);
@@ -108,7 +117,7 @@ void main() {
       expect(restored.name, host.name);
       expect(restored.id, host.id);
 
-      refuse = false;
+      backend.refuseFlag = false;
       vault.unavailable = false;
       final edited = await save('retry', existing: restored);
       expect(edited.id, host.id);

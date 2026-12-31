@@ -1333,7 +1333,7 @@ export class AgentHub {
       if (this.#liveCount(backendId) || this.#installing.has(backendId) || this.#login.signingIn(backendId)) {
         throw new AgentError('busy', 'the component is still in use');
       }
-      if (!this.#managed(backendId)) throw new AgentError('unsupported', 'no managed component to remove');
+      if (!this.#managed(backendId) && backendId !== 'acp:agy') throw new AgentError('unsupported', 'no managed component to remove');
       this.#removing = backendId;
       try {
         return await uninstallAgent(backendId, module, this.#dataRoot, {

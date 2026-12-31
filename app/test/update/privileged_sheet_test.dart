@@ -8,6 +8,7 @@ import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/ui/update/update_sheet.dart';
 import 'package:dsh_app/update/privileged_installer.dart';
 import 'package:dsh_app/update/release.dart';
+import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -143,7 +144,7 @@ void main() {
   });
 
   const file = 'dsh-go-1.2.0-arm64.apk';
-  const official = 'https://github.com/ccch1mneyyy/dsh-go/releases/download/v1.2.0/$file';
+  const official = 'https://github.com/$updateRepo/releases/download/v1.2.0/$file';
   AppUpdateState blockedOffer({String? url, String? digest, String name = file}) => _ready().copyWith(
     task: UpdateTaskPhase.failed,
     problem: () => UpdateProblem.blocked,

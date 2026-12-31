@@ -10,7 +10,8 @@ import { dirname, join } from 'node:path';
 // fallback when IPv6 is unresponsive. Leave explicit Node flags alone.
 if (process.env.DSH_GO_SLOW_CONNECT === '1') {
   const attemptFlag = '--network-family-autoselection-attempt-timeout';
-  if (getDefaultAutoSelectFamilyAttemptTimeout() === 250 &&
+  const defaultAttempt = getDefaultAutoSelectFamilyAttemptTimeout();
+  if ((defaultAttempt === 250 || defaultAttempt === 500) &&
       !process.env.NODE_OPTIONS?.includes(attemptFlag) && !process.execArgv.some(arg => arg.startsWith(attemptFlag))) {
     setDefaultAutoSelectFamilyAttemptTimeout(2000);
   }

@@ -204,7 +204,12 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
         ),
       ),
     );
-    if (!mounted || confirmed != true || !_canChange(connection, backend)) return;
+    if (!mounted ||
+        confirmed != true ||
+        !identical(connection, ref.read(agentBackendsConnectionProvider)) ||
+        ref.read(agentInstallsProvider).containsKey(backend.id)) {
+      return;
+    }
     setState(() => _removing = true);
     final failure = await ref.read(agentInstallsProvider.notifier).uninstall(
       backend,
@@ -567,6 +572,27 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     onTap: installing || _removing
                         ? null
                         : () => unawaited(backend.canUninstall ? _uninstall(backend) : _confirmChange(backend, remove: true)),
+                  ),
+                ],
+              ),
+            ],
+            // Antigravity installed outside the receipt-writing installer (or replaced by its
+            // updater) has no `canRemoveComponent`; keep the fork's own uninstaller available.
+            if (_id == 'acp:agy' &&
+                !(backend.canRemoveComponent && _currentProbe(ref.watch(agentBackendsScanProvider), backend))) ...[
+              gap,
+              ListPageCard(
+                children: [
+                  ListPageRow(
+                    key: const ValueKey('agent-uninstall'),
+                    icon: AppIcons.delete,
+                    iconColor: colors.danger,
+                    title: installing || _removing ? l10n.agentUninstallRunning : l10n.agentUninstallTitle,
+                    subtitle: installing && progress.isNotEmpty ? progress : l10n.agentUninstallSubtitle,
+                    subtitleMaxLines: 2,
+                    trailing: installing || _removing ? const AgentRowSpinner() : null,
+                    chevron: false,
+                    onTap: installing || _removing ? null : () => unawaited(_uninstall(backend)),
                   ),
                 ],
               ),

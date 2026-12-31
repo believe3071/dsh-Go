@@ -44,7 +44,7 @@ test('unmanaged or replaced components do not authorize any optional cleanup', a
     recordAgy(root);
     writeFileSync(binary, 'replacement');
     const callbacks = [];
-    for (const id of ['acp:agy', 'claude', 'codex', 'acp:pi', 'acp:minimax']) {
+    for (const id of ['claude', 'codex', 'acp:pi', 'acp:minimax']) {
       const result = await uninstallAgent(id, {}, root, {
         deleteSessions: true,
         deleteCredentials: true,
@@ -58,6 +58,41 @@ test('unmanaged or replaced components do not authorize any optional cleanup', a
   } finally {
     agyRelease.dir = oldDir;
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('uninstallAgent removes an unreceipted or replaced agy binary without touching optional data', async () => {
+  const oldDir = agyRelease.dir;
+  const root = mkdtempSync(join(tmpdir(), 'dsh-unreceipted-agy-'));
+  const dataRoot = mkdtempSync(join(tmpdir(), 'dsh-unreceipted-data-'));
+  agyRelease.dir = root;
+  try {
+    const binary = join(root, 'agy');
+    writeFileSync(binary, 'agy');
+    writeFileSync(join(root, 'keep-cli'), 'keep');
+    recordAgy(dataRoot);
+    writeFileSync(binary, 'replaced');
+    const callbacks = [];
+
+    for (let run = 0; run < 2; run++) {
+      const result = await uninstallAgent('acp:agy', {}, dataRoot, {
+        deleteSessions: true,
+        deleteCredentials: true,
+        deleteSessionData: () => callbacks.push('sessions'),
+        unbindChannel: () => callbacks.push('channel'),
+      });
+      assert.equal(result.ok, true, JSON.stringify(result.tail));
+      assert.equal(existsSync(binary), false);
+      assert.equal(existsSync(join(dataRoot, 'agy-install')), true);
+      if (run === 0) writeFileSync(binary, 'reinstalled-without-receipt');
+    }
+
+    assert.deepEqual(callbacks, []);
+    assert.equal(existsSync(join(root, 'keep-cli')), true);
+  } finally {
+    agyRelease.dir = oldDir;
+    rmSync(root, { recursive: true, force: true });
+    rmSync(dataRoot, { recursive: true, force: true });
   }
 });
 

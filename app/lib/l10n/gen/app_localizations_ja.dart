@@ -4054,6 +4054,7 @@ class L10nJa extends L10n {
   @override
   String get agentUninstallFailed => 'アンインストールが完了していません：';
 
+  @override
   String get agentCodexServerCrash => 'Codex サーバーが異常終了しました（SIGSEGV / 139）。ホストの CLI バージョンと起動環境を確認し、報告時に発生時刻を添えてください。';
 
   @override
@@ -4295,7 +4296,7 @@ class L10nJa extends L10n {
 
   @override
   String get androidShellRiskBody =>
-
+      '選択した経路の実際のUIDで実行され、アプリ・システム設定・共有ファイルを変更できるため、画面アプリルールでは完全に保護できません。\n\n既定では確認が必要ですが、「常に許可」では確認しません。信頼できるコマンドだけを許可してください。';
 
   @override
   String get androidShellRiskAction => 'Android Shellを許可';
@@ -23234,6 +23235,7 @@ class L10nJa extends L10n {
   @override
   String get phoneShellPermissions => 'ターミナル権限';
 
+  @override
   String get phoneRuntimeUpgradeObservationFailed =>
       '旧エンジンの終了を確認できないため、更新を一時停止しました。端末を再起動してから再試行し、解決しない場合は診断情報をエクスポートしてください。環境のリセットやアプリのアンインストールはお控えください。';
 
@@ -29047,7 +29049,7 @@ class L10nJa extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-
+      'AIが開始したコマンドはUID 0で実行され、あらゆるシステムファイルを変更できます。既定では1つずつ確認が必要ですが、「常に許可」では確認しません。実行前に内容をよく読んでください。';
 
   @override
   String get androidShellRootRiskAction => 'Root を使う';

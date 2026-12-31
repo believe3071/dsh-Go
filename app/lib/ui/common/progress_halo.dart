@@ -138,7 +138,7 @@ class _ProgressHaloState extends State<ProgressHalo> with TickerProviderStateMix
 
   void _sync() {
     final reduced = AppMotion.reduced(context);
-    final ambient = !reduced && TickerMode.valuesOf(context).enabled;
+    final ambient = _effects && !reduced && TickerMode.valuesOf(context).enabled;
     _passiveBreath.setActive(ambient);
     _passiveSpin.setActive(ambient && widget.value == null);
     if (reduced || !_effects) {

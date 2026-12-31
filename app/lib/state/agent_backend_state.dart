@@ -1857,16 +1857,6 @@ class AgentChatController extends Notifier<AgentChatView> {
       caps = caps.copyWith(effort: controls.effort);
     }
     state = _view(capabilities: caps);
-    // Older hosts omit effort controls from the switch reply.
-    if (controls != null) return true;
-    final fresh = await _channel!.capabilities(key);
-    if (!ref.mounted || generation != _generation || state.session?.key != key || pick != _modelPick) return false;
-    caps = state.capabilities.copyWith(efforts: fresh.efforts);
-    if (effortPick == _effortPick) {
-      _transcript.effort = fresh.effort;
-      caps = caps.copyWith(effort: fresh.effort);
-    }
-    state = _view(capabilities: caps);
     return true;
   }
 

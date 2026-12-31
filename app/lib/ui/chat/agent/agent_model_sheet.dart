@@ -252,6 +252,7 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
     final effort = _effort == null ? view.effort : _effort!.$1;
     final selectedEffort = efforts.any((e) => e.id == effort) ? effort : null;
     final explicitLevels = view.conversationKey != null && view.backendId.startsWith('acp:') && selectedEffort != null;
+    final hasDefaultEffort = !explicitLevels && !view.backendId.startsWith('acp:') && !efforts.any((e) => e.id == 'default');
     bool channelModel(String? id) => id != null && id.startsWith('dsh-go-') && id.contains('/');
     final modelHint = switch (view.backendId) {
       'acp:dsh' => l10n.agentDshAcpModels,
@@ -388,14 +389,14 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
               SheetSectionLabel(l10n.viewModelEffort),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: inset),
-                child: explicitLevels && efforts.length == 1
+                child: efforts.length == 1 && !hasDefaultEffort
                     ? Text(effortLabel(efforts.single.id, efforts.single.label), textAlign: TextAlign.center)
                     : SegmentedPill<String?>(
                         key: ValueKey((view.conversation, model, efforts)),
                         slider: true,
                         height: 40,
                         segments: [
-                          if (!explicitLevels && !view.backendId.startsWith('acp:') && !efforts.any((e) => e.id == 'default')) PillSegment(null, l10n.commonDefault),
+                          if (hasDefaultEffort) PillSegment(null, l10n.commonDefault),
                           for (final e in efforts) PillSegment(e.id, effortLabel(e.id, e.label)),
                         ],
                         selected: selectedEffort,

@@ -641,6 +641,23 @@ void main() {
       expect(find.text('Earlier'), findsNothing);
     });
 
+    testWidgets('agy rows keep catalog deletion even when the session page omits capabilities', (tester) async {
+      final carrier = await drawer(tester, 'agy-delete-native', backendId: 'acp:agy');
+      await tester.longPress(find.text('Earlier'));
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.shellDeletePermanently), findsOneWidget);
+      await tester.tap(find.text(appL10n.shellDeletePermanently));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(appL10n.shellDeletePermanently));
+      await tester.pumpAndSettle();
+      final action = carrier.archives.single;
+      expect(action['op'], 'session-delete');
+      expect(action['backend'], 'acp:agy');
+      expect(action['sessionId'], 'past');
+      expect(action['mode'], 'delete');
+      expect(find.text('Earlier'), findsNothing);
+    });
+
     testWidgets('#4077 a switch while the delete dialog is open invalidates the selection', (tester) async {
       final carrier = await drawer(tester, 'delete-owner', backendId: 'claude');
       final app = ProviderScope.containerOf(tester.element(find.byType(AgentSessionDrawerList)));
@@ -725,6 +742,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.longPress(find.byType(AgentSessionTile));
       await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ListTile), findsWidgets);
       expect(find.text(session.id), findsOneWidget);
       expect(copied, isNull);
       await tester.tap(find.text('复制会话 ID'));

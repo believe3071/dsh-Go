@@ -725,6 +725,35 @@ void main() {
       expect(remove, findsNothing);
     });
 
+    testWidgets('agy without a managed receipt still shows the fork uninstall entry', (tester) async {
+      usePhoneView(tester);
+      final carrier = _FakeScanCarrier((_, args) async {
+        return RpcOk({
+          'backends': [
+            {
+              'id': 'acp:agy',
+              'label': 'Antigravity',
+              'installed': true,
+              'status': 'ready',
+              'install': {'kind': 'agy-release', 'version': 'latest'},
+            },
+          ],
+        });
+      });
+      await tester.pumpWidget(_wrapApp(const AgentSettingsPage(backendId: 'acp:agy'), _baseOverrides(carrier)));
+      await tester.pumpAndSettle();
+      final uninstall = find.byKey(const ValueKey('agent-uninstall'));
+      await tester.scrollUntilVisible(uninstall, 220, scrollable: find.byType(Scrollable).first);
+      expect(uninstall, findsOneWidget);
+      expect(find.byKey(const ValueKey('agent-remove-component')), findsNothing);
+      await tester.tap(uninstall);
+      await tester.pumpAndSettle();
+      expect(find.text('同时删除本地历史对话（不可恢复）'), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(carrier.calls.where((c) => c.$2['op'] == 'uninstall'), isEmpty);
+    });
+
     testWidgets('#4421 managed npm components warn about global commands before removal', (tester) async {
       usePhoneView(tester);
       var managed = true;

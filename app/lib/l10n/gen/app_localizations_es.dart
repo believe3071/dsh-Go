@@ -4247,6 +4247,7 @@ class L10nEs extends L10n {
   @override
   String get agentUninstallFailed => 'No se completó la desinstalación:';
 
+  @override
   String get agentCodexServerCrash =>
       'El servidor de Codex se cerró inesperadamente (SIGSEGV / 139). Comprueba la versión de la CLI y el entorno de inicio en el equipo. Indica la hora del fallo al informar.';
 
@@ -4486,7 +4487,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellConfirmationNote =>
-
+      'Se pide confirmación por defecto; «Permitir siempre» la omite. Los comandos pueden modificar el sistema y los archivos.';
 
   @override
   String get androidShellMasterOff => 'Activa primero \"Control del teléfono\" en la página anterior.';
@@ -4496,7 +4497,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellRiskBody =>
-
+      'Se ejecuta con el UID real del canal seleccionado y puede modificar apps, ajustes del sistema y archivos compartidos; las reglas de apps de pantalla no lo bloquean por completo.\n\nSe pide confirmación por defecto; «Permitir siempre» la omite. Autoriza solo comandos en los que confíes.';
 
   @override
   String get androidShellRiskAction => 'Permitir Android Shell';
@@ -23059,7 +23060,7 @@ class L10nEs extends L10n {
 
   @override
   String get phoneConfirmAlwaysBody =>
-
+      'Abrir aplicaciones, tocar, enviar, eliminar y los comandos de Android Shell (incluido Root) se ejecutarán sin preguntarte.';
 
   @override
   String get phoneConfirmSaveFailed => 'No se pudo cambiar; inténtalo más tarde';
@@ -24602,6 +24603,7 @@ class L10nEs extends L10n {
   @override
   String get phoneShellPermissions => 'Permisos de terminal';
 
+  @override
   String get phoneRuntimeUpgradeObservationFailed =>
       'No se pudo comprobar que el motor anterior se haya detenido. La actualización está en pausa. Reinicia el teléfono y vuelve a intentarlo. Si el problema persiste, exporta el diagnóstico. No restablezcas el entorno ni desinstales la aplicación.';
 
@@ -30794,7 +30796,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-
+      'Los comandos que inicia la IA se ejecutarán como UID 0 y pueden cambiar cualquier archivo del sistema. Por defecto hay que confirmar cada uno («Permitir siempre» lo omite); léelo antes de confirmar.';
 
   @override
   String get androidShellRootRiskAction => 'Usar root';
@@ -30825,7 +30827,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellRootHint =>
-
+      'El backend Root ejecuta comandos como UID 0 y por defecto los confirma uno a uno («Permitir siempre» la omite); disponible con el desbloqueo de Root sin plugin o con un plugin Root activado.';
 
   @override
   String get androidShellConnectRoot => 'Conectar el canal root';

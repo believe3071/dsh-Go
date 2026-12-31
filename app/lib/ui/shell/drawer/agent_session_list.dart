@@ -19,6 +19,7 @@ import '../../../state/session_search.dart' show folderLabel;
 import '../../../state/workspace_tree.dart' show visibleProjectRows;
 import '../../../state/workspaces_state.dart';
 import '../../common/app_dialog.dart';
+import '../../common/app_sheet.dart';
 import '../../common/empty_view.dart';
 import '../../common/pressable.dart';
 import '../../common/status_dot.dart';
@@ -87,6 +88,7 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
   /// By [_id]: the lists as last read, and when the Host was last asked for
   /// each (absent: it has changed since, see [markStale]).
   static final _memory = <String, List<AgentSessionSummary>>{};
+  static final _memoryCaps = <String, AgentCatalogCapabilities>{};
   static final _askedAt = <String, DateTime>{};
 
   /// How long a list is fresh enough for the drawer opening again.
@@ -118,7 +120,13 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
     if (host.kind == HostKind.ssh) _prefName += '@${sshTarget ?? 'unbound'}';
     final id = _id = '$_prefName\n${cwd ?? ''}';
     final kept = _memory[id];
-    if (kept != null) return AgentSessionsState(sessions: kept, loaded: true);
+    if (kept != null) {
+      return AgentSessionsState(
+        sessions: kept,
+        capabilities: _memoryCaps[id] ?? const (rename: false, archive: false, delete: false),
+        loaded: true,
+      );
+    }
     unawaited(Future.microtask(() => _recall(id)));
     return const AgentSessionsState();
   }
@@ -131,7 +139,12 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
       if (!ref.mounted || id != _id || state.loaded || rows is! Map) return;
       final sessions = [for (final row in rows['rows'] as List) AgentSessionSummary.fromJson(row)];
       _memory[id] = sessions;
-      state = AgentSessionsState(sessions: sessions, loaded: true, refreshing: state.refreshing);
+      state = AgentSessionsState(
+        sessions: sessions,
+        capabilities: _memoryCaps[id] ?? state.capabilities,
+        loaded: true,
+        refreshing: state.refreshing,
+      );
     } catch (_) {
       // No preferences here, or an unreadable value: the Host's list will do.
     }
@@ -214,6 +227,7 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
       // suppresses the next mount's load and leaves the skeleton stuck.
       _askedAt[id] = DateTime.now();
       if (cwd == null) _offerFolders(sessions);
+      _memoryCaps[id] = page.capabilities;
       state = AgentSessionsState(sessions: sessions, capabilities: page.capabilities, loaded: true);
       unawaited(_keep(sessions));
     } catch (_) {
@@ -496,6 +510,11 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
       ...rows.where((r) => !_pinned.contains(r.session.id)),
     ];
     final caps = list.capabilities;
+    // These backends delete natively on the host even without ACP session/delete;
+    // keep the entry available while cached rows precede the fresh capability map.
+    final nativeDelete =
+        client != null &&
+        (backend == 'acp:agy' || backend == 'acp:pi' || backend == 'acp:opencode' || backend == 'acp:gemini');
     final collapsed = ref.watch(workspacePrefsProvider.select((p) => p.collapsed));
     final groups = projects.isEmpty
         ? const <(Workspace?, List<AgentSessionRow>, int)>[]
@@ -520,7 +539,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
 
     Future<void> remove(List<AgentSessionRow> targets, {required bool delete, bool clear = false}) async {
       if (!current() || _removing || targets.isEmpty) return;
-      final catalog = delete ? caps.delete : caps.archive && !canArchive;
+      final catalog = delete ? (caps.delete || nativeDelete) : caps.archive && !canArchive;
       final catalogDelete = delete && catalog;
       final single = targets.length == 1 && !clear;
       final first = targets.first.session;
@@ -630,7 +649,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     Widget tile(AgentSessionRow row, {required bool folder, int depth = 0}) {
       final saved = !row.current && !live.containsKey(row.session.id);
       final archive = saved && client != null && (canArchive || caps.archive);
-      final delete = client != null && (caps.delete || (saved && canDelete));
+      final delete = client != null && (caps.delete || nativeDelete || (saved && canDelete));
       String? removalHint;
       if (!delete && !archive) {
         removalHint = row.current
@@ -659,7 +678,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
         },
         selecting: _selecting,
         selected: _selected.contains(row.session.id),
-        onSelect: caps.archive || caps.delete
+        onSelect: (caps.archive || caps.delete || nativeDelete)
             ? () {
                 if (!current()) return;
                 setState(() {
@@ -778,13 +797,13 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
                   onPressed: selected.isEmpty ? null : () => remove(selected, delete: false),
                   child: Text(l10n.shellArchive),
                 ),
-              if (caps.delete)
+              if (caps.delete || nativeDelete)
                 TextButton(
                   onPressed: selected.isEmpty ? null : () => remove(selected, delete: true),
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
                   child: Text(l10n.shellDeletePermanently),
                 ),
-              if (caps.delete && page.isNotEmpty)
+              if ((caps.delete || nativeDelete) && page.isNotEmpty)
                 TextButton(
                   onPressed: () => remove(page, delete: true, clear: true),
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
@@ -905,53 +924,76 @@ class AgentSessionTile extends StatelessWidget {
     final title = alias ?? agentSessionTitle(row.session, empty: l10n.commonNewChat);
     final detail = agentSessionDetail(row.session, folder: folder);
     Future<void> showActions() async {
-      final action = await showAppDialog<_SessionAction>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-          scrollable: true,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SelectableText(row.session.id),
-              if (removalHint case final hint?) ...[const SizedBox(height: 8), Text(hint)],
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
-            if (onPin != null)
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, _SessionAction.pin),
-                child: Text(pinned ? l10n.shellUnpin : l10n.commonPin),
-              ),
-            if (onSelect != null)
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, _SessionAction.select),
-                child: Text(l10n.shellMultiSelect),
-              ),
-            if (onRename != null)
-              TextButton(onPressed: () => Navigator.pop(dialog, _SessionAction.rename), child: Text(l10n.commonRename)),
-            if (onHide != null)
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, _SessionAction.hide),
-                child: Text(l10n.shellAgentHideHere),
-              ),
-            if (onDelete != null)
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, _SessionAction.delete),
-                child: Text(l10n.shellDeletePermanently, style: TextStyle(color: scheme.error)),
-              ),
-            if (onArchive != null)
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, _SessionAction.archive),
-                child: Text(l10n.shellArchive),
-              ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialog, _SessionAction.copy),
-              child: Text(l10n.shellCopySessionId),
+      final action = await showAppSheet<_SessionAction>(
+        context,
+        isScrollControlled: true,
+        builder: (sheet) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 4),
+                      SelectableText(row.session.id),
+                      if (removalHint case final hint?) ...[const SizedBox(height: 8), Text(hint)],
+                    ],
+                  ),
+                ),
+                if (onPin != null)
+                  ListTile(
+                    leading: Icon(pinned ? AppIcons.pinActive : AppIcons.pin),
+                    title: Text(pinned ? l10n.shellUnpin : l10n.commonPin),
+                    onTap: () => Navigator.pop(sheet, _SessionAction.pin),
+                  ),
+                if (onRename != null)
+                  ListTile(
+                    leading: const Icon(AppIcons.rename),
+                    title: Text(l10n.commonRename),
+                    onTap: () => Navigator.pop(sheet, _SessionAction.rename),
+                  ),
+                if (onSelect != null)
+                  ListTile(
+                    leading: const Icon(AppIcons.multiSelect),
+                    title: Text(l10n.shellMultiSelect),
+                    onTap: () => Navigator.pop(sheet, _SessionAction.select),
+                  ),
+                if (onHide != null)
+                  ListTile(
+                    leading: const Icon(AppIcons.hideSecret),
+                    title: Text(l10n.shellAgentHideHere),
+                    onTap: () => Navigator.pop(sheet, _SessionAction.hide),
+                  ),
+                if (onArchive != null)
+                  ListTile(
+                    leading: const Icon(AppIcons.archive),
+                    title: Text(l10n.shellArchive),
+                    onTap: () => Navigator.pop(sheet, _SessionAction.archive),
+                  ),
+                if (onDelete != null)
+                  ListTile(
+                    leading: Icon(AppIcons.delete, color: scheme.error),
+                    title: Text(l10n.shellDeletePermanently, style: TextStyle(color: scheme.error)),
+                    onTap: () => Navigator.pop(sheet, _SessionAction.delete),
+                  ),
+                ListTile(
+                  leading: const Icon(AppIcons.copy),
+                  title: Text(l10n.shellCopySessionId),
+                  onTap: () => Navigator.pop(sheet, _SessionAction.copy),
+                ),
+                ListTile(
+                  leading: const Icon(AppIcons.close),
+                  title: Text(l10n.commonCancel),
+                  onTap: () => Navigator.pop(sheet),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       );
       if (!context.mounted || action == null) return;

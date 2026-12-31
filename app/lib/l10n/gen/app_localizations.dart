@@ -7906,7 +7906,7 @@ abstract class L10n {
   /// No description provided for @androidShellConfirmationNote.
   ///
   /// In zh, this message translates to:
-
+  /// **'默认逐条确认；选择「始终免确认」后不再询问。命令可能修改系统和文件。'**
   String get androidShellConfirmationNote;
 
   /// No description provided for @androidShellMasterOff.
@@ -7924,7 +7924,7 @@ abstract class L10n {
   /// No description provided for @androidShellRiskBody.
   ///
   /// In zh, this message translates to:
-
+  /// **'按所选通道的实际 UID 执行，可改应用、系统设置和共享文件，不受屏幕应用名单完整保护。\n\n默认逐条确认；选择「始终免确认」后不再询问。请只放行可信命令。'**
   String get androidShellRiskBody;
 
   /// No description provided for @androidShellRiskAction.
@@ -40274,7 +40274,7 @@ abstract class L10n {
   /// No description provided for @phoneConfirmAlwaysBody.
   ///
   /// In zh, this message translates to:
-
+  /// **'打开 App、点按、发送、删除，以及 Android Shell 命令（包括 Root）都会直接执行，不再询问。'**
   String get phoneConfirmAlwaysBody;
 
   /// No description provided for @phoneConfirmSaveFailed.
@@ -53132,7 +53132,7 @@ abstract class L10n {
   /// No description provided for @androidShellRootRiskBody.
   ///
   /// In zh, this message translates to:
-
+  /// **'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。默认每条命令仍需确认（选择「始终免确认」后不再询问），确认前请看清内容。'**
   String get androidShellRootRiskBody;
 
   /// No description provided for @androidShellRootRiskAction.
@@ -53186,7 +53186,7 @@ abstract class L10n {
   /// No description provided for @androidShellRootHint.
   ///
   /// In zh, this message translates to:
-
+  /// **'Root 后端以 UID 0 运行命令，默认逐条确认（「始终免确认」下不再询问）；开启无插件 Root 解锁或启用 Root 插件后可用。'**
   String get androidShellRootHint;
 
   /// No description provided for @androidShellConnectRoot.

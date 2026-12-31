@@ -87,7 +87,7 @@ void main() {
       final sources = buildUpdateSources();
       final saved = UpdateSourcePreference.restore(['official', 'https://example.org/sub/'], sources);
       expect(saved.customPrefix, 'https://example.org/sub/');
-      expect(sources.withPreference(saved).mirrors.map((m) => m.id), ['dshgo', 'github']);
+      expect(sources.withPreference(saved).mirrors.map((m) => m.id), ['github']);
       expect(UpdateSourcePreference.restore(['custom', 'invalid'], sources).id, 'auto');
       final run = buildUpdateSources(updateChannel: 'run');
       expect(run.withPreference(saved), same(run));

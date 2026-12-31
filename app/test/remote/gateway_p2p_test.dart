@@ -497,6 +497,7 @@ void main() {
       expect(paths, [GatewayPath.relay, GatewayPath.p2p]);
       expect(link.status.phase, HostLinkPhase.connected);
       expect(phases.where((p) => p == HostLinkPhase.reconnecting || p == HostLinkPhase.failed), isEmpty);
+      await link.agents!.agentHostPing();
       expect(p2pPeer.openedStreams, greaterThan(0));
     });
 
@@ -700,7 +701,6 @@ void main() {
       final firstPair = Completer<RemoteTransportMode?>();
       final nextPair = Completer<RemoteTransportMode?>();
       var dials = 0;
-      var upgradeSpent = false;
 
       final road = GatewayRoad(
         () {
