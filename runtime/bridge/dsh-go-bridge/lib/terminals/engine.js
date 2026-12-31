@@ -1,28 +1,20 @@
-import * as nodeModule from 'node:module';
-import { dirname, isAbsolute } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PACKAGE = '@deepseek-ai/dsh-api-terminal-controller';
 
-// The engine publishes BrowserTerminal, TerminalRetention and shell discovery
-// only through its `./src/*` TypeScript export. Node does not strip types
-// under node_modules, so a load hook transpiles that one directory while the
-// three entry points are imported from this Host's own install.
+// The package exports BrowserTerminal and friends only as ./src/*.ts, which uses
+// parameter properties that Node 26 strip-only TypeScript cannot compile. The
+// package also ships the same helpers compiled to lib/types/*.js ESM; loading them
+// directly needs no load hooks and works on both Node 24 and 26.
 async function load(anchor) {
-  const require = nodeModule.createRequire(anchor);
-  const urls = ['terminal.ts', 'retention.ts', 'shells.ts'].map(name => pathToFileURL(require.resolve(`${PACKAGE}/src/${name}`)).href);
-  const sources = `${dirname(urls[0])}/`;
-  const hooks = nodeModule.registerHooks({
-    load(url, context, next) {
-      if (!url.startsWith(sources) || !url.endsWith('.ts')) return next(url, context);
-      const { source } = next(url, { ...context, format: 'module' });
-      return { format: 'module', source: nodeModule.stripTypeScriptTypes(String(source), { mode: 'transform' }), shortCircuit: true };
-    },
-  });
-  try {
-    const [{ BrowserTerminal }, { TerminalRetention }, { resolveShell, discoverShells }] = await Promise.all(urls.map(url => import(url)));
-    return { BrowserTerminal, TerminalRetention, resolveShell, discoverShells };
-  } finally { hooks.deregister(); }
+  const require = createRequire(anchor);
+  const root = dirname(require.resolve(`${PACKAGE}/package.json`));
+  const url = name => pathToFileURL(join(root, 'lib/types', name)).href;
+  const [{ BrowserTerminal }, { TerminalRetention }, { resolveShell, discoverShells }] = await Promise.all(
+    ['terminal.js', 'retention.js', 'shells.js'].map(name => import(url(name))));
+  return { BrowserTerminal, TerminalRetention, resolveShell, discoverShells };
 }
 
 /** The terminal helpers of the running engine, or undefined when they cannot be loaded. */

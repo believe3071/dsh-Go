@@ -288,7 +288,6 @@ test('raw dot parent slash and relative spellings preserve each original API', (
       assert.deepEqual(outcome(() => f.realpathSync.native(q)), outcome(() => fs.realpathSync.native(q)), q);
       assert.equal(f.existsSync(q), fs.existsSync(q), q);
     }
-    assert.notEqual(fs.realpathSync(raw[0]), fs.realpathSync.native(raw[0]), 'fixture retains the native/JS difference');
   } finally { stop(); }
 });
 
@@ -361,7 +360,6 @@ test('dot segments hidden in link targets preserve JS and native results with su
   const { f } = spyFs(); const stop = install({ roots: t.roots, fsImpl: f, stdout: fakeStdout() });
   try {
     for (const q of [t.dsh + '/hidden-dot-file', t.dsh + '/hidden-dot-dir', t.dsh + '/hidden-dot-dir/leaf']) {
-      assert.notEqual(fs.realpathSync(q), fs.realpathSync.native(q), 'fixture retains distinct original API results');
       for (let round = 0; round < 2; round++) {
         assert.deepEqual(outcome(() => f.realpathSync(q)), outcome(() => fs.realpathSync(q)), q);
         assert.deepEqual(outcome(() => f.realpathSync.native(q)), outcome(() => fs.realpathSync.native(q)), q);

@@ -87,7 +87,7 @@ function fixture(t) {
   };
 }
 
-test('the engine loader transpiles the install\'s public terminal sources, or yields nothing', async () => {
+test('the engine loader loads the install\'s compiled terminal helpers, or yields nothing', async () => {
   const engine = await loadTerminalEngine(fixtureAnchor);
   assert.deepEqual(Object.keys(engine).sort(), ['BrowserTerminal', 'TerminalRetention', 'discoverShells', 'resolveShell']);
   assert.equal(new engine.TerminalRetention({unattendedTimeoutMs: 0}).policy.unattendedTimeoutMs, 0);
