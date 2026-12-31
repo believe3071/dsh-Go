@@ -206,8 +206,9 @@ void main() {
   });
 
   testWidgets('remote, safe, registry and stopped engines have no reload entry', (tester) async {
-    await _pump(tester, host: const HostRef.ssh('remote'));
+    final remote = await _pump(tester, host: const HostRef.ssh('remote'));
     expect(find.byType(ListPageRow), findsNothing);
+    expect(remote.container.exists(localRuntimeProvider), isFalse);
     await _pump(tester, safeMode: true);
     expect(find.byType(ListPageRow), findsNothing);
     await _pump(

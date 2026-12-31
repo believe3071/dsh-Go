@@ -109,6 +109,7 @@ class _TextPromptState extends State<_TextPrompt> {
       onSubmitted: (_) => _submit(),
     );
     return AlertDialog(
+      scrollable: widget.caption != null,
       title: Text(widget.title),
       content: widget.caption == null
           ? field

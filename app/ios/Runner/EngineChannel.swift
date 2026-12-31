@@ -165,14 +165,26 @@ private final class NativeEngine {
     observeLifecycle(foreground ? 1 : 0, continued ? 1 : 0)
   }
 
-  func currentState() -> [String: Any] { (read(state) as? [String: Any]) ?? [:] }
+  // Only read on dsh.engine. Always ask the host, whose State also joins an
+  // exiting worker. Keep an owned copy, never the pointer freed below.
+  private var lastState: (bytes: Data, value: [String: Any])?
 
-  func events() -> [[String: Any]] { (read(drain) as? [[String: Any]]) ?? [] }
-
-  private func read(_ source: Text) -> Any? {
-    guard let text = source() else { return nil }
+  func currentState() -> [String: Any] {
+    guard let text = state() else { return [:] }
     defer { free(text) }
-    return try? JSONSerialization.jsonObject(with: Data(bytesNoCopy: text, count: strlen(text), deallocator: .none))
+    let bytes = Data(bytes: text, count: strlen(text))
+    if let lastState, bytes == lastState.bytes { return lastState.value }
+    guard let value = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any] else { return [:] }
+    lastState = (bytes, value)
+    return value
+  }
+
+  func events() -> [[String: Any]] {
+    guard let text = drain() else { return [] }
+    defer { free(text) }
+    if strcmp(text, "[]") == 0 { return [] }
+    let data = Data(bytesNoCopy: text, count: strlen(text), deallocator: .none)
+    return (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
   }
 }
 
@@ -569,6 +581,7 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
   private var phone: IOSPhoneBridge?
   private var phoneLive = false
   private var timer: DispatchSourceTimer?
+  private var quietPolls = 0
   private var lastPhase = "idle"
   private var lastToken = ""
   private var lastExitCode: Int?
@@ -1262,12 +1275,28 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
   }
 
   private func startPolling() {
-    guard timer == nil else { return }
+    if timer != nil {
+      tunePolling(quiet: false)
+      return
+    }
+    quietPolls = 0
     let source = DispatchSource.makeTimerSource(queue: queue)
     source.schedule(deadline: .now() + 0.1, repeating: 0.1)
     source.setEventHandler { [weak self] in self?.collect() }
     timer = source
     source.resume()
+  }
+
+  // Read at 10 Hz through transitions and log bursts. After two quiet
+  // seconds the running engine only needs a once-a-second health check.
+  private func tunePolling(quiet: Bool) {
+    let threshold = 20
+    let wasSlow = quietPolls == threshold
+    quietPolls = quiet ? min(quietPolls + 1, threshold) : 0
+    let slow = quietPolls == threshold
+    guard wasSlow != slow else { return }
+    let interval = slow ? 1.0 : 0.1
+    timer?.schedule(deadline: .now() + interval, repeating: interval)
   }
 
   private func finishGuestStartupTemporary(phase: String) {
@@ -1302,7 +1331,8 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
     if !token.isEmpty { rememberSecret(token) }
 
     var batch: [[String: Any]] = []
-    for event in native.events() {
+    let events = native.events()
+    for event in events {
       switch event["kind"] as? String {
       case "ready":
         if let ready = event["token"] as? String { rememberSecret(ready) }
@@ -1323,7 +1353,9 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
 
     let exitCode = state["exitCode"] as? Int
     let errorCode = state["errorCode"] as? String ?? ""
-    if phase != lastPhase || token != lastToken || exitCode != lastExitCode || errorCode != lastErrorCode {
+    let changed = phase != lastPhase || token != lastToken || exitCode != lastExitCode || errorCode != lastErrorCode
+    tunePolling(quiet: running && !changed && events.isEmpty && queuedStart == nil)
+    if changed {
       if phase == "error" || (phase == "exited" && !requestedStop && queuedStart == nil) {
         failureLines = recent(300).compactMap { $0["line"] as? String }
       }
@@ -1355,29 +1387,35 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
     if !value.isEmpty, !secrets.contains(value) { secrets.append(value) }
   }
 
+  private static let logCapacity = 2000
+  private static let logFilters = [
+    #"([?&](?:token|key|api_key)=)[^\s&#]+"#,
+    #"((?i:authorization)\s*[:=]\s*(?:(?i:bearer)\s+)?)[^\s,;]+"#,
+    #"((?i:api[_-]?key|access[_-]?token|refresh[_-]?token)\s*[:=]\s*)[^\s,;]+"#,
+  ].map { try! NSRegularExpression(pattern: $0) }
+
   @discardableResult
   private func appendLog(_ line: String, stream: String, emit shouldEmit: Bool = true) -> [String: Any] {
     var safe = line
-    for pattern in [
-      #"([?&](?:token|key|api_key)=)[^\s&#]+"#,
-      #"((?i:authorization)\s*[:=]\s*(?:(?i:bearer)\s+)?)[^\s,;]+"#,
-      #"((?i:api[_-]?key|access[_-]?token|refresh[_-]?token)\s*[:=]\s*)[^\s,;]+"#,
-    ] {
-      safe = safe.replacingOccurrences(of: pattern, with: "$1[REDACTED]", options: .regularExpression)
+    if line.utf8.contains(where: { $0 == UInt8(ascii: "=") || $0 == UInt8(ascii: ":") }) {
+      for filter in Self.logFilters {
+        safe = filter.stringByReplacingMatches(in: safe, range: NSRange(safe.startIndex..., in: safe),
+                                               withTemplate: "$1[REDACTED]")
+      }
     }
     for secret in secrets { safe = safe.replacingOccurrences(of: secret, with: "[REDACTED]") }
     if safe.count > 8192 { safe = String(safe.prefix(8192)) + " [日志行已截断]" }
+    let slot = logSequence % Self.logCapacity
     logSequence += 1
     let entry: [String: Any] = ["seq": logSequence, "line": safe, "stream": stream]
-    logs.append(entry)
-    if logs.count > 2000 { logs.removeFirst(logs.count - 2000) }
+    if logs.count < Self.logCapacity { logs.append(entry) } else { logs[slot] = entry }
     if shouldEmit { emit(["type": "logs", "entries": [entry]]) }
     return entry
   }
 
   private func recent(_ lines: Int) -> [[String: Any]] {
-    let count = max(0, min(2000, lines))
-    return count == 0 ? [] : Array(logs.suffix(count))
+    let count = max(0, min(logs.count, lines))
+    return ((logSequence - count)..<logSequence).map { logs[$0 % Self.logCapacity] }
   }
 
   // MARK: Others

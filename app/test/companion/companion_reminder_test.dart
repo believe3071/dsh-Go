@@ -585,6 +585,47 @@ void main() {
     });
   }
 
+  testWidgets('only a finished task can be deleted, after confirmation, without deleting its source', (tester) async {
+    final created = (await submit(await source('create', _raw))).task;
+    final id = created['task_id']! as String;
+    owner = CompanionMemoryOwner(store, CompanionLocal.at(root));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [activeConnectionProvider.overrideWithValue(const AsyncData<HostConnection?>(null))],
+        child: MaterialApp(
+          theme: buildDarkTheme(),
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          locale: const Locale('zh'),
+          home: CompanionTasksPage(memory: owner, taskId: id),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final remove = find.byTooltip('删除');
+    expect(remove, findsNothing);
+    registered(created);
+    owner!.changed();
+    await tester.pumpAndSettle();
+    expect(remove, findsNothing);
+    clock['utcMs'] = (created['epoch_ms']! as int) + 1;
+    owner!.changed();
+    await tester.pumpAndSettle();
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(store.task(id), isNotNull);
+    final messages = store.messages();
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
+    await tester.pumpAndSettle();
+    expect(store.task(id), isNull);
+    expect(store.messages(), messages);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('D a real integer cancellation row shows its unknown stop and offers no amendment', (tester) async {
     final created = (await submit(await source('create', _raw))).task;
     registered(created);

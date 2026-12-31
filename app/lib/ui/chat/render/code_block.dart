@@ -260,6 +260,8 @@ TextSpan highlightCode(
 /// 最近高亮过的块(LRU)。
 final _chunkSpans = <(String, String, Brightness, TextStyle, AppAccent, ThemeSyntaxColors?), TextSpan>{};
 
+void clearCodeHighlightCache() => _chunkSpans.clear();
+
 TextSpan _highlightChunk(
   String code,
   String language,

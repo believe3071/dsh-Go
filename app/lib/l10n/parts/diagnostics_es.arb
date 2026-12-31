@@ -1,4 +1,10 @@
 {
+  "diagnosticsMemoryTitle": "Memoria del proceso principal",
+  "diagnosticsMemoryHint": "Excluye el motor independiente y los procesos secundarios. PSS cuenta una fracción de las páginas compartidas y RSS las cuenta completas. No sumes los dos valores.",
+  "diagnosticsMemoryJava": "Heap de Java",
+  "diagnosticsMemoryNative": "Heap nativo",
+  "diagnosticsMemoryGraphics": "Gráficos",
+  "diagnosticsMemoryCode": "Código y recursos",
   "automaticDiagnosticsRecover": "Recuperar registros locales",
   "automaticDiagnosticsRecoverHint": "Solo recupera los registros de análisis locales; omite fallos pasados y no reenvía solicitudes anteriores.",
   "automaticDiagnosticsTitle": "Análisis automático de fallos",
@@ -44,5 +50,20 @@
   "systemImePermissions": "Permisos de Control del teléfono (opcional)",
   "systemImePermissionsHint": "Opcional: no necesitas activar un canal con privilegios solo para diagnóstico, y los permisos previos no aprueban esta captura automáticamente.",
   "systemImeClear": "Borrar evidencia y cancelar captura",
-  "systemImeMemory": "Se guarda solo en memoria (se borra al reiniciar y cada nueva captura sobrescribe la anterior). Solo se incluye si pides manualmente a la IA analizar diagnósticos o exportas un ZIP; borrarla no afecta archivos ya exportados."
+  "systemImeMemory": "Se guarda solo en memoria (se borra al reiniciar y cada nueva captura sobrescribe la anterior). Solo se incluye si pides manualmente a la IA analizar diagnósticos o exportas un ZIP; borrarla no afecta archivos ya exportados.",
+  "diagnosticsStorageTitle": "Almacenamiento de la app",
+  "diagnosticsStorageApp": "Tamaño de la app",
+  "diagnosticsStorageData": "Datos de la app",
+  "diagnosticsStorageCache": "Caché incluida",
+  "diagnosticsStorageOpenDeleted": "Archivos borrados abiertos",
+  "diagnosticsStorageOpenDeletedHint": "Se estima el espacio que ocupan los archivos borrados que la aplicación aún mantiene abiertos. Android podrá liberarlo cuando el último proceso cierre cada archivo.",
+  "diagnosticsStorageHint": "Android incluye la caché en los datos de la app. Gestiona la caché en Información de la app. Al borrar los datos se elimina el contenido local. Haz una copia de seguridad antes.",
+  "diagnosticsIssueDraft": "Redactar una incidencia en GitHub",
+  "diagnosticsIssueDraftHint": "Edita y copia en el dispositivo. No se envía nada automáticamente. Revisa tus datos personales antes de compartir.",
+  "diagnosticsIssueDraftTemplate": "# Título\n\n## Problema o función solicitada\n\n## Pasos para reproducirlo o caso de uso\n\n## Resultado esperado\n\n## Entorno",
+  "diagnosticsIssueCopyAndOpen": "Copiar y abrir GitHub",
+  "diagnosticsRuntimeHint": "RSS incluye páginas compartidas que pueden repetirse entre procesos. Solo se muestran los procesos visibles del motor local.",
+  "diagnosticsEngineRss": "RSS del motor local",
+  "diagnosticsHelpersRss": "RSS de otros procesos del entorno",
+  "diagnosticsReleaseEngine": "Detener el motor local para liberar memoria"
 }

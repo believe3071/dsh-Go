@@ -142,7 +142,7 @@ Android Shell 及 `shizuku` / `adb` / `root` 三种后端（含 `ShellRootBacken
 
 ## 安装
 
-**本仓库只出 Android arm64 包**（x86_64 设备请用[原版](https://github.com/ccch1mneyyy/dsh-go/releases)）。
+**本仓库只出 Android arm64 包**。x86_64 Android 的自行构建方法，以及 iOS、鸿蒙、Windows、macOS、Linux 和 Nix 的上游安装说明，见[中文指南](README.zh.md#安装)或[英文指南](README.en.md#install)。
 
 1. 在 Release 页取正式包 `dsh-go-<version>-arm64.apk`（默认发布只提供正式包；`*-chroot.apk` 或 `*.test` 等测试包不属于默认提供产物，需自行手动跑对应 workflow 构建）
 2. **按签名覆盖**：签名相同的旧包可直接覆盖安装、保留数据；不同签名的包（例如官方原版与本 fork 自签包之间）无法直接覆盖，需先卸载再装（卸载会丢数据，务必先备份）
@@ -150,7 +150,8 @@ Android Shell 及 `shizuku` / `adb` / `root` 三种后端（含 `ShellRootBacken
 
 ### Android 支持
 
-- **系统**：Android 8.0（API 26）及以上，**仅 arm64**（本仓库不出 32 位 ARM、不出 x86_64；模拟器/平板请用[原版](https://github.com/ccch1mneyyy/dsh-go/releases)）。
+- **系统**：Android 8.0（API 26）及以上，**仅 arm64**，系统须支持 `arm64-v8a`。仅支持 `armeabi-v7a` 的 32 位系统无法安装。
+  - 如果安装器显示 `PackageInfo is null`，先确认系统为 Android 8.0 及以上且支持 `arm64-v8a`。核对下载文件与发布页 APK 的大小，下载不完整时请重新下载。仍失败时，请附上手机型号、系统版本、APK 文件名和错误截图。排查前无需卸载旧版，以免丢失本机数据。
 - **本机环境**：内置完整 Ubuntu 环境，建议预留约 1 GB 存储；只连电脑上的 DSH 或只用酒馆时无需安装本机环境。
 - **手机操控**：无障碍 + Shizuku/ADB（Android 14+ 支持不打扰模式）；Android Shell 支持 Shizuku / ADB / Root 后端（上游自带；本 fork 另有免插件解锁开关与确认逻辑调整）。
 - **其他**：App 外悬浮桌宠、应用内 APK 自更新。
@@ -168,6 +169,8 @@ Android Shell 及 `shizuku` / `adb` / `root` 三种后端（含 `ShellRootBacken
 ## 构建与发布
 
 push 到 `main` **不会**自动构建：`ci.yml` 只在 PR 或手动运行，PR Gate 在 fork 里被 GitHub 默认停用。本 fork 只出 Android 包。
+
+如需自行构建 x86_64 远程连接版或独立安装的 DSH Go Chat（`--remote-chat`），请参阅[源码构建说明](README.zh.md#安装)和[权限与更新说明](docs/release.md)。
 
 本 fork 正式/测试出包有两个独立工作流：
 

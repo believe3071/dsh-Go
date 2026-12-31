@@ -76,7 +76,10 @@
   "workshopErrorNetwork": "Sin conexión. Inténtalo más tarde.",
   "workshopErrorTimeout": "Tiempo de espera agotado. Inténtalo más tarde.",
   "workshopErrorServer": "Error temporal del servicio del Taller. Inténtalo más tarde.",
+  "workshopErrorCapacity": "El servidor del Taller está lleno. Vuelve a intentarlo cuando el equipo de mantenimiento haya liberado espacio.",
   "workshopErrorRateLimited": "Demasiadas solicitudes. Inténtalo de nuevo en un rato.",
+  "workshopErrorBadCatalog": "El catálogo del taller tiene un formato incorrecto y no se pudo actualizar.",
+  "workshopErrorCatalogRollback": "El catálogo recibido es anterior o le faltan registros de retiradas. Se conservó la copia local.",
   "workshopErrorBadData": "El Taller devolvió datos inesperados (ignorados). Inténtalo más tarde.",
   "workshopErrorCatalogChanged": "Esta obra acaba de cambiar. Actualiza para verla de nuevo.",
   "workshopErrorNotFound": "No se encuentra esta obra; puede que haya sido retirada.",
@@ -129,5 +132,6 @@
   "workshopAccountLine": "Cuenta de GitHub {login}",
   "workshopAccountSignOut": "Cerrar sesión",
   "workshopAccountSignedOut": "Sesión cerrada. Para revocar el acceso por completo, elimínalo en Applications dentro de los ajustes de GitHub.",
-  "workshopAccountSignOutFailed": "No se pudo cerrar sesión. Inténtalo más tarde."
+  "workshopAccountSignOutFailed": "No se pudo cerrar sesión. Inténtalo más tarde.",
+  "workshopErrorTls": "No se pudo establecer una conexión segura con el taller. Inténtalo más tarde o cambia de red."
 }

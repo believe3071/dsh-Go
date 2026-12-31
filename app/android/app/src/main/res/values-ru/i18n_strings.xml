@@ -131,6 +131,7 @@
     <string name="pet_label">Питомец</string>
     <string name="pet_open_channel">Открыть от питомца</string>
     <string name="pet_tap_open">Нажмите, чтобы открыть</string>
+    <string name="pet_open_blocked">Разрешите DSH Go открывать окна в фоне или отправлять уведомления.</string>
     <string name="pet_probe_title">Починить вход</string>
     <string name="pet_probe_done">Готово</string>
     <string name="pet_probe_public">Ход завершён</string>
@@ -147,17 +148,21 @@
     <string name="pet_companion_answer">Ответить ей</string>
     <string name="pet_companion_typing">Она печатает</string>
     <string name="pet_companion_room">В её комнату</string>
+    <string name="pet_companion_to_work">Переключить в рабочий режим</string>
+    <string name="pet_companion_to_room">Переключить в режим комнаты</string>
     <string name="pet_companion_unwatch">Не смотреть на экран</string>
     <string name="pet_companion_watch">Смотреть экран со мной</string>
     <string name="pet_companion_tuck">Сдвинуть к краю</string>
     <string name="pet_companion_hide">Скрыть на час</string>
     <string name="pet_wheel_talk">Чат</string>
     <string name="pet_wheel_room">Комната</string>
+    <string name="pet_wheel_to_work">Работа</string>
+    <string name="pet_wheel_to_room">Комната</string>
     <string name="pet_wheel_unwatch">Отвернуться</string>
     <string name="pet_wheel_watch">Смотреть</string>
     <string name="pet_wheel_tuck">К краю</string>
     <string name="pet_wheel_hide">На 1 ч</string>
-    <string name="pet_companion_unwatched">Она перестала смотреть на экран. Удерживайте её и выберите «Смотреть экран со мной», чтобы вернуть.</string>
+    <string name="pet_companion_unwatched">Просмотр экрана приостановлен. Чтобы возобновить, нажмите и удерживайте её, а в режиме комнаты выберите «Смотреть экран со мной».</string>
     <string name="pet_companion_hidden">Она вернётся через час</string>
     <string name="pet_companion_task_done">Там всё готово, посмотрим?</string>
     <string name="pet_companion_task_error">Там возникла проблема, давай посмотрим вместе.</string>
@@ -173,6 +178,7 @@
     <string name="pet_ask_send">Отправить</string>
     <string name="pet_ask_hold_to_talk">Удерживайте и говорите</string>
     <string name="pet_ask_sending">Отправка</string>
+    <string name="pet_ask_open_draft">Отправка не подтверждена. Нажмите, чтобы открыть черновик в новом чате.</string>
     <string name="pet_ask_failed">Не отправлено</string>
     <string name="pet_ask_listening">Слушаю. Отпустите для завершения</string>
     <string name="pet_ask_transcribing">Распознавание</string>
@@ -319,7 +325,6 @@
     <string name="service_stop_phone">Остановить управление</string>
     <string name="service_stop">Остановить движок</string>
     <string name="service_package_checksum_failed">Проверка среды выполнения не пройдена (несовпадение SHA-256). Переустановите приложение</string>
-    <string name="service_storage_insufficient">Недостаточно памяти: требуется около %1$s MB, доступно %2$s MB</string>
     <string name="voice_call_channel">Голосовой звонок</string>
     <string name="voice_call_channel_description">Постоянное уведомление во время фонового голосового звонка</string>
     <string name="voice_call_title">Голосовой звонок</string>

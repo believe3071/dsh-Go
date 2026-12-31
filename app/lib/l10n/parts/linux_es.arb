@@ -17,6 +17,7 @@
   "linuxStageTools": "Instalando herramientas",
   "linuxEngineOffline": "El motor local no está en ejecución. Inícialo antes de activar Linux.",
   "linuxRequestFailed": "No se pudo comunicar con el motor. Inténtalo de nuevo en un momento.",
+  "linuxAssetsUnavailable": "Este paquete de la aplicación no incluye componentes de Linux utilizables. Usa una versión que los incluya. Reiniciar la aplicación o reinstalar Linux no los añadirá.",
   "linuxRestartRequired": "Linux se ha detenido. Reabre la app para volver a activarlo.",
   "linuxReopenApp": "Reabrir la app",
   "linuxReopenFailed": "No se pudo reabrir la app automáticamente. Ciérrala y ábrela de nuevo.",
@@ -42,5 +43,6 @@
   "linuxProxySameAsHttp": "Igual que HTTP",
   "linuxProxyLoopbackNote": "127.0.0.1 se refiere a este teléfono, no a tu equipo.",
   "linuxProxyUrlInvalid": "Introduce una dirección que empiece por http:// o https://, por ejemplo http://127.0.0.1:7890",
-  "searchKwLinux": "Linux,terminal,línea de comandos,máquina virtual,gh,GitHub CLI,python,pip,proxy"
+  "searchKwLinux": "Linux,terminal,línea de comandos,máquina virtual,gh,GitHub CLI,python,pip,proxy",
+  "linuxCloseUnconfirmed": "No se pudo confirmar que Linux se cerrara correctamente. Los datos siguen en el disco. Desactiva el interruptor para detener los intentos de recuperación automática. Al reinstalar se borrarán todos los datos de Linux."
 }

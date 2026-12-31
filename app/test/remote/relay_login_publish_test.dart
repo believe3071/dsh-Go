@@ -80,11 +80,11 @@ class _ObservedServer extends RelayServerController {
 }
 
 class _ObservedAccount extends RelayAccountController {
-  Future<void>? loginResult;
+  Future<bool>? loginResult;
   bool loginFinished = false;
 
   @override
-  Future<void> login({String? providerId}) {
+  Future<bool> login({String? providerId}) {
     final result = super.login(providerId: providerId);
     loginResult = result;
     result.then<void>(

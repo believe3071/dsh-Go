@@ -24,6 +24,7 @@ import '../theme/app_icons.dart';
 import '../theme/semantic_colors.dart';
 import '../theme/shapes.dart';
 import 'companion_empty.dart';
+import 'companion_memory_exchange.dart';
 import 'companion_under_bar.dart';
 import 'companion_water.dart' show CompanionSceneKind;
 
@@ -42,6 +43,7 @@ class CompanionMemoryPage extends ConsumerStatefulWidget {
 
 class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with WidgetsBindingObserver {
   bool _busy = false;
+  bool _savingAuto = false;
 
   /// 从通知看到的: only her notes from notifications, with where each came from.
   bool _fromNotices = false;
@@ -60,7 +62,7 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
   bool _cachedHasNotices = false;
   List<MemoryRow> _cachedCards = const [];
 
-  bool get _active => mounted && _resumed && _tickerEnabled;
+  bool get _active => mounted && _resumed && _tickerEnabled && widget.memory.autoOrganize;
 
   @override
   void initState() {
@@ -108,8 +110,9 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
 
   Future<void> _checkReadiness() async {
     if (!_active) return;
-    final readiness = await widget.memory.maintenanceReadiness();
-    if (!mounted) return;
+    final memory = widget.memory;
+    final readiness = await memory.maintenanceReadiness();
+    if (!_active || !identical(widget.memory, memory)) return;
     final nextPaused = readiness.available ? null : readiness.reason;
     if (nextPaused != _paused) setState(() => _paused = nextPaused);
     if (_paused == null || !_active) {
@@ -146,6 +149,22 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
 
   void _changed() {
     if (mounted) setState(() {});
+  }
+
+  Future<void> _changeOrganization(bool on) async {
+    final memory = widget.memory;
+    setState(() => _savingAuto = true);
+    try {
+      final saving = memory.setAutoOrganize(on);
+      _syncRecheck();
+      await saving;
+    } on Object {
+      if (mounted && identical(widget.memory, memory)) {
+        showBriefNotice(context, context.l10n.companionScreenMemoryNotSaved);
+      }
+    } finally {
+      if (mounted) setState(() => _savingAuto = false);
+    }
   }
 
   Future<void> _clearWidget() async {
@@ -211,11 +230,24 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
     );
   }
 
-  Future<void> _edit([MemoryRow? row]) async {
+  Future<void> _exchange() async {
     final memory = widget.memory;
+    final character = widget.characterId;
+    bool current() => mounted && identical(memory, widget.memory) && character == widget.characterId;
+    final imported = await exchangeCompanionMemory(
+      context,
+      () => current() ? memory.store.memoryPageCards(characterId: character) : const [],
+    );
+    if (imported != null && current()) await _edit(null, imported);
+  }
+
+  Future<void> _edit([MemoryRow? row, String? imported]) async {
+    final memory = widget.memory;
+    final character = widget.characterId;
     final initial = row?['text'] as String? ?? '';
-    final text = await _editor(context.l10n.companionMemoryEdit, initial, maxLength: _maxLength);
-    if (!mounted || !identical(memory, widget.memory) || text == null || text == initial) return;
+    final text = await _editor(context.l10n.companionMemoryEdit, imported ?? initial, maxLength: _maxLength);
+    if (!mounted || !identical(memory, widget.memory) || character != widget.characterId) return;
+    if (text == null || text == initial) return;
     final changedValue = normalizeMemoryText(text) != normalizeMemoryText(initial);
     await _write(
       (store) => store.saveManual(
@@ -379,13 +411,33 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
       ),
       actions: [
+        if (!fromNotices)
+          IconButton(
+            tooltip: l10n.companionMemoryExchange,
+            icon: const Icon(AppIcons.code),
+            onPressed: _busy ? null : _exchange,
+          ),
         IconButton(tooltip: l10n.companionMemoryAdd, icon: const Icon(AppIcons.add), onPressed: _busy ? null : _edit),
       ],
       slivers: [
         CompanionUnderBar(
           sliver: SliverMainAxisGroup(
             slivers: [
-              if (banner != null) SliverToBoxAdapter(child: banner),
+              SliverToBoxAdapter(
+                child: SheetGroup(
+                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  children: [
+                    SettingsSwitchTile(
+                      key: const ValueKey('memory-auto-organize'),
+                      title: l10n.companionMemoryAutoOrganize,
+                      subtitle: l10n.companionMemoryAutoOrganizeHint,
+                      value: widget.memory.autoOrganize,
+                      onChanged: _savingAuto ? null : _changeOrganization,
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.memory.autoOrganize && banner != null) SliverToBoxAdapter(child: banner),
               if (hasNotices)
                 SliverToBoxAdapter(
                   child: Padding(

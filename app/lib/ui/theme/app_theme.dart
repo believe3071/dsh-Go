@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: MIT
 // See THIRD_PARTY_NOTICES.md.
 
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app_platform.dart';
 import '../../desktop/platform.dart';
 import 'accent.dart';
 import 'app_icons.dart';
@@ -175,14 +174,14 @@ ThemeData _build(
   return ThemeData(
     useMaterial3: true,
     adaptations: const [_SwitchAdaptation()],
-    platform: themePlatformFor(Platform.operatingSystem),
+    platform: themePlatformFor(appOperatingSystem),
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     canvasColor: scheme.surface,
     textTheme: textTheme,
     // Tests run on a computer too and keep the phone's type unless they ask for the desktop.
-    fontFamily: isDesktop ? AppType.desktopFamily(Platform.operatingSystem, locale: locale) : null,
-    fontFamilyFallback: isDesktop ? AppType.desktopFallback(Platform.operatingSystem, locale: locale) : null,
+    fontFamily: isDesktop ? AppType.desktopFamily(appOperatingSystem, locale: locale) : null,
+    fontFamilyFallback: isDesktop ? AppType.desktopFallback(appOperatingSystem, locale: locale) : null,
     extensions: [colors, surfaces, themeStyle],
     pageTransitionsTheme: transitions,
     visualDensity: VisualDensity.standard,

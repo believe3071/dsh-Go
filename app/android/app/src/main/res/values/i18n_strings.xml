@@ -130,6 +130,7 @@
     <string name="pet_label">Pet</string>
     <string name="pet_open_channel">Open from pet</string>
     <string name="pet_tap_open">Tap to open</string>
+    <string name="pet_open_blocked">Allow background pop-ups or notifications for DSH Go.</string>
     <string name="pet_probe_title">Fix sign-in</string>
     <string name="pet_probe_done">Done</string>
     <string name="pet_probe_public">A turn finished</string>
@@ -147,17 +148,21 @@
     <string name="pet_companion_answer">Answer her</string>
     <string name="pet_companion_typing">She’s typing</string>
     <string name="pet_companion_room">Open her room</string>
+    <string name="pet_companion_to_work">Switch to work mode</string>
+    <string name="pet_companion_to_room">Switch to room mode</string>
     <string name="pet_companion_unwatch">Stop watching the screen</string>
     <string name="pet_companion_watch">Watch the screen with me</string>
     <string name="pet_companion_tuck">Tuck her to the edge</string>
     <string name="pet_companion_hide">Hide her for an hour</string>
     <string name="pet_wheel_talk">Talk</string>
     <string name="pet_wheel_room">Her room</string>
+    <string name="pet_wheel_to_work">Work mode</string>
+    <string name="pet_wheel_to_room">Room mode</string>
     <string name="pet_wheel_unwatch">Look away</string>
     <string name="pet_wheel_watch">Watch</string>
     <string name="pet_wheel_tuck">Tuck</string>
     <string name="pet_wheel_hide">Hide 1 h</string>
-    <string name="pet_companion_unwatched">She stopped watching the screen. Long-press her and pick “Watch the screen with me” to bring it back.</string>
+    <string name="pet_companion_unwatched">Screen watching paused. To resume, long-press her and choose “Watch the screen with me” in room mode.</string>
     <string name="pet_companion_hidden">She’ll be back in an hour</string>
     <string name="pet_companion_task_done">That task is done. Want to take a look?</string>
     <string name="pet_companion_task_error">That task hit a problem. Shall we look?</string>
@@ -173,6 +178,7 @@
     <string name="pet_ask_send">Send</string>
     <string name="pet_ask_hold_to_talk">Hold to talk</string>
     <string name="pet_ask_sending">Sending</string>
+    <string name="pet_ask_open_draft">Send unconfirmed. Tap to open this draft in a new chat.</string>
     <string name="pet_ask_failed">Not sent</string>
     <string name="pet_ask_listening">Listening. Let go to finish</string>
     <string name="pet_ask_transcribing">Transcribing</string>
@@ -318,7 +324,6 @@
     <string name="service_stop_phone">Stop phone control</string>
     <string name="service_stop">Stop engine</string>
     <string name="service_package_checksum_failed">Runtime verification failed (SHA-256 mismatch). Reinstall the app</string>
-    <string name="service_storage_insufficient">Not enough storage: about %1$s MB needed, %2$s MB available</string>
     <!-- voice call -->
     <string name="voice_call_channel">Voice call</string>
     <string name="voice_call_channel_description">Ongoing notification while a voice call runs in the background</string>

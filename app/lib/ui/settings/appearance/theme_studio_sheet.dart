@@ -141,6 +141,7 @@ class _ThemeStudioSheetState extends ConsumerState<ThemeStudioSheet> {
       if (_c.isMissing(parts.assistantAvatar) || _c.isMissing(parts.userAvatar)) _open.add('components');
       if ([
         fonts.uiFont,
+        fonts.readingFont,
         fonts.headingFont,
         fonts.codeFont,
       ].any((font) => ThemeTypographySpec.isCustomFontAsset(font) && _c.isMissing(font))) {
@@ -201,6 +202,7 @@ class _ThemeStudioSheetState extends ConsumerState<ThemeStudioSheet> {
     setState(() => _saving = true);
     try {
       final replaces = _c.savesOverInitial;
+      final families = {...?_savedFonts, ..._c.fontFamilies};
       final saved = await ref
           .read(themeLibraryProvider)
           .saveCustom(
@@ -209,6 +211,7 @@ class _ThemeStudioSheetState extends ConsumerState<ThemeStudioSheet> {
             allowOverwrite: replaces,
             editingLocalId: replaces ? widget.initial!.id : null,
           );
+      ThemeFonts.instance.keepPreviewFonts(saved, families);
       if (mounted) Navigator.of(context).pop(saved);
     } on ThemeImportException catch (error) {
       if (mounted) _c.fail(_saveProblem(error));

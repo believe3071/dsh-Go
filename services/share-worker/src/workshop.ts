@@ -15,7 +15,7 @@ import { publicCatalog, publicImage } from './workshop-public-cache';
 import { validatePack } from './workshop-pack';
 import { checkPreviewRequest, derivePreview, validatePublicPng } from './workshop-preview';
 import { emptyInspection, inspectPack, inspectionPage, readPreview } from './workshop-inspection';
-import { approve, audit, catalog, commitState, editState, loadState, resolveReport, sameOwner, STATUSES, withdrawRelease, withdrawSubmission,
+import { approve, audit, catalog, commitState, editState, loadState, resolveReport, sameOwner, STATUSES, withdrawRelease, withdrawSubmission, workshopCapacity,
   type Owner, type Report, type Snapshot, type State, type Submission } from './workshop-state';
 
 // Historical official Core measurement in tooling/companion/fixtures/
@@ -383,8 +383,9 @@ async function adminRoute(request: Request, env: Env, ctx: Ctx, url: URL): Promi
     return json(200, { reports: result.selected.map(reportView), nextCursor: result.nextCursor });
   }
   if (path === '/audit') {
-    method(request, 'GET'); const result = page((await loadState(env)).state.audit, url, event => event.eventId);
-    return json(200, { events: result.selected, nextCursor: result.nextCursor });
+    method(request, 'GET'); const { state, size } = await loadState(env);
+    const result = page(state.audit, url, event => event.eventId);
+    return json(200, { events: result.selected, nextCursor: result.nextCursor, capacity: workshopCapacity(state, size) });
   }
   const reportMatch = /^\/reports\/([a-f0-9]{32})(?:\/(resolve))?$/.exec(path);
   if (reportMatch) {

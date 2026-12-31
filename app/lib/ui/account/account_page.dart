@@ -17,6 +17,7 @@ import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'account_appearance_dialog.dart';
 import 'account_widgets.dart';
 import '../common/brief_notice.dart';
 
@@ -34,11 +35,12 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
   /// A Platform page (top-up, usage) was opened: re-read wallets on return.
   bool _awaitingReturn = false;
+  bool _wasHidden = false;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    _lifecycle = AppLifecycleListener(onHide: () => _wasHidden = true, onResume: _onResume);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final account = ref.read(accountProvider);
@@ -59,7 +61,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     if (_awaitingReturn) {
       _awaitingReturn = false;
       _refresh();
+    } else if (_wasHidden && ModalRoute.isCurrentOf(context) == true) {
+      // A top-up can also happen outside the app without following our link.
+      ref.invalidate(accountBalanceProvider);
     }
+    _wasHidden = false;
   }
 
   void _refresh() {
@@ -164,13 +170,22 @@ class _SignedInView extends ConsumerWidget {
     final profile = state.profile;
     final balance = ref.watch(accountBalanceProvider);
 
-    final name = profile?.displayName ?? (state.profileFailed ? l10n.engineAccountDeepSeek : ' ');
+    final appearance = watchAccountAppearance(ref, profile);
+    final name =
+        appearance?.nickname ?? profile?.displayName ?? (state.profileFailed ? l10n.engineAccountDeepSeek : ' ');
     final contact = profile?.contact;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OverviewCard(
-          leading: AccountAvatar(profile: profile, size: OverviewCard.avatarSize),
+          leading: AccountAvatar(profile: profile, appearance: appearance, size: OverviewCard.avatarSize),
+          trailing: profile?.id == null
+              ? null
+              : IconButton(
+                  tooltip: l10n.engineAccountAppearance,
+                  icon: const Icon(AppIcons.edit),
+                  onPressed: appearance == null ? null : () => editAccountAppearance(context, profile!, appearance),
+                ),
           title: Text(name),
           subtitle: Text(
             state.profileFailed && profile == null

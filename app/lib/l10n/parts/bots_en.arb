@@ -20,6 +20,7 @@
   "botsNestedCount": "{count, plural, =1{Includes 1 child agent} other{Includes {count} child agents}}",
   "botsBackToParent": "Back to “{title}”",
   "botsTeamMemberCount": "{count, plural, =1{Agent team, 1 member} other{Agent team, {count} members}}",
+  "botsCreateChatForTeam": "Create chat and set up team",
   "botsAgentTeam": "Agent team",
   "botsSubagentRunningCount": "{count, plural, =1{1 subagent} other{{count} subagents}}, {running, plural, =1{1 running} other{{running} running}}",
   "botsSubagents": "Subagents",
@@ -302,6 +303,9 @@
   "botsPetDisplayWhen": "When to show",
   "botsPetWhenActive": "When active",
   "botsPetAlways": "Always",
+  "botsPetScreenshotHere": "Add screenshots to current chat",
+  "botsPetScreenshotHereHint": "Pet screenshots go into the current draft or a new chat if none is open. Nothing is sent automatically.",
+  "botsPetOverlayOpacity": "Floating pet opacity",
   "botsPetFadeIdle": "Fade when idle",
   "botsPetFadeIdleHint": "With nothing going on, the pet and your companion fade back a little",
   "botsPetOverlayShows": "Show in the floating window",
@@ -463,5 +467,43 @@
   "botsTeamModeTurnOff": "Turn off team mode",
   "botsTeamModeOffDone": "Team mode is off. Teammates and tasks are kept",
   "botsTeamModeFailed": "That didn’t switch. Try again",
-  "botsTeamModeUnsupported": "This connection can't switch team mode yet"
+  "botsTeamModeUnsupported": "This connection can't switch team mode yet",
+  "botsPetAnimateIdle": "Loop the idle animation",
+  "botsPetAnimateIdleHint": "The floating pixel pet keeps moving while idle. This may use more battery. Sleep and reduced motion still apply.",
+  "botsPetOverlayPowerSave": "Battery Saver temporarily shows the pixel pet. Your companion returns when you turn it off.",
+  "botsPetOverlayTimeout": "The companion took too long to load. The pixel pet is filling in. You can retry.",
+  "botsPetOverlayGraphics": "The companion couldn’t be drawn. The pixel pet is filling in. Try again or update the system WebView.",
+  "botsPetTapAsk": "Tap the floating pet to ask",
+  "botsPetTapAskHint": "Tap once to ask a question. Double-tap still opens the chat.",
+  "botsPetAppShortcuts": "App shortcuts",
+  "botsPetAppShortcutsHint": "Choose apps for the floating pet’s long-press menu.",
+  "botsPetOverlayStorageFailed": "Can’t read the companion’s files right now.",
+  "botsPetOverlayPageFailed": "Couldn’t open the companion’s page.",
+  "botsPetOverlayChannelFailed": "Can’t connect to the floating window service right now.",
+  "botsPetMotionPreview": "Preview animations",
+  "botsPetMotionJuggling": "Multitasking",
+  "botsPetMotionSweeping": "Sweeping",
+  "botsPetMotionNotification": "Notification",
+  "botsPetMotionAttention": "Getting attention",
+  "botsPetMotionError": "Error",
+  "botsPetMotionCarrying": "Carrying",
+  "botsPetMotionSleeping": "Sleeping",
+  "botsPetMotionWaking": "Waking up",
+  "botsPetMotionRoam": "Roaming",
+  "botsPetMotionDocked": "At the edge",
+  "botsPetMotionReaction": "Touch response",
+  "botsPetMotionDrag": "Dragging",
+  "botsPetMotionFailed": "Couldn’t load this animation",
+  "botsPetAutoTuck": "Tuck away when idle",
+  "botsPetAutoTuckHint": "After 30 seconds of inactivity, your pet or companion slides halfway off the screen. You can still flick it to the edge when this is off.",
+  "botsBatchTooLarge": "The host accepts up to {size} per message. Extra attachments were skipped.",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPetFollowHost": "Let the host choose the pet",
+  "botsPetFollowHostHint": "Use an installed pet from this host’s ui.json. Picking a pet yourself turns this off. The current pet.id is {id}."
 }

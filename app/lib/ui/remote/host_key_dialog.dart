@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,34 +105,39 @@ class HostKeyDialog extends StatelessWidget {
 /// Returns false when the person backed out or fetching the key failed.
 Future<bool> ensureSshHostKeyPinned(BuildContext context, WidgetRef ref, SshHostConfig config) async {
   if (config.hostKeyFingerprint != null && config.hostKeyFingerprint!.isNotEmpty) return true;
-  final l10n = context.l10n;
   final hosts = ref.read(hostsProvider.notifier);
   final transportFactory = ref.read(sshTransportFactoryProvider);
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final navigator = Navigator.of(context);
-  showAppDialog<void>(context: context, barrierDismissible: false, builder: (_) => const _Fetching());
+  // Desktop sections have their own Navigator. Keep progress and confirmation
+  // on one dialog so completing a read never pops a section or another route.
+  final cancelled = Completer<void>();
+  Future<PresentedHostKey>? reading;
   PresentedHostKey? key;
-  String? error;
-  try {
-    key = await fetchHostKey(config, transportFactory: transportFactory);
-  } on HostLinkError catch (e) {
-    error = e.message;
-  } catch (_) {
-    error = l10n.remoteErrReadFingerprint;
-  } finally {
-    if (navigator.mounted) navigator.pop();
-  }
-  if (key == null) {
-    if (context.mounted) {
-      messenger?.showSnackBar(SnackBar(content: Text(error ?? l10n.remoteErrReadFingerprint)));
-    }
-    return false;
-  }
-  if (!context.mounted) return false;
-  final ok = await confirmHostKey(context, HostKeyPrompt(hostName: config.name, address: config.address, key: key));
-  if (!ok) return false;
-  await hosts.pinHostKey(config.id, key);
-  return true;
+  final ok = await showAppDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialog) => FutureBuilder<PresentedHostKey>(
+      future: reading ??= fetchHostKey(config, transportFactory: transportFactory, cancelled: cancelled.future),
+      builder: (dialog, snapshot) {
+        if (snapshot.data case final presented?) {
+          key = presented;
+          return HostKeyDialog(
+            prompt: HostKeyPrompt(hostName: config.name, address: config.address, key: presented),
+          );
+        }
+        if (snapshot.error case final error?) {
+          return AlertDialog(
+            content: Text(error is HostLinkError ? error.message : dialog.l10n.remoteErrReadFingerprint),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonClose))],
+          );
+        }
+        return const _Fetching();
+      },
+    ),
+  );
+  cancelled.complete();
+  final confirmed = key;
+  if (ok != true || confirmed == null || !context.mounted) return false;
+  return hosts.pinHostKey(config, confirmed);
 }
 
 /// Makes [host] the active host. An SSH host whose key was never confirmed
@@ -244,17 +251,15 @@ class _Fetching extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    return PopScope(
-      canPop: false,
-      child: AlertDialog(
-        content: Row(
-          children: [
-            const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
-            const SizedBox(width: 18),
-            Expanded(child: Text(l10n.remoteHostKeyReading, style: theme.textTheme.bodyMedium)),
-          ],
-        ),
+    return AlertDialog(
+      content: Row(
+        children: [
+          const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
+          const SizedBox(width: 18),
+          Expanded(child: Text(l10n.remoteHostKeyReading, style: theme.textTheme.bodyMedium)),
+        ],
       ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.commonCancel))],
     );
   }
 }

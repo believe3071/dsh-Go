@@ -40,6 +40,8 @@
     }
   },
   "voiceSettingsFailed": "Couldn’t read speech settings. Try again.",
+  "voiceHoldEmptyField": "Hold the empty message field to talk",
+  "voiceHoldEmptyFieldHint": "Turn this off to paste with a long press. You can still hold the microphone to talk.",
   "voiceModeSection": "Recognition",
   "voiceModelSection": "Voice model",
   "voiceModelFooter": "Once downloaded, Chinese, English, Cantonese, Japanese and Korean are recognized on the phone; recordings stay on it.",
@@ -68,7 +70,7 @@
   "voiceModelMeteredTitle": "Download over mobile data?",
   "voiceModelMeteredBody": "The voice model is about {size} and will use mobile data.",
   "voiceModelDeleteTitle": "Delete the voice model?",
-  "voiceModelDeleteBody": "Voice input will use the phone’s service. You can download the model again any time.",
+  "voiceModelDeleteBody": "Deleting the model also disables the voice input bundle on this device. Other speech recognition plugins that depend on it will stop working. Downloading the model again re-enables the bundle.",
   "voiceModelDeleteFailed": "Couldn’t delete the voice model. Try again.",
   "voiceModelDeleteStopping": "The download is still stopping. Delete again in a moment.",
   "voiceModelStartedToast": "Downloading the voice model · about {size}",
@@ -85,5 +87,19 @@
   "voiceCloudSection": "Cloud recognition service",
   "voiceCloudFooter": "Recordings are sent to this service. The key stays on this phone.",
   "voiceCloudBaseHelper": "Up to /v1; the app calls …/audio/transcriptions",
-  "voiceCloudModelHelper": "For example whisper-1 or FunAudioLLM/SenseVoiceSmall"
+  "voiceCloudModelHelper": "For example whisper-1 or FunAudioLLM/SenseVoiceSmall",
+  "voiceSlideCancel": "Slide up to cancel",
+  "voiceSendOnRelease": "Send dictated text on release",
+  "voiceSendOnReleaseHint": "Hold to talk in an empty draft. Release to send the transcription or slide up to cancel.",
+  "voiceErrorRecognizerUnresponsive": "System speech recognition didn’t respond. Try again or switch recognition methods.",
+  "voiceMicCheck": "Microphone check",
+  "voiceMicCheckHint": "Speak for 2 seconds. This checks the signal on this device without transcribing, saving or uploading audio.",
+  "voiceMicCheckSpeak": "Checking, please speak",
+  "voiceMicCheckBusy": "Microphone in use. Try again when it’s free.",
+  "voiceMicCheckEmpty": "Recording started, but no audio samples arrived.",
+  "voiceMicCheckSilent": "All samples were zero. Check the system microphone switch and try again.",
+  "voiceMicCheckSignal": "Audio signal detected",
+  "voiceOfflineDictation": "Offline dictation in the message box",
+  "voiceOfflineDictationHint": "Uses the streaming model below. Audio stays on this device and text goes into a draft for review. Calls still use your selected service.",
+  "voiceOfflineUnavailable": "Offline dictation is unavailable. Check the streaming model under Live captions in voice settings."
 }

@@ -321,6 +321,9 @@
   "featuresScheduleRule": "ルール",
   "featuresScheduleLinkedChat": "関連チャット",
   "featuresScheduleChatDeleted": "チャットは削除済み",
+  "featuresScheduleChatFirstRun": "初回実行時に会話を作成",
+  "featuresScheduleChatEachRun": "実行ごとに新しい会話を作成",
+  "featuresScheduleMuteChatHint": "この会話の全タスクに適用されます。承認と質問の通知設定は変わりません。",
   "featuresScheduleEdit": "タスクを編集",
   "featuresScheduleRunNow": "今すぐ実行",
   "featuresScheduleHistory": "実行履歴",
@@ -374,5 +377,14 @@
   "featuresPresetUpdateRequest": "エージェントプリセット「{name}」（{id}）を更新してください：ワークスペースに以下の2ファイルをそのまま書き込み、plugin_manager でバンドル `{replacing}` を削除してから install_bundle で `{directory}` ディレクトリをインストールします。これ以外の操作は行わないでください。\n\n",
   "featuresZoneThisPhone": "{city} · この端末",
   "featuresPermissionResetHint": "新しいチャットのデフォルト権限が無効になりました",
-  "featuresPermissionResetDefault": "デフォルトに戻す"
+  "featuresPermissionResetDefault": "デフォルトに戻す",
+  "featuresSkillImport": "スキルをインポート",
+  "featuresSkillImportHint": "name 欄のある SKILL.md またはスキルを含む .dshgo 設定ファイルを選んでください。",
+  "featuresSkillRead": "SKILL.md を表示",
+  "featuresSkillsRefresh": "スキル一覧を更新",
+  "featuresHostDefault": "ホストの既定",
+  "featuresPresetSetHostDefault": "ホストの既定にする",
+  "featuresPresetHostOnlyHint": "専用モードのプリセットです。ホストの既定にしても、通常の新規チャットでは選択リストの先頭のプリセットが使われます。",
+  "featuresPresetHostDefaultSet": "ホストの既定のプリセットを更新しました",
+  "featuresSchedulesRefresh": "自動化タスクを更新"
 }

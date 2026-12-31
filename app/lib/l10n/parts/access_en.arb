@@ -135,5 +135,6 @@
     }
   },
   "accessPageTitle": "System permissions",
-  "accessPageSubtitle": "What each feature needs from Android"
+  "accessPageSubtitle": "What each feature needs from Android",
+  "accessRestrictedXiaomi": "On HyperOS 4 use App info → ⋮ → Allow restricted settings. On HyperOS 3 use Permissions → ⋮ → Allow app to get permissions. For older MIUI, see the diagrams."
 }

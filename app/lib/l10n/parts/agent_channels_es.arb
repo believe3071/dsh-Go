@@ -11,6 +11,7 @@
   "channelTransportGateway": "Pasarela",
   "channelTransportGatewayLong": "Pasarela local (recomendado)",
   "channelTransportDirect": "Directo",
+  "channelGatewayUrlInvalid": "Usa una URL HTTPS. La pasarela local también admite HTTP en localhost y en IP privadas. No incluyas credenciales, parámetros de consulta ni claves.",
   "channelTransportGatewayHint": "Pasa por la pasarela local del host: traduce entre protocolos, cambia sin reiniciar y admite conmutación por error",
   "channelTransportDirectHint": "Escribe la dirección y la clave directo en la configuración del agente; solo para agentes con ese protocolo y requiere reiniciar sesiones",
   "channelTranslated": "Traducido",
@@ -42,6 +43,13 @@
   "channelGatewayIdle": "Ningún agente ha pasado por la pasarela aún",
   "channelSwitchedHot": "Cambiado a {name}; aplica en el próximo mensaje",
   "channelSwitchedNewChats": "Cambiado a {name} para chats nuevos",
+  "channelCodexWindow": "Límite de entrada de Codex (tokens)",
+  "channelCodexWindowHint": "Elige un modelo personalizado e indica el límite de entrada confirmado por tu proveedor. Déjalo en blanco para detectarlo automáticamente. Reinicia el chat para aplicarlo.",
+  "channelCodexWindowInvalid": "Introduce un entero positivo o deja el campo vacío para la detección automática.",
+  "channelCodexWindowRaw": "Comprueba DSH_GO_CODEX_MODEL_WINDOWS en las variables de entorno adicionales. Su valor debe ser un objeto JSON.",
+  "channelCatalogRestartTitle": "Pasarela cambiada, límite de contexto pendiente",
+  "channelCatalogRestartBody": "Las nuevas solicitudes de la pasarela ya usan «{name}». Los chats de Codex en curso conservan el límite de contexto inicial. Reinícialos para recargar el catálogo de modelos y conservar el historial y la carpeta de trabajo.",
+  "channelCatalogRestartHint": "Pasarela cambiada. Reinicia los chats de Codex para actualizar el límite de contexto.",
   "channelRestartTitle": "Las sesiones en curso siguen en la ruta anterior",
   "channelRestartBody": "{agent} tiene sesiones activas. Reinícialas ahora para pasarlas a «{name}» conservando su historial y carpeta, o aplica el cambio solo a chats nuevos.",
   "channelRestartLater": "Solo chats nuevos",
@@ -96,5 +104,9 @@
   "channelPairAdd": "Añadir",
   "channelPairValue": "valor",
   "channelUsers": "Usar en estos agentes",
-  "channelUsersNote": "Los chats nuevos de los agentes activados usan este canal; con la pasarela, también pueden usarlo agentes de otro protocolo."
+  "channelUsersNote": "Los chats nuevos de los agentes activados usan este canal; con la pasarela, también pueden usarlo agentes de otro protocolo.",
+  "channelModelDeclared": "Según el servicio",
+  "channelModelTools": "Admite llamadas a herramientas",
+  "channelModelNoTools": "No admite llamadas a herramientas",
+  "channelModelOutputType": "Tipo de salida"
 }

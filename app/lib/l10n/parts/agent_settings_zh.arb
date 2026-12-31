@@ -35,6 +35,16 @@
   "agentSettingsUpdateHint": "这个版本太旧，更新到 DSH Go 适配的版本",
   "agentSettingsUpdating": "正在更新…",
   "agentSettingsInstall": "安装",
+  "agentCodexPackageMissing": "Codex 缺少当前平台的程序包。请检查 npm 源是否提供这个包，再到 Agent 设置里重新探测，或在「自定义 CLI 路径」中指定可用的 Codex。",
+  "agentCodexReinstall": "重新安装 Codex",
+  "agentCodexReinstallConfirm": "将在本机用 npm 全局安装 @openai/codex@{version}，替换现有的全局版本。如果 npm 源缺少平台包，安装后仍可能无法启动。",
+  "@agentCodexReinstallConfirm": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsUpdateUnsupported": "这台主机上没法自动更新 {name}",
   "@agentSettingsUpdateUnsupported": {
     "placeholders": {
@@ -190,12 +200,19 @@
       "detail": { "type": "String" }
     }
   },
-  "agentUninstallTitle": "卸载 Agent",
-  "agentUninstallSubtitle": "卸载程序本体；可勾选是否连同数据一起清理",
-  "agentUninstallRunning": "正在卸载…",
-  "agentUninstallOptSessions": "同时删除本地历史对话（不可恢复）",
-  "agentUninstallOptData": "同时解绑渠道并清除此 Agent 已存的 API Key（不动共享渠道和其它 Agent）",
-  "agentUninstallConfirm": "确认卸载",
-  "agentUninstallDone": "卸载完成",
-  "agentUninstallFailed": "卸载未完成："
+"agentUninstallTitle": "卸载 Agent",
+"agentUninstallSubtitle": "卸载程序本体；可勾选是否连同数据一起清理",
+"agentUninstallRunning": "正在卸载…",
+"agentUninstallOptSessions": "同时删除本地历史对话（不可恢复）",
+"agentUninstallOptData": "同时解绑渠道并清除此 Agent 已存的 API Key（不动共享渠道和其它 Agent）",
+"agentUninstallConfirm": "确认卸载",
+"agentUninstallDone": "卸载完成",
+"agentUninstallFailed": "卸载未完成：",
+"agentCodexServerCrash": "Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。",
+"agentRemoveComponent": "卸载组件",
+"agentRemoveSdk": "卸载 Claude SDK",
+"agentRemoveSdkConfirm": "只移除这台主机上由 DSH Go 安装的 Claude SDK 和随附程序。独立安装的 CLI、登录信息、渠道和历史会话都会保留。之后可以重新安装。",
+"agentComponentBusy": "组件正在使用中。请先关闭相关会话，等登录或安装结束后再试。",
+"agentRemoveAgy": "卸载 Antigravity CLI",
+"agentRemoveAgyConfirm": "只移除 DSH Go 下载到这台主机的 agy 程序。保留登录信息和历史对话。其他设备也要等重新安装后才能再用它。"
 }

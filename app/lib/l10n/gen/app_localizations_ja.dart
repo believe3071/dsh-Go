@@ -19,7 +19,8 @@ class L10nJa extends L10n {
   String get a11yRestoreNeedsGrant => '権限が必要';
 
   @override
-  String get a11yRestoreNotice => '有効にすると、システム設定でユーザー補助をオフにしても自動で再びオンになります。スマホ操作を停止したい場合は DSH Go 内でオフにしてください。';
+  String get a11yRestoreNotice =>
+      '有効なサービスの一覧から消えた場合、DSH Go は自身のユーザー補助サービスだけを追加し直します。システムのメインスイッチは変更しません。スマホ操作を停止するには、DSH Go 内でオフにしてください。';
 
   @override
   String get a11yRestoreForceStop => '強制停止された場合は、DSH Go を開き直すと復元されます。';
@@ -56,6 +57,33 @@ class L10nJa extends L10n {
 
   @override
   String get a11yRestoreCopied => 'コマンドをコピーしました';
+
+  @override
+  String get a11yRestoreIndependentSetup =>
+      'ここで Shizuku を設定するか、自己接続 ADB をペアリングします。Android Shell をオンにする必要はありません。設定後はユーザー補助の自動復元に戻り、タップして権限を付与してください。';
+
+  @override
+  String get a11yRestorePause => 'DSH のユーザー補助を無効にして復元を一時停止';
+
+  @override
+  String get a11yRestorePaused => '自動復元は一時停止中です';
+
+  @override
+  String get a11yRestoreResume => 'DSH のユーザー補助を復元';
+
+  @override
+  String get a11yRestorePauseHint => 'このサービスを使用するタスクを停止します。他のユーザー補助サービスには影響しません。再開するときはここで復元してください。';
+
+  @override
+  String a11yRestoreProfile(int userId) {
+    return '現在の Android ユーザー ID は $userId です。権限はこのユーザーにのみ適用されます。一覧に DSH のスマホ操作がない場合は、このプロファイルでユーザー補助サービスが許可されているか確認してください。';
+  }
+
+  @override
+  String get a11yRestoreUnlisted => '自動復元の権限は付与されていますが、Android で DSH のユーザー補助サービスがまだ有効になっていません。';
+
+  @override
+  String get a11yRestoreManualResume => '自動復元の権限が取り消されました。再開後、システム設定で DSH のユーザー補助サービスを手動で有効にしてください。';
 
   @override
   String get accessPickTitle => 'DSH Goに手伝ってほしい機能を選ぶ';
@@ -284,6 +312,10 @@ class L10nJa extends L10n {
 
   @override
   String get accessPageSubtitle => '各機能に必要なシステム権限';
+
+  @override
+  String get accessRestrictedXiaomi =>
+      'HyperOS 4 はアプリ情報の ⋮ で制限付き設定を許可します。HyperOS 3 は「権限の管理 → ⋮」で権限の取得を許可します。旧 MIUI は図をご覧ください。';
 
   @override
   String get activityThinkingUntangle => 'うーん…整理してみるね';
@@ -1108,6 +1140,9 @@ class L10nJa extends L10n {
   String get activitySlashInsertIntent => 'コマンド · 挿入';
 
   @override
+  String get activitySlashSkillsAfterCreate => 'チャットの作成後にスキル一覧を読み込みます。/スキル名 に続けて依頼内容を直接入力することもできます。';
+
+  @override
   String get activitySlashSkillIntent => 'スキル · 挿入';
 
   @override
@@ -1303,7 +1338,7 @@ class L10nJa extends L10n {
   String get activityUsageCumulativeInput => '累計入力';
 
   @override
-  String get activityUsageContextFull => 'コンテキスト残量がわずかです。/compact で圧縮できます';
+  String get activityUsageContextFull => 'コンテキストがもうすぐいっぱいです。引き続き送信するか、新しいチャットを開始できます。';
 
   @override
   String get activitySpanZero => '0秒';
@@ -1691,7 +1726,7 @@ class L10nJa extends L10n {
   String get activityTipRemoteHosts => 'PCのDSH RemoteやSSHホストに接続できます';
 
   @override
-  String get activityTipAllFeatures => 'チャット一覧下の丸ボタンから全機能へすぐアクセス';
+  String get activityTipAllFeatures => '設定で「すべての機能」を検索';
 
   @override
   String get activityTipPetDrag => 'ペットは左右にドラッグ、長押しで交代できます';
@@ -1740,6 +1775,49 @@ class L10nJa extends L10n {
 
   @override
   String get activityTipOhosWidget => 'コンパニオンルームカードをホーム画面に追加できます';
+
+  @override
+  String get activityChannelQuotaUnsupported => 'このチャンネルは残高照会に対応していません。';
+
+  @override
+  String get activityTokenPricing => '推定単価を設定';
+
+  @override
+  String get activityTokenPricingHint =>
+      '100万トークンあたりの固定単価をこの端末に保存します。過去の利用分にも同じ単価を適用し、検索などの追加料金は含みません。実際の料金はプロバイダーの請求書でご確認ください。';
+
+  @override
+  String get activityTokenPriceMiss => 'キャッシュ未使用の入力';
+
+  @override
+  String get activityTokenPriceInvalid => '0 以上の数値を入力してください';
+
+  @override
+  String get activityCacheCompare => 'キャッシュ使用量を比較';
+
+  @override
+  String get activityCacheCompareHint =>
+      'この会話に読み込み済みの同じモデルのリクエストを、このステップからさかのぼって最大 5 件比較します。使用量だけではミスの原因は分かりません。新しいリクエストは送信しません。';
+
+  @override
+  String get activityCacheUnreported => '報告なし';
+
+  @override
+  String get activityStepFirstText => '本文の先頭';
+
+  @override
+  String get activityStepChunks => '出力チャンク';
+
+  @override
+  String activityStepChunkSpan(int count, String elapsed) {
+    return '$count 件 · $elapsed';
+  }
+
+  @override
+  String get activityCumulativeCost => '累計';
+
+  @override
+  String get activityLoadedCost => '読み込み済み合計';
 
   @override
   String get agentApiKeyUseAccount => 'アカウントでログイン';
@@ -2224,6 +2302,9 @@ class L10nJa extends L10n {
   String get agentAsleep => '休止中';
 
   @override
+  String get agentWake => 'セッションを再開';
+
+  @override
   String get agentWaking => '起動中';
 
   @override
@@ -2390,6 +2471,18 @@ class L10nJa extends L10n {
   String get agentStartupUnavailable => '現在は未検出です';
 
   @override
+  String get agentOpenCwdMissing => 'ホストの作業ディレクトリが見つからないか、アクセスできません。ディレクトリを復元して再試行してください。';
+
+  @override
+  String agentRemoveNpm(String name) {
+    return '$name の npm コンポーネントをアンインストール';
+  }
+
+  @override
+  String get agentRemoveNpmConfirm =>
+      'このホストに DSH Go がインストールしたグローバル npm パッケージだけを削除します。他のアプリやデバイスからもこれらのコマンドを使えなくなります。別途インストールしたコンポーネント、ログイン情報、会話履歴は残ります。';
+
+  @override
   String get channelOfficial => '公式ログイン';
 
   @override
@@ -2424,6 +2517,10 @@ class L10nJa extends L10n {
 
   @override
   String get channelTransportDirect => '直接接続';
+
+  @override
+  String get channelGatewayUrlInvalid =>
+      'HTTPS の URL を入力してください。ローカルゲートウェイでは localhost とプライベート IP の HTTP も使えます。認証情報、クエリ、キーは含めないでください。';
 
   @override
   String get channelTransportGatewayHint => 'ホストのローカルゲートウェイ経由で転送します。プロトコル変換、再起動なしの切り替え、フェイルオーバーに対応';
@@ -2535,6 +2632,29 @@ class L10nJa extends L10n {
   String channelSwitchedNewChats(String name) {
     return '$name に切り替えました（新しいチャットから反映）';
   }
+
+  @override
+  String get channelCodexWindow => 'Codex 入力上限（トークン）';
+
+  @override
+  String get channelCodexWindowHint => 'カスタムモデルを選び、プロバイダーが示す入力上限を設定します。空欄なら自動取得します。チャットの再起動後に反映されます。';
+
+  @override
+  String get channelCodexWindowInvalid => '正の整数を入力してください。空欄なら自動取得します。';
+
+  @override
+  String get channelCodexWindowRaw => '下の追加環境変数にある DSH_GO_CODEX_MODEL_WINDOWS が JSON オブジェクトになっているか確認してください。';
+
+  @override
+  String get channelCatalogRestartTitle => 'ゲートウェイ切替済み、上限は再起動後に更新';
+
+  @override
+  String channelCatalogRestartBody(String name) {
+    return 'ゲートウェイ経由の新しいリクエストは「$name」に送られます。実行中の Codex は起動時のコンテキスト上限を使い続けます。再起動すると履歴と作業フォルダを保ったままモデル一覧を読み直します。';
+  }
+
+  @override
+  String get channelCatalogRestartHint => 'ゲートウェイを切り替えました。コンテキスト上限の更新には Codex のチャットを再起動してください。';
 
   @override
   String get channelRestartTitle => '実行中のセッションはまだ旧ルートを使用中です';
@@ -2712,6 +2832,18 @@ class L10nJa extends L10n {
 
   @override
   String get channelUsersNote => 'オンにしたエージェントの新しいチャットはこのチャンネルを使用します。ゲートウェイ経由なら別プロトコルのエージェントも利用できます。';
+
+  @override
+  String get channelModelDeclared => 'サービスの申告';
+
+  @override
+  String get channelModelTools => 'ツール呼び出し対応';
+
+  @override
+  String get channelModelNoTools => 'ツール呼び出し非対応';
+
+  @override
+  String get channelModelOutputType => '出力形式';
 
   @override
   String get agentSendSteer => '割り込み指示中';
@@ -2939,6 +3071,12 @@ class L10nJa extends L10n {
   String get agentAlreadyRefused => '別の端末ですでに拒否されています';
 
   @override
+  String get agentForkSession => 'セッションを分岐';
+
+  @override
+  String get agentForkCreated => '分岐したセッションは履歴にあります。';
+
+  @override
   String get agentControlModel => 'モデル';
 
   @override
@@ -3148,6 +3286,24 @@ class L10nJa extends L10n {
   String get agentModelDefault => 'デフォルトモデル';
 
   @override
+  String get agentModelsRefresh => '利用可能なモデルを更新';
+
+  @override
+  String get agentModelsRefreshed => '現在のセッションが提供するモデルを読み込みました';
+
+  @override
+  String get agentModelsRefreshFailed => '更新できませんでした。以前のモデル一覧を保持しています。';
+
+  @override
+  String get agentModelsRefreshEmpty => 'このセッションから選択可能なモデルが返されませんでした。';
+
+  @override
+  String get agentModelStartEmpty => '空のセッションを開始してモデルを読み込む';
+
+  @override
+  String get agentModelStartHint => '最初のメッセージを送る前に、ホストが提供するモデルと思考レベルを選べます。セッションを開始しても下書きや添付ファイルは送信されません。';
+
+  @override
   String agentModelLater(String name) {
     return '$name と一度チャットすると、利用可能なモデルと思考レベルがここに表示されます。それまでは新しいチャットでデフォルト設定が使用されます。';
   }
@@ -3158,12 +3314,30 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get agentPiChannelModels =>
+      '現在、Pi には DSH Go のチャンネルモデルのみが表示されています。Pi の標準モデルを使うには、ホストで Pi のログイン状態と API キーの設定を確認してください。';
+
+  @override
+  String get agentDshAcpModels =>
+      'この会話はホストの DSH の acp プロファイルを使用します。ウェブのモデル設定は通常 web プロファイルにのみ反映されるため、利用できるモデルが異なる場合があります。';
+
+  @override
+  String get agentAgyGatewayModels =>
+      '選択できるモデルと思考レベルは Antigravity の ACP サーバーが提供します。ゲートウェイを切り替えてもチャンネルのモデルは自動追加されません。モデルが表示されない場合は、ホストの ACP ゲートウェイ設定を確認し、セッションを開き直してください。';
+
+  @override
   String agentImagesUnsupported(String name) {
     return '$name とのこのチャットは画像に対応していません';
   }
 
   @override
   String get agentImagesTooLarge => '画像のサイズまたは枚数が大きすぎるため一度に送信できません。枚数を減らしてお試しください';
+
+  @override
+  String get agentGatewayFallback => '一致しない場合のゲートウェイモデル';
+
+  @override
+  String get agentPiNoLevels => 'このチャンネルのモデルでは Pi から思考レベルが返されませんでした。ホスト上の Pi の models.json でモデルの推論設定を確認してください。';
 
   @override
   String get agentCustomTitle => 'カスタムエージェント';
@@ -3190,10 +3364,28 @@ class L10nJa extends L10n {
   String get agentCustomCommand => 'コマンド';
 
   @override
+  String get agentCustomHostMcp => 'ホストの MCP サーバーを使う';
+
+  @override
+  String get agentCustomHostMcpHint => 'ホストから連携用のツールを利用できます。コマンドが ACP のみに対応している場合はオフにしてください。';
+
+  @override
+  String get agentCustomHostMcpOff => 'ホストの MCP サーバーは無効です';
+
+  @override
   String get agentCustomCommandHelper => 'ホスト上で実行されます。あらかじめホストにインストールしてください。';
 
   @override
   String get agentCustomRuns => '実行コマンド';
+
+  @override
+  String get agentCustomAvatarPick => 'アバターを選択（この端末のみ）';
+
+  @override
+  String get agentCustomAvatarReset => '既定のアバターに戻す';
+
+  @override
+  String get agentCustomAvatarFailed => 'アバターを更新できませんでした。もう一度お試しください。';
 
   @override
   String get agentCustomCopyCommand => 'コマンドをコピー';
@@ -3305,6 +3497,16 @@ class L10nJa extends L10n {
   String agentHostChangeFailed(String reason) {
     return '変更できませんでした：$reason';
   }
+
+  @override
+  String get agentInventoryAcpNote =>
+      'DSH Go が提供した MCP サーバーのみ表示します。接続状態は不明です。CLI 自身の MCP、スキル、サブエージェント、指示の設定は読み取っていません。';
+
+  @override
+  String get agentInventoryUnread => '未取得';
+
+  @override
+  String get agentMcpSupplied => '提供済み';
 
   @override
   String get agentInventoryGroup => '拡張機能と指示';
@@ -3551,6 +3753,18 @@ class L10nJa extends L10n {
 
   @override
   String get agentSettingsInstall => 'インストール';
+
+  @override
+  String get agentCodexPackageMissing =>
+      'この環境用の Codex パッケージがありません。npm レジストリにパッケージがあることを確認し、エージェント設定で再スキャンするか、動作する Codex の CLI パスを指定してください。';
+
+  @override
+  String get agentCodexReinstall => 'Codex を再インストール';
+
+  @override
+  String agentCodexReinstallConfirm(String version) {
+    return 'この端末で npm を使って @openai/codex@$version をグローバルにインストールし、現在のグローバル版を置き換えます。レジストリにこの環境用のパッケージがない場合、引き続き起動できない可能性があります。';
+  }
 
   @override
   String agentSettingsUpdateUnsupported(String name) {
@@ -3840,6 +4054,27 @@ class L10nJa extends L10n {
   @override
   String get agentUninstallFailed => 'アンインストールが完了していません：';
 
+  String get agentCodexServerCrash => 'Codex サーバーが異常終了しました（SIGSEGV / 139）。ホストの CLI バージョンと起動環境を確認し、報告時に発生時刻を添えてください。';
+
+  @override
+  String get agentRemoveComponent => 'コンポーネントを削除';
+
+  @override
+  String get agentRemoveSdk => 'Claude SDK を削除';
+
+  @override
+  String get agentRemoveSdkConfirm =>
+      'このホスト上で DSH Go がインストールした Claude SDK と付属プログラムのみを削除します。別途インストールした CLI、ログイン情報、チャンネル、会話履歴は残ります。後から再インストールできます。';
+
+  @override
+  String get agentComponentBusy => 'コンポーネントを使用中です。該当するセッションを閉じ、ログインまたはインストールの完了後にもう一度お試しください。';
+
+  @override
+  String get agentRemoveAgy => 'Antigravity CLI をアンインストール';
+
+  @override
+  String get agentRemoveAgyConfirm => 'このホストに DSH Go がダウンロードした agy のみを削除します。ログイン情報と会話履歴は残ります。再インストールするまで他の端末でも使用できません。';
+
   @override
   String get agentSlashGroupApp => 'アプリ';
 
@@ -4040,7 +4275,7 @@ class L10nJa extends L10n {
   String get androidShellEntryHint => '独立したシステムコマンド経路（デフォルトはオフ）';
 
   @override
-  String get androidShellSubtitle => 'ShizukuまたはダイレクトADB経由でこの端末のAndroidシステムコマンドを実行します（Ubuntuのbashとは独立）。';
+  String get androidShellSubtitle => '選択した接続方法で、この端末の Android システムコマンドを実行します。Ubuntu の bash とは独立しています。';
 
   @override
   String get androidShellEnable => 'Android Shellを許可';
@@ -4060,7 +4295,7 @@ class L10nJa extends L10n {
 
   @override
   String get androidShellRiskBody =>
-      '選択した経路の実際のUIDで実行され、アプリ・システム設定・共有ファイルを変更できるため、画面アプリルールでは完全に保護できません。\n\n既定では確認が必要ですが、「常に許可」では確認しません。信頼できるコマンドだけを許可してください。';
+
 
   @override
   String get androidShellRiskAction => 'Android Shellを許可';
@@ -4187,6 +4422,9 @@ class L10nJa extends L10n {
   String get androidShellErrorAdbNotPaired => '先にこの端末のワイヤレスデバッグでペアリングしてからADBに接続してください。';
 
   @override
+  String get androidShellErrorServiceConnectFailed => '選択した経路に接続できません。対応するサービスが起動していることを確認し、もう一度お試しください。';
+
+  @override
   String get androidShellErrorConnectFailed => '接続に失敗しました。選択した経路とワイヤレスデバッグの接続ポートを確認して再試行してください。';
 
   @override
@@ -4209,6 +4447,10 @@ class L10nJa extends L10n {
 
   @override
   String get androidShellErrorConfirmationDenied => 'コマンドの実行が許可されませんでした。';
+
+  @override
+  String get androidShellErrorShizukuCleanup =>
+      '前の Shizuku 接続の終了処理が完了していません。サービスが起動し、権限が付与されていることを確認してから、もう一度「接続」をタップしてください。';
 
   @override
   String get androidShellErrorCleanupFailed => '停止時のクリーンアップが完了していません。新しいコマンドを実行する前に再度停止をお試しください。';
@@ -4239,6 +4481,16 @@ class L10nJa extends L10n {
 
   @override
   String get androidShellErrorUnknown => '操作結果を確認できませんでした。先に結果を確認し、送信済みコマンドを自動で再試行しないでください。';
+
+  @override
+  String get androidShellErrorConfirmationTimeout => '確認待ちがタイムアウトし、コマンドは実行されませんでした。必要な場合は再度リクエストしてください。';
+
+  @override
+  String get androidShellErrorShizukuBindTimeout =>
+      'Shizuku による Android Shell ユーザーサービスの起動待ちがタイムアウトしました。Shizuku が実行中で許可済みでも繰り返す場合、システムの互換性に問題がある可能性があります。';
+
+  @override
+  String get androidShellErrorShizukuRequestFailed => 'Shizuku に許可リクエストを送信できませんでした。サービスが実行中か確認し、もう一度お試しください。';
 
   @override
   String get androidBackgroundProtectionTitle => 'バックグラウンド保護の強化';
@@ -4410,6 +4662,9 @@ class L10nJa extends L10n {
   String botsTeamMemberCount(int count) {
     return 'エージェントチーム、メンバー $count名';
   }
+
+  @override
+  String get botsCreateChatForTeam => 'チャットを作成してチームを設定';
 
   @override
   String get botsAgentTeam => 'エージェントチーム';
@@ -5319,6 +5574,15 @@ class L10nJa extends L10n {
   String get botsPetAlways => '常に表示';
 
   @override
+  String get botsPetScreenshotHere => 'スクリーンショットを今の会話に追加';
+
+  @override
+  String get botsPetScreenshotHereHint => 'ペットで撮った画面を今の会話の下書きに追加します。会話がなければ新規の下書きに入ります。自動送信はしません。';
+
+  @override
+  String get botsPetOverlayOpacity => 'フローティングペットの不透明度';
+
+  @override
   String get botsPetFadeIdle => '待機時に薄く表示';
 
   @override
@@ -5841,6 +6105,103 @@ class L10nJa extends L10n {
   String get botsTeamModeUnsupported => 'この接続ではまだチームモードを切り替えられません';
 
   @override
+  String get botsPetAnimateIdle => '待機アニメをループ';
+
+  @override
+  String get botsPetAnimateIdleHint => 'フロート中のドット絵ペットが待機中も動き続けます。バッテリー消費が増える場合があります。睡眠や動きを減らす設定には影響しません。';
+
+  @override
+  String get botsPetOverlayPowerSave => '省電力モード中は代わりにドット絵のペットを表示します。解除するとパートナーが自動で戻ります。';
+
+  @override
+  String get botsPetOverlayTimeout => 'パートナーの読み込みがタイムアウトしました。今はドット絵のペットを表示しています。もう一度試せます。';
+
+  @override
+  String get botsPetOverlayGraphics => 'パートナーの描画に失敗したため、ドット絵のペットを表示しています。再試行するか、システムの WebView を更新してください。';
+
+  @override
+  String get botsPetTapAsk => 'フローティングペットをタップして質問';
+
+  @override
+  String get botsPetTapAskHint => '1 回タップで質問欄、ダブルタップで会話を開きます。';
+
+  @override
+  String get botsPetAppShortcuts => 'アプリのショートカット';
+
+  @override
+  String get botsPetAppShortcutsHint => 'フローティングペットの長押しメニューにアプリを追加します。';
+
+  @override
+  String get botsPetOverlayStorageFailed => '現在、パートナーのデータを読み取れません。';
+
+  @override
+  String get botsPetOverlayPageFailed => 'パートナーのページを開けませんでした。';
+
+  @override
+  String get botsPetOverlayChannelFailed => '現在、フローティングウィンドウのサービスに接続できません。';
+
+  @override
+  String get botsPetMotionPreview => '動きのプレビュー';
+
+  @override
+  String get botsPetMotionJuggling => 'マルチタスク';
+
+  @override
+  String get botsPetMotionSweeping => '掃除';
+
+  @override
+  String get botsPetMotionNotification => '通知';
+
+  @override
+  String get botsPetMotionAttention => '注目を集める';
+
+  @override
+  String get botsPetMotionError => 'エラー';
+
+  @override
+  String get botsPetMotionCarrying => '運搬';
+
+  @override
+  String get botsPetMotionSleeping => '睡眠';
+
+  @override
+  String get botsPetMotionWaking => '目覚め';
+
+  @override
+  String get botsPetMotionRoam => 'お散歩';
+
+  @override
+  String get botsPetMotionDocked => '画面の端';
+
+  @override
+  String get botsPetMotionReaction => 'タッチへの反応';
+
+  @override
+  String get botsPetMotionDrag => 'ドラッグ';
+
+  @override
+  String get botsPetMotionFailed => '動きを読み込めませんでした';
+
+  @override
+  String get botsPetAutoTuck => '待機中に自動で端に寄せる';
+
+  @override
+  String get botsPetAutoTuckHint => 'ペットやコンパニオンが 30 秒間待機すると、画面の端に半分隠れます。オフでも端にフリックできます。';
+
+  @override
+  String botsBatchTooLarge(String size) {
+    return '添付ファイルの合計がホストの上限 $size を超えたため、超過分を除きました。';
+  }
+
+  @override
+  String get botsPetFollowHost => 'ホストの指定に合わせてペットを選ぶ';
+
+  @override
+  String botsPetFollowHostHint(String id) {
+    return 'このホストの ui.json で指定したインストール済みのペットを表示します。手動で選ぶとオフになります。現在の pet.id は $id です。';
+  }
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -6204,6 +6565,18 @@ class L10nJa extends L10n {
   String get diagnosticsForAiFailed => '書き込めませんでした：ローカルランタイムがまだインストールされていません';
 
   @override
+  String get catalogSearchFeatures => '機能を検索';
+
+  @override
+  String get catalogNoFeaturesFound => '該当する機能がありません';
+
+  @override
+  String get catalogArtifactsAlias => '成果物';
+
+  @override
+  String get catalogDshChatOnly => 'この機能を使うには DSH のチャットを開いてください';
+
+  @override
   String get chatBackgroundTaskNotice => 'バックグラウンドタスク通知';
 
   @override
@@ -6228,6 +6601,15 @@ class L10nJa extends L10n {
 
   @override
   String get chatFailedSubmission => '未送信 · 入力を保持';
+
+  @override
+  String get chatDiscardSubmission => '破棄';
+
+  @override
+  String get chatDiscardSubmissionTitle => 'この未送信メッセージを破棄しますか？';
+
+  @override
+  String get chatDiscardSubmissionBody => 'この端末に保存されたコピーのみ削除します。ホストに届いたメッセージは取り消されません。';
 
   @override
   String get chatEditFailedSubmission => '編集して再送';
@@ -6357,7 +6739,7 @@ class L10nJa extends L10n {
 
   @override
   String chatAttachmentLimit(int count) {
-    return '1メッセージあたり最大$count件まで添付できます';
+    return '1メッセージあたり最大$count件まで添付できます。複数のメッセージに分けてください。';
   }
 
   @override
@@ -6755,6 +7137,27 @@ class L10nJa extends L10n {
   String get chatAllowSessionBypass => 'このチャットはすべて許可';
 
   @override
+  String get chatPlanReviewPrompt => 'この計画を承認して計画モードを終了しますか？';
+
+  @override
+  String get chatPlanApprove => '承認して実行';
+
+  @override
+  String get chatPlanApproveDetail => '計画モードを終了し、次のステップから計画を実行します。';
+
+  @override
+  String get chatPlanKeepDetail => '計画モードを続け、モデルにフィードバックを送ります。';
+
+  @override
+  String get chatAllowForSession => 'このセッションで許可';
+
+  @override
+  String get chatAlwaysAllow => '常に許可';
+
+  @override
+  String get chatAlwaysDeny => '常に拒否';
+
+  @override
   String get chatAllowForChat => 'このチャットではすべて許可';
 
   @override
@@ -6841,6 +7244,15 @@ class L10nJa extends L10n {
   String get chatTakePhoto => '写真を撮る';
 
   @override
+  String get chatCrop => '切り抜き';
+
+  @override
+  String get chatCropHint => '辺や角をドラッグしてサイズを変更し、内側をドラッグして移動します。';
+
+  @override
+  String get chatCropStaticOnly => '静止画のみ切り抜けます';
+
+  @override
   String get chatAddAttachment => '画像またはファイルを追加';
 
   @override
@@ -6861,6 +7273,9 @@ class L10nJa extends L10n {
 
   @override
   String get chatViewChanges => '変更を見る';
+
+  @override
+  String get chatApplyPatch => 'パッチを適用';
 
   @override
   String chatChangedFiles(int count) {
@@ -7060,6 +7475,12 @@ class L10nJa extends L10n {
   String get chatRegenerateHint => '元の回答を残したまま、同じチャット内でバージョンを切り替えられます。';
 
   @override
+  String get chatBranchBeforePrompt => 'このメッセージの前から分岐';
+
+  @override
+  String get chatBranchBeforePromptHint => 'それより前の履歴だけを引き継ぎます。元の会話は変わりません。';
+
+  @override
   String get chatBranchHint => '新しいチャットで続きを行います（元のチャットはそのまま残ります）。';
 
   @override
@@ -7103,6 +7524,9 @@ class L10nJa extends L10n {
 
   @override
   String get chatMovedToDeepSeekAccount => 'APIキーがないため、DeepSeekアカウントに切り替えました';
+
+  @override
+  String get chatReasoningOnly => 'モデルは思考内容だけを返し、回答本文はありませんでした。';
 
   @override
   String get chatOutputLimitReached => '1回あたりの出力上限に達しました';
@@ -7149,6 +7573,24 @@ class L10nJa extends L10n {
 
   @override
   String get chatThinking => '思考';
+
+  @override
+  String get chatKeepFoldedReplies => '折りたたんでもすべての返信を表示';
+
+  @override
+  String get chatTranslateHint => 'ホストに設定した翻訳サービスでこのメッセージを翻訳します';
+
+  @override
+  String get chatNeedsCollapsedSteps => '「完了後に過程を折りたたむ」をオンにすると使用できます';
+
+  @override
+  String get chatRecentSkillsPreview => 'このワークスペースとプリセットで前回読み込んだスキルです。会話の開始時に更新されます。';
+
+  @override
+  String get chatEqualWidthCapsules => 'ショートカットを均等幅で表示';
+
+  @override
+  String get chatEqualWidthCapsulesHint => '入力欄の上の空き幅を均等に使います。収まらない場合は横にスクロールできます。権限ボタンは左端に固定されます。';
 
   @override
   String get chatTranslate => '翻訳';
@@ -7274,6 +7716,9 @@ class L10nJa extends L10n {
   String get chatErrModelConnection => 'モデルサービスに接続できませんでした';
 
   @override
+  String get chatErrTooManyTools => 'ツール数が接続先の上限を超えました。MCP ツールを「必要なときに読み込む」にするか、不要なツールを無効にしてください。';
+
+  @override
   String get chatErrModelEmpty => 'モデルから内容が返りませんでした';
 
   @override
@@ -7284,6 +7729,9 @@ class L10nJa extends L10n {
 
   @override
   String get chatSwitchModel => 'モデルを変更';
+
+  @override
+  String get chatErrAttachmentGone => '元の添付ファイルが使えません。もう一度添付してください。';
 
   @override
   String get chatErrTurn => 'このターンでエラーが発生しました';
@@ -7716,6 +8164,150 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get chatPasteImage => '画像を貼り付け';
+
+  @override
+  String get chatMarkRegion => '範囲を強調';
+
+  @override
+  String get chatMarkRegionHint => '赤枠の辺または角をドラッグして調整します。画像全体が送信されます。';
+
+  @override
+  String get chatPreviousPrompt => '前の質問に移動';
+
+  @override
+  String get chatIncompleteToolCall => 'モデルは不完全なツール呼び出しの記号だけを返しました。回答を再生成できます。';
+
+  @override
+  String get chatFoldLongMessages => '長いメッセージを折りたたむ';
+
+  @override
+  String get chatFoldLongMessagesHint => '長い質問と完了した回答を折りたたみます。タップすると全文を表示します。';
+
+  @override
+  String get chatComputerConsentHint => 'アプリを初めて操作する際は、パソコンの DSH で許可が必要な場合があります。';
+
+  @override
+  String get chatSandboxUnavailable => 'サンドボックスが使えず、コマンドは未実行です';
+
+  @override
+  String get chatSandboxUnavailableHint =>
+      '現在のファイルポリシーではサンドボックスが必要ですが、このホストでは作成できません。承認だけでは隔離できません。ファイルツールの使用を依頼するか、対応ホストに切り替えてください。';
+
+  @override
+  String get chatPhotoRetake => '撮り直す';
+
+  @override
+  String get chatPhotoRotate => '右に 90° 回転';
+
+  @override
+  String get chatCropFree => '自由';
+
+  @override
+  String get chatPhotoUseOriginal => '元の写真を使う';
+
+  @override
+  String get chatContextExcerpt => '返信に含まれる可能性のあるコンテキストを表示';
+
+  @override
+  String get chatTranslateOnExpand => '手動で開いた思考を翻訳';
+
+  @override
+  String get chatTranslateOnExpandHint => 'ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。';
+
+  @override
+  String get chatShowMessageTimes => 'メッセージの時刻を常に表示';
+
+  @override
+  String get chatShowMessageTimesHint => '送信したメッセージと完了した回答の下に時刻を表示します。オフの場合はメッセージをタップすると確認できます。';
+
+  @override
+  String get chatBranchCurrent => '今の文脈で新しいチャットを開始';
+
+  @override
+  String get chatBranchCurrentHint => '保存済みの履歴だけをコピーし、生成中のテキストは含めません。新しいチャットは一覧に追加され、元のチャットは続行します。';
+
+  @override
+  String get chatBranchQueueCheck => '新しいチャットを開きました。送信前に元のチャットの送信待ちメッセージが残っていないか確認してください。';
+
+  @override
+  String get chatQuestionContinued => 'あとから回答';
+
+  @override
+  String get chatQuestionNoLongerPending => 'この質問は終了しました';
+
+  @override
+  String get chatInsertInDraft => '入力欄に挿入';
+
+  @override
+  String get chatErrRequestTooLarge => 'リクエストが大きすぎます。本文を短くするか添付ファイルを減らして、もう一度お試しください。';
+
+  @override
+  String get chatToolApprovalUnavailable => '承認できません';
+
+  @override
+  String get chatToolNotApproved => '未承認';
+
+  @override
+  String get chatSubagentApprovalHint => 'この子セッションでは承認を求められませんでした。まだ必要な操作なら、メインの会話に戻ってもう一度依頼してください。';
+
+  @override
+  String get chatErrInvalidMessages => 'プロバイダーがメッセージ形式を拒否しました。モデルを切り替えるか、新しいチャットで履歴が影響しているか確認してください。';
+
+  @override
+  String get chatErrModelDns => 'モデルサービスの名前を解決できません。接続先と DNS を確認してください。';
+
+  @override
+  String get chatErrModelRefused => '接続が拒否されました。モデルサービスのアドレスとポートを確認してください。';
+
+  @override
+  String get chatErrModelRoute => '現在のホストのネットワークからモデルサービスに接続できません。';
+
+  @override
+  String get chatErrModelDisconnected => 'モデルサービスとの接続が切れました。';
+
+  @override
+  String get chatErrModelCertificate => 'モデルサービスの証明書を検証できません。ドメイン名とホストの時刻を確認してください。';
+
+  @override
+  String get chatTawcCommandStartHint =>
+      'コマンド、作業ディレクトリ、実行権限を確認してください。存在するディレクトリでもすべてのコマンドが失敗する場合は、タスクの完了後にローカルエンジンを停止し、「診断」の開発者向けオプションで tawcroot をオフにしてから、エンジンを起動して比較できます。';
+
+  @override
+  String get chatCodeSandboxHint =>
+      'ホストでコード用サンドボックスを起動できず、run_code は実行されませんでした。新しい会話でツールを直接呼び出せるプリセットを選ぶか、コード用サンドボックスに対応したホストに切り替えてください。';
+
+  @override
+  String get chatPhoneQueries => 'スマホの情報確認';
+
+  @override
+  String get chatJumpToReplyStart => '返信完了時に先頭に戻る';
+
+  @override
+  String get chatJumpToReplyStartHint => '末尾で返信を見ているときは、完了後に今回の最初の表示済み返信に移動します。上にスクロールした場合はその位置を保ちます。';
+
+  @override
+  String get chatTranslateNewReplies => '新しい返信を自動翻訳';
+
+  @override
+  String get chatTranslateNewRepliesHint => 'このチャットを離れるまで、新しい返信の本文をホストの翻訳サービスに送信します。';
+
+  @override
+  String get chatTranslateNewRepliesOff => '自動翻訳を停止';
+
+  @override
+  String get chatSaveAs => '名前を付けて保存…';
+
+  @override
+  String get chatMediaOnly => '画像・音声・動画のみ';
+
+  @override
+  String get chatCommandViewSummary => '圧縮の要約を表示';
+
+  @override
+  String get agentWakeForImages => '会話を再開して画像を表示';
+
+  @override
   String get commonCancel => 'キャンセル';
 
   @override
@@ -7951,6 +8543,9 @@ class L10nJa extends L10n {
   String get companionPhoneConnectionReplaced => '別のスマートフォン接続がこのセッションを引き継ぎました。現在のコンパニオンセッションに戻ってから再試行してください。';
 
   @override
+  String get companionRoomReplaced => '送信できませんでした。下書きをコピーしてから、パートナーの部屋を開き直してください。';
+
+  @override
   String get companionPhoneSessionUnavailable => 'ホスト上で現在のコンパニオンセッションが見つかりません（またはプリセットが変更されました）。コンパニオンルームを開き直してください。';
 
   @override
@@ -8045,6 +8640,9 @@ class L10nJa extends L10n {
   String get companionNotConnected => '今はエンジンにつながらないみたい。少し待ってからまた話しかけてね。';
 
   @override
+  String get companionSendUnconfirmed => 'ホストにメッセージが届いたか確認できません。再送する前に会話を確認してください。';
+
+  @override
   String get companionSendFailed => 'その言葉、届かなかったみたい。もう一回言ってもらえる？';
 
   @override
@@ -8068,6 +8666,10 @@ class L10nJa extends L10n {
 
   @override
   String get companionLogOpenChat => 'メインチャットで開く';
+
+  @override
+  String get companionLogOpenChatHint =>
+      'メインチャットから送るメッセージには、部屋での設定やスマホの記憶が含まれません。ホストの再起動後は、初期設定で応答することがあります。今の設定と記憶を引き続き使うには、部屋からメッセージを送ってください。';
 
   @override
   String get companionLogOlder => '過去の履歴を読み込む';
@@ -8132,13 +8734,13 @@ class L10nJa extends L10n {
   String get companionMenuHistory => 'チャット履歴を見る';
 
   @override
-  String get companionMenuRestart => 'チャットをクリア';
+  String get companionMenuRestart => '新しいチャット';
 
   @override
   String get companionMenuRestartHint => '新しいチャットを始める';
 
   @override
-  String get companionMenuRestartConfirm => '今の会話はリセットされますが、これまでの履歴はホスト上に残ります。';
+  String get companionMenuRestartConfirm => '今のチャットはホストにアーカイブされ、記憶は残ります。以前のチャットは「既存セッションに紐づける」から探せます。';
 
   @override
   String get companionMenuRemovePack => '素材を削除';
@@ -8546,10 +9148,14 @@ class L10nJa extends L10n {
   String get companionHostModelUnavailable => 'パソコン側でまだモデルが選ばれていません。モデルを選んでから話すか、「チャット方式」でライトモードに切り替えてください。';
 
   @override
+  String get companionHostPresetUnavailable =>
+      'ホストで dsh-go-companion-full プリセットを有効にできませんでした。ホストのパートナープラグインを確認するか、軽量モードに切り替えてください。';
+
+  @override
   String get companionHostUnavailable => '今はパソコン経由でこのチャットを始められません。接続と更新を確認して再試行するか、「チャット方式」でライトモードに切り替えてください。';
 
   @override
-  String get companionMenuRestartLightConfirm => '新しいチャットを始めます。彼女が覚えていることと過去のチャット履歴はそのまま残ります。';
+  String get companionMenuRestartLightConfirm => '記憶と以前のチャットはこの端末に残ります。「チャット履歴」では新しいチャットの始まりに区切り線が入ります。';
 
   @override
   String get companionInviteRest => 'クッションで一緒に少し休まない？';
@@ -8865,6 +9471,12 @@ class L10nJa extends L10n {
   String get companionVoiceNotSetUp => '先に上のアドレスを入力してください。';
 
   @override
+  String get companionVoiceUseSystemFallback => '外部音声の失敗時に端末の音声を使う';
+
+  @override
+  String get companionVoiceUseSystemFallbackHint => 'オフにすると、失敗した文だけを飛ばし、次の文は引き続き外部音声で読み上げます。';
+
+  @override
   String get companionVoiceFallback => '外部音声サービスに接続できなかったため、端末内蔵の音声で代用しました';
 
   @override
@@ -8879,7 +9491,8 @@ class L10nJa extends L10n {
   String get companionVoicePreset => 'よく使うサービス';
 
   @override
-  String get companionVoicePresetHint => 'Xiaomi MiMo、OpenAI、SiliconFlow、Alibaba Model Studio：APIキーを入れるだけで使えます';
+  String get companionVoicePresetHint =>
+      'Xiaomi MiMo、OpenAI、SiliconFlow、Alibaba Model Studio、Doubao。Doubao 2.0 と 3.0 の API キーは別々に保存されます。';
 
   @override
   String get companionVoiceService => 'サービス';
@@ -8894,6 +9507,9 @@ class L10nJa extends L10n {
 
   @override
   String get companionVoiceStyle => '話し方';
+
+  @override
+  String get companionVoiceStyleDefault => '友達とおしゃべりするように、自然で優しく、少しおちゃめな若い女性の声で話してください。';
 
   @override
   String get companionVoiceStyleHelper => '声のトーンを指定すると、それに沿って読み上げます。空欄にするとデフォルトのやさしい少女声になります';
@@ -10308,6 +10924,21 @@ class L10nJa extends L10n {
   String get companionScreenStatusAway => '先に「いつもそばに」をオンにしてください';
 
   @override
+  String get companionScreenNotStarted => '画面の見守りが始まっていません。「いつもそばに」を入れ直してください。';
+
+  @override
+  String get companionScreenLastNoModel => '前回はモデルを使えませんでした。モデル設定を確認してください。';
+
+  @override
+  String get companionScreenLastQuota => '前回は1時間の発話上限に達しました。しばらく待つか上限を調整してください。';
+
+  @override
+  String get companionScreenLastRequestFailed => '前回のリクエストに失敗しました。接続とモデル設定を確認してください。';
+
+  @override
+  String get companionScreenLastPermission => '前回は画面を見る権限がありませんでした。権限を確認してください。';
+
+  @override
   String get companionScreenVision => '画像も見る';
 
   @override
@@ -10330,6 +10961,9 @@ class L10nJa extends L10n {
   String get companionScreenMemoryNotSaved => 'この設定を保存できませんでした。再起動後に元に戻る場合があります';
 
   @override
+  String get companionScreenVisionUnsupported => 'このチャンネルでは選んだモデルで画像を読み取れません。設定は変更していません。別のモデルを選んでください。';
+
+  @override
   String get companionScreenVisionChoose => '画像対応モデルを選択';
 
   @override
@@ -10343,6 +10977,13 @@ class L10nJa extends L10n {
 
   @override
   String get companionScreenFrequency => '話しかける頻度';
+
+  @override
+  String get companionScreenSilent => '見るだけ';
+
+  @override
+  String get companionScreenSilentHint =>
+      '話しかけず、チャットや長期記憶にも残しません。画面の内容は引き続き選択したモデルに送信され、料金が発生する場合があります。端末には当日の活動の種類と概算費用のみを集計し、翌日の初回アクセス時にリセットします。';
 
   @override
   String get companionScreenQuiet => '静か';
@@ -10712,7 +11353,110 @@ class L10nJa extends L10n {
   String get companionBindSessionInUse => 'このチャットはすでに別のコンパニオンに紐づけられています。';
 
   @override
+  String get companionBindSessionStale => 'この会話は紐付けできません。分岐元の会話を選んでください。';
+
+  @override
   String get companionBindSessionFailed => '紐づけられませんでした。後でもう一度お試しください。';
+
+  @override
+  String get companionBlankFrame => 'パートナーが見えない場合は、設定で「ウェブ表示の互換モード」を切り替え、ルームに入り直してください。';
+
+  @override
+  String companionScreenLastRead(String time) {
+    return '前回の画面読み取り $time';
+  }
+
+  @override
+  String get companionScreenDetail => '画像を高精細にする';
+
+  @override
+  String get companionScreenDetailHint =>
+      'ホストとモデルが対応する場合、画面とアルバムの画像の長辺を 512 から最大 1024 ピクセルにします。小さな文字が読みやすくなりますが、通信量やメモリ使用量が増え、料金も上がることがあります。';
+
+  @override
+  String get companionAssistantCalendarDenied => 'カレンダーへのアクセスが許可されていません。必要な場合はシステムのアプリ権限で許可してください。';
+
+  @override
+  String get companionAssistantPermissionsMissing => '権限画面を開けません。システム設定で DSH Go を探し、アプリの権限を確認してください。';
+
+  @override
+  String get companionConnectTimeout => 'ホストへの接続がタイムアウトしました。ホストとネットワークを確認して、もう一度お試しください。';
+
+  @override
+  String get companionMemoryContextChanged => 'この会話の記憶が変更されました。お部屋に戻って現在の会話を確認し、もう一度お試しください。';
+
+  @override
+  String get companionMemoryAutoOrganize => '会話を自動整理';
+
+  @override
+  String get companionMemoryAutoOrganizeHint =>
+      'この端末のすべてのパートナーについて、モデルが会話から記憶を抽出し、日ごとに整理します。停止中もカードの追加、編集、削除はできます。再開後に未処理の会話も整理します。';
+
+  @override
+  String get companionPhotoSources => '写真。長押しで画像の選択元を変更';
+
+  @override
+  String get companionScreenLastProtected => '前回は保護中または読み取り対象外の画面をスキップしました';
+
+  @override
+  String get companionScreenLastOcr => '前回は文字を読み取れませんでした。端末の文字認識を確認してください';
+
+  @override
+  String get companionScreenLastPhoneBusy => '前回はスマホ操作中のため画面の読み取りをスキップしました';
+
+  @override
+  String get companionVoiceLastHttpFailure => '直近の音声リクエストの失敗';
+
+  @override
+  String get companionVoiceLimitHint => 'リクエストが多すぎます。しばらくしてから再試行するか、サービスの同時リクエスト数の上限と残りの利用枠を確認してください。';
+
+  @override
+  String get companionTaskDeleteConfirm => 'この終了した依頼の記録だけを削除しますか？会話と記憶は残ります。';
+
+  @override
+  String get companionTouchReply => 'タッチにモデルで応答';
+
+  @override
+  String get companionTouchReplyHint => '現在のモデルで 1 日最大 20 回応答します。料金が発生する場合があります。オフの時や利用できない時は定型文を使います。';
+
+  @override
+  String get companionMemoryExchange => '記憶の読み込みと書き出し';
+
+  @override
+  String get companionMemoryExchangeHint =>
+      '利用可能な記憶の本文だけをコピーします。通知、会話、識別情報の項目は含みません。memories、items、gists のいずれかを含む JSON を貼り付け、1 件選んで確認してください。保存すると端末のキャラクター間で共有されます。';
+
+  @override
+  String get companionMemoryCopyJson => '記憶を JSON でコピー';
+
+  @override
+  String get companionMemoryInvalidJson => '読み込める記憶がありません。text または summary を確認してください。重複はスキップされます。';
+
+  @override
+  String get companionRecoverChats => '削除したパートナーの会話を復元';
+
+  @override
+  String get companionRecoverChatsHint =>
+      'この端末にはパートナー素材がありません。端末に保存されたパートナーとの会話の紐付けをすべて解除しますか？会話は各ホストの一覧に戻ります。アーカイブ済みの会話はそのまま残ります。';
+
+  @override
+  String get companionHostChatTitle => 'ホストの会話のプリセットを使う';
+
+  @override
+  String get companionHostChatHint =>
+      '今の姿で元の会話を続けます。ホストの人格、記憶、ツール権限を使い、小屋の人格やスマホの記憶、ツールは追加しません。戻ると元の小屋に戻ります。QQ と会話を共有するには、QQ プラグインが動作する同じ DSH サービスに接続してください。';
+
+  @override
+  String get companionHostChatSearch => 'ワークスペース、会話、プリセットを検索';
+
+  @override
+  String get companionHostChatEmpty => 'このホストには条件に合う他の会話がありません。QQ の会話を共有するには、QQ プラグインを実行中の DSH サービスに接続してください。';
+
+  @override
+  String get companionHostChatChanged => 'ホスト接続または会話のプリセットが変わりました。戻って会話を選び直してください。';
+
+  @override
+  String get companionHostChatOpen => 'ホストの既存の会話で話す';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -11411,6 +12155,20 @@ class L10nJa extends L10n {
   String get desktopHiveActivity => 'アクティビティ';
 
   @override
+  String get desktopDshNotFound =>
+      '接続先のパソコンに dsh コマンドが見つかりません。接続先のターミナルで dsh --version を実行し、dsh がインストールされ、PATH が通っていることを確認してから、もう一度お試しください。';
+
+  @override
+  String get desktopDshStartCancelled => 'DSH の起動がキャンセルされました。もう一度起動できます。';
+
+  @override
+  String get desktopDshNotResponding => 'DSH は実行中ですが応答がありません。しばらくしてから再試行するか、接続先のパソコンで DSH のログを確認してください。';
+
+  @override
+  String get desktopDshNpmMissing =>
+      'このパソコンに npm が見つかりません。npm を含む Node.js をインストールし、このパソコンの DSH Go を再起動してからもう一度お試しください。';
+
+  @override
   String get desktopDshRunning => '稼働中';
 
   @override
@@ -11850,6 +12608,10 @@ class L10nJa extends L10n {
   String get desktopPairScopeLanWithRemote => 'QR は LAN 専用 · DSH Remote 経由で外出先からも接続可能';
 
   @override
+  String get desktopNextIntro =>
+      'DSH NEXT の設定でブラウザアクセスを有効にし、ローカルのログインリンクをコピーして、下の貼り付けボタンでアドレスとトークンを入力します。LAN アクセスは不要です。';
+
+  @override
   String get macAutoStartHint => 'ログイン時にウインドウを開かずに起動し、このホストをいつでも使える状態に保ちます';
 
   @override
@@ -11947,6 +12709,24 @@ class L10nJa extends L10n {
 
   @override
   String get desktopWindowTrayCheckUpdate => 'アップデートを確認';
+
+  @override
+  String get diagnosticsMemoryTitle => 'アプリのメインプロセスのメモリ';
+
+  @override
+  String get diagnosticsMemoryHint => '別プロセスのエンジンと子プロセスは含まれません。共有ページはPSSでは按分、RSSでは全量を計上するため、両者は合算できません。';
+
+  @override
+  String get diagnosticsMemoryJava => 'Java ヒープ';
+
+  @override
+  String get diagnosticsMemoryNative => 'ネイティブヒープ';
+
+  @override
+  String get diagnosticsMemoryGraphics => 'グラフィックス';
+
+  @override
+  String get diagnosticsMemoryCode => 'コードとリソース';
 
   @override
   String get automaticDiagnosticsRecover => 'ローカル記録を復元';
@@ -12090,6 +12870,52 @@ class L10nJa extends L10n {
   @override
   String get systemImeMemory =>
       '証跡はメモリ上にのみ保持され、再起動で消去されます（新規収集で上書き）。手動で「AIに診断を見せる」またはZIPエクスポート時のみ添付され、消去しても出力済みファイルには影響しません。';
+
+  @override
+  String get diagnosticsStorageTitle => 'アプリのストレージ';
+
+  @override
+  String get diagnosticsStorageApp => 'アプリのサイズ';
+
+  @override
+  String get diagnosticsStorageData => 'アプリのデータ';
+
+  @override
+  String get diagnosticsStorageCache => 'うちキャッシュ';
+
+  @override
+  String get diagnosticsStorageOpenDeleted => '削除後も使用中';
+
+  @override
+  String get diagnosticsStorageOpenDeletedHint => 'アプリが開いたままの削除済みファイルの推定使用量です。最後のプロセスがファイルを閉じると、領域を解放できます。';
+
+  @override
+  String get diagnosticsStorageHint =>
+      'システムのアプリデータにはキャッシュが含まれます。キャッシュはアプリ情報で管理できます。アプリデータを消去すると端末上の内容が削除されるので、事前にバックアップしてください。';
+
+  @override
+  String get diagnosticsIssueDraft => 'GitHub の Issue を下書き';
+
+  @override
+  String get diagnosticsIssueDraftHint => '端末で編集・コピーします。自動送信はされません。共有前に個人情報をご確認ください。';
+
+  @override
+  String get diagnosticsIssueDraftTemplate => '# タイトル\n\n## 問題または機能の要望\n\n## 再現手順または利用場面\n\n## 期待する結果\n\n## 環境';
+
+  @override
+  String get diagnosticsIssueCopyAndOpen => 'コピーして GitHub を開く';
+
+  @override
+  String get diagnosticsRuntimeHint => 'RSS は共有ページを含み、プロセス間で重複する場合があります。確認できたローカルエンジン関連のプロセスのみを表示します。';
+
+  @override
+  String get diagnosticsEngineRss => 'ローカルエンジン RSS';
+
+  @override
+  String get diagnosticsHelpersRss => '他のランタイムプロセスの RSS';
+
+  @override
+  String get diagnosticsReleaseEngine => 'ローカルエンジンを停止してメモリを解放';
 
   @override
   String get engineNewChatDefaultsLast => '新しいチャットのデフォルト（前回の選択）';
@@ -13257,7 +14083,7 @@ class L10nJa extends L10n {
   String get engineModelContextLength => 'コンテキスト長';
 
   @override
-  String get engineModelContextOverrideHint => '空欄でプロバイダの既定値を使います。大きくするとコンテキスト使用率と圧縮の基準が引き上げられます。';
+  String get engineModelContextOverrideHint => '空欄でカタログの既定値を使います。コンテキスト長は使用量の見積もりと圧縮の目安です。上限を超えたリクエストも送信される場合があります。';
 
   @override
   String get engineModelMaxOutput => '最大出力';
@@ -13334,6 +14160,177 @@ class L10nJa extends L10n {
 
   @override
   String get engineActionCardsHint => '回答の下におすすめカードを表示します';
+
+  @override
+  String get engineProviderSystemRole => 'system ロールを使う';
+
+  @override
+  String get engineProviderSystemRoleHint => 'developer ロールに対応しない OpenAI 互換 API 向け';
+
+  @override
+  String get engineUbuntuTools => 'よく使う Ubuntu ツールをインストール';
+
+  @override
+  String get engineUbuntuToolsHint =>
+      '新しいターミナルに curl、unzip、zstd、jq、less、file のインストールコマンドを入力します。Enter でダウンロードとインストールが始まります。';
+
+  @override
+  String get engineExitUnconfirmed => 'エンジンが終了しました。原因は不明です';
+
+  @override
+  String engineExitUnconfirmedHint(int code) {
+    return '終了コード $code だけでは原因を特定できません。再試行し、繰り返し発生する場合は「診断」からログをエクスポートしてください。';
+  }
+
+  @override
+  String get engineThreadStartFailed =>
+      'Node が起動に必要なスレッドを作成できませんでした。使っていないアプリや端末を閉じてから再試行してください。問題が続く場合は診断情報をエクスポートしてください。';
+
+  @override
+  String get engineAccountAppearance => 'この端末のアイコンとニックネーム';
+
+  @override
+  String get engineAccountAppearanceHint => 'この端末でのみ表示され、DeepSeek アカウントには同期されません。空欄にすると元の名前に戻ります。';
+
+  @override
+  String get engineAccountNickname => 'ニックネーム';
+
+  @override
+  String get engineProviderLimits => 'トークン上限と再試行';
+
+  @override
+  String get engineProviderLimitsHint =>
+      'モデルごとの設定が優先されます。空欄でエンジンの既定値を使うか、64000 のように数値を指定します。コンテキスト長は使用量の見積もりと圧縮の目安です。上限を超えたリクエストも送信される場合があります。';
+
+  @override
+  String get engineSkippedSessionFiles =>
+      '本機のエンジンが読み取れないチャットファイルをスキップしました。チャットが見つからない場合は元のファイルとバックアップを残し、本機のエンジンのページでログを確認してください。';
+
+  @override
+  String get engineProviderSwitchOpenAi => '提供元のベース URL を入力してください。通常は /v1 までで、/chat/completions や /responses は不要です。';
+
+  @override
+  String get engineProviderSwitchAnthropic => 'Anthropic 互換サービスのベース URL を入力してください。末尾の /v1/messages や /v1 は不要です。';
+
+  @override
+  String get engineProviderTrimEndpoint => '末尾を削除';
+
+  @override
+  String get engineProviderHideModel => 'モデル一覧から非表示';
+
+  @override
+  String get engineProviderShowModel => 'モデル一覧に表示';
+
+  @override
+  String get engineProviderFindHidden => '検索から非表示のモデルを戻す';
+
+  @override
+  String get engineSearchBillingHint => 'ウェブ検索はここで設定したサービスとキーを使用します。別のモデルで会話していても、検索の料金が発生する場合があります。';
+
+  @override
+  String get engineModelsNotListed => '今回取得できなかったモデル';
+
+  @override
+  String get engineModelsNotListedHint => '一覧は一部のみの場合があります。削除するモデルにチェックを入れ、プロバイダーを保存してください。';
+
+  @override
+  String get engineBundledOverlayInvalid =>
+      '内蔵 DSH のウェブ設定を読み取れません。エンジン層のみ再インストールすると、ワークスペース、個人設定、プラグインを保持できます。Linux の初期化は不要です。';
+
+  @override
+  String get engineProviderVertexHint =>
+      'Vertex Express は API キーを使用します。global を使う場合はプロジェクト ID、他のリージョンは完全なベース URL を入力してください。モデルは手動で追加します。';
+
+  @override
+  String get engineProotTraceFailed =>
+      'PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。再試行時には標準の追跡方式を使用します。再び失敗した場合は、診断情報をエクスポートするか、リモートホストに接続してください。';
+
+  @override
+  String get engineWebPluginKeys => '外部サービスのキーは各プラグインで設定します。';
+
+  @override
+  String get engineWebNotRegistered => 'このサービスはホストに登録されていません';
+
+  @override
+  String get engineExitSignalHint => 'PRoot が終了シグナルを記録しました。シグナルだけでは送信元を特定できません。再試行し、繰り返す場合は「診断」からログをエクスポートしてください。';
+
+  @override
+  String engineAutoRestartHistory(String time, int code, int attempt, int delay) {
+    return '前回自動再起動を予約した時刻は $time です。終了コード $code、10 分以内で $attempt 回目、予定の待機時間は $delay 秒です。';
+  }
+
+  @override
+  String get engineGuestDns => 'ローカルエンジンの DNS';
+
+  @override
+  String get engineGuestDnsAuto => '現在のネットワークに従う';
+
+  @override
+  String get engineGuestDnsHelp =>
+      '信頼できる DNS サーバーの IP を空白かカンマで区切り、3 件まで入力します。ネットワークを切り替えても使われ、内部の名前解決に影響する場合があります。空欄で自動に戻ります。';
+
+  @override
+  String get engineGuestDnsInvalid => 'IPv4 または IPv6 アドレスを 1～3 件入力してください';
+
+  @override
+  String get engineProviderBrowseByChannel => 'チャンネル別';
+
+  @override
+  String get engineProviderBrowseByModel => 'モデル別';
+
+  @override
+  String get engineProviderRetryCount => 'リクエストの再試行回数';
+
+  @override
+  String get engineProviderRetryNote => 'ホストが再試行できるエラーに適用します。0 で無効、空欄でホストの設定を使用します。';
+
+  @override
+  String get engineProviderRetryManaged => 'このチャンネルはホスト独自の再試行設定を使用します。保存時も維持されます。';
+
+  @override
+  String get engineProviderRetryInvalid => '0 または正の整数を入力してください';
+
+  @override
+  String get engineModelOffValue => '思考をオフにしたときの値';
+
+  @override
+  String get engineModelOffHint => '空欄でプロトコルの既定値を使います。OpenAI 互換 API が reasoning_effort の off を拒否する場合は空欄にしてください。';
+
+  @override
+  String get engineSearchViewSettings => '検索サービスの設定を表示';
+
+  @override
+  String get engineNetworkProxyHint => '次回のローカルエンジン起動時に反映されます';
+
+  @override
+  String get engineNetworkProxyCaption =>
+      'ローカル DSH とその設定を引き継ぐツールの HTTP・HTTPS 通信に使います。信頼できるアドレスをユーザー名とパスワードなしで入力してください。空欄にすると元の設定に戻ります。';
+
+  @override
+  String get engineNetworkProxyInvalid => 'ユーザー名やパスワードを含まない HTTP または HTTPS プロキシのアドレスを入力してください';
+
+  @override
+  String get engineWaitingForServer => 'プロセスが起動しました。ローカルエンジンの準備を待っています…';
+
+  @override
+  String get engineIllegalInstruction =>
+      'ローカルエンジンの起動時に不正な命令（SIGILL）が発生しました。仮想マシンの場合、CPU アーキテクチャと命令変換の互換性を確認してください。ホスト端末で実行するか、リモートホストに接続することもできます。';
+
+  @override
+  String get engineLocalScriptInvalid => '起動スクリプトで existsSync が見つかりません。設定とワークスペースを残して、エンジン層のみ再インストールできます。';
+
+  @override
+  String get engineSubscriptionFreshLogin => '新しく認証を開始';
+
+  @override
+  String get engineSubscriptionFreshHint => '認証が繰り返される場合は、前のページを閉じてからやり直してください。古いリンクは無効になります。';
+
+  @override
+  String get engineGuestLibcMissing =>
+      '実行環境が /usr/bin/env の起動時に libc.so.6 を見つけられませんでした。必要なファイルが揃っているか、システムがこのバージョンのライブラリを読み込めるかを確認してください。';
+
+  @override
+  String get engineSubscriptionLinkReplaced => '前の認証は期限切れです。前のページを閉じ、新しいリンクを開いて続行してください。';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -14382,6 +15379,15 @@ class L10nJa extends L10n {
   String get featuresScheduleChatDeleted => 'チャットは削除済み';
 
   @override
+  String get featuresScheduleChatFirstRun => '初回実行時に会話を作成';
+
+  @override
+  String get featuresScheduleChatEachRun => '実行ごとに新しい会話を作成';
+
+  @override
+  String get featuresScheduleMuteChatHint => 'この会話の全タスクに適用されます。承認と質問の通知設定は変わりません。';
+
+  @override
   String get featuresScheduleEdit => 'タスクを編集';
 
   @override
@@ -14592,6 +15598,33 @@ class L10nJa extends L10n {
   String get featuresPermissionResetDefault => 'デフォルトに戻す';
 
   @override
+  String get featuresSkillImport => 'スキルをインポート';
+
+  @override
+  String get featuresSkillImportHint => 'name 欄のある SKILL.md またはスキルを含む .dshgo 設定ファイルを選んでください。';
+
+  @override
+  String get featuresSkillRead => 'SKILL.md を表示';
+
+  @override
+  String get featuresSkillsRefresh => 'スキル一覧を更新';
+
+  @override
+  String get featuresHostDefault => 'ホストの既定';
+
+  @override
+  String get featuresPresetSetHostDefault => 'ホストの既定にする';
+
+  @override
+  String get featuresPresetHostOnlyHint => '専用モードのプリセットです。ホストの既定にしても、通常の新規チャットでは選択リストの先頭のプリセットが使われます。';
+
+  @override
+  String get featuresPresetHostDefaultSet => 'ホストの既定のプリセットを更新しました';
+
+  @override
+  String get featuresSchedulesRefresh => '自動化タスクを更新';
+
+  @override
   String get feelSection => 'サウンドと触覚';
 
   @override
@@ -14601,13 +15634,37 @@ class L10nJa extends L10n {
   String get feelHapticsHint => 'タップや切り替え時に軽く振動します。完了・確認待ち・質問・エラーそれぞれに固有のリズムがあります';
 
   @override
+  String get feelTouchStrength => 'タップ時の振動の強さ';
+
+  @override
+  String get feelTouchStrengthHint => '選択中の強さをもう一度タップして試せます。感じ方は端末によって異なります。';
+
+  @override
+  String get feelTouchLight => '弱い';
+
+  @override
+  String get feelTouchStandard => '標準';
+
+  @override
+  String get feelTouchStrong => '強い';
+
+  @override
+  String get feelLaunchHaptics => '起動時の振動';
+
+  @override
+  String get feelLaunchHapticsHint => '標準の起動アニメーションに合わせて振動します。起動音とは別に設定できます。';
+
+  @override
+  String get searchKwFeelLaunchHaptics => '起動,振動,アニメーション,触覚,バイブ';
+
+  @override
   String get feelStreamHaptics => '返信出力中の振動';
 
   @override
   String get feelStreamHapticsHint => '返信の出力に合わせて軽く振動します。テキストはごく軽く、新しい段落はややしっかり、コードは軽快に、ツールの開始と完了でそれぞれ1回ずつ震えます';
 
   @override
-  String get feelStreamHapticsCoarse => 'この端末の振動モーターは繊細な連続振動に対応していないため、ブザー音のように潰れないよう、タップ・切り替え・完了時の振動のみ有効にしています';
+  String get feelStreamHapticsCoarse => 'この端末では細かい振動が連続した振動に感じられることがあります。初期設定はオフです。オンにして試せます。';
 
   @override
   String get feelSounds => 'UIサウンド';
@@ -14647,7 +15704,7 @@ class L10nJa extends L10n {
   String get fileUploadToHost => 'PCにファイルを送信';
 
   @override
-  String get fileUploadToHostHint => 'このチャットのPC側ワークスペースに無圧縮のまま保存します';
+  String get fileUploadToHostHint => '元のファイルを圧縮せずに、このチャットの PC 側ワークスペースのルートに保存します';
 
   @override
   String fileUploadProgress(int done, int total, String name) {
@@ -14661,6 +15718,44 @@ class L10nJa extends L10n {
 
   @override
   String get fileUploadFailed => 'PCに送信できませんでした';
+
+  @override
+  String fileUploadPercent(int percent, String name) {
+    return '$percent% · $name';
+  }
+
+  @override
+  String get fileDisplayOptions => '並べ替えと表示';
+
+  @override
+  String get fileSortByName => '名前順';
+
+  @override
+  String get fileSortRecent => '更新日時の新しい順';
+
+  @override
+  String get fileSortLargest => 'サイズの大きい順';
+
+  @override
+  String get fileShowHidden => '隠しファイルとフォルダを表示';
+
+  @override
+  String get fileHiddenOnly => 'このフォルダには隠し項目だけがあります';
+
+  @override
+  String get fileWordText => '本文をプレビュー';
+
+  @override
+  String get fileWordLayout => 'PDF レイアウトを表示';
+
+  @override
+  String get fileWordTextNote => '本文プレビューでは画像と元のレイアウトが省略されます。';
+
+  @override
+  String get fileRecentlyViewed => '最近見たファイル';
+
+  @override
+  String get fileClearRecentlyViewed => 'このチャットのファイル閲覧履歴を消去';
 
   @override
   String get fileSharingTitle => 'Ubuntuフォルダ共有';
@@ -14749,6 +15844,36 @@ class L10nJa extends L10n {
 
   @override
   String get fileSharingErrorFailed => '処理が完了しませんでした。エンジン状態とログを確認してください。';
+
+  @override
+  String get fileSharingBackupTitle => 'ホームディレクトリのバックアップ';
+
+  @override
+  String get fileSharingBackupHint => '隠しファイルを含む /root のファイルを ZIP に保存します。';
+
+  @override
+  String get fileSharingBackupBody =>
+      'ZIP は暗号化されず、会話、鍵、ログイン情報が含まれる場合があります。信頼できる場所に保存し、共有しないでください。\n\nシンボリックリンクと特殊ファイルは除外されます。保存が終わるまでメンテナンスモードのままにして、ファイルを編集しないでください。';
+
+  @override
+  String fileSharingBackupSaved(int files, int skipped) {
+    return '$files ファイルを保存し、$skipped 件をスキップしました。';
+  }
+
+  @override
+  String get fileSharingBackupFailed => 'バックアップが完了しませんでした。メンテナンスモードと空き容量を確認し、不完全な ZIP を削除して再試行してください。';
+
+  @override
+  String get fileSharingBackupDestination => 'DSH Go の共有フォルダ以外を選んでください。';
+
+  @override
+  String get fileSharingBackupUnavailable => '保存先を選択できません。メンテナンスモードを確認するか、ファイルマネージャーで手動コピーしてください。';
+
+  @override
+  String get fileSharingBackupDshOnly => '/root/.dsh のみバックアップ';
+
+  @override
+  String get fileSharingBackupDshOnlyHint => 'この中の読み取れる会話、履歴キャッシュ、設定を保存します。ワークスペースなど、他のフォルダは含みません。';
 
   @override
   String get harmonyUnknownResults => 'ツール呼び出しが中断され結果が不明です（実行済みの可能性があります）。このチャットでツールを再び使う前に確認してください。';
@@ -15690,6 +16815,49 @@ class L10nJa extends L10n {
   String get roomMade => '成果物';
 
   @override
+  String get roomMadeRefresh => 'ファイルを更新';
+
+  @override
+  String get roomMadeChanged => 'タスク完了時とファイルのサイズまたは更新日時が異なります。もう一度確認してください。';
+
+  @override
+  String roomMadeModified(String time) {
+    return '更新日時 $time';
+  }
+
+  @override
+  String get roomMadeDetailsOnly => 'ファイルが大きいため、ファイル情報のみ表示しています。';
+
+  @override
+  String get roomReportReview => '要確認';
+
+  @override
+  String get roomReportMember => 'メンバーの報告';
+
+  @override
+  String get roomReportChanged => '変更したファイル';
+
+  @override
+  String get roomReportPassed => '成功';
+
+  @override
+  String get roomReportFailed => '失敗';
+
+  @override
+  String get roomReportSkipped => 'スキップ';
+
+  @override
+  String get roomReportRemaining => '残りの作業';
+
+  @override
+  String get roomReportNewReview => '確認タスクを追加。確認する内容を入力';
+
+  @override
+  String roomReportReviewTask(String task, String text) {
+    return '$task を確認 · $text';
+  }
+
+  @override
   String get roomMadeGone => 'ファイルが存在しないか、サイズが大きすぎてここでは表示できません';
 
   @override
@@ -15981,6 +17149,36 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get hivePickExistingDsh => '既存の DSH チャットを選択';
+
+  @override
+  String get hiveUseExistingDsh => '選択した DSH チャットを使用';
+
+  @override
+  String get hiveExistingAbout => '各チャットの文脈と設定は維持されます。参加後のメッセージはグループのメンバーが読めます。';
+
+  @override
+  String get hiveExistingReplaceDefaults => '自動で選ばれたメンバーを、選択したチャットに置き換えます。';
+
+  @override
+  String get hiveExistingOccupied => 'グループに参加済み';
+
+  @override
+  String get hiveExistingUnavailable => '選択したチャットがアーカイブ、削除、または別のグループに追加されました。選び直してください。';
+
+  @override
+  String get hiveReportOlderOutput => 'これらのファイルの更新日時は作業開始前です。バージョンを確認してください。';
+
+  @override
+  String get hiveReportLaterChange => 'このタスクの完了後、他のタスクで次のファイルの変更が報告されました。再確認してください。';
+
+  @override
+  String get roomArchiveDone => '完了したタスクをアーカイブ';
+
+  @override
+  String get roomArchiveBody => '完了したタスクをボードから移動します。ルームの履歴、結果、ファイルは残ります。';
+
+  @override
   String get hostDetailsConnectionType => '接続方式';
 
   @override
@@ -16006,6 +17204,9 @@ class L10nJa extends L10n {
 
   @override
   String get hubSessionTrajectoryHint => '各ターンのステップと所要時間がここに表示されます';
+
+  @override
+  String get hubSessionJumpByDate => '日付で読み込み済みのターンに移動';
 
   @override
   String get hubSessionLoadEarlier => '以前のターンを読み込む';
@@ -16125,6 +17326,27 @@ class L10nJa extends L10n {
   String get hubSettingsInterface => 'インターフェース';
 
   @override
+  String get hubComposerShortcut => '入力欄の右側のボタン';
+
+  @override
+  String get hubComposerShortcutHint => 'このホストで表示するコンテキスト使用量、ui.json のショートカット、プラグインボタンから選べます。';
+
+  @override
+  String get hubComposerShortcutNone => '表示しない';
+
+  @override
+  String get hubComposerShortcutContext => 'コンテキスト使用量';
+
+  @override
+  String get hubComposerShortcutUnavailable => '選択したボタンは現在利用できません';
+
+  @override
+  String get hubRecentPluginCapsules => '最近使ったプラグインボタンを先頭に';
+
+  @override
+  String get hubRecentPluginCapsulesHint => '長押しで並べ替えられます。オンにすると、押したプラグインボタンが先頭に移動します。順序はホストごとに保存されます。';
+
+  @override
   String get hubSettingsChat => 'チャット';
 
   @override
@@ -16156,6 +17378,24 @@ class L10nJa extends L10n {
 
   @override
   String get hubSettingsChatTextSize => 'チャットの文字サイズ';
+
+  @override
+  String get hubSettingsChatFollowWindow => '会話の幅をウィンドウに合わせる';
+
+  @override
+  String get hubSettingsChatFollowWindowHint => 'ネイティブの会話でメッセージと入力欄をチャット領域の幅に合わせます。';
+
+  @override
+  String get hubSettingsAssistantAvatarSize => 'アシスタントのアイコンサイズ';
+
+  @override
+  String get hubSettingsAssistantAvatarLocal => 'この端末の全テーマにすぐ反映されます。テーマファイルには保存されません。';
+
+  @override
+  String get hubSettingsExpandProcessDetails => '思考とツールの詳細を自動展開';
+
+  @override
+  String get hubSettingsExpandProcessDetailsHint => 'ネイティブの会話で思考全文とツールのテキストを表示します。タップで折りたためます。';
 
   @override
   String get hubSettingsCollapseSteps => '完了後に過程を折りたたむ';
@@ -16438,6 +17678,48 @@ class L10nJa extends L10n {
   String get hubPrivacy => 'プライバシーと共有';
 
   @override
+  String get hubRecentsPreview => '最近使ったアプリでプレビューを隠す';
+
+  @override
+  String get hubRecentsPreviewHint => 'アプリの切り替え時にサムネイルを隠します。アプリ内では引き続きスクリーンショットを撮れます。';
+
+  @override
+  String get hubBackupTitle => 'アプリ設定のバックアップと復元';
+
+  @override
+  String get hubBackupInfo => 'テーマモード、チャットの文字サイズ、アシスタントのアイコンの大きさ、返信スタイル、入力と表示の設定を書き出します。会話、鍵、パスワードは含みません。';
+
+  @override
+  String get hubBackupSsh => 'SSH の接続先も書き出す';
+
+  @override
+  String get hubBackupSshHint => 'ホスト名、アドレス、ユーザー名は平文で保存されます。信頼の記録や起動コマンドは含みません。';
+
+  @override
+  String get hubBackupSave => 'ファイルに書き出す';
+
+  @override
+  String get hubBackupOpen => 'ファイルから復元';
+
+  @override
+  String get hubBackupRestore => '設定を復元';
+
+  @override
+  String get hubBackupConfirm => '現在のテーマモード、文字とアイコンのサイズ、チャットの設定をバックアップの内容で置き換えます。';
+
+  @override
+  String get hubBackupHosts => '既存のホストは変更せず、新しい接続先だけを追加します。初回接続時に再確認が必要です。';
+
+  @override
+  String get hubBackupInvalid => '有効な DSH Go アプリ設定のバックアップを選んでください。';
+
+  @override
+  String get hubBackupFailed => '一部の設定を復元できませんでした。もう一度お試しください。';
+
+  @override
+  String get hubBackupSaved => 'アプリ設定を復元しました';
+
+  @override
   String get hubPrivacySharing => '共有';
 
   @override
@@ -16475,6 +17757,15 @@ class L10nJa extends L10n {
 
   @override
   String get hubAbout => 'DSH Go について';
+
+  @override
+  String get hubAboutContributors => 'プロジェクトの貢献者';
+
+  @override
+  String get hubAboutProjectLicense => 'ライセンスと素材';
+
+  @override
+  String get hubAboutProjectLicenseHint => '本体のコードは AGPL-3.0、SDK とサンプルは MIT です。ブランドと素材には別の条件が適用されます。';
 
   @override
   String get hubAboutAuthor => 'DSH Go 原作者';
@@ -16529,10 +17820,40 @@ class L10nJa extends L10n {
   String get hubThemeLightDark => 'ライト / ダーク';
 
   @override
+  String get hubAssistantStyle => 'アシスタントの返信スタイル';
+
+  @override
+  String get hubAssistantStyleHint => '既定テーマの返信本文だけに適用します。テーマパックでは独自のスタイルを使います。';
+
+  @override
+  String get hubAssistantPlain => '枠なし';
+
+  @override
+  String get hubAssistantCard => 'カード';
+
+  @override
+  String get hubAssistantLeftRule => '左縦線';
+
+  @override
+  String get searchKwAssistantStyle => '返信,吹き出し,枠線,カード,縦線,レイアウト';
+
+  @override
   String get hubPermissionPhone => 'スマホ';
 
   @override
   String get hubPermissionPhoneConfirm => 'スマホ操作の確認';
+
+  @override
+  String get hubStartNewChat => '起動時に新しいチャットを開く';
+
+  @override
+  String get hubStartNewChatHint => '標準の DSH チャットにのみ適用されます。既存のチャットや下書きは保持されます。';
+
+  @override
+  String get hubQueueDuringTurn => '生成中は送信をキューに追加';
+
+  @override
+  String get hubQueueDuringTurnHint => 'DSH では現在の応答が終わってから送信します。オフの場合は割り込みます。送信ボタンの長押しで今回だけ変更できます。';
 
   @override
   String get hubHardwareEnterSends => '外付けキーボードの Enter で送信';
@@ -16554,6 +17875,18 @@ class L10nJa extends L10n {
 
   @override
   String get hubQuickPanelItemsNone => '項目が選択されていないため、左スワイプしても開きません';
+
+  @override
+  String get hubDrawerFeaturesButton => '「すべての機能」ボタンを表示';
+
+  @override
+  String get hubDrawerFeaturesButtonHint => '非表示にすると、設定から「すべての機能」を直接開けます。';
+
+  @override
+  String get hubDrawerSmallGroupIcons => 'グループのアイコンを小さくする';
+
+  @override
+  String get hubDrawerSmallGroupIconsHint => 'ピン留め、フォルダ、プロジェクトのアイコンだけを縮小します。文字の大きさとタップ範囲は変わりません。';
 
   @override
   String easterEggKnockHint(int remaining) {
@@ -16809,6 +18142,18 @@ class L10nJa extends L10n {
   String get whaleIslandStageLoading => '3D クジラ島の灯りを点けています…';
 
   @override
+  String get whaleIslandStaticPreview => 'このバージョンでは3D表示に対応していないため、静止画でプレビューします。';
+
+  @override
+  String get whaleIslandStageWebView => '3D クジラ島に必要な機能が不足しています。システムの WebView または OS を更新してください。';
+
+  @override
+  String get whaleIslandStageWebGl => 'この WebView は 3D クジラ島の表示に必要な WebGL 2 に対応していません。';
+
+  @override
+  String get whaleIslandStageTimeout => '3D クジラ島の読み込みがタイムアウトしました。もう一度お試しください。';
+
+  @override
   String get whaleIslandStageUnavailable => '現在 3D クジラ島を読み込めません。しばらくしてからお試しください。';
 
   @override
@@ -16891,6 +18236,81 @@ class L10nJa extends L10n {
 
   @override
   String get whaleIslandCardVerseSakuraLoft => 'お茶がぬるくなっても、\n花びらはまだ舞っている。';
+
+  @override
+  String get themeApplyFontToUiAndTavern => '画面とタバーンにもこのフォントを使う';
+
+  @override
+  String get hubSessionJumpByTurn => 'ターン番号で移動';
+
+  @override
+  String get hubSessionTurnNotFound => 'このターンの質問が見つかりません';
+
+  @override
+  String get themeFontBudget => 'フォントと画像は合計 32 MiB までです。同じフォントを複数の場所で使っても、容量は 1 回分です。';
+
+  @override
+  String get hubStopOnTaskRemoval => '履歴から消すと端末のエンジンを停止';
+
+  @override
+  String get hubStopOnTaskRemovalHint => '履歴から DSH Go を消すと端末のタスクが中断されます。アプリの切り替えや画面のロックには影響しません。';
+
+  @override
+  String get hubRecentsTask => '最近使ったアプリに表示しない';
+
+  @override
+  String get hubRecentsTaskHint => 'カード全体を隠します。アイコンや通知から開けます。常駐通知は残り、システムがアプリを終了することはあります。';
+
+  @override
+  String get hubDetailPanelStart => '右側のチャット詳細';
+
+  @override
+  String get hubDetailPanelStartHint => '横幅の広い画面でチャットを開くときに適用されます。開いた後も手動で切り替えられます。';
+
+  @override
+  String get hubPanelRemember => '前回の状態';
+
+  @override
+  String get hubSettingsLiveProcessCount => '生成中に表示するステップ数';
+
+  @override
+  String get hubSettingsLiveProcessCountHint => '直近の完了したステップを残し、それ以前のものを 1 行にまとめます。0 にすると進行中のステップと回答だけを表示します。';
+
+  @override
+  String get hubSettingsHideInlineThinking => '会話内の思考を非表示';
+
+  @override
+  String get hubSettingsHideInlineThinkingHint => '思考の吹き出しを隠します。回答、ツールの手順、承認は表示されます。';
+
+  @override
+  String get hubSettingsThinkingHiddenByHost => 'ホストの ui.json により思考は非表示です。このスイッチは端末の設定を保存します。';
+
+  @override
+  String get hubSessionSearchLoaded => '読み込み済みのメッセージを検索';
+
+  @override
+  String get hubSessionSearchLoadedEmpty => '読み込み済みの質問と回答に一致するものはありません。';
+
+  @override
+  String get hubCompactColumns => '小さな画面でも並べて表示';
+
+  @override
+  String get hubCompactColumnsHint => '折りたたみ端末を開いたときや小型タブレットで、幅に余裕があればチャット一覧を横に表示します。詳細を開くと一覧がアイコンに変わることがあります。';
+
+  @override
+  String get hubMobileWebEnterSends => 'モバイルウェブ画面で Enter で送信';
+
+  @override
+  String get hubMobileWebEnterSendsHint => '更新版の内蔵 DSH ウェブ画面用です。オフなら Enter で改行します。オンでも Shift+Enter で改行できます。';
+
+  @override
+  String get hubHideReplyFork => '「分岐」をその他のメニューに移す';
+
+  @override
+  String get hubHideReplyRegenerate => '「再生成」をその他のメニューに移す';
+
+  @override
+  String get hubSessionQuestionIndex => '質問一覧';
 
   @override
   String get iosSaveToFiles => '「ファイル」に保存';
@@ -17028,7 +18448,7 @@ class L10nJa extends L10n {
 
   @override
   String get iosPhoneLinkIntro =>
-      'このiPhoneの開発者サービスを使って画面読み取り・タップ・入力を行います（PC常時接続は不要）。先にデベロッパモードを有効にし、LocalDevVPNを接続してください。\n\nタスクごとに初回承認が必要で、1回あたり最大30分、いつでも一時停止できます。';
+      'このiPhoneの開発者サービスを使って画面読み取り・タップ・入力を行います（PC常時接続は不要）。先にデベロッパモードを有効にし、ループバック VPNを接続してください。\n\nタスクごとに初回承認が必要で、1回あたり最大30分、いつでも一時停止できます。';
 
   @override
   String get iosPhoneLinkUnavailable => 'iOS 17以降が必要です。';
@@ -17082,10 +18502,10 @@ class L10nJa extends L10n {
   String get iosPhoneLinkCheck => '確認';
 
   @override
-  String get iosPhoneLinkChecked => '接続正常';
+  String get iosPhoneLinkChecked => '前回の接続確認に成功しました。アプリ一覧の取得、画面の読み取り、アプリの起動は未確認です。';
 
   @override
-  String get iosPhoneLinkReadOnly => '接続正常（画面読み取りとアプリ起動が可能）。タップ・スクロール・入力にはXCTest拡張が必要です';
+  String get iosPhoneLinkReadOnly => '前回の接続確認に成功しました。アプリ一覧の取得は未確認です。タップ、スクロール、入力には XCTest 拡張が必要です。';
 
   @override
   String get iosPhoneLinkErrorServices =>
@@ -17111,15 +18531,14 @@ class L10nJa extends L10n {
   String get iosPhoneLinkDdiMountedHint => 'このiPhoneにデベロッパディスクイメージがマウントされているため、再ダウンロード不要です。';
 
   @override
-  String get iosPhoneLinkDdiCachedHint =>
-      'イメージはこの端末にキャッシュ済みです。LocalDevVPNを接続して「マウント」をタップすると、Appleによるパーソナライズ後にマウントされます。';
+  String get iosPhoneLinkDdiCachedHint => 'イメージはこの端末にキャッシュ済みです。ループバック VPNを接続して「マウント」をタップすると、Appleによるパーソナライズ後にマウントされます。';
 
   @override
   String get iosPhoneLinkDdiDownloadOnly => '先にイメージをキャッシュ保存';
 
   @override
   String get iosPhoneLinkDdiDownloadOnlyHint =>
-      'LocalDevVPN不要。GitHubに接続できるネットワークで先にダウンロードしておき、後でLocalDevVPNに切り替えてマウントできます';
+      'ループバック VPN不要。GitHubに接続できるネットワークで先にダウンロードしておき、後でループバック VPNに切り替えてマウントできます';
 
   @override
   String get iosPhoneLinkDdiDownload => 'ダウンロード';
@@ -17167,7 +18586,7 @@ class L10nJa extends L10n {
   String get iosPhoneLinkClipboardDiscard => '退避した旧クリップボードを破棄';
 
   @override
-  String get iosPhoneLinkErrorBusy => '別の接続準備が進行中です。「端末内接続」に戻ってキャンセルし、LocalDevVPN接続を確認してから再確認してください。';
+  String get iosPhoneLinkErrorBusy => '別の接続準備が進行中です。「端末内接続」に戻ってキャンセルし、ループバック VPN接続を確認してから再確認してください。';
 
   @override
   String get iosPhoneLinkErrorForeground => 'アプリを開き、端末のロックを解除した状態で操作してください。';
@@ -17182,7 +18601,8 @@ class L10nJa extends L10n {
   String get iosPhoneLinkErrorPairingRequired => '先にペアリング認証情報をインポートしてください。';
 
   @override
-  String get iosPhoneLinkErrorTunnel => '端末内サービスに接続できません。LocalDevVPNが接続済みでデベロッパモードがオンになっているか確認してから再確認してください。';
+  String get iosPhoneLinkErrorTunnel =>
+      '端末内サービスに接続できません。デベロッパモードを有効にし、VPN が 10.7.0.1 への通信をこの iPhone に戻す設定か確認してください。Wi-Fi とモバイル通信を切り替えた場合は VPN に再接続してから再確認してください。';
 
   @override
   String get iosSpeechCallEndNoRecognizer =>
@@ -17196,19 +18616,28 @@ class L10nJa extends L10n {
   String get iosPhoneLinkErrorPairingRejected => 'このiPhoneがペアリング認証情報を受け入れませんでした。新しく作成してインポートし直してください。';
 
   @override
-  String get iosPhoneLinkErrorDdiNeeded => '先にデベロッパディスクイメージの準備が必要です。';
+  String get iosPhoneLinkErrorDdiNeeded => '先に開発者ディスクイメージをマウントしてください。接続確認ではダウンロードもマウントも行いません。';
 
   @override
   String get iosPhoneLinkErrorDdiDownload => 'イメージのダウンロードに失敗しました。ネットワークを確認して再試行してください。';
 
   @override
-  String get iosPhoneLinkErrorDdiIntegrity => 'ダウンロードしたイメージは検証に失敗したため破棄しました。';
+  String get iosPhoneLinkErrorDdiIntegrity => 'イメージの検証に失敗しました。キャッシュを再ダウンロードすると、各ファイルを検証して正常なファイルを再利用します。';
 
   @override
   String get iosPhoneLinkErrorDdiUnsupported => 'このiPhoneの機種またはiOSバージョンに対応するイメージがありません。';
 
   @override
-  String get iosPhoneLinkErrorDdiMount => 'マウントに失敗しました。すでに使用中の別イメージは上書きされません。';
+  String get iosPhoneLinkErrorDdiMount => '開発者ディスクイメージをマウントできませんでした。';
+
+  @override
+  String get iosPhoneLinkErrorDdiPersonalization => 'イメージのパーソナライズに失敗しました。ネットワークを確認して再試行してください。';
+
+  @override
+  String get iosPhoneLinkErrorDdiPresent => '他のイメージが使用中です。置き換えは行いません。';
+
+  @override
+  String get iosPhoneLinkErrorMediaBusy => '別のメディア接続を終了して再試行してください。';
 
   @override
   String get iosPhoneLinkErrorClipboardChanged => 'その後別の内容がコピーされたため、復元しませんでした。';
@@ -17294,7 +18723,41 @@ class L10nJa extends L10n {
   String get iosPetPipReopen => 'ピクチャ・イン・ピクチャを再準備';
 
   @override
+  String get iosPhoneLinkPickerHelp => 'ペアリングファイルを選択できない場合';
+
+  @override
+  String get iosPhoneLinkPickerHelpBody =>
+      '「ファイル」で「このiPhone内」または「このiPad内」の DSH Go フォルダにペアリングファイルをコピーし、コピーの名前を pairingFile.plist にします。この画面に戻って「移行」をタップします。移行が完了するとコピーは削除されます。';
+
+  @override
+  String get iosPhoneLinkVpnSetup => '10.7.0.1 への通信をこの iPhone に戻す VPN に別途接続してください。デベロッパ接続をオンにしても VPN 構成は作成されません。';
+
+  @override
+  String get iosPhoneLinkPeerReached => '端末のサービスに接続できました。ペアリングは未確認です。ロックを解除したままペアリング情報を確かめてください。';
+
+  @override
+  String get iosPhoneLinkPairingReached => 'ペアリングは確認済みです。開発者接続はまだ準備中です。ロックを解除したままデベロッパモードがオンか確認し、もう一度チェックしてください。';
+
+  @override
+  String get iosPhoneLinkPromptUnavailable => 'システム画面を開けませんでした。他のダイアログを閉じて、ここでもう一度お試しください。';
+
+  @override
+  String get iosPhoneLinkPreparationInterrupted => '本体接続の準備が中断されました。接続を再確認してください。';
+
+  @override
+  String get iosPhoneLinkCheckCopy => '書類内のコピーを確認';
+
+  @override
+  String get iosPhoneLinkCopyNotFound => 'pairingFile.plist が見つかりません。コピーの名前と保存先を確認してください。';
+
+  @override
   String get launchScreenTitle => '起動画面';
+
+  @override
+  String get launchPlayOnStartup => '起動時に再生';
+
+  @override
+  String get launchPlaybackOff => '次回からアプリを直接開きます。選択した起動画面は保持されます。';
 
   @override
   String get launchDefault => 'デフォルト';
@@ -17340,6 +18803,12 @@ class L10nJa extends L10n {
 
   @override
   String get launchPreview => 'プレビュー';
+
+  @override
+  String get launchFooterPictures => '画像とアニメーションは8 MB以内。起動時に1回再生され、クリックでスキップできます。';
+
+  @override
+  String get launchPickerUnavailable => 'ファイル選択画面を開けませんでした';
 
   @override
   String get launchFooter => '画像・アニメーションは8 MB以内、動画は30 MB以内。コールドスタート時に1回再生され、タップでスキップできます。';
@@ -17392,6 +18861,18 @@ class L10nJa extends L10n {
   String get iconShortcutAdd => 'ホーム画面に追加';
 
   @override
+  String get iconShortcutChatAdd => 'ホーム画面に画像ショートカットを追加';
+
+  @override
+  String get iconShortcutChatNote => 'タップするとこの会話を開きます。もう一度追加すると、この会話の画像ショートカットが更新されます。端末によっては小さなバッジが付きます。';
+
+  @override
+  String get iconShortcutChatUnavailable => '現在この会話を開けません。会話一覧からもう一度お試しください。';
+
+  @override
+  String get iconShortcutChatUpdated => 'ホーム画面のショートカットを更新しました';
+
+  @override
   String get iconShortcutNote => 'システムの制限によりアプリアイコン自体は自由に変更できないため、DSH Goを開く別のショートカットを作成します。ランチャーによっては角に小さなバッジが付きます。';
 
   @override
@@ -17417,6 +18898,15 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwIconShortcut => 'ショートカット,カスタムアイコン,ホーム画面画像,アイコン変更';
+
+  @override
+  String get iconShortcutUseCurrent => '現在のアプリアイコンを使う';
+
+  @override
+  String get launchRefreshStatus => 'エンジンの状態を再確認';
+
+  @override
+  String get launchWaitingSettings => '設定を読み込んでいます。しばらく待っても進まない場合は、アプリを終了してもう一度開いてください。';
 
   @override
   String get linuxTitle => 'Linux環境';
@@ -17471,6 +18961,10 @@ class L10nJa extends L10n {
 
   @override
   String get linuxRequestFailed => 'エンジンと通信できませんでした。しばらくしてから再試行してください。';
+
+  @override
+  String get linuxAssetsUnavailable =>
+      'このアプリには利用可能な Linux コンポーネントがありません。コンポーネントを含むバージョンをお使いください。アプリの再起動や Linux の再インストールでは追加できません。';
 
   @override
   String get linuxRestartRequired => 'Linuxは停止しました。再度有効にするにはアプリを開き直してください。';
@@ -17557,6 +19051,19 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwLinux => 'Linux,ターミナル,コマンドライン,仮想マシン,gh,GitHub CLI,python,pip,プロキシ';
+
+  @override
+  String get linuxCloseUnconfirmed =>
+      '前回 Linux の正常終了を確認できませんでした。データは保持されています。自動復旧を停止するにはスイッチをオフにしてください。再インストールすると Linux 内のデータがすべて消去されます。';
+
+  @override
+  String get notifyHideDetails => '会話の詳細を非表示';
+
+  @override
+  String get notifyHideDetailsHint => '通知、ライブアクティビティ、デスクトップペットの会話通知には状態のみ表示します。詳細の確認と承認は会話を開いて行います。';
+
+  @override
+  String get searchKwNotifyHideDetails => 'プライバシー ロック画面 通知 プレビュー 非表示 要約 承認';
 
   @override
   String get liveThinking => '思考中';
@@ -17651,8 +19158,20 @@ class L10nJa extends L10n {
   String get liveSettingsSubtitle => '作業中・確認待ち・スマホ操作中に、進捗をステータスバーやロック画面、Dynamic Islandに表示します';
 
   @override
+  String get liveChipStatus => '折りたたみ時に状態を表示';
+
+  @override
+  String get liveChipStatusHint => 'チャットの実行中は、ステータスバーのチップに経過時間の代わりに短い状態を表示します。表示はシステムによって異なります。';
+
+  @override
+  String get searchKwLiveChipStatus => 'ステータスバー,チップ,経過時間,アイランド,ライブアクティビティ';
+
+  @override
+  String get searchNeedsLiveUpdates => 'Android 16 以降でライブアップデートの許可が必要です';
+
+  @override
   String get liveSettingsFooter =>
-      'Android 16 Live UpdatesとHyperOSフォーカス通知に対応：Pixel、OPPO／OnePlus／realme ColorOS 16（Fluid Cloud）、Honor MagicOS 10（Magic Capsule）、Xiaomi／Redmi HyperOS 3.1+（Super Island）およびフォーカス通知、Samsung One UI 8+（Now Bar）、グローバル版vivo OriginOS 6をサポートしています。';
+      'Android 16 のライブ アップデート（Live Updates）または HyperOS のフォーカス通知が必要です。同じ機種でもファームウェアによって対応状況が異なる場合があります。表示位置やスタイルはシステムが決めます。';
 
   @override
   String get liveUnsupported => 'このシステムではライブアクティビティに対応していません';
@@ -17843,6 +19362,9 @@ class L10nJa extends L10n {
   String get engineStartReopensApp => 'エンジンはアプリ起動ごとに1回のみ起動できます。再起動する場合はアプリを開き直します。';
 
   @override
+  String get engineLifecycleRetry => 'アプリの前面・背面の状態が同期されていません。この端末のタスクは一時停止中または実行中の可能性があります。再試行しています…';
+
+  @override
   String get engineReopenFailed => 'エンジンを再び起動するにはアプリの再起動が必要です。手動で開き直してください。';
 
   @override
@@ -17903,6 +19425,18 @@ class L10nJa extends L10n {
   String get marketDisclaimerAccept => '内容を確認してマーケットへ進む';
 
   @override
+  String get marketBookmarks => 'お気に入り';
+
+  @override
+  String get marketBookmarkDefault => '既定のフォルダ';
+
+  @override
+  String get marketBookmarkNew => '新しいフォルダ';
+
+  @override
+  String get marketBookmarkRemove => 'お気に入りから削除';
+
+  @override
   String get marketSectionOfficial => '公式';
 
   @override
@@ -17945,10 +19479,10 @@ class L10nJa extends L10n {
   String get marketFlagNativeCodeBody => 'ソースとして直接読めないコンパイル済みネイティブプログラム（.node、binding.gyp、バイナリ）を含みます';
 
   @override
-  String get marketFlagShell => 'コマンドを実行';
+  String get marketFlagShell => 'システムコマンド実行の可能性';
 
   @override
-  String get marketFlagShellBody => 'コード内でシステムコマンド（child_process）を呼び出します';
+  String get marketFlagShellBody => '自動チェックでシステムコマンドを実行する可能性のあるコードを検出しました。誤検出の場合もあります。インストール前にソースコードを確認してください。';
 
   @override
   String get marketFlagNetwork => 'ネットワーク接続';
@@ -17957,10 +19491,10 @@ class L10nJa extends L10n {
   String get marketFlagNetworkBody => 'コード内でネットワークリクエスト（fetch、http、WebSocket）を行います';
 
   @override
-  String get marketFlagFilesystem => 'ワークスペース外への書き込み';
+  String get marketFlagFilesystem => 'ファイル書き込みコードあり';
 
   @override
-  String get marketFlagFilesystemBody => 'ワークスペース以外のパスにファイルを書き込みます';
+  String get marketFlagFilesystemBody => 'ファイルへの書き込み処理が検出されました。書き込み先がワークスペース内かどうかは自動チェックでは判断できません。';
 
   @override
   String get marketFlagObfuscated => 'コードの確認が困難';
@@ -17969,10 +19503,10 @@ class L10nJa extends L10n {
   String get marketFlagObfuscatedBody => '圧縮または難読化された大きなファイルが含まれており、動作を把握しにくくなっています';
 
   @override
-  String get marketFlagNotAdapted => 'DSH Go未対応';
+  String get marketFlagNotAdapted => 'ネイティブ画面を検出できませんでした';
 
   @override
-  String get marketFlagNotAdaptedBody => 'DSH Goネイティブプロトコルが宣言されていないため、アプリ内のネイティブ画面はありません';
+  String get marketFlagNotAdaptedBody => '自動チェックではネイティブ画面が見つかりませんでした。ツールとして機能を提供している可能性があります。';
 
   @override
   String get marketFlagOtherBody => '自動チェックで検出されたその他の特徴です';
@@ -18184,6 +19718,12 @@ class L10nJa extends L10n {
 
   @override
   String get marketReactionFun => '楽しくて面白い';
+
+  @override
+  String get marketSearchCommunity => 'コミュニティカタログで検索';
+
+  @override
+  String get marketSearchOfficial => 'DSH Goマーケットで検索';
 
   @override
   String get mcpAddTitle => 'MCP サーバーを追加';
@@ -18586,6 +20126,30 @@ class L10nJa extends L10n {
 
   @override
   String get mcpReconnectOrder => '初回待機時間は最大待機時間より長く設定できません';
+
+  @override
+  String get mcpPlaywrightTemplate => 'Playwright MCP のコマンドを入力';
+
+  @override
+  String get mcpPlaywrightHint => 'ホストに Playwright MCP とブラウザーが必要です。画面を表示せずに実行し、ブラウザーを閉じるとログイン状態が消えます。';
+
+  @override
+  String get mcpJsonImport => 'JSON からインポート';
+
+  @override
+  String get mcpJsonHint => 'mcpServers または 1 件のサーバー設定を貼り付けてください。保存前にコマンドとシークレットを確認してください。';
+
+  @override
+  String get mcpJsonInvalid => '設定を確認してください。stdio は command、HTTP は url が必要です。';
+
+  @override
+  String get mcpPlaywrightProfile => 'ブラウザのプロファイルディレクトリ（任意）';
+
+  @override
+  String get mcpPlaywrightProfileHint => '空欄の場合、ブラウザを閉じるとログイン状態が消えます。保持するには個人用プロファイルを避け、ホスト上の専用ディレクトリを指定してください。';
+
+  @override
+  String get mcpPlaywrightOutput => 'ホスト上の出力ディレクトリ（任意）';
 
   @override
   String get mediaGenerateTile => '生成';
@@ -19594,6 +21158,26 @@ class L10nJa extends L10n {
   String get searchKwRefreshRate => 'リフレッシュレート 高リフレッシュ 120Hz 90Hz 滑らか';
 
   @override
+  String get performanceKeepScreenOn => 'タスク実行中は画面を点灯したままにする';
+
+  @override
+  String get performanceKeepScreenOnHint =>
+      '実行中のチャットやバックグラウンド画面のライブプレビューを見ている間、自動消灯を防ぎます。画面を離れる、アプリを切り替える、またはタスクが終了すると、システム設定に戻ります。';
+
+  @override
+  String get performanceSlowConnect => 'ローカルエンジンの接続待機時間を延長';
+
+  @override
+  String get performanceSlowConnectHint =>
+      '低速回線で再試行が続く場合に有効にします。ローカルエンジンの再起動後、次のアドレスを試すまで最大 2 秒待ちます。IPv6 が応答しない場合は遅くなることがあります。';
+
+  @override
+  String get performanceEngineHeapCap => 'ローカルエンジンのヒープ上限 (MiB)';
+
+  @override
+  String get performanceEngineHeapHint => '次回起動時に、端末の自動設定値と選択した上限のうち小さい方を Node の老世代ヒープに適用します。低すぎると長い会話が中断することがあります。';
+
+  @override
   String get petActionSending => '送信中…';
 
   @override
@@ -19783,7 +21367,8 @@ class L10nJa extends L10n {
   String get phoneEngineError => 'エラーが発生しました';
 
   @override
-  String get phoneEngineRuntimeCorrupt => 'アプリ内のランタイムパッケージが破損しています。アプリを再インストールしてください';
+  String get phoneEngineRuntimeCorrupt =>
+      '同梱の実行環境が SHA-256 検証に失敗しました。公式リリースページから再度ダウンロードし、現在のアプリに上書きインストールしてください。アンインストールや環境のリセットは行わないでください。';
 
   @override
   String get phoneEngineExited => 'エンジンが予期せず終了しました';
@@ -19796,6 +21381,9 @@ class L10nJa extends L10n {
 
   @override
   String get phoneEngineRuntimeIncomplete => 'アプリ内のランタイムパッケージが不完全です。アプリを再インストールしてください';
+
+  @override
+  String get phoneLogProotTempGone => 'PRoot の一時ディレクトリはすでにありません';
 
   @override
   String get phoneLogEmpty => 'ログはまだありません';
@@ -19882,7 +21470,7 @@ class L10nJa extends L10n {
   String get phoneActionLogTitle => '操作ログ';
 
   @override
-  String get phoneActionLogSubtitle => '実行内容のみ記録し、画面の内容は記録しません';
+  String get phoneActionLogSubtitle => '最近の操作だけをメモリに保存し、画面の内容は記録しません';
 
   @override
   String get phoneActionLogRefresh => '更新';
@@ -19891,7 +21479,7 @@ class L10nJa extends L10n {
   String get phoneActionLogEmpty => '記録はまだありません';
 
   @override
-  String get phoneActionLogEmptyHint => 'DSH がスマホ上で行った操作がここに記録されます';
+  String get phoneActionLogEmptyHint => '最近のスマホ操作がここに表示されます。アプリのプロセス終了時に履歴は消えます。';
 
   @override
   String get phoneAppRuleDeny => '操作しない';
@@ -19906,7 +21494,7 @@ class L10nJa extends L10n {
   String get phoneAppRuleDenyHint => '読み取りもタップも行いません（銀行・決済系のデフォルト）';
 
   @override
-  String get phoneAppRuleConfirmHint => '読み取りは可能。タップや入力の前に確認します';
+  String get phoneAppRuleConfirmHint => 'ページが提供する内容を読み取れます。タップや入力の前に確認します。';
 
   @override
   String get phoneAppRuleNormalHint => '送信などの重要な操作の前にのみ確認します';
@@ -20046,7 +21634,7 @@ class L10nJa extends L10n {
   String get phoneDndAdbFor => '追加アプリ不要・ワイヤレスデバッグを使用';
 
   @override
-  String get phoneDndStateInUse => '使用中';
+  String get phoneDndStateInUse => '接続済み';
 
   @override
   String get phoneDndStateNotReady => '未準備';
@@ -20161,6 +21749,9 @@ class L10nJa extends L10n {
   String get phoneDndGetPairingCodeStep => '「ワイヤレスデバッグ」で「ペアリングコードによるデバイスのペアリング」をタップし、6桁のコードを控えます。';
 
   @override
+  String get phoneAdbMissingCodeHint => 'システムにペア設定コードが表示されない場合、この方法ではペア設定できません。ワイヤレスデバッグ画面の接続ポートはコードの代わりにはなりません。';
+
+  @override
   String get phoneDndEnterPairingCodeStep => '通知パネルを開いて DSH の通知にペアリングコードを入力し、ペアリング完了後に「接続」をタップします。';
 
   @override
@@ -20209,10 +21800,10 @@ class L10nJa extends L10n {
   String get phoneConfirmAskHint => '別アプリ起動・送信・削除・決済の前に確認します';
 
   @override
-  String get phoneConfirmTaskHint => 'このターンは1回だけ確認します';
+  String get phoneConfirmTaskHint => '「このターンで許可」を選ぶと、このターンの通常操作では以後確認しません。';
 
   @override
-  String get phoneConfirmAlwaysHint => '確認なしでそのまま操作します';
+  String get phoneConfirmAlwaysHint => '通常操作の確認は省略します。画面を読み取れないときは座標操作のたびに確認します。';
 
   @override
   String get phoneConfirmTitle => '確認方式';
@@ -20317,7 +21908,7 @@ class L10nJa extends L10n {
   String get phoneControlAccessibilityReady => '画面の読み取りとタップが可能です';
 
   @override
-  String get phoneControlAccessibilityReconnect => 'サービスが切断されています。一度オフにして再度オンにしてください';
+  String get phoneControlAccessibilityReconnect => 'サービスはオンですが未接続です。接続されない場合は、システム設定でこのサービスをオフにしてからオンにしてください。';
 
   @override
   String get phoneControlAccessibilityHint => '画面の読み取りとタップに必要です';
@@ -20332,7 +21923,7 @@ class L10nJa extends L10n {
   String get phoneControlAccessibilityBlocked => 'ユーザー補助のスイッチを押せない場合';
 
   @override
-  String get phoneControlRestrictedAfterAttempt => 'オンにできなかったようです。サイドロードしたアプリは先に「制限付き設定を許可」が必要です';
+  String get phoneControlRestrictedAfterAttempt => '自動でオフに戻る場合はシステムのセキュリティ通知を、グレー表示の場合は「制限付き設定」を確認してください。';
 
   @override
   String get phoneControlRestrictedHint => 'サイドロードしたアプリは先に「制限付き設定を許可」が必要です';
@@ -20371,7 +21962,7 @@ class L10nJa extends L10n {
   String get phoneControlRecentActions => '最近の操作';
 
   @override
-  String get phoneControlRecentActionsHint => 'すべてのステップを記録します（画面の内容は含みません）';
+  String get phoneControlRecentActionsHint => '最近の操作のみを記録し、画面の内容は含みません';
 
   @override
   String get phoneControlAllActions => 'すべての記録';
@@ -20618,6 +22209,13 @@ class L10nJa extends L10n {
   String get phoneFailureRetryWithTawcroot => 'tawcroot で起動';
 
   @override
+  String get phoneFailureReinstallEngine => 'エンジンのみ再インストール';
+
+  @override
+  String get phoneFailureReinstallEngineBody =>
+      'DSH、Node.js、pnpm、起動スクリプトをアプリ同梱版で置き換え、これらのファイルへの変更を上書きします。その後、現在のモードで起動します。Linux のホームディレクトリ（/root）、ワークスペース、個人設定、プラグインは保持されます。';
+
+  @override
   String get phoneFailureNoSpaceHint => '空き容量を確保してから再試行してください';
 
   @override
@@ -20859,7 +22457,7 @@ class L10nJa extends L10n {
 
   @override
   String phoneDndChannelReady(String channel) {
-    return '$channel · 利用可能';
+    return '$channel · バックグラウンド接続済み';
   }
 
   @override
@@ -20869,7 +22467,7 @@ class L10nJa extends L10n {
 
   @override
   String phoneDndUsing(String channel) {
-    return '使用中：$channel';
+    return '$channel で接続中';
   }
 
   @override
@@ -21047,11 +22645,20 @@ class L10nJa extends L10n {
   String get phoneEdgeGlowHint => '操作中に画面の周囲に光の演出を表示します';
 
   @override
+  String get phoneGlowOnActionOnly => '操作中のみ点灯';
+
+  @override
+  String get phoneGlowOnActionOnlyHint => '思考中、一時停止中、確認待ちのときは消灯します';
+
+  @override
   String get phoneSystemIsland => 'システムのアイランドに表示';
 
   @override
   String get phoneSystemIslandHint =>
-      'Android 16 ライブアップデートや HyperOS フォーカス通知対応端末（Xiaomi、OPPO/OnePlus/realme、Honor、Pixel、Samsung など）で、フローティングバーの代わりにシステムのアイランドやステータスバーカプセルを使用します';
+      'Android 16 ライブアップデートまたは HyperOS フォーカス通知で、システムのアイランドやチップを使います。vivo OriginOS などでの表示位置はシステムが決めます。';
+
+  @override
+  String get phoneCheckLiveSettings => 'ライブアクティビティの設定を確認';
 
   @override
   String get phoneSystemIslandOff => '通知設定で先に「ライブアクティビティ」をオンにしてください。オフの間はフローティングバーが表示されます';
@@ -21061,6 +22668,12 @@ class L10nJa extends L10n {
 
   @override
   String get phoneDeveloperOptions => '開発者向けオプション';
+
+  @override
+  String get phoneStartupTimeout => 'ローカルエンジンの起動タイムアウト';
+
+  @override
+  String get phoneStartupTimeoutHint => '次回起動時から接続情報を待つ時間です。起動に時間がかかる場合は延長できます。既定は 3 分です。';
 
   @override
   String get phoneDirectEngine => 'ローカルエンジンを直接起動';
@@ -21183,7 +22796,7 @@ class L10nJa extends L10n {
   String get phonePreviewOff => 'タスクが終了したか、プレビューがオフです';
 
   @override
-  String get phonePreviewUnavailable => '現在プレビューできないか、画面が保護されています';
+  String get phonePreviewUnavailable => '現在プレビューできません';
 
   @override
   String get phonePreviewWaiting => 'バックグラウンド画面の新しい映像を待機中';
@@ -21218,7 +22831,7 @@ class L10nJa extends L10n {
   String get phoneTaskDrainingHint => '直前の操作の終了とバックグラウンド画面のクリーンアップを待機中です。';
 
   @override
-  String get phoneTaskCleanupFailedHint => 'バックグラウンド画面のクリーンアップを確認できなかったため、スマホ操作を一時ロックしています。';
+  String get phoneTaskCleanupFailedHint => '解放を確認できません。同じリソースを使うタスクは待機します。';
 
   @override
   String phoneFinishingTask(int task) {
@@ -21358,10 +22971,14 @@ class L10nJa extends L10n {
       'identity': '元の実行またはチャンネルの識別子が変化しました。',
       'invalid': 'リクエストまたは結果を検証できませんでした。',
       'display': '一時ディスプレイを確認できませんでした。',
+      'input_window': 'タッチを受け取るテスト画面が準備中か、すでに閉じていたため、タッチの到達を確認できませんでした。',
       'input': '入力の到達を確認できませんでした。送信済み入力は再送しません。',
       'cleanup': 'リソースのクリーンアップを確認できませんでした。チャンネルを再接続して確認してください。',
       'denied': 'システムによって操作が拒否されました。',
       'timeout': 'タイムアウトしました。送信済み処理は完了している場合があります。',
+      'foreground': 'チェックはフォアグラウンドで開始してください。この画面に戻り、もう一度お試しください。',
+      'receiver': '画面の消灯を検知できないため、チェックを開始できませんでした。アプリを開き直してお試しください。',
+      'channel': '選択したチャンネルで確認できませんでした。「邪魔しないモード」で接続を確認してください。',
       'unavailable': '端末の状態または選択チャンネルが利用できません。',
       'target_unavailable': '固定ターゲットを確認できませんでした。クリーンアップ後に再試行してください。',
       'target_changed': '元のターゲットが変化しました。クリーンアップのみ続行してください。',
@@ -21583,7 +23200,7 @@ class L10nJa extends L10n {
   String get phoneIosServiceHint => '許可後にオンデマンドで起動し、タスク完了時に自動停止するため、システムの「Automation Running」表示も消えます。';
 
   @override
-  String get phoneIosSetupHint => 'LocalDevVPN の接続を維持し、初回利用時に 30分間の操作を許可してください。';
+  String get phoneIosSetupHint => 'ループバック VPN の接続を維持し、初回利用時に 30分間の操作を許可してください。';
 
   @override
   String get phoneIosReturnHint => 'タスク完了後に現在のチャットへ戻り、スマホ操作サービスを停止します。';
@@ -21617,6 +23234,134 @@ class L10nJa extends L10n {
   @override
   String get phoneShellPermissions => 'ターミナル権限';
 
+  String get phoneRuntimeUpgradeObservationFailed =>
+      '旧エンジンの終了を確認できないため、更新を一時停止しました。端末を再起動してから再試行し、解決しない場合は診断情報をエクスポートしてください。環境のリセットやアプリのアンインストールはお控えください。';
+
+  @override
+  String get phoneEngineUpdateHint => '端末の DSH はアプリと一緒に更新されます。変更点はリリースノートで確認できます。';
+
+  @override
+  String get phoneEngineBundledVersion => '内蔵バージョン';
+
+  @override
+  String get phoneScreenshotLabelsTitle => 'スクリーンショットに要素番号を表示';
+
+  @override
+  String get phoneScreenshotLabelsSummary => 'オフにするとメイン画面の画像に枠や番号を表示しません。テキスト一覧の番号と個人情報のマスクは維持されます。';
+
+  @override
+  String get phoneSelfCheckNoReport => 'まだ結果がありません。「チェック開始」をタップしてからレポートを保存してください。';
+
+  @override
+  String get phoneDirectSyscallFilter => '直接起動に必要なシステムコールがブロックされたため（SIGSYS）、互換起動に戻しました。';
+
+  @override
+  String get phoneControlBridgeUnavailable => 'スマホ操作はローカルエンジンに接続されていません';
+
+  @override
+  String get phoneScreenNoControlsHint =>
+      'ユーザー補助で読める操作項目が見つかりません。文字認識でテキストだけが得られる場合もあります。他の通常の画面でも同じ場合は、ペンなど他のユーザー補助サービスが影響していないか確認してください。';
+
+  @override
+  String get phoneChatAccessibilityNeeded => '画面を読み取るには、ユーザー補助の設定で「DSH スマホ操作」をオンにしてください。';
+
+  @override
+  String get phoneParkedDisplay => 'タスク終了後に保持されたバックグラウンド画面';
+
+  @override
+  String get phoneParkedDisplayCloseHint => 'このバックグラウンド画面を閉じて解放します。未保存の内容は失われることがあります。アプリは強制停止しません。';
+
+  @override
+  String get phoneRestrictedXiaomiTry => '「ユーザー補助 → ダウンロードしたアプリ」で「DSH スマホ操作」をタップし、制限の通知を確認してからアプリ情報を開きます。';
+
+  @override
+  String get phoneRestrictedXiaomiPermissions => '「権限の管理」を開き、右上の ⋮ から「アプリによる権限の取得を許可」を選びます。';
+
+  @override
+  String get phoneAppRulesMessaging => 'メッセージアプリを選択';
+
+  @override
+  String get phoneControlAccessLost => 'システムのセキュリティ通知を確認してから、ユーザー補助のスイッチを確認してください。';
+
+  @override
+  String get phoneControlAccessUnknown => 'ユーザー補助の状態を一時的に確認できません';
+
+  @override
+  String get phonePreviewProtected => '保護された画面はプレビューできません。スマートフォンで確認してください。';
+
+  @override
+  String get phoneDndStatusUnavailable => 'バックグラウンド画面の状態を確認できません';
+
+  @override
+  String get phoneTaskStoppedScreenOff => '画面がオフになり、操作が中断されました。';
+
+  @override
+  String get phoneTaskStoppedEnvironment => '端末の状態が変化し、操作が中断されました。';
+
+  @override
+  String get phoneActionLogUnavailable => '操作履歴を読み込めません';
+
+  @override
+  String get phonePreviewBlackFrame => '画面がほぼ真っ暗です。新しい映像を待っています。';
+
+  @override
+  String get phonePreviewFrameTooLarge => '画像が大きすぎるため、このフレームをスキップしました。';
+
+  @override
+  String get phonePreviewCaptureFailed => 'バックグラウンド画面を取得できません。端末でタスクの進行状況を確認してください。';
+
+  @override
+  String get phoneControlCheckNotifications => 'スマホ操作の確認通知を確認してください';
+
+  @override
+  String get phoneSelfCheckProbeSendFailed => 'テスト用のタップを送信できませんでした。バックグラウンド画面でアプリが開いても、タップできるとは限りません。';
+
+  @override
+  String get phoneSelfCheckProbeNoReceipt => 'テスト用のタップを送信しましたが、受信を確認できませんでした。重複を避けるため、もう一度タップする前に操作結果を確認してください。';
+
+  @override
+  String get phonePreviewHd => '高画質プレビュー';
+
+  @override
+  String get phonePreviewHdDescription => 'アプリ内で最大 540 × 1200 で表示します。電池の消費量が増えることがあります。大きすぎるフレームは画質を下げて表示します。';
+
+  @override
+  String get phoneOperatorReviewProvider =>
+      '選択中のカスタムモデルを利用できません。この端末のプロバイダーを確認してください。URL、プロトコル、ヘッダーの変更後はこの端末で API キーを再入力して保存してください。';
+
+  @override
+  String get phoneAdbPortInputHint => 'IP:ポートを貼り付けるとポートのみ使用';
+
+  @override
+  String get phoneDndRouting => 'バックグラウンド画面を指定しないと、メイン画面が使われる場合があります。';
+
+  @override
+  String get phoneTaskStoppedAccessibility => 'ユーザー補助の接続が切れました。サービスの接続を確認してください。';
+
+  @override
+  String get phoneSelfCheckProbeStartFailed => '一時バックグラウンド画面でテストウィンドウの起動を確認できず、テスト用のタッチは送信されていません。';
+
+  @override
+  String get phoneSelfCheckProbeScope => 'この確認の対象はバックグラウンド画面だけです。メイン画面のタップは別途確認してください。';
+
+  @override
+  String get phoneViewportDevice => 'メイン画面に合わせる';
+
+  @override
+  String get phoneViewportDeviceHint => '作成時のメイン画面のサイズと密度を使います。大画面は縮小します。サービスが古い場合は更新して再接続するか、縦画面を選んでください。';
+
+  @override
+  String get phoneViewportDeviceLandscape => 'メイン画面の比率で横向き';
+
+  @override
+  String get phoneRemoteAutoStartHint => 'リモートホストへの再接続時は、通常はローカルエンジンを起動しません。オンにすると両方を起動します。';
+
+  @override
+  String get phoneActionCursor => '操作カーソル';
+
+  @override
+  String get phoneActionCursorHint => 'メイン画面で AI がタップ、長押し、スワイプする位置を表示';
+
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
 
@@ -21647,7 +23392,7 @@ class L10nJa extends L10n {
   String get phoneBackgroundOpenSettings => 'システム設定を開く';
 
   @override
-  String get phoneBackgroundNotificationBlocked => 'スマホ操作の通知でポップアップ表示を許可してください';
+  String get phoneBackgroundNotificationBlocked => 'アプリの通知はオンです。「スマホ操作の承認」のポップアップを許可してください。';
 
   @override
   String get phonePrivilegedUpgrade => 'このバージョンではこの特権チャンネルに対応していません。DSH Go を更新してください。';
@@ -21794,7 +23539,7 @@ class L10nJa extends L10n {
   String get phoneSkillsLearn => '成功した操作から学習';
 
   @override
-  String get phoneSkillsLearnHint => 'スマホ操作でうまくいった手順をスキル下書きとして提案し、承認したものだけ使用します';
+  String get phoneSkillsLearnHint => '再利用できる操作をスキルの下書きにします。承認したものだけを使います。';
 
   @override
   String get phoneSkillsLearnOffHint => 'オフの間は新しい下書きを作りません（承認済みのスキルは引き続き利用可能）';
@@ -21811,7 +23556,34 @@ class L10nJa extends L10n {
   String get phoneSkillsTabDraftsNone => '確認待ち';
 
   @override
-  String get phoneSkillsEmpty => 'まだ習得したスキルがありません。スマホ操作でタスクを完了すると、DSH がスキル下書きを作成して承認を求めます。';
+  String get phoneSkillsEmpty => 'まだスキルがありません。スマホ操作が終わったら、確認待ちの下書きがあるか確認できます。';
+
+  @override
+  String get phoneSkillsRecentSkip => 'この端末で最後に下書きを見送った記録';
+
+  @override
+  String get phoneSkillsSkipGoal => 'タスクの目的を確認できませんでした。次は目的を直接伝えてください。';
+
+  @override
+  String get phoneSkillsSkipOutcome => 'タスクが正常に終了しなかったか、最終回答がありませんでした。';
+
+  @override
+  String get phoneSkillsSkipActions => '利用できる操作記録が不足しています。最近の操作すべてが学習対象になるわけではありません。';
+
+  @override
+  String get phoneSkillsSkipModel => 'モデルから利用できる下書きが返されませんでした。';
+
+  @override
+  String get phoneSkillsSkipExisting => '既存のスキルを使ったため、新しい下書きは作成されませんでした。';
+
+  @override
+  String get phoneSkillsSkipProvider => 'タスクと同じモデルとプロバイダーを利用できませんでした。';
+
+  @override
+  String get phoneSkillsSkipOff => 'その時点でスマホ操作または学習がオフでした。';
+
+  @override
+  String get phoneSkillsSkipFailed => '下書きの作成または保存に失敗しました。診断でエンジンログを確認してください。';
 
   @override
   String get phoneSkillsDraftsEmpty => '確認待ちの下書きはありません';
@@ -22273,7 +24045,7 @@ class L10nJa extends L10n {
   String get phoneUnlockOwnApp => 'DSH Go 自身';
 
   @override
-  String get phoneUnlockOwnAppHint => 'DSH Go の画面を読み取り・開く';
+  String get phoneUnlockOwnAppHint => '読み取り専用。タップ、スクロール、入力は不可';
 
   @override
   String get phoneUnlockBusy => 'タスク実行中は有効にできません。終了後にお試しください';
@@ -22348,7 +24120,7 @@ class L10nJa extends L10n {
   String get phoneUnlockSecretsRisk2 => '意図しない決済や送金が完了してしまう恐れがあります';
 
   @override
-  String get phoneUnlockOwnAppCan1 => 'DSH Go のページを開く（タップや入力は引き続き禁止）';
+  String get phoneUnlockOwnAppCan1 => 'DSH Go の画面を開けます。タップ、スクロール、入力はできません';
 
   @override
   String get phoneUnlockOwnAppCan2 => 'DSH Go 画面上のチャットや設定を読み取る';
@@ -22539,6 +24311,12 @@ class L10nJa extends L10n {
   String get pluginConfigNameRalphTools => 'Ralph ツール';
 
   @override
+  String get pluginConfigShortcut => 'プラグインの設定';
+
+  @override
+  String get pluginConfigRelayHint => 'ホストのウェブ版ホームが開きます。プラグイン一覧から選択してください。';
+
+  @override
   String get plugInputRequired => 'この項目を入力してください';
 
   @override
@@ -22655,6 +24433,15 @@ class L10nJa extends L10n {
 
   @override
   String get seamsDetailPage => 'プラグイン詳細拡張';
+
+  @override
+  String get seamsChatPages => '会話にウェブプラグインを表示';
+
+  @override
+  String get seamsChatPagesNote => 'オフにすると、チャットと会話の詳細でウェブ項目を非表示にします。他のページでは引き続き利用できます。';
+
+  @override
+  String get seamsOpenPluginPages => 'プラグインページを見る';
 
   @override
   String get pluginsOperationHostChanged => 'ホストが切り替わったため実行されませんでした';
@@ -23227,6 +25014,9 @@ class L10nJa extends L10n {
 
   @override
   String get pluginsSafeModeOperationsBlocked => 'セーフモードではプラグインのインストールやアンインストールはできません';
+
+  @override
+  String get pluginsRemoteNativeHint => 'DSH Remote のチャットには、プラグインのネイティブボタンやサブエージェントの状態は表示されません。ホストのデスクトップアプリで確認できます。';
 
   @override
   String pluginsRelayToggleOnly(String host) {
@@ -24022,6 +25812,16 @@ class L10nJa extends L10n {
   String get connectorsStateCredentials => '認証情報が不足しています';
 
   @override
+  String get pluginsRestartHelp => '再起動の方法';
+
+  @override
+  String get pluginsRemoteRestartHelp =>
+      'この DSH はアプリの管理対象外のため、自動的には再起動されません。作業を保存し、他の利用者がいないことを確認してください。\n\nデスクトップアプリは完全に終了してから開き直します。端末から起動した場合は元の端末で Ctrl+C を押し、終了後に元のコマンド（例 dsh web）を同じオプションで実行します。システムサービスの場合はサービス管理画面で再起動してください。\n\nホストの準備ができたら再接続します。';
+
+  @override
+  String get pluginsRestartPending => '再起動待ち';
+
+  @override
   String get plugslotsSurfaceComposerTools => 'プラスパネル';
 
   @override
@@ -24105,6 +25905,12 @@ class L10nJa extends L10n {
   String plugslotsFailed(String plugin) {
     return '「$plugin」でエラーが発生しました';
   }
+
+  @override
+  String get plugslotsNewCommandTitle => '新しいチャットでこのコマンドを実行しますか？';
+
+  @override
+  String get plugslotsNewCommandRun => '作成して実行';
 
   @override
   String get plugslotsNeedsChat => '先にチャットを開いてください';
@@ -24332,6 +26138,9 @@ class L10nJa extends L10n {
   String plugslotsChatWebFrom(String names) {
     return 'Web プラグイン · $names';
   }
+
+  @override
+  String get plugslotsDraftPreserved => '下書きを置き換えず、現在の文章を残しました。';
 
   @override
   String get plugViewInvalid => 'プラグインビューにエラーがあります';
@@ -24665,6 +26474,21 @@ class L10nJa extends L10n {
   String get readListFailed => '未更新 · 前回の結果';
 
   @override
+  String get remoteAttentionTitle => 'リモート受信トレイ';
+
+  @override
+  String get remoteAttentionRead => '既読にする';
+
+  @override
+  String get remoteAttentionEmpty => 'このホストに保留中のセッションはありません';
+
+  @override
+  String get remoteAttentionChanged => '接続が変わりました。チャット一覧から受信トレイを開き直してください。';
+
+  @override
+  String get remoteAttentionPending => '待機中';
+
+  @override
   String get remoteDshMode => 'インスタンス管理';
 
   @override
@@ -24680,7 +26504,7 @@ class L10nJa extends L10n {
   String get remoteManagedHelp => 'アプリ管理の DSH を自動起動または再利用します。再利用できない既存インスタンスを自動で置き換えることはありません。';
 
   @override
-  String get remoteAttachOnlyHelp => 'リモートの 127.0.0.1 の指定ポートへ転送のみ行い、DSH の起動・停止・再起動は行いません。';
+  String get remoteAttachOnlyHelp => 'SSH 経由で指定した DSH のアドレスとポートに転送します。DSH の起動、停止、再起動は行いません。';
 
   @override
   String get remoteAgentsOnlyConnected => 'SSH 接続済み（Agent のみ）';
@@ -24690,6 +26514,21 @@ class L10nJa extends L10n {
 
   @override
   String get remoteDshToken => 'DSH ログイントークン';
+
+  @override
+  String get remoteTokenManual => '手動入力';
+
+  @override
+  String get remoteTokenFile => 'リモートファイル';
+
+  @override
+  String get remoteTokenFileRequired => 'リモートのトークンファイルのパスを入力してください。';
+
+  @override
+  String get remoteTokenFileHelp => 'SSH ホスト上のパスを入力します。接続時に SFTP でトークンを 1 行読み、端末にはパスだけを保存します。ファイルはホスト側で更新してください。';
+
+  @override
+  String get remoteErrAttachTokenFile => 'リモートのログイントークンを読み取れません。SFTP、ファイルパス、読み取り権限を確認し、トークンだけを 1 行で保存してください。';
 
   @override
   String get remoteDshTokenHelp => '既存インスタンスの起動リンクに含まれる token を入力してください。この端末の安全な領域にのみ保存されます。';
@@ -24815,6 +26654,9 @@ class L10nJa extends L10n {
   String get remoteErrHostUnreachable => 'リモートホストに接続できませんでした';
 
   @override
+  String get remoteErrTlsHandshake => 'TLS ハンドシェイクに失敗しました。サーバーのアドレスと HTTPS の設定を確認してください。';
+
+  @override
   String get remoteErrRemoteConnection => 'リモート接続に失敗しました';
 
   @override
@@ -24853,6 +26695,9 @@ class L10nJa extends L10n {
 
   @override
   String get remoteErrDshStartTimeout => 'リモート DSH の起動がタイムアウトしました';
+
+  @override
+  String get remoteErrDshLaunchPending => 'リモートの管理対象 DSH は実行中ですが、接続先がまだわかりません。少し待つか起動ログを確認してください。';
 
   @override
   String get remoteErrDshExited => 'リモート DSH が起動直後に終了しました';
@@ -25598,7 +27443,9 @@ class L10nJa extends L10n {
   String get remoteNoHosts => 'ホストはまだありません';
 
   @override
-  String get remoteRelaySetupHelp => 'ホストの DSH に Remote プラグインをインストールしてログインしてください';
+  String remoteRelaySetupHelp(String packageName) {
+    return 'ホストの DSH プラグイン管理で npm から $packageName をインストールし、同じアカウントでログインします。';
+  }
 
   @override
   String get remoteRelaySignOutTitle => 'DSH Remote からログアウトしますか？';
@@ -25610,7 +27457,9 @@ class L10nJa extends L10n {
   String get remoteRelaySignInTitle => 'DSH Remote にログイン';
 
   @override
-  String get remoteRelaySignInHelp => 'DSH Remote アカウントで複数パソコンをネットワーク越しに同期（任意）';
+  String remoteRelaySignInHelp(String packageName) {
+    return '別のネットワークから会話を続けるには、パソコンの DSH に $packageName をインストールします。';
+  }
 
   @override
   String get remoteBrowserSignIn => 'ブラウザでログイン';
@@ -25851,6 +27700,12 @@ class L10nJa extends L10n {
   String get remoteDirectoryRecent => '最近';
 
   @override
+  String get remoteDirectoryPathHint => 'D:/work または /home/me';
+
+  @override
+  String get remoteDirectoryDriveHelp => '任意のフォルダから参照できます。Windows では D:/ と入力して「移動」を押すと、D ドライブのルートが開きます。';
+
+  @override
   String get remoteDirectoryEnterPath => 'パスを入力';
 
   @override
@@ -25970,7 +27825,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get remoteDirectoryInvalidName => '名前に「/」は使えません';
+  String get remoteDirectoryInvalidName => 'フォルダー名に / や \\ は使えません';
 
   @override
   String get remoteWorkspaceErrNameConflict => '同名のワークスペースがすでに存在します';
@@ -26106,6 +27961,27 @@ class L10nJa extends L10n {
   String get remoteNetworkDetails => 'ネットワーク詳細';
 
   @override
+  String get remoteTransportTitle => 'DSH Remote の接続方式';
+
+  @override
+  String get remoteTransportAuto => '自動';
+
+  @override
+  String get remoteTransportTurn => 'TURN 優先';
+
+  @override
+  String get remoteTransportRelay => 'Relay のみ';
+
+  @override
+  String get remoteTransportAutoHint => '次回は直接接続、TURN、Relay の順に試します。';
+
+  @override
+  String get remoteTransportTurnHint => '次回は直接接続をスキップし、TURN → Relay の順に試します。';
+
+  @override
+  String get remoteTransportRelayHint => '次回は Relay のみを使用します。';
+
+  @override
   String get remoteNetworkAutomatic => 'LAN → P2P → TURN → Relay の順で自動試行し、通信はすべてエンドツーエンドで暗号化されます。';
 
   @override
@@ -26237,6 +28113,15 @@ class L10nJa extends L10n {
 
   @override
   String get devicesThisDevice => 'この端末';
+
+  @override
+  String get devicesSignOutBlocked => 'この接続ではリモートログアウトができません。ログイン済みの別の端末で操作してください。';
+
+  @override
+  String get devicesReadOnly => 'ホストがこの端末を認識できないため、一覧は読み取り専用です。ログイン済みの別の端末で操作してください。';
+
+  @override
+  String get devicesCurrentHint => 'ここではこの端末をログアウトできません。DSH Remote では「リモートホスト」のアカウントカードからログアウトするか、別の端末で操作してください。';
 
   @override
   String get devicesOnline => 'オンライン';
@@ -26526,6 +28411,12 @@ class L10nJa extends L10n {
   String get remoteSshJoinHiveHelp => 'ホストを切り替えずにハイブからこのホストのエージェントを直接呼び出せます';
 
   @override
+  String get remoteHostAlias => 'ホストの別名を設定';
+
+  @override
+  String get remoteHostAliasHint => 'この端末でのみ表示されます。空欄にすると元の名前に戻ります。';
+
+  @override
   String get remoteRemoveHost => 'ホストを削除';
 
   @override
@@ -26546,6 +28437,185 @@ class L10nJa extends L10n {
 
   @override
   String get remoteOpenConsoleShort => 'Web コンソール';
+
+  @override
+  String get remotePasteSsh => 'SSH アドレスを貼り付け';
+
+  @override
+  String get remoteSshPasteFormat => 'パスワードを含めずに user@host:2222 または ssh -p 2222 user@host を貼り付けてください。';
+
+  @override
+  String get remoteTransportSkipTurn => 'TURN なし';
+
+  @override
+  String get remoteTransportSkipTurnHint => '次回は LAN または P2P で直接接続を試し、失敗したら Relay を使用します。';
+
+  @override
+  String get remoteCellularRelay => 'モバイル通信では Relay のみ使用';
+
+  @override
+  String get remoteCellularRelayHint => '次回からモバイル通信では直接接続と TURN をスキップします。Wi-Fi と有線 LAN では選択した接続方式を使います。';
+
+  @override
+  String get remoteSshNoCredentials => 'なし';
+
+  @override
+  String get remoteSshNoCredentialsHelp => 'ユーザー名だけでログインできるサーバー専用です。保存すると、このホストの SSH パスワードと秘密鍵が削除されます。';
+
+  @override
+  String get remoteSshCredentialsRequired => 'このサーバーには SSH 認証が必要です。パスワードか秘密鍵を選んでください。';
+
+  @override
+  String get remoteDshHost => 'リモート DSH アドレス';
+
+  @override
+  String get remoteDshHostHint => 'SSH ホストからこのアドレスに HTTP でログイントークンを送信します。信頼できるネットワーク上の DSH のみ使用してください。';
+
+  @override
+  String get remoteDirectServers => 'サーバーに直接接続';
+
+  @override
+  String get remoteDirectAdd => '直結サーバーを追加';
+
+  @override
+  String get remoteDirectIntro => 'DSH Web のアドレスとログイントークンを使って、SSH や中継なしで接続します。';
+
+  @override
+  String get remoteDirectAddress => '認証情報、クエリ、フラグメントのない HTTPS URL を入力してください。ループバックでは HTTP も使えます。';
+
+  @override
+  String get remoteDirectTokenHint => 'トークンをこのアドレスに送信し、セッションだけを安全に保存します。信頼できるサーバーを指定してください。';
+
+  @override
+  String get remoteDirectExpired => '直結セッションが切れました。ホストの編集でログイントークンを再入力してください。';
+
+  @override
+  String get remoteDirectRemove => 'この端末から接続設定とセッションだけを削除します。サーバーのデータは残ります。';
+
+  @override
+  String get remoteDirectNative => '直結サーバーはネイティブモードで利用できます。';
+
+  @override
+  String get remoteDirectSave => 'ログインして接続';
+
+  @override
+  String get remotePasteDshLink => '起動リンクを貼り付け';
+
+  @override
+  String get remotePasteDshSshError => 'DSH Web の HTTP 起動 URL を貼り付けてください。HTTPS はサーバーへの直接接続で使えます。';
+
+  @override
+  String get remoteWorkspacePathTree => 'フォルダ別に表示';
+
+  @override
+  String get remoteWorkspaceManualGroups => 'グループ別に表示';
+
+  @override
+  String get remoteRetainSsh => 'SSH 接続を維持';
+
+  @override
+  String get remoteRetainSshHint => 'ホストを切り替えるときに既存の SSH 接続を再利用します。バックグラウンドで 5 分経つと未使用の接続を閉じます。';
+
+  @override
+  String get remoteSshReleased => '切断済み';
+
+  @override
+  String get remoteNetworkLastError => '前回のエラー';
+
+  @override
+  String get remoteNetworkNextRetry => '次の再試行';
+
+  @override
+  String get remoteStopManaged => '管理対象の DSH を停止';
+
+  @override
+  String get remoteStopManagedWarning => 'SSH を切断し、このホストでアプリが起動した DSH を停止します。他のクライアント、進行中の会話や転送も中断します。再接続すると起動できます。';
+
+  @override
+  String get remoteManagedStopped => '管理対象の DSH を停止しました';
+
+  @override
+  String get remoteManagedStopFailed => '管理対象の DSH の停止を確認できませんでした。ホストでプロセスを確認してください。';
+
+  @override
+  String get remoteTmuxStartHelp => '管理モードではフォアグラウンドで動くコマンドが必要です。ホストの tmux で DSH を起動し、「既存 DSH」を選んで起動リンクを貼り付けてください。';
+
+  @override
+  String get remoteManagedRestartConfirm =>
+      'このアプリがホストで起動した DSH を停止して再起動します。他の端末の会話やファイル転送も中断する可能性があります。利用者がいないことを確認してください。再接続後も今の会話が選択されます。';
+
+  @override
+  String get remoteManagedRestarting => 'リモートの DSH を再起動しています。再接続後にメッセージを送信できます。';
+
+  @override
+  String get remoteManagedRestarted => 'リモートの DSH を再起動し、再接続しました。';
+
+  @override
+  String get remoteManagedRestartFailed => 'リモートの DSH を再起動できませんでした。「リモートホスト」で接続を確認し、再試行してください。';
+
+  @override
+  String get remoteManagedRestartChanged => 'ホストまたは接続が変わったため再起動を中断しました。接続先を確認してから再接続してください。';
+
+  @override
+  String remoteWindowsJobHint(String command, String mode) {
+    return 'Windows でコマンドツールを起動できませんでした。他の利用者がいないことを確認し、マネージド DSH を停止してから Windows のデスクトップ端末で次のコマンドを実行してみてください。\n$command\n端末を開いたまま、SSH ホストの設定で「$mode」を選び、起動 URL を貼り付けて再試行してください。';
+  }
+
+  @override
+  String get remoteNetworkDirectDetails => '直接接続の詳細';
+
+  @override
+  String get remoteNetworkDirectExplain => '接続要求からの経過時間です。ローカルアドレスを交換しても直接接続できない場合があります。';
+
+  @override
+  String get remoteNetworkAccepted => '要求の受理';
+
+  @override
+  String get remoteNetworkOffer => 'Offer 送信';
+
+  @override
+  String get remoteNetworkAnswer => 'Answer 受信';
+
+  @override
+  String get remoteNetworkLocalCandidate => '自端末の host 候補を送信';
+
+  @override
+  String get remoteNetworkRemoteCandidate => '相手の host 候補を受信';
+
+  @override
+  String get remoteNetworkNotObserved => '未確認';
+
+  @override
+  String get remoteNetworkIceLookup => 'ICE サーバー取得時間';
+
+  @override
+  String get remoteNetworkDirectBudget => '直接接続のタイムアウト';
+
+  @override
+  String get remoteWorkspaceTree => 'プロジェクトツリー';
+
+  @override
+  String get remoteWorkspaceNewSubgroup => 'サブグループを作成';
+
+  @override
+  String get remoteSshSingleHostBlock =>
+      'HostName、User、Port、IdentityFile を含む単一の Host ブロックを貼り付けてください。ワイルドカード、ProxyJump、ProxyCommand には対応していません。';
+
+  @override
+  String get remoteSshChooseKeyHere => 'SSH アドレスを入力しました。IdentityFile は元の端末のパスです。この端末で秘密鍵を選んでください。';
+
+  @override
+  String get remoteNetworkWifiRetry => 'ホストと同じ Wi-Fi に戻ったら、「再接続」で直接接続を再試行できます。現在の接続は一時的に中断します。';
+
+  @override
+  String get remoteSshCredentialsReadFailed => 'このホストのログイン情報を読み取れませんでした。';
+
+  @override
+  String get remoteSshReenter => '認証情報を再入力';
+
+  @override
+  String get remoteSshReenterHint =>
+      '再読み込みして、読み取れた情報を保持します。鍵のパスフレーズなど残りの情報を再入力してください。保存すると、読み取れず空欄のままの項目は削除されます。編集をキャンセルすれば、保存済みの情報は変わりません。';
 
   @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';
@@ -26977,7 +29047,7 @@ class L10nJa extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'AIが開始したコマンドはUID 0で実行され、あらゆるシステムファイルを変更できます。既定では1つずつ確認が必要ですが、「常に許可」では確認しません。実行前に内容をよく読んでください。';
+
 
   @override
   String get androidShellRootRiskAction => 'Root を使う';
@@ -27046,11 +29116,15 @@ class L10nJa extends L10n {
 
   @override
   String get phoneRuntimeUpgradeBase =>
-      '新しいエンジンと現在のLinux環境に互換性がない可能性があるため、更新を一時停止しました。既存の環境やツールはすべてそのまま残っています。\n\n先に完全バックアップを作成したうえでメンテナーに移行方法を相談してください。アプリのリセットやアンインストールは行わないでください。';
+      '新しいエンジンと現在の Linux 環境の互換性を確認できなかったため、更新を一時停止しました。\n\n完全なバックアップを作成し、環境と移行方法についてメンテナーにご相談ください。アプリのリセットやアンインストールは行わないでください。';
 
   @override
   String get phoneRuntimeUpgradeManifest =>
       'ランタイム更新マニフェストの検証に失敗したため、更新を一時停止しました。元の環境は無事です。インストールパッケージを確認のうえメンテナーに連絡し、環境はリセットしないでください。';
+
+  @override
+  String get phoneRuntimeArchiveExtract =>
+      '同梱のランタイムを展開できませんでした。公式リリースページから新しいインストーラーをダウンロードし、上書きインストールしてください。アプリの削除や環境のリセットは不要です。';
 
   @override
   String get phoneRuntimeUpgradeInterrupted =>
@@ -27142,6 +29216,15 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwEngine => 'エンジン,実行環境,起動,停止,再起動,DSH';
+
+  @override
+  String get searchKwEngineHeapCap => '低メモリ,ヒープサイズ,メモリ上限,Node';
+
+  @override
+  String get searchKwReleaseEngine => 'メモリ解放,エンジン停止,ローカルエンジンを終了';
+
+  @override
+  String get searchKwSidebarBrowser => 'サイドバー,ブラウザ,URLを開く,アプリ内ブラウザ';
 
   @override
   String get searchKwBackground => 'バックグラウンド,常駐,バッテリー最適化,自動起動,タスクキル,省電力';
@@ -27250,6 +29333,9 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwStar => 'GitHub,スター,Star';
+
+  @override
+  String get searchKwContributors => '作者,開発者,謝辞,GitHub';
 
   @override
   String get searchKwLicenses => 'ライセンス,オープンソース,License';
@@ -27417,6 +29503,9 @@ class L10nJa extends L10n {
   String get searchCommon => 'よく使う設定';
 
   @override
+  String get searchClearHistory => '検索履歴を消去';
+
+  @override
   String get searchRecent => '最近';
 
   @override
@@ -27474,6 +29563,15 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwAgentChannels => 'カスタムチャンネル,サードパーティチャンネル,リレー,APIキー,公式ログイン,OAuth,ローカルゲートウェイ,チャンネル切替';
+
+  @override
+  String get searchKwMoveDevice => '機種変更,新しいスマホ,データ移行';
+
+  @override
+  String get searchKwHideReplyFork => '分岐を隠す,会話を分岐,返信ボタン,その他のメニュー';
+
+  @override
+  String get searchKwHideReplyRegenerate => '再生成を隠す,再回答,やり直す,返信ボタン,その他のメニュー';
 
   @override
   String get selfUpdateTransport => 'インストール経路';
@@ -27671,6 +29769,39 @@ class L10nJa extends L10n {
   String get backupDeleteConfirm => 'このスマホ上のバックアップと復元記録を削除しますか？ホスト上の元のチャットには影響しません。';
 
   @override
+  String get backupOnlyNew => '新しいメッセージのないバックアップ済みのチャットをスキップ';
+
+  @override
+  String get backupNoNewMessages => '選択したチャットのバックアップは最新です。';
+
+  @override
+  String get backupOfflineTitle => 'オフラインの会話';
+
+  @override
+  String get backupOfflineSave => 'オフラインの会話を保存・更新';
+
+  @override
+  String get backupOfflineHint => '会話を1つ選ぶと、質問と回答のテキストだけをこの端末に暗号化して保存します。パソコンの電源を切っても読め、再接続後に手動で更新できます。';
+
+  @override
+  String get backupOfflineDelete => 'この端末のオフラインコピーを削除しますか？ホストの会話は残ります。';
+
+  @override
+  String get backupOfflineUpdated => 'オフラインの会話は最新です。';
+
+  @override
+  String get backupOfflineFailed => 'オフラインコピーを読めません。元のホストに再接続して更新してください。';
+
+  @override
+  String get backupOfflineSearch => '質問と回答を検索';
+
+  @override
+  String get backupOfflineNoMatch => '一致するメッセージがありません';
+
+  @override
+  String get backupOfflineAssistant => 'アシスタント';
+
+  @override
   String get shellDeletePermanently => '完全に削除';
 
   @override
@@ -27719,7 +29850,7 @@ class L10nJa extends L10n {
   String get shellDeleteRunning => '先に実行中のタスク（アクティブな処理やスケジュールタスクを含む）を停止してください。';
 
   @override
-  String get shellDeleteRelated => 'このチャットにはスケジュールタスクが残っているため、ホストが削除をブロックしました。';
+  String get shellDeleteRelated => '関連するスケジュールを確認して一覧を更新してください。サブエージェントのチャットは親チャットと一緒にのみ削除できます。';
 
   @override
   String get shellDeleteWriterHeld => '別のプロセスがこのチャットを使用中です。そちらを閉じてから再試行してください。';
@@ -27744,6 +29875,24 @@ class L10nJa extends L10n {
 
   @override
   String get shellDeleteFailed => 'ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。';
+
+  @override
+  String get shellDeleteStorageFull => 'ホストの空き容量が不足しています。空き容量を確保してからチャット一覧を更新し、削除結果を確認してください。';
+
+  @override
+  String get shellDeleteStorageDenied => 'ホストのストレージが読み取り専用か、アクセスが拒否されました。書き込み権限を確認してからチャット一覧を更新し、削除結果を確認してください。';
+
+  @override
+  String get shellDeleteOtherVersions => '同じグループの他のバージョンも削除';
+
+  @override
+  String get shellDeleteSchedule => '関連する定期タスクを削除してから、もう一度削除してください。';
+
+  @override
+  String get shellDeleteSubagent => 'これはサブエージェントの会話です。親の会話と一緒に削除されます。';
+
+  @override
+  String get shellDeleteGoal => 'この会話またはサブエージェントに進行中の目標があります。目標を終了してからもう一度お試しください。';
 
   @override
   String get setupAppearanceTitle => '外観を選択';
@@ -27793,6 +29942,13 @@ class L10nJa extends L10n {
 
   @override
   String get shellSaveTryAgain => '保存できませんでした。もう一度お試しください';
+
+  @override
+  String get shellLinuxKeyringUnavailable =>
+      'システムのキーリングにアクセスできません。GNOME Keyring などの Secret Service 対応アプリをインストールして起動し、ロックを解除してからもう一度お試しください。';
+
+  @override
+  String get shellLinuxKeyringLocked => 'システムのキーリングがロックされています。ロックを解除してからもう一度お試しください。';
 
   @override
   String get shellApiKeyUpdated => 'APIキーを更新しました';
@@ -27913,10 +30069,10 @@ class L10nJa extends L10n {
 
   @override
   String get shellOfficialChannelsMessage =>
-      '最近DSH Goになりすました偽サイトや改ざんパッケージが出回っており、マルウェア混入の恐れがあります。必ず下記の公式経路のみからダウンロードし、第三者サイトからは入手しないでください。';
+      'DSH Go は下記の公式配布元からの入手をおすすめします。AGPL-3.0 の条件に従った第三者による再配布も可能です。第三者のビルドは配布元、変更内容、チェックサムを確認し、なりすましや未公開の変更にご注意ください。';
 
   @override
-  String get shellOfficialDownloadSection => '唯一の公式ダウンロード経路';
+  String get shellOfficialDownloadSection => '公式ダウンロード先';
 
   @override
   String get shellOfficialGithubRepo => 'GitHubリポジトリ';
@@ -28038,6 +30194,27 @@ class L10nJa extends L10n {
   String get shellFolders => 'フォルダ';
 
   @override
+  String get shellNoCompletedChats => '完了したチャットはありません';
+
+  @override
+  String get shellCodexArchiveConfirm => 'この会話は履歴一覧から消えます。Codex は会話をホストにアーカイブし、完全には削除しません。';
+
+  @override
+  String get shellMuteResults => '結果の通知をミュート';
+
+  @override
+  String get shellUnmuteResults => '結果の通知を再開';
+
+  @override
+  String get shellMuteResultsHint => 'この会話の完了・エラー・停止の通知だけが対象です。承認と質問の通知は変わりません。';
+
+  @override
+  String get shellCopySessionId => 'セッション ID をコピー';
+
+  @override
+  String get shellDeleteSelectedVersions => '選択したバージョンだけが削除されます。他のバージョンはチャット一覧に残ります。';
+
+  @override
   String get shellNoRunningChats => '実行中のチャットはありません';
 
   @override
@@ -28096,6 +30273,15 @@ class L10nJa extends L10n {
 
   @override
   String get shellMoveOutOfFolder => 'フォルダから出す';
+
+  @override
+  String get shellLinkWorkspace => 'ワークスペースを関連付ける';
+
+  @override
+  String get shellLinkWorkspaceHint => '関連付けた後の新しい会話だけを振り分けます。各ワークスペースに設定できるフォルダは1つです。整理済みの会話や手動で外した会話は移動しません。';
+
+  @override
+  String get shellLinkWorkspaceOff => '自動で振り分けない';
 
   @override
   String get shellDeleteFolder => 'フォルダを削除';
@@ -28830,6 +31016,63 @@ class L10nJa extends L10n {
   String get autoResumeUntitled => '無題のセッション';
 
   @override
+  String get shellChooseShareChat => '共有の受信時にチャットを選択';
+
+  @override
+  String get shellChooseShareChatHint => 'ネイティブ画面で受け取ったファイルやテキストを、新規または既存のチャットの下書きに追加します。';
+
+  @override
+  String get shellChooseShareChatTitle => 'どのチャットに共有内容を追加しますか？';
+
+  @override
+  String get shellDrawerShowTimes => 'チャットの時刻を表示';
+
+  @override
+  String get shellDrawerGroupVersions => 'チャットのバージョンをまとめる';
+
+  @override
+  String get shellMovePinUp => '固定したチャットを上へ移動';
+
+  @override
+  String get shellMovePinDown => '固定したチャットを下へ移動';
+
+  @override
+  String get shellAgentHideHere => 'この端末でのみ非表示';
+
+  @override
+  String get shellAgentHiddenHere => 'この端末で非表示';
+
+  @override
+  String get shellAgentUnhide => '再表示';
+
+  @override
+  String get shellAgentDeleteConfirm => 'ホストの Claude 履歴からこの会話とサブエージェントの記録を削除します。同じホストのすべての端末に反映され、ここからは元に戻せません。';
+
+  @override
+  String get shellTitlePrefix => 'タイトルの接頭辞で振り分け';
+
+  @override
+  String get shellTitlePrefixHint => 'タイトルがこの文字列で始まる未分類のチャットを自動でここに移します。空欄にすると停止し、移動済みのチャットは残ります。';
+
+  @override
+  String get shellSelectionOriginal => '原文のみ';
+
+  @override
+  String get shellSelectionTranslatePrompt => '以下の選択した文章を日本語に翻訳してください。';
+
+  @override
+  String get shellSelectionSearchPrompt => '以下の選択した文章に関する情報を検索し、出典を示してください。';
+
+  @override
+  String get shellAgentInUseHint => 'ホストでこのチャットを使用中です。セッションを終了すると履歴を管理できます。';
+
+  @override
+  String get shellAgentCurrentHint => 'この履歴を管理するには、別のチャットに切り替えてください。';
+
+  @override
+  String get shellAgentLocalOnlyHint => 'ホストでアーカイブや削除はできません。この端末で非表示にしてもホストに履歴が残ります。';
+
+  @override
   String get skydiveTitle => 'Skydive';
 
   @override
@@ -28969,16 +31212,24 @@ class L10nJa extends L10n {
   String get skydiveStart => '開始';
 
   @override
-  String get skydiveSubtitle => '開始すると、選んだ画面を ChatGPT と共有します';
+  String skydiveSubtitle(String service) {
+    return '開始すると、選んだ画面を $service と共有します';
+  }
 
   @override
-  String get skydiveVoiceSubtitle => '開始すると、画面とマイクの音声を ChatGPT と共有します';
+  String skydiveVoiceSubtitle(String service) {
+    return '開始すると、画面とマイクの音声を $service と共有します';
+  }
 
   @override
-  String get skydiveSharing => '選んだ画面を ChatGPT と共有中';
+  String skydiveSharing(String service) {
+    return '選んだ画面を $service と共有中';
+  }
 
   @override
-  String get skydiveVoiceSharing => '画面とマイクの音声を ChatGPT と共有中';
+  String skydiveVoiceSharing(String service) {
+    return '画面とマイクの音声を $service と共有中';
+  }
 
   @override
   String get skydiveConnecting => '接続中';
@@ -29236,6 +31487,46 @@ class L10nJa extends L10n {
 
   @override
   String get skydiveClearActions => '消去';
+
+  @override
+  String get skydiveService => 'リアルタイムサービス';
+
+  @override
+  String get skydiveCompatible => 'カスタム Skydive 互換サービス';
+
+  @override
+  String get skydiveEndpoint => 'HTTPS セッション URL';
+
+  @override
+  String get skydiveModelSlug => 'モデル ID（任意）';
+
+  @override
+  String get skydiveSavedKey => 'URL が同じ場合、空欄で保存済みのキーを使用';
+
+  @override
+  String get skydiveInvalidGateway => 'HTTPS URL、専用 API キー、モデル ID を確認してください。URL に認証情報やクエリは使えません。ID は英小文字、数字、ハイフン、下線です。';
+
+  @override
+  String get skydiveGatewayConsent =>
+      '選択した画面、タスク、オンにしたマイクの音声をこのサービスと共有し、スマホの操作要求を受け取ります。Skydive を優先するタスクにも使用します。信頼できるサービスのみ有効にしてください。';
+
+  @override
+  String get skydiveGatewayTrust => '信頼して有効にする';
+
+  @override
+  String get skydiveLocalCheck => '形式のみ確認し、保存時には接続しません';
+
+  @override
+  String get skydiveProbeCost => 'テストで WebRTC セッションを開始します。料金が発生する場合があります';
+
+  @override
+  String get skydiveGatewayError => 'サービス設定を読み取れません。再設定してください';
+
+  @override
+  String get skydiveGatewayProtocol => 'Skydive 互換 WebRTC セッションが返されませんでした。URL と H.264 対応を確認してください。';
+
+  @override
+  String get skydiveGatewayAuth => 'API キーが拒否されました。キーと権限を確認してください。';
 
   @override
   String get slimTitle => 'シンプルモード';
@@ -29698,6 +31989,9 @@ class L10nJa extends L10n {
   String get porchFailNoModel => '彼女が出かけられるよう、先に設定でモデルを構成してください';
 
   @override
+  String get porchFailModelRequest => 'モデルへのリクエストに失敗しました。もう一度試すか、別のモデルを選んでください。';
+
+  @override
   String get porchFailRateLimited => '操作が集中しています。少し休んでからお試しください';
 
   @override
@@ -29775,6 +32069,18 @@ class L10nJa extends L10n {
   String get speechReadAloud => '読み上げ';
 
   @override
+  String get speechAutoRead => '返信を自動で読み上げる';
+
+  @override
+  String get speechAutoReadHint => 'このチャットを開いている間だけ、新しい返信をシステム音声で読み上げます。手動では設定した音声を使います。';
+
+  @override
+  String get speechReadAloudPause => '現在の区切りで読み上げを一時停止';
+
+  @override
+  String get speechReadAloudResume => '読み上げを再開';
+
+  @override
   String get speechReadAloudStop => '読み上げを停止';
 
   @override
@@ -29788,6 +32094,21 @@ class L10nJa extends L10n {
 
   @override
   String get speechVoiceHello => 'こんにちは、これが読み上げの声です。';
+
+  @override
+  String get speechVoiceOpenAiLegacy => 'この音声モデル は 2027 年 1 月 6 日に提供終了となります。よく使うサービスで OpenAI Realtime に切り替えてください。';
+
+  @override
+  String get speechVoiceOpenAiRealtime => 'Realtime の料金が適用されます。読み上げ内容が原文と少し異なる場合があります。';
+
+  @override
+  String get speechVoiceBreezeLoad => '自分の音声を読み込む';
+
+  @override
+  String get speechVoiceBreezeEmpty => 'このアカウントに保存された音声はありません。音声 ID を直接入力することもできます。';
+
+  @override
+  String get speechVoiceBreezeError => '音声を読み込めませんでした。通信状況と API キーを確認してください。';
 
   @override
   String get speechVoiceDeepseek => 'DeepSeek';
@@ -29877,7 +32198,8 @@ class L10nJa extends L10n {
   String get speechCallBargeIn => '話しかけて割り込む';
 
   @override
-  String get speechCallBargeInHint => 'AIが話している途中で声を出すと音量が下がります。「うん」「はい」などの相づちなら続き、別の言葉なら止まって聞き取ります';
+  String get speechCallBargeInHint =>
+      'オンのときは「うん」などの相づちなら AI は話し続け、別の言葉で中断します。オフのときは再生中の発話を無視し、チャットの処理中は新しい音声メッセージを順番に送ります。';
 
   @override
   String get speechCallSpoken => '話し言葉で回答';
@@ -29907,6 +32229,15 @@ class L10nJa extends L10n {
 
   @override
   String get speechCallCueHint => '回答までに少し時間がかかるとき、考え中であることを小さな音で知らせます';
+
+  @override
+  String get speechCallIdle => '無操作時の自動終了（分）';
+
+  @override
+  String get speechCallIdleHint => '発話を待つ間だけ計測し、声が聞こえるとリセットします。';
+
+  @override
+  String get speechCallEndIdle => '会話がないため通話を終了しました';
 
   @override
   String get speechCallBackground => 'バックグラウンドで通話を維持';
@@ -30112,6 +32443,27 @@ class L10nJa extends L10n {
   String get speechInsecure => 'サービスURLがHTTPSではないため、漏えい防止のためキーを送信しません。';
 
   @override
+  String get speechCallType => '文字で送信';
+
+  @override
+  String get speechShowInput => '音声入力ボタンを表示';
+
+  @override
+  String get speechShowCall => '音声通話ボタンを表示';
+
+  @override
+  String get speechCallEngineUnavailable => '選択した音声モデルはまだ使用できません。音声設定でモデルを確認するか、別の認識方法を選んでください。';
+
+  @override
+  String get speechCallVolumeGate => '音量で発話を検出';
+
+  @override
+  String get speechCallVolumeGateHint => '話しても反応がない場合、次の通話から音量と間で発話を区切ります。周囲の音も選択した認識サービスに送られることがあります。';
+
+  @override
+  String get speechCallMicSilenced => 'システムがマイクを一時停止中';
+
+  @override
   String starPromptTitle(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
@@ -30196,7 +32548,9 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get phoneStartupTokenTimeout => '起動がタイムアウトしました（180秒間起動トークンを受信できませんでした）。ログを確認してください。';
+  String phoneStartupTokenTimeout(String seconds) {
+    return '起動がタイムアウトしました（$seconds秒間起動トークンを受信できませんでした）。ログを確認してください。';
+  }
 
   @override
   String get phoneStartupPortNotReady => '起動トークンは受信しましたが、ローカルポートの準備が整っていません。ログを確認してください。';
@@ -30505,10 +32859,19 @@ class L10nJa extends L10n {
   String get stateBotNewMessage => 'Botに新しいメッセージがあります';
 
   @override
+  String get stateChatSubagentOwned => 'このセッションはサブエージェントが管理しています。親セッションから操作してください。';
+
+  @override
   String get stateChatAgentBusy => 'AIが処理中です。しばらくしてから再試行してください';
 
   @override
-  String get stateChatWriterHeld => 'このチャットは別の場所で使用中です';
+  String get stateChatWriterHeld => '別の DSH プロセスがこのチャットを使用中です。タスクが終わったら、そちらでチャットを閉じてから再試行してください。';
+
+  @override
+  String get stateChatSubagentModelUnavailable => '現在、サブエージェントのモデルを変更できません';
+
+  @override
+  String get stateChatSubagentModelUnconfirmed => 'モデルが変更された可能性があります。サブエージェントのチャットを開き直して確認してください';
 
   @override
   String get stateChatModelUnavailable => 'このモデルは現在利用できません';
@@ -30543,6 +32906,25 @@ class L10nJa extends L10n {
   String get stateChatSyncRetry => '再同期';
 
   @override
+  String stateChatSyncReceiving(int received, int total) {
+    return 'チャットを受信中 · $received/$total ブロック';
+  }
+
+  @override
+  String get stateChatSyncPreparing => 'チャットを準備中';
+
+  @override
+  String get stateChatSyncCancelled => '同期をキャンセルしました。再同期すると最初からダウンロードします。';
+
+  @override
+  String stateChatSyncRetrying(int attempt) {
+    return '同期を再試行中 · $attempt 回目';
+  }
+
+  @override
+  String get stateChatSyncSlow => '接続が遅いため、次のブロックを待っています。';
+
+  @override
   String get stateChatSyncRequired => 'チャットがまだ同期されていません。再同期してからお試しください';
 
   @override
@@ -30565,6 +32947,9 @@ class L10nJa extends L10n {
 
   @override
   String get stateChatImageModelRequired => 'モデルが画像認識に対応していません。モデルを切り替えるか、入力タイプを「テキストと画像」に設定してから送信してください';
+
+  @override
+  String get stateChatSendUnconfirmed => '応答がタイムアウトしました。ホストがメッセージを受信した可能性があります。再送する前にチャットを確認してください。';
 
   @override
   String get stateSendFailed => '送信に失敗しました';
@@ -31122,6 +33507,9 @@ class L10nJa extends L10n {
   String get stateSubscriptionUnsupported => '現在のエンジンはサブスクリプションログインに対応していません';
 
   @override
+  String get stateSubscriptionAccessPolicy => 'このワークスペースでは認証が許可されていません。管理者に ChatGPT の外部アプリへのアクセス設定の確認を依頼してください。';
+
+  @override
   String get stateSubscriptionUnreachable => 'ログインサービスに接続できません。ネットワークを確認して再試行してください';
 
   @override
@@ -31281,7 +33669,7 @@ class L10nJa extends L10n {
 
   @override
   String stateShareAttachmentLimit(int count) {
-    return '1メッセージあたり最大$count件まで添付できます';
+    return '1メッセージあたり最大$count件まで添付できます。複数のメッセージに分けてください。';
   }
 
   @override
@@ -31460,6 +33848,72 @@ class L10nJa extends L10n {
 
   @override
   String get statePasteFailed => 'クリップボードを読み取れませんでした。再試行するか手動で入力してください';
+
+  @override
+  String get stateFileOutsideWorkspace => '会話のワークスペース外にあるファイルは読み込めません';
+
+  @override
+  String get stateFileAccessDenied => 'ホストがこのファイルへのアクセスを拒否しました';
+
+  @override
+  String get stateAttachmentWriteFailed => 'エンジンが添付ファイルを保存できませんでした。ホストの空き容量と書き込み権限を確認してください。';
+
+  @override
+  String get stateAttachmentCodecUnavailable => 'エンジンの画像コーデックが利用できません';
+
+  @override
+  String get stateForumRefused => 'フォーラムへの接続が拒否されました。時間を置くか、ネットワークを変えてお試しください。';
+
+  @override
+  String get stateForumTimedOut => 'フォーラムの応答がタイムアウトしました。時間を置くか、ネットワークを変えてお試しください。';
+
+  @override
+  String get stateForumTlsFailed => 'フォーラムとの安全な接続を確立できませんでした。';
+
+  @override
+  String get stateCredentialWriteRejected => 'エンジンが認証情報を保存できませんでした。認証情報ファイルと書き込み権限を確認してください。';
+
+  @override
+  String get stateMissingProviderCredential => 'API Key が未設定です（MISSING_CREDENTIAL）';
+
+  @override
+  String get stateProviderLanUnreachable =>
+      'LAN 内のサービスに接続できません。Base URL、サービスの待ち受けアドレス、エンジンを実行する端末の LAN アクセス権限と VPN 設定を確認してください。';
+
+  @override
+  String get stateProviderWriteRejected => 'ホストがプロバイダー設定の保存を拒否しました。モデルとプロトコルの互換性、ホストの設定ディレクトリへの書き込み権限を確認してください。';
+
+  @override
+  String get stateProviderKeyServiceAccount => 'API キーを入力してください。サービス アカウントの JSON はホストで設定してください。';
+
+  @override
+  String get statePluginStopProfile => '詳細画面でプラグインを無効にし、このホストのエンジンを再起動してから、もう一度お試しください。';
+
+  @override
+  String get statePluginPackageMismatch => 'プラグインの依存関係が非互換です';
+
+  @override
+  String get statePluginPackageEngine => 'ホストの Node.js または pnpm が要件を満たしていません。詳細で必要なバージョンを確認するか、互換性のあるプラグインを選んでください。';
+
+  @override
+  String get statePluginPackagePlatform => 'このパッケージはホストの OS または CPU アーキテクチャに対応していません。互換性のあるバージョンか別のホストを選んでください。';
+
+  @override
+  String get statePluginPackagePeers => 'ホストのピア依存関係が不足しているか、バージョンが一致しません。詳細で必要なパッケージとバージョンを確認してください。';
+
+  @override
+  String get stateChatCorrupt => 'この会話の履歴が破損しています。元の記録を保持して診断情報をエクスポートし、当面は新しい会話で続けてください。';
+
+  @override
+  String stateChatSyncEta(String time) {
+    return '残り約 $time';
+  }
+
+  @override
+  String get stateChatSyncRestartHint => '再試行すると最初からダウンロードします。';
+
+  @override
+  String get stateChatSyncRecent => '最新のメッセージから読み込む';
 
   @override
   String get systemActionsTitle => 'システム操作';
@@ -32576,6 +35030,9 @@ class L10nJa extends L10n {
   String get tavernLorebookSubtitle => 'カード付属のエントリー';
 
   @override
+  String get tavernLorebookSearch => '項目名、キーワード、本文を検索';
+
+  @override
   String tavernLorebookEntries(int count) {
     return '$count件';
   }
@@ -32863,6 +35320,12 @@ class L10nJa extends L10n {
 
   @override
   String get tavernTextInstant => '即時';
+
+  @override
+  String get tavernVnHoldPage => 'ビジュアルノベルで送信後も今のページに留まる';
+
+  @override
+  String get tavernVnHoldPageHint => 'ページをめくって読み進めるか、「スキップ」で最新のメッセージへ移動します。';
 
   @override
   String get tavernVnAuto => 'オート';
@@ -33508,6 +35971,54 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get tavernPromptLimit => '新しいリクエストの詳細を自動整理';
+
+  @override
+  String get tavernPromptLimitHint => '有効にした後、会話ごとに直近 2 回の成功したリクエストの全文だけを残します。保存済みの内容は変わりません。';
+
+  @override
+  String get tavernPromptCleanup => '古いリクエストの詳細を削除';
+
+  @override
+  String get tavernPromptCleanupHint => '会話ごとに直近 2 回の成功したリクエストの詳細を残し、データベースを圧縮します';
+
+  @override
+  String get tavernPromptCleanupConfirm =>
+      '各会話に直近 2 回の成功したリクエストの詳細を残し、それ以前のプロンプト本文を完全に削除します。メッセージ、分岐、使用量は残ります。必要なら先に酒場全体をバックアップしてください。';
+
+  @override
+  String get tavernPromptCleaning => 'リクエストを整理し、データベースを圧縮しています…';
+
+  @override
+  String tavernPromptCleaned(int count, String size) {
+    return 'リクエストの詳細を $count 件削除し、$size を解放しました';
+  }
+
+  @override
+  String tavernPromptCompactFailed(int count) {
+    return 'リクエストの詳細を $count 件削除しました。圧縮は未完了です。空き容量を増やしてから再度お試しください。';
+  }
+
+  @override
+  String get tavernPromptCleanupBusy => '酒場は処理中です。生成またはバックアップが終わってからお試しください。';
+
+  @override
+  String get tavernPromptCleanupFailed => '詳細を削除できませんでした。しばらくしてから再度お試しください。';
+
+  @override
+  String get tavernPromptMissing => 'プロンプトの全文は保存されていません';
+
+  @override
+  String get tavernCardStorage => 'キャラクターカードの容量を管理';
+
+  @override
+  String get tavernCardStorageFileFailed =>
+      'カードファイルを読み書きできません。空き容量と権限を確認してください。ファイルが破損または欠落している場合は、先にバックアップから復元してください。';
+
+  @override
+  String get tavernCardStorageHint => 'サイズの大きい順に確認し、カードを開かずに削除できます';
+
+  @override
   String get tavernStorage => 'ストレージ使用量';
 
   @override
@@ -33758,6 +36269,12 @@ class L10nJa extends L10n {
   String get tavernDirectorRunning => 'ディレクターが検討中…';
 
   @override
+  String get tavernDirectorInjectBeat => '次の展開を返信に反映';
+
+  @override
+  String get tavernDirectorInjectBeatNote => 'オフにすると手動で作成した展開もプロンプトに含めません。展開の確認や返信候補の選択は引き続きできます。';
+
+  @override
   String get tavernDirectorBeat => '次の展開';
 
   @override
@@ -33865,11 +36382,11 @@ class L10nJa extends L10n {
 
   @override
   String tavernInspectCacheMiss(int tokens) {
-    return 'このパート以降、約$tokensトークンがキャッシュミスしました（それ以前は前回と一致）。多くの場合、前方のロアブックが変化したことが原因です。';
+    return '前回と異なる最初の箇所から末尾まで約 $tokens トークンです。実際のキャッシュヒット数はサービスが返す使用量で確認できます。';
   }
 
   @override
-  String get tavernInspectCacheBreak => 'ここからキャッシュが途切れています';
+  String get tavernInspectCacheBreak => 'ここから前回と異なります';
 
   @override
   String get tavernPaletteSt => 'ST';
@@ -35145,6 +37662,27 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get tavernEditReasoning => '思考を編集';
+
+  @override
+  String get tavernBackgroundBlur => '背景画像をぼかす';
+
+  @override
+  String get tavernInspectHistoryLost => '前回は会話履歴が含まれていましたが、今回は含まれていません。プリセットの履歴設定とコンテキスト予算を確認してください。';
+
+  @override
+  String get tavernInspectCacheShorter => '前回の冒頭部分だけが残っています';
+
+  @override
+  String get tavernExcludeCacheWindow => '前回のキャッシュ範囲を再利用';
+
+  @override
+  String get tavernExcludeCacheTrim => 'キャッシュの空き容量を確保';
+
+  @override
+  String get tavernLive2dLoadFailed => 'Live2D を読み込めなかったため、静止画を表示しています。';
+
+  @override
   String get tavernPacks => 'ゲームプレイパック';
 
   @override
@@ -35531,6 +38069,30 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get updateSourceTitle => '更新のダウンロード元';
+
+  @override
+  String get updateSourceAutomatic => '自動';
+
+  @override
+  String get updateSourceOfficial => '公式のみ';
+
+  @override
+  String get updateSourceCustom => 'カスタム GitHub プロキシ';
+
+  @override
+  String get updateSourceAddress => 'プロキシのアドレス';
+
+  @override
+  String get updateSourceInvalid => '認証情報、クエリ、フラグメント、転送先 URL を含まない HTTPS アドレスを入力してください。';
+
+  @override
+  String get updateSourceHint => 'ダウンロードは選択したプロキシ、公式の順に試します。更新情報は公式を優先します。';
+
+  @override
+  String get searchKwUpdateSource => 'GitHub プロキシ,ダウンロード元,ミラー,更新元';
+
+  @override
   String get updateCheck => 'アップデートを確認';
 
   @override
@@ -35635,6 +38197,17 @@ class L10nJa extends L10n {
   String get updateInstallUnconfirmedMessage => 'パッケージは保持されています。システムの通知を確認してから再試行するか、システムインストーラーで開いてください。';
 
   @override
+  String get updateSignatureUnavailable => '署名を確認できませんでした';
+
+  @override
+  String get updateSignatureUnavailableMessage =>
+      'Android から十分な署名情報を取得できなかったため、インストールを停止しました。リリースページで配布元を確認してください。現在のアプリと端末内のデータは残してください。';
+
+  @override
+  String get updatePackageUnreadableMessage =>
+      'ファイルの SHA-256 は公開値と一致しましたが、Android がパッケージ情報を読み取れませんでした。配布元を確認してください。報告時は機種、Android のバージョン、下記のエラーコードを添えてください。';
+
+  @override
   String get updateSignatureMismatch => '署名が一致しないため上書きできません';
 
   @override
@@ -35642,10 +38215,10 @@ class L10nJa extends L10n {
       '現在インストールされている版は署名が異なります（テストビルドなど）。先に旧版をアンインストールしてから新版をインストールしてください。\n\n注意：アンインストールすると、すべてのチャット、Linux環境、設定が消去されます。';
 
   @override
-  String get updateWrongPackage => 'DSHのパッケージではありません';
+  String get updateWrongPackage => 'パッケージ名が一致しないため更新できません';
 
   @override
-  String get updateWrongPackageMessage => '誤ったファイルがダウンロードされたため削除しました。しばらくしてから再試行してください。';
+  String get updateWrongPackageMessage => 'インストール済みアプリの入手元を確認し、同じパッケージ名の更新ファイルを選んでください。';
 
   @override
   String get updateDowngradeBlocked => 'ダウングレードできません';
@@ -35660,17 +38233,17 @@ class L10nJa extends L10n {
   String get updateIncompatibleMessage => 'パッケージが要求するOSバージョンまたはCPUアーキテクチャがこの端末と一致しません。';
 
   @override
-  String get updatePackageCorrupt => 'パッケージが破損しています';
+  String get updatePackageCorrupt => 'システムがパッケージを認識できません';
 
   @override
-  String get updatePackageCorruptMessage => '削除しました。もう一度ダウンロードしてください。';
+  String get updatePackageCorruptMessage => '入手元と端末への対応を確認してから、もう一度ダウンロードしてください。';
 
   @override
   String get updateInstallBlocked => 'インストールがブロックされました';
 
   @override
   String get updateInstallBlockedMessage =>
-      'システムのダイアログでインストールを許可してください。システムにブロックされる場合（Xiaomi端末など）は、下の「インストール経路」でShizukuまたはローカルADBをお試しください（再署名は不要です）。';
+      'システムがインストールをブロックしました。システムに表示された理由を確認し、リリースページでバージョンと配布元を確認してください。セキュリティ警告が出た場合はインストールを中止してください。管理対象の端末では管理者にお問い合わせください。';
 
   @override
   String get updateInstallIncomplete => 'インストールが完了しませんでした';
@@ -35766,7 +38339,7 @@ class L10nJa extends L10n {
 
   @override
   String get updateExportApkMessage =>
-      '検証済みのパッケージを「ダウンロード/DSH-Go」にコピーし、MTマネージャー等で再署名インストールできるようにします。\n\n注意：自己署名は公式署名と異なるため、今後のアプリ内更新はすべて「署名不一致」となり毎回手動での再署名が必要です。\n\n単にシステムにブロックされる場合（Xiaomi端末など）は、先に「インストール経路」のShizukuまたはローカルADBをお試しください（再署名不要）。';
+      '検証済みのパッケージを「ダウンロード/DSH-Go」にコピーします。インストールやファイルの変更は行いません。\n\n署名を変更すると、公式署名の更新パッケージで上書きインストールできなくなります。';
 
   @override
   String updateExportApkDone(String path) {
@@ -35815,6 +38388,12 @@ class L10nJa extends L10n {
 
   @override
   String get updateDesktopOpenInstaller => 'インストーラーを手動で開く';
+
+  @override
+  String get updateCopyDownloadLink => 'インストーラーのリンクをコピー';
+
+  @override
+  String get updateCopyApkDetails => 'APK の確認情報をコピー';
 
   @override
   String get usageStatsTitle => '匿名の利用統計を送信';
@@ -36563,6 +39142,9 @@ class L10nJa extends L10n {
   String get viewNewChatChange => '変更';
 
   @override
+  String get viewNewChatPermissionGone => '以前の権限が使えません。選び直してください。';
+
+  @override
   String get viewNewChatModesFailed => 'プリセットまたは権限を設定できなかったため、メッセージは送信されませんでした';
 
   @override
@@ -36875,6 +39457,30 @@ class L10nJa extends L10n {
 
   @override
   String get viewShareAsText => 'テキスト';
+
+  @override
+  String get viewShareRecap => '振り返り';
+
+  @override
+  String get viewShareRecapHint => '現在読み込まれたメッセージのみが対象です。共有する前に抜粋に個人情報が含まれていないか確認してください。';
+
+  @override
+  String get viewShareRecapSpan => 'メッセージの時間幅';
+
+  @override
+  String get viewShareRecapCommands => 'シェルの呼び出し';
+
+  @override
+  String get viewShareRecapWrites => '成功した書き込み・編集の呼び出し';
+
+  @override
+  String get viewShareRecapFailures => '失敗したツールの呼び出し';
+
+  @override
+  String get viewShareRecapPrompt => '最初の質問の抜粋';
+
+  @override
+  String get viewShareRecapReply => '直近の回答の抜粋';
 
   @override
   String get viewShareRedacted => '機密キーをマスク済み';
@@ -37376,6 +39982,24 @@ class L10nJa extends L10n {
 
   @override
   String get viewChartArea => '面グラフ';
+
+  @override
+  String get viewShareScanToOpen => 'スキャンして開く';
+
+  @override
+  String get viewUiSelectFirst => '選択してください';
+
+  @override
+  String get viewUiSelectOrType => '選択または入力してください';
+
+  @override
+  String get viewStartChatFromPreset => 'プリセットを選んで新しいチャットを開始';
+
+  @override
+  String get viewModelThinkingUltra => 'ウルトラ';
+
+  @override
+  String get viewModelThinkingPersistent => '持続';
 
   @override
   String get viewAppUntitled => 'ミニアプリ';
@@ -38154,6 +40778,12 @@ class L10nJa extends L10n {
   String get voiceSettingsFailed => '音声設定を読み込めませんでした。もう一度お試しください';
 
   @override
+  String get voiceHoldEmptyField => '空の入力欄を長押しして話す';
+
+  @override
+  String get voiceHoldEmptyFieldHint => 'オフにすると長押しで貼り付けができます。マイクの長押しでも話せます。';
+
+  @override
   String get voiceModeSection => '認識方式';
 
   @override
@@ -38248,7 +40878,8 @@ class L10nJa extends L10n {
   String get voiceModelDeleteTitle => '音声モデルを削除しますか？';
 
   @override
-  String get voiceModelDeleteBody => '削除すると音声入力はシステム認識を使用します。必要になったらいつでも再ダウンロードできます。';
+  String get voiceModelDeleteBody =>
+      'モデルを削除すると、この端末の音声入力バンドルも無効になり、これに依存する他の音声認識プラグインも使えなくなります。モデルを再ダウンロードすると、バンドルが再び有効になります。';
 
   @override
   String get voiceModelDeleteFailed => '音声モデルを削除できませんでした。もう一度お試しください';
@@ -38308,6 +40939,48 @@ class L10nJa extends L10n {
 
   @override
   String get voiceCloudModelHelper => '例：whisper-1、FunAudioLLM/SenseVoiceSmall';
+
+  @override
+  String get voiceSlideCancel => '上にスライドでキャンセル';
+
+  @override
+  String get voiceSendOnRelease => '離すと文字起こしを送信';
+
+  @override
+  String get voiceSendOnReleaseHint => '空の入力欄で長押しして話します。離すと認識したテキストを送信し、上にスライドするとキャンセルします。';
+
+  @override
+  String get voiceErrorRecognizerUnresponsive => 'システムの音声認識が応答しません。もう一度試すか、認識方法を変更してください。';
+
+  @override
+  String get voiceMicCheck => 'マイクのテスト';
+
+  @override
+  String get voiceMicCheckHint => '2 秒間話してください。端末で信号のみを確認し、文字起こし、保存、送信は行いません。';
+
+  @override
+  String get voiceMicCheckSpeak => '確認中です。話してください';
+
+  @override
+  String get voiceMicCheckBusy => 'マイクは使用中です。使用後にお試しください';
+
+  @override
+  String get voiceMicCheckEmpty => '録音を開始しましたが音声データを受信できませんでした';
+
+  @override
+  String get voiceMicCheckSilent => 'すべてのサンプルがゼロです。システムのマイク設定を確認して再試行してください';
+
+  @override
+  String get voiceMicCheckSignal => '音声信号を検出しました';
+
+  @override
+  String get voiceOfflineDictation => '入力欄でオフライン音声入力';
+
+  @override
+  String get voiceOfflineDictationHint => '下のストリーミング認識モデルを使います。録音は端末内で処理し、文字は下書きに入れます。通話には選択した認識サービスを使います。';
+
+  @override
+  String get voiceOfflineUnavailable => 'オフライン音声入力を利用できません。音声設定のリアルタイム字幕でストリーミング認識モデルを確認してください。';
 
   @override
   String get voiceScribeReadFailed => '音声設定を読み込めませんでした。もう一度お試しください。';
@@ -38424,17 +41097,17 @@ class L10nJa extends L10n {
 
   @override
   String get wallpaperFooter =>
-      'ホーム・チャット・ドロワーに適用されます。ライトモードでは「明るくする」、ダークモードでは「暗くする」が有効になります。PNG、JPEG、WebP、GIF（15 MB以内）';
+      'ホーム・チャット・ドロワーに適用されます。ライトモードでは「明るくする」、ダークモードでは「暗くする」が有効になります。PNG、JPEG、WebP、GIF（25 MB以内）';
 
   @override
   String get wallpaperFooterMedia =>
-      'ホーム・チャット・ドロワーに適用されます。ライトモードでは「明るくする」、ダークモードでは「暗くする」が有効になります。画像（PNG、JPEG、WebP、GIF）は15 MB以内、MP4動画は30 MB以内でループ再生され、音声は既定でオフです';
+      'ホーム・チャット・ドロワーに適用されます。ライトモードでは「明るくする」、ダークモードでは「暗くする」が有効になります。画像（PNG、JPEG、WebP、GIF）は25 MB以内、MP4動画は30 MB以内でループ再生され、音声は既定でオフです';
 
   @override
   String get wallpaperChanged => '壁紙を変更しました';
 
   @override
-  String get wallpaperTooLarge => '画像サイズが15 MBを超えています';
+  String get wallpaperTooLarge => '画像サイズが25 MBを超えています';
 
   @override
   String get wallpaperOverLimit => 'ファイルサイズが30 MBを超えています';
@@ -38479,7 +41152,8 @@ class L10nJa extends L10n {
   String get wallpaperSampleTool => '3つの天気ソースを確認しました';
 
   @override
-  String get searchKwWallpaper => '背景,背景画像,チャット背景,カスタム背景,背景変更,ぼかし,壁紙画像,アニメーション,ライブ壁紙,GIF,動画壁紙,MP4,壁紙音声';
+  String get searchKwWallpaper =>
+      '背景,背景画像,チャット背景,カスタム背景,背景変更,ぼかし,壁紙画像,アニメーション,ライブ壁紙,GIF,動画壁紙,MP4,壁紙音声,背景の明るさ,壁紙の明るさ,オーバーレイの不透明度,明るくする,暗くする,文字の視認性を自動で保つ';
 
   @override
   String get webTitle => 'DSH Web';
@@ -38488,7 +41162,24 @@ class L10nJa extends L10n {
   String get webSshAppOnly => 'SSHトンネル経由のURLはアプリ内でのみ開けます';
 
   @override
-  String get webRelayUnavailable => 'DSH Remote経由ではDSH Webを開けません。対象のPC上で開いてください';
+  String get webRelayUnavailable => 'この環境では DSH Remote 経由で DSH Web を開けません。パソコンで開くか、同じホストに SSH で接続してください。';
+
+  @override
+  String get webLegacyEngine => 'このブラウザでは DSH Web を読み込めない場合があります。Android システムの WebView を更新するか、ネイティブ画面に戻ってください。';
+
+  @override
+  String get webCompatibility => 'ウェブ表示の互換モード';
+
+  @override
+  String get webCompatibilityHint =>
+      'ローカルや SSH のページ、コンパニオンルームの表示に問題がある場合にお試しください。切り替えるとページが再読み込みされるため、先に下書きを保存してください。部屋では再入室後に反映されます。';
+
+  @override
+  String get webMissingStructuredClone =>
+      'structuredClone がないため、プラグインを読み込めません。Android System WebView を更新し、ページを開き直してください。';
+
+  @override
+  String get webWindowsUnavailable => 'この PC で DSH Web を開けませんでした。Microsoft Edge WebView2 ランタイムがインストールされているか確認してください。';
 
   @override
   String get webSshHost => 'SSHホスト';
@@ -38608,6 +41299,38 @@ class L10nJa extends L10n {
 
   @override
   String get webTargetTabMissing => 'このタブが見つかりませんでした。対応プラグインが無効になっている可能性があります';
+
+  @override
+  String get webSshUnauthorized =>
+      'SSH に接続しましたが、Web 版にログインできません。同じインスタンスの DSH Web トークンを確認してください。デスクトップの SSH トークンはアプリでしか使えない場合があります。';
+
+  @override
+  String get webPageBlank => 'ページがまだ空白です。再試行するか、ネイティブ画面に戻ってください。';
+
+  @override
+  String get webMicrophoneUnsupported => 'このページではマイクを直接使えません。アプリのネイティブチャットで音声入力を使ってください。';
+
+  @override
+  String get webLocalAuthRejected =>
+      'ローカルエンジンが Web 版のログインを拒否しました。ローカルエンジンを再起動してから、もう一度お試しください。それでもログインできない場合は、ログイン処理を変更するプラグインがないか確認してください。';
+
+  @override
+  String get webPluginImportFailed => 'ウェブ版のプラグインを読み込めませんでした。再試行するか、ネイティブ画面でプラグインの更新を確認してください。';
+
+  @override
+  String get webReopenPage => 'ウェブページを開き直す';
+
+  @override
+  String get webReopenConfirm => '未送信のテキストや添付ファイルが失われる可能性があります。このページを開き直しますか？';
+
+  @override
+  String get webPluginBootSlow => 'ウェブプラグインの読み込みがしばらく進んでいません。このまま待つか、再試行してください。';
+
+  @override
+  String get webSidebarBrowser => '内蔵ブラウザを使う';
+
+  @override
+  String get webSidebarBrowserHint => 'チャットのサイドバーで入力した URL をアプリ内で開きます。アカウントの認証には引き続きシステムブラウザを使います。';
 
   @override
   String get workshopTitle => 'ワークショップ';
@@ -38855,7 +41578,16 @@ class L10nJa extends L10n {
   String get workshopErrorServer => 'ワークショップサービスで一時的なエラーが発生しました。しばらくしてからお試しください。';
 
   @override
+  String get workshopErrorCapacity => 'ワークショップのサーバーの容量が不足しています。管理者が空き容量を確保してから、もう一度お試しください。';
+
+  @override
   String get workshopErrorRateLimited => '操作が集中しています。少し待ってからもう一度お試しください。';
+
+  @override
+  String get workshopErrorBadCatalog => '工房のカタログ形式に問題があるため、更新できません。';
+
+  @override
+  String get workshopErrorCatalogRollback => '新しいカタログが古いか、公開停止の記録が不足しています。保存済みのカタログを維持しました。';
 
   @override
   String get workshopErrorBadData => 'ワークショップからのデータに異常があったため無視しました。しばらくしてからお試しください。';
@@ -39021,6 +41753,9 @@ class L10nJa extends L10n {
 
   @override
   String get workshopAccountSignOutFailed => 'ログアウトできませんでした。しばらくしてからお試しください。';
+
+  @override
+  String get workshopErrorTls => 'ワークショップに安全に接続できません。しばらくしてから再試行するか、ネットワークを切り替えてください。';
 
   @override
   String get workshopInstalledEmptyTitle => 'ワークショップから入れた作品はまだありません';
@@ -39243,7 +41978,14 @@ class L10nJa extends L10n {
   String get workshopMineAboutRejected => '審査を通りませんでした。';
 
   @override
-  String get workshopMineAboutWithdrawn => '取り下げ済みです。元に戻すことはできません。';
+  String get workshopMineAboutWithdrawn =>
+      '取り下げた投稿は元に戻せません。記録は監査のためにワークショップのサーバーに保管され、削除できません。「すべて」で取り下げ済みの投稿を非表示にできます。';
+
+  @override
+  String get workshopMineHideWithdrawn => 'この端末で取り下げ済みの投稿を隠す';
+
+  @override
+  String get workshopMineAllHidden => '読み込んだ投稿はすべて非表示です。オフにすると再表示されます。';
 
   @override
   String get workshopMineAboutDraft => 'ファイルのアップロードが完了していないため、審査には進んでいません。';
@@ -39595,7 +42337,14 @@ class L10nJa extends L10n {
   String get workshopPublishPendingTitle => '未完了の投稿があります';
 
   @override
-  String get workshopPublishPendingMessage => '前回の投稿が完了していません。続行すると同じ内容を引き継ぎ、重複提出されません。';
+  String get workshopPublishPendingMessage => 'この端末には受付結果が保存されていないため、投稿が届いたかどうかは不明です。続行すると前回の投稿を確認し、未完了なら再開します。';
+
+  @override
+  String get workshopPublishLocalStart => 'この端末での開始日時';
+
+  @override
+  String get workshopPublishCapacityUnknown =>
+      'ワークショップのサーバーの容量が不足しています。この記録は残しておいてください。管理者が空き容量を確保した後、結果を確認すれば、重複せずに同じ投稿を再開できます。';
 
   @override
   String get workshopPublishPendingLocked => '今回の内容はロックされているため変更や差し替えはできません。問題解決後に続行できます。';

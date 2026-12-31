@@ -8,7 +8,7 @@
   "phoneBackgroundReturnHint": "タスク終了後に自動で戻らない場合は、通知の「タスク完了 · 結果を見る」をタップしてください。通知やバックグラウンドポップアップが制限されている場合は手動で DSH Go に切り替えてください。",
   "phoneBackgroundGotIt": "了解",
   "phoneBackgroundOpenSettings": "システム設定を開く",
-  "phoneBackgroundNotificationBlocked": "スマホ操作の通知でポップアップ表示を許可してください",
+  "phoneBackgroundNotificationBlocked": "アプリの通知はオンです。「スマホ操作の承認」のポップアップを許可してください。",
   "phonePrivilegedUpgrade": "このバージョンではこの特権チャンネルに対応していません。DSH Go を更新してください。",
   "phonePrivilegedSui": "Sui",
   "phonePrivilegedRoot": "Root",

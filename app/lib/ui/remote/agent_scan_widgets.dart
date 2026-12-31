@@ -303,6 +303,7 @@ const builtInAgentBackends = <(String id, String label, String placeholder)>[
   ('acp:opencode', 'OpenCode', '/opt/homebrew/bin/opencode'),
   ('acp:qwen', 'Qwen Code', '/opt/homebrew/bin/qwen'),
   ('acp:pi', 'Pi', '/opt/homebrew/bin/pi'),
+  ('acp:minimax', 'MiniMax Code', '/opt/homebrew/bin/mcode'),
 ];
 
 /// Modal sheet to configure or clear a built-in agent's custom CLI path override.

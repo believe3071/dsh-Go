@@ -21,10 +21,11 @@ class PluginReloadAction extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!isLocalPluginSource(bundle.source)) return const SizedBox.shrink();
-    final host = ref.watch(pluginHostProvider);
     final active = ref.watch(activeHostProvider);
-    final runtime = ref.watch(localRuntimeProvider.select((state) => state.status));
-    if (!canReloadLocalPlugin(bundle, host, active, runtime)) return const SizedBox.shrink();
+    final host = ref.watch(pluginHostProvider);
+    if (!canReloadLocalPlugin(bundle, host, active, () => ref.watch(localRuntimeProvider.select((s) => s.status)))) {
+      return const SizedBox.shrink();
+    }
     final busy = ref.watch(localPluginReloadProvider);
     final l10n = context.l10n;
     return Padding(

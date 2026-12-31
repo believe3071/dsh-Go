@@ -7,6 +7,7 @@ import 'package:dsh_app/desktop/ui/desktop_layout_state.dart';
 import 'package:dsh_app/desktop/ui/desktop_sidebar.dart';
 import 'package:dsh_app/desktop/ui/first_run.dart';
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/phone_state.dart' show phoneChannelProvider;
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -14,6 +15,7 @@ import 'package:dsh_app/ui/common/side_insets.dart';
 import 'package:dsh_app/ui/features/all_features_page.dart';
 import 'package:dsh_app/ui/hive/hive_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
+import 'package:dsh_app/ui/shell/drawer/selection_bars.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
 import 'package:dsh_app/ui/shell/usage_upgrade_notice.dart';
@@ -288,6 +290,30 @@ void main() {
     } finally {
       handle.dispose();
     }
+  });
+
+  testWidgets('desktop multi-select offers bulk actions and exits with Done or Esc', (tester) async {
+    final container = await _pump(tester);
+    final row = find.text('给设置页加深色模式');
+    await tester.tap(row, buttons: kSecondaryMouseButton, kind: PointerDeviceKind.mouse);
+    await _settle(tester);
+    await tester.tap(find.text('多选'));
+    await _settle(tester);
+    expect(container.read(drawerSelectionProvider), {'s2'});
+    expect(find.byType(SelectionActionBar), findsOneWidget);
+    await tester.tap(find.text('全选'));
+    await _settle(tester);
+    expect(container.read(drawerSelectionProvider)!.length, greaterThan(1));
+    await tester.tap(find.byType(DoneButton));
+    await _settle(tester);
+    expect(container.read(drawerSelectionProvider), isNull);
+    container.read(drawerSelectionProvider.notifier).start();
+    await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(container.read(drawerSelectionProvider), isNull);
+    expect(find.byType(SelectionActionBar), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a right click on a conversation does what a long press does', (tester) async {

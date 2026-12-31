@@ -143,6 +143,7 @@
   "porchFailOuting": "她还没回来",
   "porchFailNeighborGone": "对方正在深潜，暂时找不到他家",
   "porchFailNoModel": "先在设置里配好模型，她才能出门",
+  "porchFailModelRequest": "模型请求失败，请重试或换个模型",
   "porchFailRateLimited": "太频繁了，歇一会儿再来",
   "porchFailVisit": "她半路折回来了，晚点再出门试试",
   "porchFailDraft": "这次没写成，再试一次，或者换个模型",

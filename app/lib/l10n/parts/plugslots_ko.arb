@@ -22,6 +22,8 @@
   "plugslotsAllow": "허용",
   "plugslotsNoResponse": "'{plugin}' 플러그인이 응답하지 않아요",
   "plugslotsFailed": "'{plugin}' 플러그인에 오류가 발생했어요",
+  "plugslotsNewCommandTitle": "새 대화에서 이 명령을 실행할까요?",
+  "plugslotsNewCommandRun": "만들고 실행",
   "plugslotsNeedsChat": "먼저 채팅을 열어 주세요",
   "plugslotsFromPlugin": "'{plugin}' 제공",
   "plugslotsPanelOffline": "플러그인에 연결할 수 없어요",
@@ -88,5 +90,6 @@
   "plugslotsPlaceElsewhere": "기타 위치",
   "plugslotsPlaceUnknown": "전용 웹 인터페이스",
   "plugslotsChatEntry": "플러그인",
-  "plugslotsChatWebFrom": "웹 플러그인 · {names}"
+  "plugslotsChatWebFrom": "웹 플러그인 · {names}",
+  "plugslotsDraftPreserved": "현재 초안을 바꾸지 않고 그대로 유지했어요."
 }

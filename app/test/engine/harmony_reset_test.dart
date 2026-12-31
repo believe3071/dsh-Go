@@ -19,6 +19,7 @@ import 'package:dsh_app/ui/settings/index/spots.dart';
 import 'package:dsh_app/ui/settings/search/settings_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -161,6 +162,45 @@ void main() {
       error: error,
       failure: RuntimeFailure(kind: FailureKind.killed, at: failedAt, causeUnknown: true),
     );
+
+    test('with automatic start off only an isolated unclean boot stays on the engine page', () async {
+      ProviderContainer home(RuntimeStatus status) {
+        final scope = ProviderContainer(
+          overrides: [
+            localRuntimeProvider.overrideWith(() => FakeRuntime(LocalRuntimeState(loaded: true, status: status))),
+            settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true, autoStartLocal: false))),
+          ],
+        );
+        addTearDown(scope.dispose);
+        return scope;
+      }
+
+      final first = unclean(1);
+      final scope = home(first);
+      expect(scope.read(homeEngineFailureProvider), isFalse);
+      expect(EngineFailureCard.visibleFor(first), isTrue);
+      await scope.read(settingsProvider.notifier).setAutoStartLocal(true);
+      expect(scope.read(homeEngineFailureProvider), isTrue);
+
+      for (final status in [
+        unclean(2),
+        RuntimeStatus(phase: RuntimePhase.error, failure: first.failure, strikes: 2),
+        unclean(1, error: '引擎已退出'),
+        RuntimeStatus(phase: RuntimePhase.error, failure: first.failure, launchFailureReason: 'ohos_node_exited'),
+        RuntimeStatus(
+          phase: RuntimePhase.error,
+          failure: RuntimeFailure(kind: FailureKind.killed, at: failedAt),
+        ),
+        for (final failure in [
+          RuntimeFailure(kind: FailureKind.killed, at: failedAt, causeUnknown: true, exitCode: 12),
+          RuntimeFailure(kind: FailureKind.killed, at: failedAt, causeUnknown: true, safeMode: true),
+          RuntimeFailure(kind: FailureKind.launchFailed, at: failedAt, causeUnknown: true),
+        ])
+          RuntimeStatus(phase: RuntimePhase.error, failure: failure),
+      ]) {
+        expect(home(status).read(homeEngineFailureProvider), isTrue);
+      }
+    });
 
     test('an app the system ended starts again by itself', () {
       expect(EngineControl.startsAtLaunch(unclean(1)), isTrue);
@@ -383,6 +423,7 @@ void main() {
           zh: _zh,
           en: _en,
           androidFeatures: android,
+          harmony: !android,
         ))
           h.spot?.id ?? '',
       ];

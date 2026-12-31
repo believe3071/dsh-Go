@@ -8,7 +8,7 @@
   "phoneBackgroundReturnHint": "Si la app no vuelve automáticamente al terminar, toca la notificación \"Tarea completada · Ver resultado\". Si el sistema bloquea las notificaciones o ventanas en segundo plano, vuelve a DSH Go manualmente.",
   "phoneBackgroundGotIt": "Entendido",
   "phoneBackgroundOpenSettings": "Abrir configuración del sistema",
-  "phoneBackgroundNotificationBlocked": "Permite los avisos emergentes para las notificaciones de Control del teléfono",
+  "phoneBackgroundNotificationBlocked": "Las notificaciones de la app están activadas. Permite los avisos emergentes de «Aprobación de control del teléfono».",
   "phonePrivilegedUpgrade": "Esta versión no admite ese canal privilegiado. Actualiza DSH Go.",
   "phonePrivilegedSui": "Sui",
   "phonePrivilegedRoot": "Root",

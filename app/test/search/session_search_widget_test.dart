@@ -2,6 +2,7 @@
 //
 //   flutter test test/search
 
+import 'package:dsh_app/state/chat_reveal.dart';
 import 'package:dsh_app/state/session_search.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/shell/session_search_page.dart';
@@ -136,6 +137,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(picked, 's4');
     expect(find.byType(SessionSearchPage), findsNothing);
+    final container = ProviderScope.containerOf(tester.element(find.text('open')));
+    expect(container.read(chatRevealProvider)?.sessionId, 's4');
+    expect(container.read(chatRevealProvider)?.toTurn, isTrue);
+    expect(container.read(chatRevealProvider)?.searchSnippet, loginHits.first.snippet);
   });
 
   testWidgets('the drawer bar opens search; a pick selects the session and closes the drawer', (tester) async {

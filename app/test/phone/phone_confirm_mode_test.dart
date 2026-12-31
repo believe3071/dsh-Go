@@ -26,6 +26,8 @@ void main() {
     for (final label in ['每次都询问', '本任务免确认', '始终免确认']) {
       expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(label)), findsOneWidget);
     }
+    expect(find.text('选「本轮允许」后，本轮普通操作不再问'), findsOneWidget);
+    expect(find.text('普通操作不再问，读不到页面内容时仍逐次确认坐标手势'), findsOneWidget);
     // Under the three: what stays with you whichever is picked (test/phone/phone_unlock_test.dart).
     final yours = find.descendant(of: find.byType(BottomSheet), matching: find.text('这些由你来操作'));
     expect(yours, findsOneWidget);
@@ -53,7 +55,7 @@ void main() {
     // The lists go along unchanged.
     expect((h.native!.callsOf('setPolicies').single.arguments as Map)['denyPackages'], isNotEmpty);
     expect(find.text('始终免确认'), findsOneWidget);
-    expect(find.text('从不询问，直接操作'), findsNothing);
+    expect(find.text('普通操作不再问，读不到页面内容时仍逐次确认坐标手势'), findsNothing);
   });
 
   testWidgets('本任务免确认 needs no warning (each task still asks once)', (tester) async {

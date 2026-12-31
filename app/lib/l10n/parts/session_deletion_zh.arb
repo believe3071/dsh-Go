@@ -43,7 +43,7 @@
     }
   },
   "shellDeleteRunning": "请先停掉正在跑的任务（含活动任务和定时任务）。",
-  "shellDeleteRelated": "这个对话还挂着定时任务，主机已拦下删除。",
+  "shellDeleteRelated": "请检查关联的定时任务，并刷新列表。子代理对话只能随主对话一起删除。",
   "shellDeleteWriterHeld": "别的进程正占着这个对话，先关掉再试。",
   "shellDeleteNotFound": "主机上找不到这个对话了，刷新一下列表吧。",
   "shellDeleteConnectionLost": "连接断了，不确定删没删掉。请刷新列表后再看。",
@@ -51,5 +51,11 @@
   "shellDeleteInventoryChanged": "对话列表刚变过，刷新一下重选吧。",
   "shellDeleteProtocolError": "不确定有没有删掉，刷新列表确认一下吧。",
   "shellDeleteNotAttempted": "还没执行删除，核对列表后再试。",
-  "shellDeleteFailed": "主机没确认删没删成，先刷新看看再决定。"
+  "shellDeleteFailed": "主机没确认删没删成，先刷新看看再决定。",
+  "shellDeleteStorageFull": "主机存储空间不足。请清理空间后刷新对话列表，确认删除结果。",
+  "shellDeleteStorageDenied": "主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。",
+  "shellDeleteOtherVersions": "同时删除同组的其他版本",
+  "shellDeleteSchedule": "请先移除关联的定时任务，再重试删除。",
+  "shellDeleteSubagent": "这是子代理对话，会随主对话一起删除。",
+  "shellDeleteGoal": "对话树中还有进行中的目标。请先结束目标，再重试删除。"
 }

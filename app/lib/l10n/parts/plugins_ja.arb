@@ -169,6 +169,7 @@
   "pluginsMarketTitle": "プラグインマーケット",
   "pluginsConnectToManage": "エンジンに接続するとプラグインを管理できます",
   "pluginsSafeModeOperationsBlocked": "セーフモードではプラグインのインストールやアンインストールはできません",
+  "pluginsRemoteNativeHint": "DSH Remote のチャットには、プラグインのネイティブボタンやサブエージェントの状態は表示されません。ホストのデスクトップアプリで確認できます。",
   "pluginsRelayToggleOnly": "{host} · 中継経由ではオン／オフのみ可能です。インストールはそのパソコン上で行ってください",
   "pluginsInstallThisPhone": "インストール先：この端末",
   "pluginsInstallHost": "インストール先：{host}",
@@ -405,5 +406,8 @@
   "connectorsTools": "{count}個のツールを提供",
   "connectorsToolsTruncated": "ツールが多すぎるため一部のみ表示しています",
   "connectorsStateTools": "接続済み · {count}個のツール",
-  "connectorsStateCredentials": "認証情報が不足しています"
+  "connectorsStateCredentials": "認証情報が不足しています",
+  "pluginsRestartHelp": "再起動の方法",
+  "pluginsRemoteRestartHelp": "この DSH はアプリの管理対象外のため、自動的には再起動されません。作業を保存し、他の利用者がいないことを確認してください。\n\nデスクトップアプリは完全に終了してから開き直します。端末から起動した場合は元の端末で Ctrl+C を押し、終了後に元のコマンド（例 dsh web）を同じオプションで実行します。システムサービスの場合はサービス管理画面で再起動してください。\n\nホストの準備ができたら再接続します。",
+  "pluginsRestartPending": "再起動待ち"
 }

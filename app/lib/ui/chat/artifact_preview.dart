@@ -18,10 +18,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
 import '../../media/gallery.dart' show imageProviderBytes, mediaChannelProvider;
 import '../../media/video.dart';
 import '../../plugins/native/native_model.dart' show NativeSurface;
+import '../../state/agent_workspace.dart';
 import '../../state/artifact_files.dart';
 import '../../state/artifacts.dart';
 import '../../state/image_snapshots.dart';
@@ -32,6 +34,7 @@ import '../common/capsule_chip.dart';
 import '../common/list_page_row.dart';
 import '../../feel/feel.dart';
 import '../files/file_glyph.dart';
+import '../files/files_page.dart' show WorkspaceFilesPage;
 import '../files/table_view.dart';
 import '../files/workspace_browser.dart' show WorkspaceCardSliver, WorkspaceSearchField;
 import '../plugins/native/native_context_actions.dart' show NativeContextActionGroups, nativeArtifactId;
@@ -56,6 +59,7 @@ import 'preview/page_server.dart';
 import 'preview/zip_listing.dart';
 
 part 'preview/rich_previews.dart';
+part 'preview/word_preview.dart';
 
 /// Lines per text page, and the most a preview holds.
 const previewPageLines = 500;
@@ -65,8 +69,8 @@ const previewMaxLines = 3000;
 const _tableWindow = 2 * 1024 * 1024;
 const _tableRows = 5000;
 
-/// XLSX parsed on the phone up to this size (the official preview's limit).
-const _workbookBytes = 16 * 1024 * 1024;
+/// Local OOXML previews use the workbook viewer’s file size budget.
+const _officePreviewBytes = 16 * 1024 * 1024;
 
 /// Remote images and PDFs are fetched for a preview up to these sizes.
 const _remoteImageBytes = 32 * 1024 * 1024;
@@ -74,8 +78,9 @@ const _remotePdfBytes = 64 * 1024 * 1024;
 
 /// [path] 所在的目录;没有目录部分时为 null(交给会话的工作目录)。
 String? _folderOf(String path) {
-  final cut = path.lastIndexOf('/');
+  final cut = path.lastIndexOf(RegExp(r'[/\\]'));
   if (cut < 0) return null;
+  if (cut == 2 && path[1] == ':') return path.substring(0, 3);
   return cut == 0 ? '/' : path.substring(0, cut);
 }
 
@@ -89,6 +94,12 @@ String _extensionOf(String path) {
 enum PreviewMode {
   image,
   pdf,
+
+  /// Text, lists and tables read directly from DOCX.
+  word,
+
+  /// Slide text and tables in presentation order.
+  slides,
 
   /// Converted to PDF by the Host.
   office,
@@ -114,10 +125,18 @@ enum PreviewMode {
   unsupported,
 }
 
-/// [path]'s preview; Office documents need [officeToPdf] (the Host converts).
+PreviewMode? _officeTextMode(String extension) => switch (extension) {
+  'docx' => PreviewMode.word,
+  'pptx' => PreviewMode.slides,
+  _ => null,
+};
+
+/// [path]'s preview. DOCX and PPTX can be read locally without [officeToPdf].
 /// Unknown types try text: a binary file then says it can't be previewed.
 PreviewMode previewModeOf(String path, {bool officeToPdf = false}) {
   final ext = _extensionOf(path);
+  final officeText = _officeTextMode(ext);
+  if (officeText != null && !officeToPdf) return officeText;
   if (ext == 'xlsx' || ext == 'xlsm') return PreviewMode.workbook;
   if (ext == 'csv' || ext == 'tsv') return PreviewMode.table;
   if (ext == 'zip') return PreviewMode.archive;
@@ -127,11 +146,14 @@ PreviewMode previewModeOf(String path, {bool officeToPdf = false}) {
   }
   return switch (artifactKindOf(path)) {
     ArtifactKind.image => ext == 'svg' ? PreviewMode.svg : PreviewMode.image,
+    // These renderers live in the phone apps. Use the computer's own
+    // viewer instead of calling a method channel with no desktop handler.
+    ArtifactKind.pdf || ArtifactKind.video || ArtifactKind.audio when isDesktop => PreviewMode.unsupported,
     ArtifactKind.pdf => PreviewMode.pdf,
     ArtifactKind.markdown => PreviewMode.markdown,
-    // Played where the app has a player (not iOS); MIDI needs a synthesizer it doesn't have.
-    ArtifactKind.video => _playsMedia ? PreviewMode.video : PreviewMode.unsupported,
-    ArtifactKind.audio => _playsMedia && ext != 'mid' && ext != 'midi' ? PreviewMode.audio : PreviewMode.unsupported,
+    ArtifactKind.video => PreviewMode.video,
+    // MIDI requires a synthesizer.
+    ArtifactKind.audio => ext != 'mid' && ext != 'midi' ? PreviewMode.audio : PreviewMode.unsupported,
     ArtifactKind.text || ArtifactKind.web || ArtifactKind.other => PreviewMode.text,
     _ => PreviewMode.unsupported,
   };
@@ -162,7 +184,7 @@ bool isTextLikePath(String path) {
   return languageForPath(path) != null;
 }
 
-/// App 里能直接预览的:位图、PDF、Markdown、文本与代码、CSV / TSV / XLSX、
+/// App 里能直接预览的:位图、PDF、Markdown、文本与代码、DOCX、PPTX 正文、CSV / TSV / XLSX、
 /// 网页与 SVG、ZIP 的目录,安卓和鸿蒙上还有音频和视频;
 /// [officeToPdf](Host 能转换)时还有 Office 文档(转成 PDF 再看)。
 bool artifactPreviewable(Artifact artifact, {bool officeToPdf = false}) {
@@ -192,21 +214,27 @@ Future<void> runArtifactAction(
   }
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
-    final target = await _absolute(ref, sessionId, artifact);
+    // Reveal resolves the original path through the session's stat call itself.
+    final target = action == ArtifactAction.reveal ? artifact : await _absolute(ref, sessionId, artifact);
     if (action == ArtifactAction.copyPath) {
       if (context.mounted) await copyPath(context, target.path);
       return;
     }
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(sessionId));
     switch (action) {
       case ArtifactAction.open:
         await files.open(sessionId, target);
       case ArtifactAction.openWith:
         await files.open(sessionId, target, chooser: true);
+      case ArtifactAction.reveal:
+        await files.reveal(sessionId, target);
       case ArtifactAction.share:
         if (context.mounted) await shareArtifact(context, sessionId: sessionId, artifact: target);
-      case ArtifactAction.save:
-        final where = await files.saveToDownloads(sessionId, target);
+      case ArtifactAction.save || ArtifactAction.saveAs:
+        final where = action == ArtifactAction.saveAs
+            ? await files.saveAs(sessionId, target)
+            : await files.saveToDownloads(sessionId, target);
+        if (where == null) return;
         messenger?.showBriefNotice(
           savedInChosenPlace(where)
               ? l10n.harmonySaved
@@ -216,7 +244,7 @@ Future<void> runArtifactAction(
         break;
     }
   } catch (e) {
-    if (action == ArtifactAction.save && saveWindowDismissed(e)) return;
+    if ((action == ArtifactAction.save || action == ArtifactAction.saveAs) && saveWindowDismissed(e)) return;
     messenger?.showSnackBar(SnackBar(content: Text(artifactErrorText(e))));
   }
 }
@@ -241,6 +269,7 @@ Future<Artifact> _absolute(WidgetRef ref, String sessionId, Artifact artifact) a
 
 /// A preview failure in words, and whether it is about the file itself.
 ({String title, String? message, _Fix fix}) _problemOf(Object error) {
+  if (workspaceFileDenial(error) case final message?) return (title: message, message: null, fix: _Fix.none);
   final code = switch (error) {
     ImageSnapshotMissing() => 'missing',
     ImageSnapshotTooLarge() => 'snapshot-too-large',
@@ -334,6 +363,10 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   /// XLSX this phone could not read: the Host's PDF of it instead.
   bool _asPdf = false;
 
+  /// Keep the existing PDF default for slides and remote documents until
+  /// the user asks to download the original for text.
+  bool? _officeText;
+
   /// A web page or SVG shown as its source rather than rendered.
   bool _source = false;
 
@@ -343,6 +376,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   int _watchEpoch = 0;
   int _selectionEpoch = 0;
   late int _index = widget.initial;
+  String? _directory;
 
   List<Artifact> get _images => widget.gallery ?? [widget.artifact];
   Artifact get _artifact => _images[_index];
@@ -382,6 +416,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
       _gone = false;
       _asText = false;
       _asPdf = false;
+      _officeText = null;
       _source = false;
       _busy = false;
     });
@@ -442,31 +477,40 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
 
   Future<void> _menu() async {
     final epoch = _selectionEpoch;
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     final artifact = _artifact;
     final action = await showArtifactMenu(
       context,
       artifact: artifact,
       canFetch: files.canFetch,
+      source: files,
       officeToPdf: files.canConvertOffice,
-      extraBuilder: (sheet) => NativeContextActionGroups(
-        surface: NativeSurface.artifactsActions,
-        scope: DshGoScope(
-          sessionId: widget.sessionId,
-          path: artifact.path,
-          artifactId: nativeArtifactId(artifact),
-          backend: 'dsh',
-        ),
-        pathForFilter: artifact.path,
-        hostContext: context,
-        hostRef: ref,
-        onBeforeRun: () => Navigator.pop(sheet),
-      ),
+      extraBuilder: isAgentWorkspace(widget.sessionId)
+          ? null
+          : (sheet) => NativeContextActionGroups(
+              surface: NativeSurface.artifactsActions,
+              scope: DshGoScope(
+                sessionId: widget.sessionId,
+                path: artifact.path,
+                artifactId: nativeArtifactId(artifact),
+                backend: 'dsh',
+              ),
+              pathForFilter: artifact.path,
+              hostContext: context,
+              hostRef: ref,
+              onBeforeRun: () => Navigator.pop(sheet),
+            ),
     );
     if (action != null && mounted && epoch == _selectionEpoch) await _act(action);
   }
 
   List<Widget> get _actions => [
+    if (isDesktop && ref.watch(artifactFilesFor(widget.sessionId).select((files) => files.canFetch)))
+      GlassIconButton(
+        icon: ArtifactAction.open.icon,
+        tooltip: context.l10n.chatOpenInDefaultApp,
+        onPressed: _openElsewhere,
+      ),
     GlassIconButton(
       icon: ArtifactAction.share.icon,
       tooltip: context.l10n.commonShare,
@@ -476,6 +520,26 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   ];
 
   VoidCallback? get _openElsewhere => _busy ? null : () => _act(ArtifactAction.open);
+
+  // The browser navigates within this session's workspace. Don't reinterpret
+  // a sibling project's absolute path as a relative path under the current one.
+  bool _openDirectory() {
+    var root = ref.read(workspaceRootProvider(widget.sessionId));
+    if (root == null || _artifact.origin != ArtifactOrigin.linked) return false;
+    var path = _artifact.path;
+    // Agent links use the Host's separators even on a phone.
+    if (isAgentWorkspace(widget.sessionId) && RegExp(r'^[A-Za-z]:[/\\]').hasMatch(root)) {
+      root = root.replaceAll(r'\', '/');
+      path = path.replaceAll(r'\', '/');
+    }
+    final prefix = root.endsWith('/') ? root : '$root/';
+    if (path != root && !path.startsWith(prefix)) return false;
+    final rel = path == root ? '' : path.substring(prefix.length).replaceFirst(RegExp(r'/$'), '');
+    if (rel.contains(r'\') || rel.split('/').contains('..') || rel.startsWith('/')) return false;
+    _stopFollowing();
+    setState(() => _directory = rel);
+    return true;
+  }
 
   /// The folder the file is in: relative to the workspace when it is in it
   /// (「工作区」 at its top), else as the Host names it.
@@ -491,16 +555,32 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    // A wide preview can outlive the conversation that supplied its bytes.
+    if (isAgentWorkspace(widget.sessionId) && ref.watch(agentWorkspaceProvider(widget.sessionId)) == null) {
+      return _FramePage(
+        title: context.l10n.hubTabFiles,
+        actions: const [],
+        child: PreviewNotice(icon: AppIcons.disconnected, title: context.l10n.botsFullTextChanged),
+      );
+    }
     ref.listen(workspaceSourceProvider(widget.sessionId), (_, _) {
       // Keep a pending refresh for the selected file.
+      if (_directory != null) setState(() => _directory = null);
       _stopWatch();
       _follow();
     });
+    if (_directory case final rel?) {
+      return WorkspaceFilesPage(sessionId: widget.sessionId, initialPath: rel);
+    }
     final l10n = context.l10n;
     // Only Office files depend on the connection (can the Host convert?).
-    final office = isOfficePath(_artifact.path);
-    final convert = office && ref.watch(artifactFilesProvider).canConvertOffice;
+    final office = isOfficePath(_artifact.path) ? ref.watch(artifactFilesFor(widget.sessionId)) : null;
+    final convert = office?.canConvertOffice ?? false;
+    final textMode = _officeTextMode(_extensionOf(_artifact.path));
+    final textToggle = textMode != null && convert && (office?.canFetch ?? false);
     var mode = previewModeOf(_artifact.path, officeToPdf: convert);
+    final preferText = isDesktop || (textMode == PreviewMode.word && office?.isLocal == true);
+    if (textToggle && (_officeText ?? preferText)) mode = textMode;
     if (mode == PreviewMode.table && _asText) mode = PreviewMode.text;
     if (mode == PreviewMode.workbook && _asPdf) mode = PreviewMode.office;
 
@@ -527,7 +607,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
             name: artifact.name,
             load: () async {
               final file = await ref
-                  .read(artifactFilesProvider)
+                  .read(artifactFilesFor(widget.sessionId))
                   .materialize(widget.sessionId, await _absolute(ref, widget.sessionId, artifact));
               return file.readAsBytes();
             },
@@ -550,6 +630,12 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     final rendered = mode == PreviewMode.web || mode == PreviewMode.svg;
     // Rendered or as source: one button flips between them.
     final actions = [
+      if (textToggle)
+        GlassIconButton(
+          icon: mode == textMode ? AppIcons.pdf : AppIcons.plainText,
+          tooltip: mode == textMode ? l10n.fileWordLayout : l10n.fileWordText,
+          onPressed: () => setState(() => _officeText = mode != textMode),
+        ),
       if (rendered)
         GlassIconButton(
           key: const ValueKey('preview-source'),
@@ -564,6 +650,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
         sessionId: widget.sessionId,
         artifact: _artifact,
         markdown: mode == PreviewMode.markdown,
+        onDirectory: _openDirectory,
         revision: _revision,
         gone: _gone,
         where: _where(),
@@ -621,6 +708,12 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
           revision: _revision,
           onOpen: _openElsewhere,
         ),
+        PreviewMode.word || PreviewMode.slides => _OfficeTextPreview(
+          key: ValueKey((_artifact.path, _revision)),
+          sessionId: widget.sessionId,
+          artifact: _artifact,
+          onOpen: _openElsewhere,
+        ),
         PreviewMode.pdf || PreviewMode.office => _PdfPreview(
           key: ValueKey(mode),
           sessionId: widget.sessionId,
@@ -651,7 +744,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
           glyph: FileGlyph(name: _artifact.name, size: 56),
           title: l10n.viewArtifactNoPreview,
           message: _artifact.typeLabel,
-          actionLabel: l10n.commonOpenWith,
+          actionLabel: isDesktop ? l10n.chatOpenInDefaultApp : l10n.commonOpenWith,
           onAction: _openElsewhere,
         ),
       };
@@ -872,6 +965,7 @@ class _TextPreview extends ConsumerStatefulWidget {
     required this.sessionId,
     required this.artifact,
     required this.markdown,
+    required this.onDirectory,
     required this.revision,
     required this.gone,
     required this.where,
@@ -882,6 +976,7 @@ class _TextPreview extends ConsumerStatefulWidget {
   final String sessionId;
   final Artifact artifact;
   final bool markdown;
+  final bool Function() onDirectory;
   final int revision;
   final bool gone;
   final String where;
@@ -900,6 +995,7 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
   int? _bytes;
   bool _loaded = false;
   bool _more = false;
+  Object? _pageError;
   Object? _error;
   int _token = 0;
 
@@ -940,11 +1036,22 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
         _version = page.version;
         _bytes = page.bytes ?? _bytes;
         _loaded = true;
+        _pageError = null;
         if (wasPaging) _more = false;
         _error = null;
       });
     } catch (error) {
       if (!mounted || token != _token) return;
+      // Only a positive directory diagnosis can turn a link into a folder.
+      // A generic non-file error can also mean a symlink or a special file.
+      if (!_loaded &&
+          error is DshRemoteException &&
+          error.code == 'workspace-file/not-regular-file' &&
+          error.details['kind'] == 'directory' &&
+          identical(source, _source) &&
+          widget.onDirectory()) {
+        return;
+      }
       // A reload that fails keeps what is on screen.
       setState(() {
         if (wasPaging) _more = false;
@@ -961,11 +1068,17 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
   }
 
   Future<void> _loadMore() async {
+    if (_eof || _more || !_loaded || _lines >= previewMaxLines) return;
     final source = _source;
-    if (source == null || _eof || _more || !_loaded) return;
-    if (_lines >= previewMaxLines) return;
+    if (source == null) {
+      setState(() => _pageError = const ArtifactError('offline'));
+      return;
+    }
     final token = _token;
-    setState(() => _more = true);
+    setState(() {
+      _more = true;
+      _pageError = null;
+    });
     try {
       final page = await source.read(
         widget.artifact.path,
@@ -987,12 +1100,21 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
         _eof = page.eof || page.lines == 0;
         _more = false;
       });
-    } catch (_) {
-      if (mounted && token == _token) setState(() => _more = false);
+    } catch (error) {
+      if (!mounted || token != _token) return;
+      setState(() {
+        _more = false;
+        _pageError = error;
+      });
     }
   }
 
   bool _onScroll(ScrollNotification notification) {
+    // A new drag may retry as before. A fling must not keep requesting the
+    // same failed page while the reader is trying to reach the retry button.
+    if (_pageError != null && !(notification is ScrollStartNotification && notification.dragDetails != null)) {
+      return false;
+    }
     if (notification.depth == 0 &&
         notification.metrics.axis == Axis.vertical &&
         notification.metrics.extentAfter < 900) {
@@ -1042,8 +1164,14 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
               CodeBlock(code: _text, language: languageForPath(artifact.path), showLineNumbers: true),
             if (_more)
               const _Spinner(padding: EdgeInsets.all(16))
+            else if (_pageError case final error?)
+              _PreviewFooter(text: artifactErrorText(error), action: l10n.commonRetry, onPressed: _loadMore)
             else if (!_eof && _lines >= previewMaxLines)
-              _MoreElsewhere(text: l10n.viewArtifactLines(previewMaxLines), onOpen: widget.onOpen),
+              _PreviewFooter(
+                text: l10n.viewArtifactLines(previewMaxLines),
+                action: l10n.commonOpenWith,
+                onPressed: widget.onOpen,
+              ),
           ],
         ),
       );
@@ -1086,15 +1214,15 @@ class _InlineNotice extends StatelessWidget {
 }
 
 /// The end of what the preview holds: one line and the way to the rest.
-class _MoreElsewhere extends StatelessWidget {
-  const _MoreElsewhere({required this.text, this.onOpen});
+class _PreviewFooter extends StatelessWidget {
+  const _PreviewFooter({required this.text, required this.action, this.onPressed});
 
   final String text;
-  final VoidCallback? onOpen;
+  final String action;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
@@ -1103,7 +1231,7 @@ class _MoreElsewhere extends StatelessWidget {
           Expanded(
             child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary)),
           ),
-          TextButton(onPressed: onOpen, child: Text(l10n.commonOpenWith)),
+          TextButton(onPressed: onPressed, child: Text(action)),
         ],
       ),
     );
@@ -1285,19 +1413,19 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
   }
 
   Future<List<SheetGrid>> _workbook() async {
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     if (!files.isLocal) {
       final source = ref.read(workspaceSourceProvider(widget.sessionId));
       final stat = await source?.stat(widget.artifact.path);
       _bytes = stat?.bytes;
-      if ((stat?.bytes ?? 0) > _workbookBytes) {
+      if ((stat?.bytes ?? 0) > _officePreviewBytes) {
         throw DshRemoteException('workspace-file/too-large', 'workbook', {});
       }
     }
     final file = await files.materialize(widget.sessionId, await _absolute(ref, widget.sessionId, widget.artifact));
     final size = await file.length();
     _bytes = size;
-    if (size > _workbookBytes) {
+    if (size > _officePreviewBytes) {
       throw DshRemoteException('workspace-file/too-large', 'workbook', {});
     }
     final bytes = await file.readAsBytes();
@@ -1385,6 +1513,35 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
 
 // ── PDF and Office ──────────────────────────────────────────────────────────
 
+/// Renders an authorized local copy without resolving the original path again.
+class CachedPdfPreview extends ConsumerWidget {
+  const CachedPdfPreview({super.key, required this.file});
+
+  final File file;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    if (isDesktop) {
+      // Open the cached PDF itself, including conversions made on the Host.
+      final name = file.uri.pathSegments.last;
+      return PreviewNotice(
+        glyph: FileGlyph(name: name, size: 56),
+        title: name,
+        actionLabel: l10n.chatOpenInDefaultApp,
+        onAction: () async {
+          try {
+            await ref.read(filesChannelProvider).open(file.path, name: name, mime: 'application/pdf');
+          } catch (e) {
+            if (context.mounted) ScaffoldMessenger.of(context).showBriefNotice(artifactErrorText(e));
+          }
+        },
+      );
+    }
+    return _PdfPages(key: ValueKey(file.path), path: file.path);
+  }
+}
+
 class _PdfPreview extends ConsumerStatefulWidget {
   const _PdfPreview({
     super.key,
@@ -1428,7 +1585,7 @@ class _PdfPreviewState extends ConsumerState<_PdfPreview> {
 
   Future<void> _load() async {
     final token = ++_token;
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     try {
       final File file;
       if (widget.office) {
@@ -1444,7 +1601,7 @@ class _PdfPreviewState extends ConsumerState<_PdfPreview> {
         file = await files.materialize(widget.sessionId, await _absolute(ref, widget.sessionId, widget.artifact));
       }
       if (!mounted || token != _token) return;
-      if (_file != null) {
+      if (!isDesktop && _file != null) {
         // The renderer keeps the old document open by path.
         await ref.read(filesChannelProvider).pdfClose().catchError((Object _) {});
       }
@@ -1464,9 +1621,7 @@ class _PdfPreviewState extends ConsumerState<_PdfPreview> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final file = _file;
-    if (file != null) {
-      return _PdfPages(key: ValueKey(_shown), path: file.path);
-    }
+    if (file != null) return CachedPdfPreview(key: ValueKey(_shown), file: file);
     if (_error case final error?) {
       if (widget.office && _problemOf(error).fix == _Fix.retry) {
         // Conversion failed: the phone's own apps stay one tap away.
@@ -1544,7 +1699,7 @@ class _ImagePreviewState extends ConsumerState<_ImagePreview> {
 
   Future<void> _load() async {
     final token = ++_token;
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     try {
       if (!files.isLocal && !widget.artifact.snapshotImage) {
         final stat = await ref.read(workspaceSourceProvider(widget.sessionId))?.stat(widget.artifact.path);
@@ -1643,11 +1798,25 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
     }
 
     if (source.image case final image?) return imageWidget(image);
+    final request = _resolve(index);
     return FutureBuilder<ImageProvider>(
-      future: _resolve(index),
+      key: ObjectKey(request),
+      future: request,
       builder: (context, snapshot) {
         if (snapshot.data case final image?) return imageWidget(image);
-        if (snapshot.hasError) return _ImageViewerFrame.message(context.l10n.viewArtifactImageFailed);
+        if (snapshot.hasError) {
+          return _ImageViewerFrame.message(
+            context.l10n.viewArtifactImageFailed,
+            actionLabel: context.l10n.commonRetry,
+            onAction: () {
+              if (index != _index || _pending[index] != request) return;
+              source.onRetry?.call();
+              setState(() {
+                _pending.remove(index);
+              });
+            },
+          );
+        }
         return const _Spinner(color: Colors.white70);
       },
     );

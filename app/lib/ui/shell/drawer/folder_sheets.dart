@@ -24,8 +24,11 @@ const _groupMargin = EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.i
 enum DrawerViewAction { newFolder, manageFolders, select, archived }
 
 /// Sort (applies at once), then 新建文件夹 / 管理文件夹 / 多选.
-Future<DrawerViewAction?> showDrawerViewSheet(BuildContext context) =>
-    showAppSheet<DrawerViewAction>(context, builder: (_) => const DrawerViewSheet());
+Future<DrawerViewAction?> showDrawerViewSheet(BuildContext context) => showAppSheet<DrawerViewAction>(
+  context,
+  isScrollControlled: true,
+  builder: (_) => const SingleChildScrollView(child: DrawerViewSheet()),
+);
 
 class DrawerViewSheet extends ConsumerWidget {
   const DrawerViewSheet({super.key});
@@ -34,6 +37,10 @@ class DrawerViewSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sort = ref.watch(drawerViewProvider.select((v) => v.sort));
+    final showTimes = ref.watch(drawerViewProvider.select((v) => v.showTimes));
+    final groupVersions = ref.watch(drawerViewProvider.select((v) => v.groupVersions));
+    void toggleVersions(bool value) => ref.read(drawerViewProvider.notifier).setGroupVersions(value);
+    void toggleTimes(bool value) => ref.read(drawerViewProvider.notifier).setShowTimes(value);
     final hasFolders = ref.watch(drawerViewProvider.select((v) => v.folders.isNotEmpty));
     return SafeArea(
       top: false,
@@ -60,6 +67,20 @@ class DrawerViewSheet extends ConsumerWidget {
           SheetGroup(
             margin: _groupMargin,
             children: [
+              ListPageRow(
+                icon: AppIcons.time,
+                title: l10n.shellDrawerShowTimes,
+                trailing: Switch(value: showTimes, onChanged: toggleTimes),
+                chevron: false,
+                onTap: () => toggleTimes(!showTimes),
+              ),
+              ListPageRow(
+                icon: AppIcons.foldTurns,
+                title: l10n.shellDrawerGroupVersions,
+                trailing: Switch(value: groupVersions, onChanged: toggleVersions),
+                chevron: false,
+                onTap: () => toggleVersions(!groupVersions),
+              ),
               ListPageRow(
                 icon: AppIcons.newFolder,
                 title: l10n.shellNewFolder,
@@ -404,43 +425,63 @@ Future<FolderPick?> showMoveToFolderSheet(
 
 // ── A folder's actions ───────────────────────────────────────────────────────
 
-enum FolderAction { newChat, edit, delete }
+enum FolderAction { newChat, linkWorkspace, titlePrefix, edit, delete }
 
-Future<FolderAction?> showFolderActionSheet(BuildContext context, DrawerFolder folder) => showAppSheet<FolderAction>(
+Future<FolderAction?> showFolderActionSheet(
+  BuildContext context,
+  DrawerFolder folder, {
+  bool canLink = false,
+  String? linkedWorkspace,
+}) => showAppSheet<FolderAction>(
   context,
   builder: (sheet) => SafeArea(
     top: false,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SheetTitleBar(folder.name),
-        SheetGroup(
-          margin: _groupMargin,
-          children: [
-            ListPageRow(
-              icon: AppIcons.newChat,
-              title: context.l10n.commonNewChat,
-              chevron: false,
-              onTap: () => Navigator.of(sheet).pop(FolderAction.newChat),
-            ),
-            ListPageRow(
-              icon: AppIcons.edit,
-              title: context.l10n.commonEdit,
-              chevron: false,
-              onTap: () => Navigator.of(sheet).pop(FolderAction.edit),
-            ),
-            ListPageRow(
-              icon: AppIcons.delete,
-              title: context.l10n.shellDeleteFolder,
-              danger: true,
-              chevron: false,
-              onTap: () => Navigator.of(sheet).pop(FolderAction.delete),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-      ],
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetTitleBar(folder.name),
+          SheetGroup(
+            margin: _groupMargin,
+            children: [
+              ListPageRow(
+                icon: AppIcons.newChat,
+                title: context.l10n.commonNewChat,
+                chevron: false,
+                onTap: () => Navigator.of(sheet).pop(FolderAction.newChat),
+              ),
+              if (canLink || folder.autoFile != null)
+                ListPageRow(
+                  icon: AppIcons.workspaceGroup,
+                  title: context.l10n.shellLinkWorkspace,
+                  meta: linkedWorkspace,
+                  onTap: () => Navigator.of(sheet).pop(FolderAction.linkWorkspace),
+                ),
+              ListPageRow(
+                icon: AppIcons.search,
+                title: context.l10n.shellTitlePrefix,
+                meta: folder.byTitle?.prefix,
+                onTap: () => Navigator.of(sheet).pop(FolderAction.titlePrefix),
+              ),
+              ListPageRow(
+                icon: AppIcons.edit,
+                title: context.l10n.commonEdit,
+                chevron: false,
+                onTap: () => Navigator.of(sheet).pop(FolderAction.edit),
+              ),
+              ListPageRow(
+                icon: AppIcons.delete,
+                title: context.l10n.shellDeleteFolder,
+                danger: true,
+                chevron: false,
+                onTap: () => Navigator.of(sheet).pop(FolderAction.delete),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
+      ),
     ),
   ),
 );

@@ -109,7 +109,7 @@ REGEX="$(find "$PROCESS/build" -name 're2js-unicode.mjs' | head -1)"
   --node "$NODE" --runtime-core "$ROOT/app/ohos/entry/src/main/ets/runtime/RuntimeCore.ets" \
   --out "$STEP/composed" --keep-expanded
 "$PYTHON" -I -B "$ROOT/tooling/ios/specialize-runtime.py" \
-  --expanded "$STEP/composed/expanded/dsh-runtime" --out "$STEP/ios-composed"
+  --expanded "$STEP/composed/expanded/dsh-runtime" --out "$STEP/ios-composed" --esbuild-prefix "$TOOLS"
 ARCHIVE="$STEP/ios-composed/runtime.zip"
 [[ -f "$ARCHIVE" ]] || { printf 'Composition did not produce runtime.zip\n' >&2; exit 1; }
 

@@ -26,5 +26,24 @@
   "fileSharingUnavailable": "Esta versión no admite carpetas compartidas de Ubuntu. Actualiza la app.",
   "fileSharingSaveFailed": "No se pudo guardar el ajuste de carpetas compartidas. Inténtalo de nuevo.",
   "fileSharingErrorLocked": "El modo mantenimiento de rootfs está activo. Desactívalo antes de iniciar el motor.",
-  "fileSharingErrorFailed": "La operación no finalizó. Revisa el estado del motor y los registros."
+  "fileSharingErrorFailed": "La operación no finalizó. Revisa el estado del motor y los registros.",
+  "fileSharingBackupTitle": "Copia de la carpeta personal",
+  "fileSharingBackupHint": "Guarda en un ZIP los archivos de /root, incluidos los ocultos.",
+  "fileSharingBackupBody": "El ZIP no está cifrado y puede incluir chats, claves y datos de acceso. Elige una ubicación de confianza y no compartas el archivo.\n\nSe omiten los enlaces simbólicos y los archivos especiales. Mantén el modo de mantenimiento y evita editar los archivos hasta que termine la copia.",
+  "fileSharingBackupSaved": "Archivos guardados: {files}. Elementos omitidos: {skipped}.",
+  "fileSharingBackupFailed": "No se completó la copia. Comprueba el modo de mantenimiento y el espacio libre. Elimina el ZIP incompleto antes de volver a intentarlo.",
+  "fileSharingBackupDestination": "Elige una ubicación fuera de las carpetas compartidas de DSH Go.",
+  "fileSharingBackupUnavailable": "No se puede elegir una ubicación. Comprueba el modo de mantenimiento o copia los archivos con el gestor de archivos.",
+  "@fileSharingBackupSaved": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "fileSharingBackupDshOnly": "Guardar solo /root/.dsh",
+  "fileSharingBackupDshOnlyHint": "Incluye los chats, la caché del historial y los ajustes que se puedan leer en esta carpeta. Excluye el espacio de trabajo y las demás carpetas."
 }

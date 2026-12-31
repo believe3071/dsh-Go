@@ -1,4 +1,10 @@
 {
+  "diagnosticsMemoryTitle": "앱 메인 프로세스 메모리",
+  "diagnosticsMemoryHint": "별도 엔진과 하위 프로세스는 제외해요. PSS는 공유 페이지를 비율에 따라 나누고 RSS는 전체를 계산하므로 두 값을 더하지 마세요.",
+  "diagnosticsMemoryJava": "Java 힙",
+  "diagnosticsMemoryNative": "네이티브 힙",
+  "diagnosticsMemoryGraphics": "그래픽",
+  "diagnosticsMemoryCode": "코드 및 리소스",
   "automaticDiagnosticsRecover": "로컬 기록 복구",
   "automaticDiagnosticsRecoverHint": "이 기기에 이미 있는 분석 기록만 복구하며 이전 오류는 건너뛰고 요청을 다시 보내지 않아요.",
   "automaticDiagnosticsTitle": "자동 장애 분석",
@@ -44,5 +50,20 @@
   "systemImePermissions": "휴대폰 제어 권한 설정 (선택)",
   "systemImePermissionsHint": "필요할 때만 권한 채널을 설정하면 되며 진단 때문에 따로 켤 필요는 없어요. 기존 권한이 있어도 이번 수집이 자동 승인되지는 않아요.",
   "systemImeClear": "증거 지우기 및 수집 취소",
-  "systemImeMemory": "증거는 메모리에만 보관되어 앱을 재시작하면 사라지며, 새로 수집하면 이전 기록을 덮어써요. 직접 'AI에게 진단 요청'하거나 ZIP을 내보낼 때만 포함되며, 지워도 이미 내보낸 파일은 유지돼요."
+  "systemImeMemory": "증거는 메모리에만 보관되어 앱을 재시작하면 사라지며, 새로 수집하면 이전 기록을 덮어써요. 직접 'AI에게 진단 요청'하거나 ZIP을 내보낼 때만 포함되며, 지워도 이미 내보낸 파일은 유지돼요.",
+  "diagnosticsStorageTitle": "앱 저장공간",
+  "diagnosticsStorageApp": "앱 크기",
+  "diagnosticsStorageData": "앱 데이터",
+  "diagnosticsStorageCache": "데이터 중 캐시",
+  "diagnosticsStorageOpenDeleted": "삭제 후 사용 중인 파일",
+  "diagnosticsStorageOpenDeletedHint": "앱이 아직 열어 둔 삭제된 파일의 예상 사용량입니다. 마지막 프로세스가 파일을 닫으면 해당 공간을 확보할 수 있어요.",
+  "diagnosticsStorageHint": "시스템에서 집계한 앱 데이터에는 캐시가 포함됩니다. 앱 정보에서 캐시를 관리하세요. 앱 데이터를 삭제하면 기기에 저장된 내용도 지워지므로 먼저 백업하세요.",
+  "diagnosticsIssueDraft": "GitHub 이슈 초안 작성",
+  "diagnosticsIssueDraftHint": "기기에서 편집하고 복사합니다. 자동으로 제출되지 않아요. 공유 전에 개인 정보를 확인하세요.",
+  "diagnosticsIssueDraftTemplate": "# 제목\n\n## 문제 또는 기능 요청\n\n## 재현 단계 또는 사용 사례\n\n## 예상 결과\n\n## 환경",
+  "diagnosticsIssueCopyAndOpen": "복사 후 GitHub 열기",
+  "diagnosticsRuntimeHint": "RSS에는 여러 프로세스가 함께 쓰는 페이지가 중복될 수 있습니다. 확인 가능한 로컬 엔진 관련 프로세스만 표시합니다.",
+  "diagnosticsEngineRss": "로컬 엔진 RSS",
+  "diagnosticsHelpersRss": "기타 런타임 프로세스 RSS",
+  "diagnosticsReleaseEngine": "로컬 엔진을 중지하여 메모리 확보"
 }

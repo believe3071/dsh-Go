@@ -2,6 +2,10 @@
 # 合并上游后检查 fork 的功能代码还在。CI 里跑，缺一个就失败。
 set -uo pipefail
 fail=0
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && ! git diff --quiet --diff-filter=U; then
+  echo 'Unresolved merge conflicts'
+  fail=1
+fi
 check() {
   local file=$1 sym=$2
   if [ ! -f "$file" ]; then echo "MISSING FILE $file"; fail=1; return; fi
@@ -32,10 +36,10 @@ check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/SuPa
 # 会话胶囊开关（独立功能，与已移除的终端档位胶囊无关）
 check app/lib/state/session_pill_state.dart 'sessionPillVisibleProvider'
 check app/lib/state/session_pill_state.dart 'class SessionPillNotifier'
-check app/lib/ui/plugins/plugin_translate.dart 'class PluginTranslator'
-check app/lib/ui/plugins/plugin_translate.dart 'class TranslatableDescription'
-# 引用关系：翻译被真正挂到详情页
-check app/lib/ui/plugins/plugin_detail_sheet.dart 'plugin_translate.dart'
+# 详情与清单共用上游的翻译入口。
+check app/lib/ui/plugins/plugin_description.dart 'reasoningTranslatorProvider'
+check app/lib/ui/plugins/plugin_detail_sheet.dart 'PluginDescription(description)'
+check app/lib/ui/plugins/plugin_inventory_page.dart 'PluginDescription(description)'
 # 只读条也挂在 PetPerch 上（由 patch-readonly-perch.py 注射，宠物不再悬空）
 check app/lib/ui/chat/chat_screen.dart 'PerchKind.composer, child: ReadOnlyBar'
 # update_config 是上游文件，仓库完整树里必有；本地 16 文件备份里缺
@@ -111,14 +115,18 @@ check app/android/app/src/test/resources/brick-guard-cases.json '"cmd":'
 check runtime/patches/companion/dsh-tool-bash.diff '// [brick-guard:pure:start]'
 check runtime/patches/companion/dsh-tool-bash.diff 'brickGuardBlocked'
 # 外部多 Agent 私有增强：卸载入口、会话置顶与永久删除（含原生删除实现及 hub 接入）、切模型同步档位
-check app/lib/ui/remote/agent_settings_page.dart 'Future<void> uninstallAgentWithNotice('
+check app/lib/ui/remote/agent_settings_page.dart 'backend.canUninstall'
 check app/lib/state/agent_install_state.dart 'Future<String?> uninstall(AgentBackendInfo backend, {required bool deleteSessions'
 check app/lib/ui/shell/drawer/agent_session_list.dart "'agent_session_pins_v1."
 check app/lib/ui/shell/drawer/agent_session_list.dart 'l10n.shellDeletePermanently'
 check packages/dsh_client/lib/src/agent_backends_api.dart "request('session-delete', {"
 check runtime/agent-host/lib/agents/native-session-delete.js 'export async function nativeDeleteCatalogSession('
 check runtime/agent-host/lib/agents/hub.js 'nativeDeleteCatalogSession('
-check app/lib/state/agent_backend_state.dart 'final fresh = await _channel!.capabilities(key);'
+check app/lib/state/agent_backend_state.dart 'switchModel(key, model)'
+check app/lib/state/agent_backend_state.dart 'effortPick == _effortPick'
+check runtime/agent-host/lib/agents/hub.js 'canUninstall: true'
+check runtime/agent-host/lib/agents/hub.js 'wrapGeminiModelsCapability('
+check runtime/agent-host/lib/agents/hub.js 'wrapOpencodeModelsCapability('
 # 近期私有运行时与构建链：Termux 镜像回退、tawcroot 回退、busybox chown、旧引擎备份清理容错
 check runtime/build-runtime.sh 'mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main'
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt 'val tawcCheck = !safe && (tawcEngine || chrootWanted)'
@@ -126,7 +134,8 @@ check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/Chro
 check app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/EngineUpgrade.kt 'fun cleanupCommitted()'
 # 近期网关与外部模型能力：Responses cached_tokens、Pi 1M/reasoning、Claude/agy 模型映射接线
 check runtime/agent-host/lib/agents/gateway-translate.js 'input_tokens_details: { cached_tokens: 0, ...openaiInputDetails('
-check runtime/agent-host/lib/agents/api-keys.js 'contextWindow: 1048576, reasoning: true'
+check runtime/agent-host/lib/agents/api-keys.js 'contextWindow = 1048576'
+check runtime/agent-host/lib/agents/api-keys.js 'reasoning = true'
 check runtime/agent-host/lib/agents/api-keys.js 'normalizeCredentialStoreOwner'
 check runtime/agent-host/lib/agents/claude-model-map.js 'function wrapClaudeModelsCapability('
 check runtime/agent-host/lib/agents/hub.js 'wrapClaudeModelsCapability('
@@ -140,7 +149,7 @@ check runtime/agent-host/lib/agents/acp-env.js 'ensureQwenSettings('
 check runtime/agent-host/lib/agents/acp-env.js 'limit: { context: 1048576, output: 65536 }'
 check runtime/agent-host/lib/agents/native-session-delete.js 'export function supportsNativeSessionDelete('
 check packages/dsh_client/lib/src/agent_backends_api.dart 'session-rename'
-check app/lib/ui/shell/drawer/agent_session_list.dart 'var removedOpenChat = false;'
+check app/lib/ui/shell/drawer/agent_session_list.dart 'agentChatProvider.notifier).newChat()'
 # SELinux 标签治理与 root 模式 pnpm 降权：守实现，也守启动链接线（合并冲突时最易被冲掉）
 RT=app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime
 check $RT/RootfsSelfHeal.kt 'fun ensureLabels('

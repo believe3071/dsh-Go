@@ -17,7 +17,7 @@
     <string name="overlay_stop_row">중지</string>
     <string name="overlay_step">%1$d단계</string>
     <string name="overlay_dsh_working">DSH 작업 중</string>
-    <string name="overlay_screen_view">백그라운드 화면(보기 전용). 탭하여 크기 변경</string>
+    <string name="overlay_screen_view">백그라운드 화면(보기 전용). 탭하여 크기를 전환하거나 두 손가락을 오므리거나 벌려 크기를 조절하세요.</string>
     <string name="overlay_screen_minimize">백그라운드 화면 최소화</string>
     <string name="overlay_screen_restore">백그라운드 화면이 최소화됨. 탭하여 펼치기</string>
     <string name="overlay_move_left">왼쪽으로 이동</string>

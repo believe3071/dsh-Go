@@ -106,5 +106,9 @@
   "diagnosticsForAi": "Let the AI read diagnostics",
   "diagnosticsForAiHint": "Write the snapshot where the engine can read it",
   "diagnosticsForAiDone": "Written — ask the AI to \"check the diagnostics\"",
-  "diagnosticsForAiFailed": "Not written: the local runtime is not installed"
+  "diagnosticsForAiFailed": "Not written: the local runtime is not installed",
+  "catalogSearchFeatures": "Search features",
+  "catalogNoFeaturesFound": "No matching features",
+  "catalogArtifactsAlias": "Artifacts",
+  "catalogDshChatOnly": "Open a DSH chat to use this feature"
 }

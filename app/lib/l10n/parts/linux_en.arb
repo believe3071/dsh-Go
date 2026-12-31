@@ -17,6 +17,7 @@
   "linuxStageTools": "Installing tools",
   "linuxEngineOffline": "The on-device engine isn’t running. Start it, then turn Linux on.",
   "linuxRequestFailed": "Couldn’t reach the engine. Try again in a moment.",
+  "linuxAssetsUnavailable": "This app package lacks usable Linux components. Use a build that includes them. Restarting the app or reinstalling Linux won’t add them.",
   "linuxRestartRequired": "Linux has stopped. Reopen the app to turn it on again.",
   "linuxReopenApp": "Reopen app",
   "linuxReopenFailed": "Couldn't reopen the app. Quit it and open it again.",
@@ -63,5 +64,6 @@
   "linuxProxySameAsHttp": "Same as HTTP",
   "linuxProxyLoopbackNote": "127.0.0.1 means this phone, not your computer.",
   "linuxProxyUrlInvalid": "Enter an address starting with http:// or https://, such as http://127.0.0.1:7890",
-  "searchKwLinux": "Linux,terminal,command line,virtual machine,gh,GitHub CLI,python,pip,proxy"
+  "searchKwLinux": "Linux,terminal,command line,virtual machine,gh,GitHub CLI,python,pip,proxy",
+  "linuxCloseUnconfirmed": "Linux could not confirm a clean shutdown. Your data is still on disk. Turn off the switch to stop automatic recovery attempts. Reinstalling erases all data inside Linux."
 }

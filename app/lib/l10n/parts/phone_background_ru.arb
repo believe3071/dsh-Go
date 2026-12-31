@@ -8,7 +8,7 @@
   "phoneBackgroundReturnHint": "Если приложение не вернулось само, нажмите на уведомление «Задача выполнена · Посмотреть результат». Если уведомления или всплывающие окна в фоне заблокированы, вернитесь в DSH Go вручную.",
   "phoneBackgroundGotIt": "Понятно",
   "phoneBackgroundOpenSettings": "Открыть системные настройки",
-  "phoneBackgroundNotificationBlocked": "Разрешите всплывающие оповещения для уведомлений управления телефоном",
+  "phoneBackgroundNotificationBlocked": "Уведомления приложения включены. Разрешите всплывающие уведомления для канала «Подтверждение управления телефоном».",
   "phonePrivilegedUpgrade": "Эта версия не поддерживает выбранный привилегированный канал. Обновите DSH Go.",
   "phonePrivilegedSui": "Sui",
   "phonePrivilegedRoot": "Root",

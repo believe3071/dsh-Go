@@ -9,7 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_bits.dart' show desktopFocusRing, desktopHoverFill;
 import '../../l10n/l10n.dart';
+import '../../state/chat_reveal.dart';
 import '../../state/connection_state.dart';
+import '../../state/engine_error_text.dart';
 import '../../state/hosts_state.dart';
 import '../../state/session_deletion_state.dart';
 import '../../state/session_list_refresh.dart';
@@ -19,6 +21,7 @@ import '../common/app_sheet.dart';
 import '../common/empty_view.dart';
 import '../common/fade_in.dart';
 import '../common/pressable.dart';
+import '../common/session_date.dart';
 import '../common/scroll_edge_fade.dart';
 import '../common/side_insets.dart';
 import '../common/status_dot.dart';
@@ -218,13 +221,24 @@ class _SessionSearchPageState extends ConsumerState<SessionSearchPage> {
   bool _activateHighlighted() {
     if (_flatResults.isEmpty) return false;
     final index = _selectedIndex.clamp(0, _flatResults.length - 1);
-    final result = _flatResults[index];
-    if (result.archived) {
-      unawaited(_openArchived(context, ref, result.session, (id) => Navigator.of(context).pop(id)));
-    } else {
-      Navigator.of(context).pop(result.session.sessionId);
-    }
+    _pick(_flatResults[index]);
     return true;
+  }
+
+  void _pick(SessionSearchResult result) {
+    void open(String id) {
+      final snippet = result.snippet?.trim();
+      if (snippet != null && snippet.isNotEmpty && snippet != '…') {
+        ref.read(chatRevealProvider.notifier).reveal(id, searchSnippet: snippet, toTurn: true);
+      }
+      Navigator.of(context).pop(id);
+    }
+
+    if (result.archived) {
+      unawaited(_openArchived(context, ref, result.session, open));
+    } else {
+      open(result.session.sessionId);
+    }
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
@@ -329,7 +343,7 @@ class _SessionSearchPageState extends ConsumerState<SessionSearchPage> {
                         archivedOnly: widget.archivedOnly,
                         highlightedKey: _highlightedKey,
                         onResults: _syncResults,
-                        onPick: (id) => Navigator.of(context).pop(id),
+                        onPick: _pick,
                       ),
                     ),
                   ),
@@ -432,7 +446,7 @@ class _SearchBody extends ConsumerWidget {
   final GlobalKey? highlightedKey;
   final int Function(List<SessionSearchResult>) onResults;
 
-  final ValueChanged<String> onPick;
+  final ValueChanged<SessionSearchResult> onPick;
   final DateTime? now;
 
   @override
@@ -464,6 +478,7 @@ class _SearchBody extends ConsumerWidget {
       return _Notice(
         icon: AppIcons.offline,
         title: l10n.shellChatsLoadFailed,
+        body: engineErrorReason(sessions.error!),
         action: (l10n.commonRetry, () => ref.read(sessionsProvider.notifier).refresh()),
       );
     }
@@ -528,7 +543,7 @@ class _SearchBody extends ConsumerWidget {
         current: r.session.sessionId == current,
         highlighted: highlighted,
         now: clock,
-        onTap: () => r.archived ? _openArchived(context, ref, r.session, onPick) : onPick(r.session.sessionId),
+        onTap: () => onPick(r),
       );
     }
 
@@ -828,20 +843,6 @@ class HighlightedText extends StatelessWidget {
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
     );
   }
-}
-
-/// Short date for a result: the time today, 昨天, `M月d日` this year, else
-/// `yyyy/M/d`.
-String searchDateLabel(DateTime at, DateTime now) {
-  final local = at.toLocal();
-  // Compare calendar dates on a fixed-length day axis, including across DST.
-  final today = DateTime.utc(now.year, now.month, now.day);
-  final day = DateTime.utc(local.year, local.month, local.day);
-  final diff = today.difference(day).inDays;
-  if (diff <= 0) return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
-  if (diff == 1) return appL10n.commonYesterday;
-  if (local.year == now.year) return appL10n.monthDay(local);
-  return '${local.year}/${local.month}/${local.day}';
 }
 
 /// Content-search status under the results: searching, titles only on this

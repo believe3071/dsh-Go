@@ -119,6 +119,7 @@
     <string name="pet_label">ペット</string>
     <string name="pet_open_channel">ペットから開く</string>
     <string name="pet_tap_open">タップして開く</string>
+    <string name="pet_open_blocked">DSH Go のバックグラウンド表示か通知を許可してください。</string>
     <string name="pet_probe_title">ログインを修正</string>
     <string name="pet_probe_done">完了</string>
     <string name="pet_probe_public">ターンが完了しました</string>
@@ -135,17 +136,21 @@
     <string name="pet_companion_answer">返事をする</string>
     <string name="pet_companion_typing">入力中…</string>
     <string name="pet_companion_room">彼女の部屋へ</string>
+    <string name="pet_companion_to_work">仕事モードに切り替える</string>
+    <string name="pet_companion_to_room">お部屋モードに切り替える</string>
     <string name="pet_companion_unwatch">画面を見るのをやめる</string>
     <string name="pet_companion_watch">一緒に画面を見る</string>
     <string name="pet_companion_tuck">画面の端にしまう</string>
     <string name="pet_companion_hide">1時間隠す</string>
     <string name="pet_wheel_talk">話す</string>
     <string name="pet_wheel_room">部屋へ</string>
+    <string name="pet_wheel_to_work">仕事モード</string>
+    <string name="pet_wheel_to_room">お部屋モード</string>
     <string name="pet_wheel_unwatch">見ない</string>
     <string name="pet_wheel_watch">一緒に見る</string>
     <string name="pet_wheel_tuck">端へ</string>
     <string name="pet_wheel_hide">1時間隠す</string>
-    <string name="pet_companion_unwatched">画面を見るのをやめました。再開するには長押しして「一緒に画面を見る」を選んでください。</string>
+    <string name="pet_companion_unwatched">画面を見るのをやめました。再開するには長押しして、お部屋モードで「一緒に画面を見る」を選んでください。</string>
     <string name="pet_companion_hidden">1時間後にまた戻ってきます</string>
     <string name="pet_companion_task_done">あっち終わったよ、見てみる？</string>
     <string name="pet_companion_task_error">あっちで少し問題が起きたみたい、一緒に見てみよう。</string>
@@ -161,6 +166,7 @@
     <string name="pet_ask_send">送信</string>
     <string name="pet_ask_hold_to_talk">長押しで話す</string>
     <string name="pet_ask_sending">送信中</string>
+    <string name="pet_ask_open_draft">送信を確認できません。タップして新しいチャットで下書きを開きます。</string>
     <string name="pet_ask_failed">送信できませんでした</string>
     <string name="pet_ask_listening">聴き取り中・離すと完了</string>
     <string name="pet_ask_transcribing">文字起こし中</string>
@@ -301,7 +307,6 @@
     <string name="service_stop_phone">スマホ操作を停止</string>
     <string name="service_stop">エンジンを停止</string>
     <string name="service_package_checksum_failed">ランタイムの検証に失敗しました（SHA-256 不一致）。アプリを再インストールしてください</string>
-    <string name="service_storage_insufficient">空き容量が不足しています：約 %1$s MB 必要、空き %2$s MB</string>
     <string name="voice_call_channel">音声通話</string>
     <string name="voice_call_channel_description">バックグラウンドで音声通話中に表示される常駐通知</string>
     <string name="voice_call_title">音声通話</string>

@@ -406,6 +406,7 @@ WorkshopException workshopTransportError(Object error, {bool mutation = false}) 
     return error;
   }
   if (error is TimeoutException) return WorkshopException('workshop_timeout', resultUnknown: mutation);
+  if (error is TlsException) return WorkshopException('workshop_tls', resultUnknown: mutation);
   if (error is SocketException || error is HttpException) return WorkshopException('workshop_network', resultUnknown: mutation);
   if (error is FileSystemException) return WorkshopException('workshop_storage', resultUnknown: mutation);
   return WorkshopException('workshop_bad_response', resultUnknown: mutation);

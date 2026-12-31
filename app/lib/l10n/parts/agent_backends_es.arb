@@ -111,6 +111,7 @@
   "agentSessionEnded": "Esta sesión se detuvo en el host; tu próximo mensaje la reanudará",
   "agentOpeningSession": "Abriendo sesión",
   "agentAsleep": "En reposo",
+  "agentWake": "Reactivar sesión",
   "agentWaking": "Despertando",
   "agentLoginTitle": "Iniciar sesión en {name}",
   "agentLoginChecking": "Comprobando sesión…",
@@ -162,5 +163,8 @@
   "agentStartupNote": "Se guarda por host. Cambiar de chat o abrir el historial no sobrescribe este ajuste.",
   "agentStartupLastUsed": "Seguir el último usado",
   "agentStartupLastUsedSubtitle": "Reabrir el motor que usaste la última vez",
-  "agentStartupUnavailable": "No detectado actualmente"
+  "agentStartupUnavailable": "No detectado actualmente",
+  "agentOpenCwdMissing": "El directorio de trabajo del host no existe o no está disponible. Restablece el acceso y vuelve a intentarlo.",
+  "agentRemoveNpm": "Desinstalar los componentes de npm de {name}",
+  "agentRemoveNpmConfirm": "Se desinstalarán solo los paquetes globales de npm que DSH Go instaló en este host. Otras aplicaciones y dispositivos también perderán el acceso a estos comandos. Se conservarán los componentes instalados por separado, los datos de acceso y el historial de chats."
 }

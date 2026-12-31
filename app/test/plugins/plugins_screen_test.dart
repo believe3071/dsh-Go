@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:dsh_app/remote/ssh/ssh_link.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
+import 'package:dsh_app/ui/plugins/config/plugin_settings_page.dart';
 import 'package:dsh_app/ui/plugins/installed_tab.dart';
 import 'package:dsh_app/ui/plugins/market_disclaimer.dart';
 import 'package:dsh_app/ui/plugins/market_tab.dart';
+import 'package:dsh_app/ui/plugins/plugin_actions.dart';
 import 'package:dsh_app/ui/plugins/plugin_widgets.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
@@ -14,8 +18,10 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart';
+import '../remote/support/fake_ssh.dart';
 import 'support/fake_plugin_host.dart';
 
 void main() {
@@ -42,6 +48,17 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the installed page opens this host’s plugin settings and keeps the installed tab', (tester) async {
+    await pumpScreen(tester);
+    await tester.tap(find.byTooltip('插件设置'));
+    await pumpFrames(tester, 8);
+    expect(find.byType(PluginSettingsPage), findsOneWidget);
+    Navigator.of(tester.element(find.byType(PluginSettingsPage))).pop();
+    await pumpFrames(tester, 8);
+    expect(find.byType(InstalledPluginsSliver), findsOneWidget);
+    expect(find.byTooltip('插件设置'), findsOneWidget);
+  });
 
   testWidgets('local import is offered only for a writable Android local engine', (tester) async {
     usePhoneView(tester);
@@ -193,7 +210,7 @@ void main() {
   }
 
   for (final remote in [false, true]) {
-    testWidgets('restart-required toggle reports the host and offers local action: $remote', (tester) async {
+    testWidgets('restart-required toggle offers the appropriate action: $remote', (tester) async {
       carrier.handlers['pluginManager/setBundleEnabled'] = (args) => {
         'stage': 'enable',
         'target': args['name'],
@@ -209,8 +226,124 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(remote ? '已停用，重启电脑上的 DSH 后生效' : '已停用，重启引擎后生效'), findsOneWidget);
-      expect(find.byType(SnackBarAction), remote ? findsNothing : findsOneWidget);
-      if (!remote) expect(find.text('立即重启'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, remote ? '如何重启' : '立即重启'), findsOneWidget);
+      if (remote) {
+        expect(find.text('立即重启'), findsNothing);
+        await tester.tap(find.text('如何重启'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Ctrl+C'), findsOneWidget);
+        expect(find.textContaining('dsh web'), findsOneWidget);
+      }
+    });
+  }
+
+  testWidgets('a remote update keeps restart steps in the installed plugin after the notice expires', (tester) async {
+    carrier.handlers['pluginManager/installBundle'] = (_) =>
+        installResult(target: 'dsh-approval-gate', application: 'restart-required');
+    await pumpScreen(
+      tester,
+      host: fakeHost(client, kind: HostKind.ssh, label: '电脑'),
+    );
+    final context = tester.element(find.byType(PluginsScreen));
+    await runPluginInstall(context, const PluginInstallRequest(name: 'dsh-approval-gate', spec: 'dsh-approval-gate'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBarAction), findsNothing);
+    expect(find.textContaining('待重启'), findsOneWidget);
+    await tester.tap(find.text('dsh-approval-gate'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('如何重启'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ctrl+C'), findsOneWidget);
+  });
+
+  for (final scenario in ['cancel', 'switch', 'replace', 'existing']) {
+    testWidgets('an SSH plugin restart requires a confirmed app process: $scenario', (tester) async {
+      final server = FakeSshServer();
+      final config = scenario == 'existing'
+          ? sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: server.remote.port)
+          : sampleSsh;
+      if (scenario == 'existing') server.remote.pid = 500;
+      SharedPreferences.setMockInitialValues({
+        HostsController.prefsKey: jsonEncode([config.toJson()]),
+      });
+      addTearDown(() => SharedPreferences.setMockInitialValues({}));
+      final link = SshHostLink(
+        config: config,
+        loadSecrets: () async => const SshSecrets(password: 'pw', attachToken: 'existing-token'),
+        transportFactory: server.connect,
+        connectClient: ({required baseUri, required token, required hostHeader}) async => client,
+      );
+      addTearDown(link.close);
+      await tester.runAsync(link.open);
+      final host = HostConnection(client: client, isLocal: false, kind: HostKind.ssh, hostId: sampleSsh.id, name: '电脑');
+      usePhoneView(tester);
+      await tester.pumpWidget(
+        testApp(
+          const PluginsScreen(),
+          overrides: [...pluginOverrides(host), sshLinkFactoryProvider.overrideWithValue((_, _) => link)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(PluginsScreen));
+      final container = ProviderScope.containerOf(context);
+      await container.read(hostsProvider.notifier).ready;
+      final ref = HostRef.ssh(sampleSsh.id);
+      expect(container.read(activeHostProvider), ref);
+      final observer = container.listen(hostLinkProvider(ref), (_, _) {});
+      addTearDown(observer.close);
+      expect(observer.read(), same(link));
+      carrier.handlers['pluginManager/installBundle'] = (_) =>
+          installResult(target: 'notes', application: 'restart-required');
+      await runPluginInstall(context, const PluginInstallRequest(name: 'notes', spec: 'notes'));
+      await tester.pumpAndSettle();
+      if (scenario == 'existing') {
+        expect(find.text('立即重启'), findsNothing);
+        await tester.tap(find.widgetWithText(SnackBarAction, '如何重启'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Ctrl+C'), findsOneWidget);
+        expect(server.last.scripts, isEmpty);
+        expect(server.remote.pid, 500);
+        return;
+      }
+      await tester.tap(find.widgetWithText(SnackBarAction, '立即重启'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('重新连接后会保留当前对话'), findsOneWidget);
+      expect(server.remote.pid, 1001);
+      final gate = scenario == 'replace' ? Completer<void>() : null;
+      server.remote.pendingStop = gate;
+      if (scenario == 'cancel') {
+        await tester.tap(find.widgetWithText(TextButton, '取消'));
+      } else {
+        if (scenario == 'switch') {
+          container.read(activeHostProvider.notifier).select(HostRef.local);
+        } else {
+          server.remote.pid = 9001;
+        }
+        await tester.tap(find.widgetWithText(FilledButton, '立即重启'));
+      }
+      if (gate != null) {
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.byType(PluginsLoading), findsOneWidget);
+        gate.complete();
+        await tester.pump();
+        // Allow the loopback socket and subscriptions to close on real event
+        // turns while advancing the widget frames that publish their results.
+        final failed = find.byType(PluginsErrorCard);
+        for (var i = 0; i < 20 && failed.evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(failed, findsOneWidget);
+      }
+      await tester.pumpAndSettle();
+      expect(server.remote.pid, scenario == 'replace' ? 9001 : 1001);
+      expect(server.remote.launches, 1);
+      expect(server.transports, hasLength(1));
+      expect(server.last.isClosed, scenario == 'replace');
+      if (scenario == 'switch') expect(container.read(activeHostProvider), HostRef.local);
     });
   }
 
@@ -307,10 +440,7 @@ void main() {
   });
 
   group('插件市场', () {
-    Future<void> openCommunity(
-      WidgetTester tester, {
-      HostConnection? host,
-    }) async {
+    Future<void> openCommunity(WidgetTester tester, {HostConnection? host}) async {
       await pumpScreen(tester, tab: PluginsTab.market, host: host);
       await tester.tap(find.text('社区目录'));
       await tester.pumpAndSettle();
@@ -462,6 +592,7 @@ void main() {
           installResult(application: 'restart-required', restartReason: 'no-hmr');
       await openCommunity(tester);
       await openSheet(tester, 'novel-writer');
+      carrier.handlers['pluginManager/listBundles'] = (_) => [bundleJson('novel-writer', version: '1.0.2')];
       await tapSheetAction(tester, '安装到本机');
       await tester.pumpAndSettle();
       expect(find.text('需要重启引擎'), findsOneWidget);
@@ -469,6 +600,8 @@ void main() {
       await tester.tap(find.text('稍后'));
       await tester.pumpAndSettle();
       expect(find.text('需要重启引擎'), findsNothing);
+      expect(find.text('已安装，重启后生效'), findsOneWidget);
+      expect(find.text('安装到本机'), findsNothing);
     });
 
     for (final remote in [false, true]) {
@@ -494,9 +627,11 @@ void main() {
         // The dialog's button (the row's 更新 capsule sits under it).
         await tester.tap(find.widgetWithText(FilledButton, '更新').last);
         await tester.pumpAndSettle();
+        // Opening the description checks availability, without requesting a translation.
+        expect(carrier.argsOf('cotTranslation/limits'), hasLength(1));
         final order = [
           for (final (e, _) in carrier.calls)
-            if (e != 'pluginManager/listBundles') e,
+            if (e != 'pluginManager/listBundles' && e != 'cotTranslation/limits') e,
         ];
         expect(order, ['pluginManager/removeBundle', 'pluginManager/installBundle']);
         // The Host answered `applied`, but the running engine keeps the old
@@ -504,6 +639,7 @@ void main() {
         expect(find.text('已安装「Approval Gate」'), findsNothing);
         if (remote) {
           expect(find.text('已安装「Approval Gate」，重启电脑上的 DSH 后生效'), findsOneWidget);
+          expect(find.widgetWithText(SnackBarAction, '如何重启'), findsOneWidget);
           expect(find.text('需要重启引擎'), findsNothing);
         } else {
           expect(find.text('需要重启引擎'), findsOneWidget);
@@ -525,6 +661,7 @@ void main() {
         host: fakeHost(relayClient, kind: HostKind.relay, label: '家里的 Mac · 远程'),
       );
       expect(find.text('家里的 Mac · 远程 · 经中转只能开关，安装请在那台电脑上进行'), findsOneWidget);
+      expect(find.textContaining('主机插件的原生按钮'), findsOneWidget);
       await openSheet(tester, 'novel-writer');
       await tester.tap(find.text('获取安装命令'));
       await tester.pumpAndSettle();

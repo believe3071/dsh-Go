@@ -27,5 +27,16 @@
   "backupOnPhone": "Copias en este teléfono",
   "backupEmpty": "Aún no hay copias de seguridad. Solo se guardan en este teléfono y se pierden si desinstalas la app.",
   "backupRestore": "Restaurar en el espacio actual",
-  "backupDeleteConfirm": "¿Eliminar esta copia local y sus registros de restauración? El chat original en el host no se verá afectado."
+  "backupDeleteConfirm": "¿Eliminar esta copia local y sus registros de restauración? El chat original en el host no se verá afectado.",
+  "backupOnlyNew": "Omitir los chats ya guardados sin mensajes nuevos",
+  "backupNoNewMessages": "Las copias de los chats seleccionados están al día.",
+  "backupOfflineTitle": "Chats sin conexión",
+  "backupOfflineSave": "Guardar o actualizar el chat sin conexión",
+  "backupOfflineHint": "Elige un chat para guardar solo las preguntas y respuestas en texto, cifradas en este dispositivo. Léelo con el ordenador apagado y actualízalo manualmente al reconectar.",
+  "backupOfflineDelete": "¿Eliminar la copia sin conexión de este dispositivo? El chat original se conservará en el servidor.",
+  "backupOfflineUpdated": "El chat sin conexión está al día.",
+  "backupOfflineFailed": "No se puede leer la copia sin conexión. Vuelve a conectarte al servidor original y actualízala.",
+  "backupOfflineSearch": "Buscar en preguntas y respuestas",
+  "backupOfflineNoMatch": "No hay mensajes que coincidan",
+  "backupOfflineAssistant": "Asistente"
 }

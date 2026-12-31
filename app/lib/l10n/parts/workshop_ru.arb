@@ -76,7 +76,10 @@
   "workshopErrorNetwork": "Нет соединения. Попробуйте позже.",
   "workshopErrorTimeout": "Время ожидания истекло. Попробуйте позже.",
   "workshopErrorServer": "Ошибка сервиса Мастерской. Попробуйте позже.",
+  "workshopErrorCapacity": "На сервере Мастерской нет свободного места. Повторите попытку, когда администратор освободит место.",
   "workshopErrorRateLimited": "Слишком много запросов. Попробуйте чуть позже.",
+  "workshopErrorBadCatalog": "Неверный формат каталога мастерской. Обновить его не удалось.",
+  "workshopErrorCatalogRollback": "Полученный каталог устарел или не содержит всех записей об отзыве. Сохранён прежний каталог.",
   "workshopErrorBadData": "Мастерская вернула некорректные данные (проигнорированы). Попробуйте позже.",
   "workshopErrorCatalogChanged": "Эта работа только что изменилась. Обновите страницу.",
   "workshopErrorNotFound": "Работа не найдена — возможно, она снята с публикации.",
@@ -129,5 +132,6 @@
   "workshopAccountLine": "Аккаунт GitHub: {login}",
   "workshopAccountSignOut": "Выйти",
   "workshopAccountSignedOut": "Выход выполнен. Чтобы полностью отозвать доступ, удалите приложение в разделе «Applications» настроек GitHub.",
-  "workshopAccountSignOutFailed": "Не удалось выйти. Попробуйте позже."
+  "workshopAccountSignOutFailed": "Не удалось выйти. Попробуйте позже.",
+  "workshopErrorTls": "Не удалось установить защищённое соединение с мастерской. Повторите попытку позже или смените сеть."
 }

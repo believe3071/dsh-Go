@@ -11,6 +11,7 @@
   "channelTransportGateway": "ゲートウェイ",
   "channelTransportGatewayLong": "ローカルゲートウェイ（推奨）",
   "channelTransportDirect": "直接接続",
+  "channelGatewayUrlInvalid": "HTTPS の URL を入力してください。ローカルゲートウェイでは localhost とプライベート IP の HTTP も使えます。認証情報、クエリ、キーは含めないでください。",
   "channelTransportGatewayHint": "ホストのローカルゲートウェイ経由で転送します。プロトコル変換、再起動なしの切り替え、フェイルオーバーに対応",
   "channelTransportDirectHint": "アドレスとキーをエージェント設定へ直接書き込みます。同一プロトコルのエージェントのみ対応し、切り替えには再起動が必要です",
   "channelTranslated": "プロトコル変換",
@@ -42,6 +43,13 @@
   "channelGatewayIdle": "ゲートウェイ経由のエージェントはまだありません",
   "channelSwitchedHot": "{name} に切り替えました（次のメッセージから反映）",
   "channelSwitchedNewChats": "{name} に切り替えました（新しいチャットから反映）",
+  "channelCodexWindow": "Codex 入力上限（トークン）",
+  "channelCodexWindowHint": "カスタムモデルを選び、プロバイダーが示す入力上限を設定します。空欄なら自動取得します。チャットの再起動後に反映されます。",
+  "channelCodexWindowInvalid": "正の整数を入力してください。空欄なら自動取得します。",
+  "channelCodexWindowRaw": "下の追加環境変数にある DSH_GO_CODEX_MODEL_WINDOWS が JSON オブジェクトになっているか確認してください。",
+  "channelCatalogRestartTitle": "ゲートウェイ切替済み、上限は再起動後に更新",
+  "channelCatalogRestartBody": "ゲートウェイ経由の新しいリクエストは「{name}」に送られます。実行中の Codex は起動時のコンテキスト上限を使い続けます。再起動すると履歴と作業フォルダを保ったままモデル一覧を読み直します。",
+  "channelCatalogRestartHint": "ゲートウェイを切り替えました。コンテキスト上限の更新には Codex のチャットを再起動してください。",
   "channelRestartTitle": "実行中のセッションはまだ旧ルートを使用中です",
   "channelRestartBody": "{agent} に実行中のセッションがあります。今すぐ再起動すると履歴と作業フォルダを保ったまま「{name}」へ切り替わります。新しいチャットのみ適用することもできます。",
   "channelRestartLater": "新しいチャットのみ適用",
@@ -96,5 +104,9 @@
   "channelPairAdd": "追加",
   "channelPairValue": "値",
   "channelUsers": "利用するエージェント",
-  "channelUsersNote": "オンにしたエージェントの新しいチャットはこのチャンネルを使用します。ゲートウェイ経由なら別プロトコルのエージェントも利用できます。"
+  "channelUsersNote": "オンにしたエージェントの新しいチャットはこのチャンネルを使用します。ゲートウェイ経由なら別プロトコルのエージェントも利用できます。",
+  "channelModelDeclared": "サービスの申告",
+  "channelModelTools": "ツール呼び出し対応",
+  "channelModelNoTools": "ツール呼び出し非対応",
+  "channelModelOutputType": "出力形式"
 }

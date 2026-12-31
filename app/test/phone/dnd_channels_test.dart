@@ -4,6 +4,8 @@
 // in-use channel's own switch, and that an old native module keeps the
 // three-way page.
 
+import 'dart:async';
+
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/phone/background_preview.dart';
 import 'package:dsh_app/state/phone_state.dart';
@@ -53,6 +55,36 @@ void main() {
     };
   }
 
+  testWidgets('HD is opt-in and changes only the preview quality on capable modules', (tester) async {
+    Map<String, Object?> capable(int revision, {bool enabled = true}) {
+      final status = previewStatus(revision);
+      return {
+        ...status,
+        'background': {
+          ...(status['background'] as Map),
+          'preview': {'v': 1, 'enabled': enabled, 'hd': false},
+        },
+      };
+    }
+
+    final native = FakePhoneNative(status: previewStatus(1));
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    expect(find.text(appL10n.phonePreviewHd), findsNothing);
+    native.push(capable(2));
+    await settlePhone(tester);
+    final toggle = find.descendant(of: channel(appL10n.phonePreviewHd), matching: find.byType(Switch));
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+    native.calls.clear();
+    await tester.tap(toggle);
+    await settlePhone(tester);
+    expect(native.methods, ['setBackgroundPreviewHd', 'status']);
+    expect(native.calls.first.arguments, {'hd': true});
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+    native.push(capable(4, enabled: false));
+    await settlePhone(tester);
+    expect(find.text(appL10n.phonePreviewHd), findsNothing);
+  });
+
   testWidgets('a root risk confirmation cannot dispatch after status becomes unavailable', (tester) async {
     final native = FakePhoneNative(status: {...privilegedStatus(), 'statusRevision': 1});
     await pumpPhone(tester, const PhoneDndPage(), native: native);
@@ -67,6 +99,21 @@ void main() {
     expect(acting(native), isEmpty);
   });
 
+  testWidgets('a failed first status read does not diagnose Android compatibility and can be retried', (tester) async {
+    final native = FakePhoneNative(status: previewStatus(1))
+      ..onStatus = () async => throw PlatformException(code: 'offline');
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    expect(find.text(appL10n.phoneDndUnsupported), findsNothing);
+    expect(find.text(appL10n.commonRetry), findsOneWidget);
+    native.onStatus = null;
+    native.calls.clear();
+    await tester.tap(find.text(appL10n.commonRetry));
+    await settlePhone(tester);
+    expect(native.methods, ['status']);
+    expect(find.text(appL10n.phoneDndUsing('Shizuku')), findsOneWidget);
+    expect(find.text(appL10n.commonRetry), findsNothing);
+  });
+
   testWidgets('unavailable retained DND status disables device controls and a queued preview entry', (tester) async {
     final native = FakePhoneNative(status: previewStatus(1));
     await pumpPhone(tester, const PhoneDndPage(), native: native);
@@ -78,6 +125,9 @@ void main() {
     expect(await containerOf(tester).read(phoneProvider.notifier).refreshStatus(), isFalse);
     await settlePhone(tester);
     expect(phoneOf(tester).status.task.id, 7);
+    expect(find.text(appL10n.phoneDndUsing('Shizuku')), findsNothing);
+    expect(find.text(appL10n.phoneDndRouting), findsNothing);
+    expect(find.text(appL10n.commonRetry), findsOneWidget);
     expect(tester.widget<ListPageRow>(previewRow).onTap, isNull);
     expect(button(tester, appL10n.commonClose).onPressed, isNull);
     final previewSwitch = find.descendant(of: channel(appL10n.phonePreviewTitle), matching: find.byType(Switch));
@@ -186,7 +236,8 @@ void main() {
     await tester.tap(find.text('用 Shizuku 开启'));
     await tester.pumpAndSettle();
     expect(h.native!.callsOf('setBackgroundMode').single.arguments, {'mode': 'shizuku'});
-    expect(find.text('正在使用：Shizuku'), findsOneWidget);
+    expect(find.text('已连接 Shizuku'), findsOneWidget);
+    expect(find.text('请明确指定后台屏，否则任务可能使用主屏。'), findsOneWidget);
     expect(find.text('Shizuku 已启动并授权，接下来连接后台屏。'), findsNothing);
     expect(find.text('自连 ADB'), findsNothing);
   });
@@ -245,6 +296,213 @@ void main() {
     expect(h.native!.callsOf('setBackgroundMode').single.arguments, {'mode': 'off'});
   });
 
+  testWidgets('closing successfully after a failed close removes the old error', (tester) async {
+    const reason = 'Channel is still closing';
+    final native = FakePhoneNative(status: privilegedStatus(mode: 'shizuku', ready: true));
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    final close = find.widgetWithText(TextButton, appL10n.commonClose);
+    native.results['setBackgroundMode'] = {'ok': false, 'reason': reason};
+    await tester.tap(close);
+    await settlePhone(tester);
+    expect(find.widgetWithText(PhoneNote, reason), findsOneWidget);
+
+    native.results.remove('setBackgroundMode');
+    await tester.tap(close);
+    await settlePhone(tester);
+    expect(close, findsNothing);
+    expect(find.widgetWithText(PhoneNote, reason), findsNothing);
+  });
+
+  for (final (mode, label) in [('shizuku', 'Shizuku'), ('sui', 'Sui'), ('adb', '自连 ADB')]) {
+    testWidgets('an authorized $label transport cannot imply a ready background display', (tester) async {
+      Map<String, Object?> status(bool ready) => privilegedStatus(
+        mode: mode,
+        provider: mode == 'adb' ? null : mode,
+        running: true,
+        granted: true,
+        paired: true,
+        adbConnected: true,
+        ready: ready,
+        reason: ready ? null : '等待后台屏服务响应超时',
+      );
+      final native = FakePhoneNative(status: status(false));
+      await pumpPhone(tester, const PhoneDndPage(), native: native);
+      expect(find.text(appL10n.phoneDndUsing(label)), findsNothing);
+      expect(find.text(appL10n.phoneDndChannelStatus(label, appL10n.phoneDndStateNotReady)), findsOneWidget);
+      expect(find.text(appL10n.phoneGateRetest), findsOneWidget);
+      expect(find.text('等待后台屏服务响应超时'), findsOneWidget);
+      expect(find.textContaining('接下来连接后台屏'), findsNothing);
+
+      native.push(status(true));
+      await settlePhone(tester);
+      expect(find.text(appL10n.phoneDndUsing(label)), findsOneWidget);
+      await open(tester, label);
+      expect(find.textContaining('接下来连接后台屏'), findsNothing);
+      expect(find.text(appL10n.phoneGateRetest), findsNothing);
+      expect(acting(native), isEmpty);
+    });
+  }
+
+  testWidgets('a Shizuku timeout does not reappear after the same channel recovers', (tester) async {
+    const timeout = '等待后台屏服务响应超时。若所选服务已运行并授权，反复超时可能与系统兼容性有关。';
+    Map<String, Object?> status(bool ready) => privilegedStatus(
+      mode: 'shizuku',
+      provider: 'shizuku',
+      running: true,
+      granted: true,
+      ready: ready,
+      reason: ready ? null : timeout,
+    );
+    final native = FakePhoneNative(status: status(false));
+    native.results['setBackgroundMode'] = {'ok': false, 'reason': timeout};
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    await tester.tap(find.text(appL10n.phoneGateRetest));
+    await settlePhone(tester);
+    expect(find.widgetWithText(PhoneNote, timeout), findsOneWidget);
+
+    native.push(status(true));
+    await settlePhone(tester);
+    expect(find.widgetWithText(PhoneNote, timeout), findsNothing);
+    expect(acting(native), ['setBackgroundMode']);
+  });
+
+  for (final early in [true, false]) {
+    testWidgets('a channel recovers even if the recheck fails after a status change (early: $early)', (tester) async {
+      const failure = 'Channel check timed out';
+      Map<String, Object?> status(bool ready) => privilegedStatus(
+        mode: 'shizuku',
+        provider: 'shizuku',
+        running: true,
+        granted: true,
+        ready: ready,
+        reason: ready ? null : 'Waiting for the display',
+      );
+      final native = FakePhoneNative(status: status(false));
+      await pumpPhone(tester, const PhoneDndPage(), native: native);
+      final recheck = Completer<Map<String, Object?>>();
+      final modes = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(phoneMethods, (call) async {
+        if (call.method == 'status') return native.status;
+        if (call.method != 'setBackgroundMode') return null;
+        modes.add(call.arguments['mode'] as String);
+        return recheck.future;
+      });
+      await tester.tap(find.text(appL10n.phoneGateRetest));
+      await settlePhone(tester);
+      if (early) {
+        native.push(status(true));
+        await settlePhone(tester);
+      }
+      recheck.complete({'ok': false, 'reason': failure});
+      await settlePhone(tester);
+      if (!early) {
+        expect(find.widgetWithText(PhoneNote, failure), findsOneWidget);
+        native.push(status(true));
+        await settlePhone(tester);
+      }
+      expect(find.widgetWithText(PhoneNote, failure), findsNothing);
+      expect(find.text(appL10n.phoneDndUsing('Shizuku')), findsOneWidget);
+      native.push(status(false));
+      await settlePhone(tester);
+      expect(find.widgetWithText(PhoneNote, failure), findsNothing);
+      expect(modes, ['shizuku']);
+    });
+  }
+
+  testWidgets('late permission status clears the failed request only for its own provider', (tester) async {
+    Map<String, Object?> status(String provider, bool granted) =>
+        privilegedStatus(provider: provider, running: true, granted: granted, shizukuApp: true);
+    final native = FakePhoneNative(status: status('shizuku', false));
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    final actions = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(phoneMethods, (call) async {
+      if (call.method == 'status') return native.status;
+      actions.add(call.method);
+      return false;
+    });
+    await open(tester, 'Shizuku');
+    await tester.tap(find.text(appL10n.phoneDndGrantShizuku));
+    await settlePhone(tester);
+    final error = find.widgetWithText(PhoneNote, appL10n.phoneDndShizukuPermissionFailed);
+    expect(error, findsOneWidget);
+    native.push(status('sui', true));
+    await settlePhone(tester);
+    expect(error, findsOneWidget);
+    native.push(status('shizuku', true));
+    await settlePhone(tester);
+    expect(error, findsNothing);
+    expect(actions, ['requestShizukuPermission']);
+  });
+
+  testWidgets('zero admission capacity explains the blocker before opening more settings', (tester) async {
+    Map<String, Object?> status({required bool busy}) {
+      final current = previewStatus(busy ? 1 : 2);
+      (current['background'] as Map)['parallelism'] = {
+        'v': 1,
+        'configuredLimit': 3,
+        'effectiveLimit': busy ? 0 : 3,
+        'heldSlots': 0,
+        'reason': busy ? 'busy' : null,
+      };
+      return current;
+    }
+
+    final native = FakePhoneNative(status: status(busy: true));
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    final label = appL10n.phoneBackgroundParallelBusy;
+    expect(find.text(label), findsOneWidget);
+    expect(find.text(appL10n.phoneDndRouting), findsNothing);
+    expect(find.text(appL10n.phoneDndUsing('Shizuku')), findsNothing);
+    expect(find.text(appL10n.phoneDndChannelStatus('Shizuku', appL10n.phoneDndStateNotReady)), findsOneWidget);
+    expect(dndSummary(phoneOf(tester).status.background), contains(label));
+    native.push(status(busy: false));
+    await settlePhone(tester);
+    expect(find.text(label), findsNothing);
+    expect(find.text(appL10n.phoneDndRouting), findsOneWidget);
+    expect(acting(native), isEmpty);
+  });
+
+  testWidgets('closing while a channel recheck is pending ignores its late error', (tester) async {
+    final native = FakePhoneNative(
+      status: privilegedStatus(mode: 'shizuku', provider: 'shizuku', running: true, granted: true),
+    );
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    final recheck = Completer<Map<String, Object?>>();
+    final modes = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(phoneMethods, (call) async {
+      if (call.method == 'status') return native.status;
+      if (call.method != 'setBackgroundMode') return null;
+      final mode = call.arguments['mode'] as String;
+      modes.add(mode);
+      if (mode != 'off') return recheck.future;
+      native.status = privilegedStatus();
+      return {'ok': true};
+    });
+    await tester.tap(find.text(appL10n.phoneGateRetest));
+    await settlePhone(tester);
+    await tester.tap(find.widgetWithText(TextButton, appL10n.commonClose));
+    await settlePhone(tester);
+    expect(modes, ['shizuku', 'off']);
+    const reason = 'Cancelled by close';
+    recheck.complete({'ok': false, 'reason': reason});
+    await settlePhone(tester);
+    expect(find.widgetWithText(TextButton, appL10n.commonClose), findsNothing);
+    expect(find.widgetWithText(PhoneNote, reason), findsNothing);
+  });
+
+  testWidgets('a connected Root process does not claim readiness while the display channel is unavailable', (tester) async {
+    const reason = '正在切换后台通道';
+    final native = FakePhoneNative(
+      status: privilegedStatus(mode: 'root', reason: reason, root: {'checked': true, 'connected': true}),
+    );
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    expect(inRow('Root', appL10n.phoneDndStateNotReady), findsOneWidget);
+    expect(find.widgetWithText(PhoneNote, reason), findsOneWidget);
+    expect(find.text(appL10n.phoneDndRootConnected), findsNothing);
+    expect(find.text(appL10n.phoneGateRetest), findsOneWidget);
+    expect(acting(native), isEmpty);
+  });
+
   testWidgets('a failing channel shows its own reason and stays picked', (tester) async {
     const reason = 'root 通道已断开，请重新选择以连接';
     final h = await pumpPhone(
@@ -262,7 +520,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('正在使用：Root'), findsOneWidget);
+    expect(find.text('Root · 未就绪'), findsOneWidget);
     expect(find.widgetWithText(PhoneNote, reason), findsOneWidget);
     expect(inRow('Root', '未就绪'), findsOneWidget);
     // Unfolded on its own to the one fix, which is asked for, not taken.
@@ -397,7 +655,7 @@ void main() {
 
   test('the main page line follows the channel actually in use', () {
     PhoneBackgroundStatus bg(Map<String, Object?> status) => PhoneStatus.fromMap(status).background;
-    expect(dndSummary(bg(privilegedStatus(mode: 'sui', ready: true, provider: 'sui'))), 'Sui · 可以用了');
+    expect(dndSummary(bg(privilegedStatus(mode: 'sui', ready: true, provider: 'sui'))), 'Sui · 后台通道已连接');
     expect(
       dndSummary(bg(privilegedStatus(mode: 'root', reason: 'root 未能启动，请检查 root 管理器与授权'))),
       'Root · root 未能启动，请检查 root 管理器与授权',

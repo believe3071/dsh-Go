@@ -1,5 +1,7 @@
 {
   "launchScreenTitle": "Launch screen",
+  "launchPlayOnStartup": "Play on startup",
+  "launchPlaybackOff": "The app will open directly next time. Your chosen launch screen is kept.",
   "launchDefault": "Default",
   "launchCustom": "Custom",
   "launchFit": "Fit",
@@ -15,6 +17,8 @@
   "launchSoundHint": "The video's own sound; quiet when your phone is on silent or vibrate",
   "launchReplace": "Replace picture or video",
   "launchPreview": "Preview",
+  "launchFooterPictures": "Pictures and animations up to 8 MB. Plays once at startup. Click to skip.",
+  "launchPickerUnavailable": "Couldn’t open the file picker",
   "launchFooter": "Pictures and animations up to 8 MB, videos up to 30 MB. Plays through once on a cold start; tap to skip.",
   "launchChanged": "Launch screen changed",
   "launchChangedSize": "Launch screen changed · {size}",
@@ -31,6 +35,10 @@
   "iconShortcutHint": "Drag or pinch to fit",
   "iconShortcutName": "Name",
   "iconShortcutAdd": "Add to home screen",
+  "iconShortcutChatAdd": "Add a picture shortcut to the home screen",
+  "iconShortcutChatNote": "Tap the shortcut to open this conversation. Adding it again updates its picture shortcut. Some launchers add a small badge.",
+  "iconShortcutChatUnavailable": "This conversation is unavailable. Try again from the conversation list.",
+  "iconShortcutChatUpdated": "Home screen shortcut updated",
   "iconShortcutNote": "Android doesn’t let an app use any picture as its icon, so this adds a separate shortcut that opens DSH Go. Some home screens put a small badge on its corner.",
   "iconShortcutAdded": "Added to your home screen",
   "iconShortcutConfirm": "Confirm in the dialog that appears",
@@ -39,5 +47,8 @@
   "iconShortcutUnsupported": "This home screen doesn’t take shortcuts",
   "iconShortcutFailed": "Couldn’t add it. Try again later.",
   "searchKwLaunchScreen": "splash,startup,launch animation,opening screen,launch sound,launch video",
-  "searchKwIconShortcut": "shortcut,custom icon,home screen picture"
+  "searchKwIconShortcut": "shortcut,custom icon,home screen picture",
+  "iconShortcutUseCurrent": "Use current app icon",
+  "launchRefreshStatus": "Check engine status again",
+  "launchWaitingSettings": "Reading your settings. If this takes too long, close the app and reopen it."
 }

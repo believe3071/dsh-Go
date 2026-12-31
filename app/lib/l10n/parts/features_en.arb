@@ -321,6 +321,9 @@
   "featuresScheduleRule": "Rule",
   "featuresScheduleLinkedChat": "Linked chat",
   "featuresScheduleChatDeleted": "Chat deleted",
+  "featuresScheduleChatFirstRun": "A chat is created on the first run",
+  "featuresScheduleChatEachRun": "Each run starts a new chat",
+  "featuresScheduleMuteChatHint": "Affects all tasks in this chat. Approval and question alerts keep their current settings.",
   "featuresScheduleEdit": "Edit automation",
   "featuresScheduleRunNow": "Run now",
   "featuresScheduleHistory": "Run history",
@@ -374,5 +377,14 @@
   "featuresPresetUpdateRequest": "Update agent preset “{name}” ({id}): Write these two files verbatim in the workspace. Use plugin_manager to remove bundle `{replacing}`, then use install_bundle to install the `{directory}` directory. Do only this.\n\n",
   "featuresZoneThisPhone": "{city} · This phone",
   "featuresPermissionResetHint": "The new-chat default is no longer valid",
-  "featuresPermissionResetDefault": "Restore default"
+  "featuresPermissionResetDefault": "Restore default",
+  "featuresSkillImport": "Import skills",
+  "featuresSkillImportHint": "Choose a SKILL.md with a name field or a .dshgo profile that includes skills.",
+  "featuresSkillRead": "View SKILL.md",
+  "featuresSkillsRefresh": "Refresh skills",
+  "featuresHostDefault": "Host default",
+  "featuresPresetSetHostDefault": "Set as host default",
+  "featuresPresetHostOnlyHint": "This preset is for a dedicated mode. If it becomes the host default, regular new chats will still use the first preset in their own list.",
+  "featuresPresetHostDefaultSet": "Host default preset updated",
+  "featuresSchedulesRefresh": "Refresh automations"
 }

@@ -55,6 +55,10 @@
   "desktopJoinFailed": "참여하지 못했어요. 링크가 만료되었을 수 있어요",
   "desktopHiveRooms": "방",
   "desktopHiveActivity": "활동",
+  "desktopDshNotFound": "대상 컴퓨터에서 dsh 명령을 찾을 수 없어요. 해당 컴퓨터의 터미널에서 dsh --version을 실행하고 dsh가 설치되어 PATH에 등록되어 있는지 확인한 뒤 다시 시도하세요.",
+  "desktopDshStartCancelled": "DSH 시작이 취소되었어요. 다시 시작할 수 있어요.",
+  "desktopDshNotResponding": "DSH가 실행 중이지만 응답하지 않아요. 잠시 후 다시 시도하거나 대상 컴퓨터에서 DSH 로그를 확인하세요.",
+  "desktopDshNpmMissing": "이 컴퓨터에서 npm을 찾지 못했어요. npm이 포함된 Node.js를 설치하고 이 컴퓨터의 DSH Go를 다시 시작한 후 다시 시도하세요.",
   "desktopDshRunning": "실행 중",
   "desktopDshFound": "감지됨",
   "desktopNeedsPart": "실행 구성 요소가 하나 필요해요",
@@ -191,5 +195,6 @@
   "desktopSshHiveUnverified": "지문 미확인",
   "desktopPairScopeLanOnly": "LAN 전용 QR · 오른쪽에서 자체 릴레이 또는 DSH Remote를 켜면 원격 연결 가능",
   "desktopPairScopeRelay": "자체 릴레이 포함 · 원격 연결 지원",
-  "desktopPairScopeLanWithRemote": "LAN QR · DSH Remote로 원격 연결 활성화됨"
+  "desktopPairScopeLanWithRemote": "LAN QR · DSH Remote로 원격 연결 활성화됨",
+  "desktopNextIntro": "DSH NEXT 설정에서 브라우저 액세스를 켜고 로컬 로그인 링크를 복사한 후 아래 붙여넣기 버튼으로 주소와 토큰을 입력하세요. LAN 액세스는 필요하지 않습니다."
 }

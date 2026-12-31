@@ -20,6 +20,7 @@
   "botsNestedCount": "{count, plural, one{Incluye 1 agente hijo} other{Incluye {count} agentes hijos}}",
   "botsBackToParent": "Volver a \"{title}\"",
   "botsTeamMemberCount": "{count, plural, one{Equipo de agentes, 1 miembro} other{Equipo de agentes, {count} miembros}}",
+  "botsCreateChatForTeam": "Crear chat y configurar el equipo",
   "botsAgentTeam": "Equipo de agentes",
   "botsSubagentRunningCount": "{count, plural, one{1 subagente} other{{count} subagentes}}, {running, plural, one{1 en ejecución} other{{running} en ejecución}}",
   "botsSubagents": "Subagentes",
@@ -288,6 +289,9 @@
   "botsPetDisplayWhen": "Cuándo mostrar",
   "botsPetWhenActive": "Cuando está activa",
   "botsPetAlways": "Siempre",
+  "botsPetScreenshotHere": "Añadir capturas al chat actual",
+  "botsPetScreenshotHereHint": "Las capturas de la mascota se añaden al borrador del chat abierto o a uno nuevo. No se envían automáticamente.",
+  "botsPetOverlayOpacity": "Opacidad de la mascota flotante",
   "botsPetFadeIdle": "Atenuar en reposo",
   "botsPetFadeIdleHint": "Cuando no pasa nada, la mascota y tu compañero se atenúan para estorbar menos",
   "botsPetOverlayShows": "Mostrar en ventana flotante",
@@ -442,5 +446,43 @@
   "botsTeamModeTurnOff": "Desactivar modo equipo",
   "botsTeamModeOffDone": "Modo equipo desactivado. Se conservan compañeros y tareas",
   "botsTeamModeFailed": "No se pudo cambiar. Inténtalo de nuevo",
-  "botsTeamModeUnsupported": "Esta conexión aún no admite cambiar el modo equipo"
+  "botsTeamModeUnsupported": "Esta conexión aún no admite cambiar el modo equipo",
+  "botsPetAnimateIdle": "Repetir la animación en reposo",
+  "botsPetAnimateIdleHint": "La mascota flotante de píxeles sigue moviéndose en reposo y puede consumir más batería. Se respetan el sueño y la reducción de movimiento.",
+  "botsPetOverlayPowerSave": "El modo de ahorro de batería muestra temporalmente la mascota de píxeles. Al desactivarlo, tu acompañante volverá automáticamente.",
+  "botsPetOverlayTimeout": "Se agotó el tiempo de carga de tu acompañante. Por ahora se muestra la mascota de píxeles. Puedes volver a intentarlo.",
+  "botsPetOverlayGraphics": "No se pudo mostrar a tu acompañante. Por ahora se muestra la mascota de píxeles. Vuelve a intentarlo o actualiza el WebView del sistema.",
+  "botsPetTapAsk": "Toca la mascota flotante para preguntar",
+  "botsPetTapAskHint": "Un toque abre el cuadro de pregunta. Dos toques siguen abriendo el chat.",
+  "botsPetAppShortcuts": "Accesos directos a apps",
+  "botsPetAppShortcutsHint": "Elige apps para el menú que aparece al mantener pulsada la mascota flotante.",
+  "botsPetOverlayStorageFailed": "Ahora no se pueden leer los archivos de tu acompañante.",
+  "botsPetOverlayPageFailed": "No se pudo abrir la página de tu acompañante.",
+  "botsPetOverlayChannelFailed": "Ahora no se puede conectar con el servicio de ventanas flotantes.",
+  "botsPetMotionPreview": "Vista previa de animaciones",
+  "botsPetMotionJuggling": "Multitarea",
+  "botsPetMotionSweeping": "Limpieza",
+  "botsPetMotionNotification": "Notificación",
+  "botsPetMotionAttention": "Llamar la atención",
+  "botsPetMotionError": "Error",
+  "botsPetMotionCarrying": "Transporte",
+  "botsPetMotionSleeping": "Dormir",
+  "botsPetMotionWaking": "Despertar",
+  "botsPetMotionRoam": "Paseo",
+  "botsPetMotionDocked": "En el borde",
+  "botsPetMotionReaction": "Reacción al tocar",
+  "botsPetMotionDrag": "Arrastrar",
+  "botsPetMotionFailed": "No se pudo cargar la animación",
+  "botsPetAutoTuck": "Ocultar en el borde al estar inactivo",
+  "botsPetAutoTuckHint": "Tras 30 segundos de inactividad, tu mascota o compañero se ocultará a medias en el borde de la pantalla. Aunque desactives esta opción, podrás deslizarlo hacia el borde.",
+  "botsBatchTooLarge": "El host permite hasta {size} por mensaje. Se omitieron los adjuntos que superaban el límite.",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPetFollowHost": "Permitir que el host elija la mascota",
+  "botsPetFollowHostHint": "Muestra la mascota indicada en ui.json del host si está instalada. Elegir una a mano desactiva esta opción. El valor actual de pet.id es {id}."
 }

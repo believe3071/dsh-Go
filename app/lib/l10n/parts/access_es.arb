@@ -68,5 +68,6 @@
   "accessFinishFailed": "No se pudo completar la configuración",
   "accessVoiceDownload": "El modelo de voz (unos {size} MB) empezará a descargarse cuando el motor esté listo. Consulta el progreso en Ajustes › General › Entrada de voz.",
   "accessPageTitle": "Permisos del sistema",
-  "accessPageSubtitle": "Permisos del sistema que necesita cada función"
+  "accessPageSubtitle": "Permisos del sistema que necesita cada función",
+  "accessRestrictedXiaomi": "En HyperOS 4, permite los ajustes restringidos en Información de la aplicación → ⋮. En HyperOS 3, permite obtener permisos en Permisos → ⋮. Para MIUI antiguo, consulta el diagrama."
 }

@@ -17,7 +17,7 @@ export async function wrapClaudeModelsCapability(modelsCap, channelModels, chann
 
   const currentAcp = modelsCap.current?.()?.model;
   let state = selectedByChannel.get(channelId);
-  if (!state) {
+  if (!state || !clean.includes(state.current)) {
     state = { current: clean.includes(currentAcp) ? currentAcp : clean[0] };
     selectedByChannel.set(channelId, state);
   }

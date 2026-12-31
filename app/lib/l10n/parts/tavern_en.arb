@@ -527,6 +527,7 @@
   "tavernExportChatFailed": "Couldn't export this chat",
   "tavernLorebook": "Lorebook",
   "tavernLorebookSubtitle": "The card's own entries",
+  "tavernLorebookSearch": "Search titles, keywords and text",
   "tavernLorebookEntries": "{count, plural, =1{1 entry} other{{count} entries}}",
   "@tavernLorebookEntries": {
     "placeholders": {
@@ -714,6 +715,8 @@
   "tavernTextNormal": "Medium",
   "tavernTextFast": "Fast",
   "tavernTextInstant": "Instant",
+  "tavernVnHoldPage": "Stay on this page after sending in visual novels",
+  "tavernVnHoldPageHint": "Turn the page to keep reading or tap Skip for the latest message.",
   "tavernVnAuto": "Auto",
   "tavernVnSkip": "Skip",
   "tavernStage": "Stage",
@@ -1127,6 +1130,37 @@
       }
     }
   },
+  "tavernPromptLimit": "Clear new prompt details automatically",
+  "tavernPromptLimitHint": "Keep the last two successful prompts per chat from now on. Previously saved prompts are unaffected.",
+  "tavernPromptCleanup": "Clear old prompt details",
+  "tavernPromptCleanupHint": "Keep the last two successful prompts per chat and compact the database",
+  "tavernPromptCleanupConfirm": "Each chat keeps its last two successful prompts. Older prompt bodies will be permanently deleted. Messages, branches and usage totals stay intact. Back up the tavern first if you need a copy.",
+  "tavernPromptCleaning": "Clearing prompt details and compacting the database…",
+  "tavernPromptCleaned": "Cleared {count} prompt snapshots and freed {size}",
+  "@tavernPromptCleaned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "tavernPromptCompactFailed": "Cleared {count} prompt snapshots. Compaction was incomplete. Free some space and try again.",
+  "@tavernPromptCompactFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tavernPromptCleanupBusy": "The tavern is busy. Wait for generation or backup to finish.",
+  "tavernPromptCleanupFailed": "Could not clear prompt details. Try again later.",
+  "tavernPromptMissing": "Full prompt not retained",
+  "tavernCardStorage": "Manage card storage",
+  "tavernCardStorageFileFailed": "Could not read or write card files. Check storage and permissions. If files are missing or damaged, restore from a backup first.",
+  "tavernCardStorageHint": "Review cards by size and delete them without opening them",
   "tavernStorage": "Storage",
   "tavernStorageCounting": "Counting…",
   "tavernStorageCharacters": "Character cards",
@@ -1311,6 +1345,8 @@
   "tavernDirectorAutoNote": "This chat only. Every few turns the model is asked once more, which uses a little more.",
   "tavernDirectorRun": "Ask the director now",
   "tavernDirectorRunning": "The director is thinking…",
+  "tavernDirectorInjectBeat": "Use the next beat in replies",
+  "tavernDirectorInjectBeatNote": "Turn off to keep the next beat out of the prompt, even for manual runs. You can still preview it and pick suggestions.",
   "tavernDirectorBeat": "The next beat",
   "tavernDirectorSuggestions": "You might…",
   "tavernDirectorSuggestionsNote": "Tap one to put it in the box",
@@ -1378,7 +1414,7 @@
       }
     }
   },
-  "tavernInspectCacheMiss": "Cache miss from here (~{tokens} tokens; earlier parts matched). Usually a top lorebook entry changed.",
+  "tavernInspectCacheMiss": "About {tokens} tokens from the first difference to the end. See reported usage for actual cache hits.",
   "@tavernInspectCacheMiss": {
     "placeholders": {
       "tokens": {
@@ -1386,7 +1422,7 @@
       }
     }
   },
-  "tavernInspectCacheBreak": "The cache breaks here",
+  "tavernInspectCacheBreak": "First difference from the last turn",
   "tavernPaletteSt": "ST",
   "tavernStTheme": "ST theme: {name}",
   "@tavernStTheme": {
@@ -2239,5 +2275,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tavernEditReasoning": "Edit reasoning",
+  "tavernBackgroundBlur": "Blur background image",
+  "tavernInspectHistoryLost": "The previous turn included chat history. This one has none. Check the history settings in your preset and the context budget.",
+  "tavernInspectCacheShorter": "Only the start of the last turn remains",
+  "tavernExcludeCacheWindow": "Reused the last turn’s cache window",
+  "tavernExcludeCacheTrim": "Made room in the cache window",
+  "tavernLive2dLoadFailed": "Live2D couldn’t load. A still image is shown for now."
 }

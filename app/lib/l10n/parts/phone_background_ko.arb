@@ -8,7 +8,7 @@
   "phoneBackgroundReturnHint": "작업이 끝난 뒤 자동으로 돌아오지 않으면 '작업 완료 · 결과 보기' 알림을 탭하세요. 시스템이 알림이나 백그라운드 팝업을 차단한 경우 직접 DSH Go로 전환해 주세요.",
   "phoneBackgroundGotIt": "알겠어요",
   "phoneBackgroundOpenSettings": "시스템 설정 열기",
-  "phoneBackgroundNotificationBlocked": "휴대폰 제어 알림의 팝업 알림을 허용해 주세요",
+  "phoneBackgroundNotificationBlocked": "앱 알림이 켜져 있어요. ‘휴대폰 제어 승인’의 팝업 알림을 허용하세요.",
   "phonePrivilegedUpgrade": "현재 버전에서는 해당 권한 채널을 지원하지 않아요. DSH Go를 업데이트해 주세요.",
   "phonePrivilegedSui": "Sui",
   "phonePrivilegedRoot": "Root",

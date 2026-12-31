@@ -100,8 +100,11 @@
   "stateUnexpectedError": "Something went wrong",
   "stateGroupChat": "Group chat",
   "stateBotNewMessage": "New bot message",
+  "stateChatSubagentOwned": "A subagent manages this session. Use the parent session instead.",
   "stateChatAgentBusy": "AI is busy. Try again later.",
-  "stateChatWriterHeld": "This chat is in use elsewhere",
+  "stateChatWriterHeld": "Another DSH process is using this chat. Wait for its task to finish, close the chat there, then retry.",
+  "stateChatSubagentModelUnavailable": "This subagent can’t switch models right now",
+  "stateChatSubagentModelUnconfirmed": "The model may have changed. Reopen the child chat to check.",
   "stateChatModelUnavailable": "This model is unavailable",
   "stateChatAttachmentInvalid": "Can’t send this attachment",
   "stateChatForkUnavailable": "Can’t branch here",
@@ -119,6 +122,28 @@
   "stateChatSyncInterrupted": "Chat sync interrupted",
   "stateChatSynchronizing": "Syncing chat",
   "stateChatSyncRetry": "Sync again",
+  "stateChatSyncReceiving": "Receiving chat · {received}/{total} chunks",
+  "@stateChatSyncReceiving": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stateChatSyncPreparing": "Preparing chat",
+  "stateChatSyncCancelled": "Sync cancelled. Sync again to download the chat from the start.",
+  "stateChatSyncRetrying": "Retrying chat sync · attempt {attempt}",
+  "@stateChatSyncRetrying": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
+  "stateChatSyncSlow": "Slow connection. Waiting for the next chunk.",
   "stateChatSyncRequired": "Chat is not synced yet. Sync again and retry.",
   "stateChatAutoApproveFailed": "Couldn’t allow automatically",
   "stateCommandMissing": "Command not found",
@@ -127,6 +152,7 @@
   "stateChatTextOnlyModel": "Sent as files (model doesn’t declare vision). Switch models or set its Input to “Text + image”.",
   "stateAttachmentUploadFailed": "Couldn’t upload attachment",
   "stateChatImageModelRequired": "Model doesn’t declare vision. Switch models or set its Input to “Text + image” to send.",
+  "stateChatSendUnconfirmed": "The request timed out. The host may have received the message. Check the chat before retrying.",
   "stateSendFailed": "Couldn’t send",
   "stateChatStopFailed": "Couldn’t stop. Try again.",
   "stateChatTurnEnded": "This turn has ended. Your message will start a new turn.",
@@ -312,6 +338,7 @@
   "stateExportFailed": "Couldn’t export",
   "stateSizeExtraLarge": "Extra large",
   "stateSubscriptionUnsupported": "This engine doesn’t support subscription sign-in",
+  "stateSubscriptionAccessPolicy": "This workspace does not allow this sign-in. Ask an administrator to check the ChatGPT policy for external apps.",
   "stateSubscriptionUnreachable": "Can’t reach the sign-in service. Check your network and try again.",
   "stateSubscriptionSignInFailed": "Couldn’t finish signing in. Try again.",
   "stateSubscriptionTimeout": "Request timed out. Check your network and try again.",
@@ -350,7 +377,7 @@
   "stateCommandPlanHint": "[off | request]",
   "stateCommandGoalHint": "[goal | clear | pause | resume]",
   "stateShareReadFailed": "Couldn’t read “{name}”",
-  "stateShareAttachmentLimit": "{count, plural, =1{Up to 1 attachment per message} other{Up to {count} attachments per message}}",
+  "stateShareAttachmentLimit": "{count, plural, =1{Up to 1 attachment per message} other{Up to {count} attachments per message}}. Split your selection across messages.",
   "stateShareNamedFileTooLarge": "“{name}” is too large and wasn’t added",
   "stateShareTextTruncated": "{count, plural, =1{Text is too long. Kept the first character.} other{Text is too long. Kept the first {count} characters.}}",
   "stateSettingsMinimum": "Must be at least {bound}",
@@ -389,5 +416,33 @@
   "statePasteEmpty": "No text on the clipboard to paste",
   "statePasteDenied": "Paste wasn’t allowed. Tap Paste again.",
   "statePasteBusy": "The paste prompt is still closing. Finish or cancel it, then retry.",
-  "statePasteFailed": "Couldn’t read clipboard. Retry or type it in."
+  "statePasteFailed": "Couldn’t read clipboard. Retry or type it in.",
+  "stateFileOutsideWorkspace": "This file is outside the conversation’s workspace.",
+  "stateFileAccessDenied": "The host denied access to this file.",
+  "stateAttachmentWriteFailed": "The engine couldn’t save the attachment. Check free space and write permissions on the host.",
+  "stateAttachmentCodecUnavailable": "The engine’s image codec is unavailable.",
+  "stateForumRefused": "The forum refused the connection. Try again later or switch networks.",
+  "stateForumTimedOut": "The forum timed out. Try again later or switch networks.",
+  "stateForumTlsFailed": "Couldn’t establish a secure connection to the forum.",
+  "stateCredentialWriteRejected": "The engine couldn’t save the credential. Check the credentials file and its write permissions.",
+  "stateMissingProviderCredential": "Missing API key (MISSING_CREDENTIAL)",
+  "stateProviderLanUnreachable": "Can’t reach the local network service. Check the Base URL, the address the service listens on, and LAN access and VPN settings on the device running the engine.",
+  "stateProviderWriteRejected": "The host rejected the provider settings. Check model and protocol compatibility and write permissions for the host’s config directory.",
+  "stateProviderKeyServiceAccount": "Enter an API key. Configure service account JSON on the host.",
+  "statePluginStopProfile": "Disable the plugin in its details, restart the engine on this host, then try again.",
+  "statePluginPackageMismatch": "Incompatible plugin dependencies",
+  "statePluginPackageEngine": "The host’s Node.js or pnpm version does not meet the requirements. Check the required versions in Details or choose a compatible plugin version.",
+  "statePluginPackagePlatform": "This package does not support the host’s operating system or processor architecture. Choose a compatible version or another host.",
+  "statePluginPackagePeers": "The host is missing a peer dependency or has an incompatible version. Check Details for the packages and versions required.",
+  "stateChatCorrupt": "This conversation’s history is damaged. Keep the original, export diagnostics, and use a new chat for now.",
+  "stateChatSyncEta": "About {time} left",
+  "@stateChatSyncEta": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stateChatSyncRestartHint": "Retrying will start the download over.",
+  "stateChatSyncRecent": "Load recent messages first"
 }

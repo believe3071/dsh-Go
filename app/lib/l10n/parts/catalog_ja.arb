@@ -106,5 +106,9 @@
   "diagnosticsForAi": "AIに診断を見せる",
   "diagnosticsForAiHint": "環境スナップショットをエンジンに書き出し、AIが直接読めるようにします",
   "diagnosticsForAiDone": "診断を書き出しました。AIに「診断を確認して」と伝えてください",
-  "diagnosticsForAiFailed": "書き込めませんでした：ローカルランタイムがまだインストールされていません"
+  "diagnosticsForAiFailed": "書き込めませんでした：ローカルランタイムがまだインストールされていません",
+  "catalogSearchFeatures": "機能を検索",
+  "catalogNoFeaturesFound": "該当する機能がありません",
+  "catalogArtifactsAlias": "成果物",
+  "catalogDshChatOnly": "この機能を使うには DSH のチャットを開いてください"
 }

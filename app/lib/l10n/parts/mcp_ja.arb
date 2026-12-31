@@ -123,5 +123,13 @@
   "mcpAdvancedHint": "ツール読み込み・タイムアウト・自動再接続",
   "mcpAdvancedUnavailable": "現在変更できません。サーバーが起動していないか、このホストが未対応です。",
   "mcpAdvancedReadOnly": "このホストではアプリからの変更ができず、閲覧のみ可能です。",
-  "mcpReconnectOrder": "初回待機時間は最大待機時間より長く設定できません"
+  "mcpReconnectOrder": "初回待機時間は最大待機時間より長く設定できません",
+  "mcpPlaywrightTemplate": "Playwright MCP のコマンドを入力",
+  "mcpPlaywrightHint": "ホストに Playwright MCP とブラウザーが必要です。画面を表示せずに実行し、ブラウザーを閉じるとログイン状態が消えます。",
+  "mcpJsonImport": "JSON からインポート",
+  "mcpJsonHint": "mcpServers または 1 件のサーバー設定を貼り付けてください。保存前にコマンドとシークレットを確認してください。",
+  "mcpJsonInvalid": "設定を確認してください。stdio は command、HTTP は url が必要です。",
+  "mcpPlaywrightProfile": "ブラウザのプロファイルディレクトリ（任意）",
+  "mcpPlaywrightProfileHint": "空欄の場合、ブラウザを閉じるとログイン状態が消えます。保持するには個人用プロファイルを避け、ホスト上の専用ディレクトリを指定してください。",
+  "mcpPlaywrightOutput": "ホスト上の出力ディレクトリ（任意）"
 }

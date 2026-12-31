@@ -693,7 +693,7 @@
   },
   "engineModelTokenLimits": "Token 上限",
   "engineModelContextLength": "上下文长度",
-  "engineModelContextOverrideHint": "留空则用渠道默认值；调大后引擎按新值计算上下文占用与压缩。",
+  "engineModelContextOverrideHint": "留空用渠道默认值。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。",
   "engineModelMaxOutput": "最大输出",
   "engineModelDefaultSize": "默认 {size}",
   "@engineModelDefaultSize": {
@@ -731,5 +731,80 @@
   "enginePersonaSuffix": "人设后缀",
   "enginePersonaFooter": "加在系统提示词的最前和最后，下一轮对话生效。可以用双花括号引用变量，变量名写错这一轮会失败。",
   "engineActionCards": "个性化推荐",
-  "engineActionCardsHint": "回答下方给出推荐卡片"
+  "engineActionCardsHint": "回答下方给出推荐卡片",
+  "engineProviderSystemRole": "使用 system 角色",
+  "engineProviderSystemRoleHint": "兼容不接受 developer 角色的 OpenAI 接口",
+  "engineUbuntuTools": "安装常用 Ubuntu 工具",
+  "engineUbuntuToolsHint": "在新终端预填 curl、unzip、zstd、jq、less、file 的安装命令。按回车后联网安装。",
+  "engineExitUnconfirmed": "引擎已退出，原因未确认",
+  "engineExitUnconfirmedHint": "退出码为 {code}，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。",
+  "@engineExitUnconfirmedHint": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "engineThreadStartFailed": "Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。",
+  "engineAccountAppearance": "本机头像与昵称",
+  "engineAccountAppearanceHint": "仅在这台设备上显示，不会同步到 DeepSeek 账号。清空昵称可恢复原名。",
+  "engineAccountNickname": "昵称",
+  "engineProviderLimits": "容量与重试",
+  "engineProviderLimitsHint": "单独设置的模型优先。留空用引擎默认值，可填精确值如 64000。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。",
+  "engineSkippedSessionFiles": "本机引擎跳过了无法读取的对话文件。若对话缺失，请保留原件和备份，在本机引擎页查看日志。",
+  "engineProviderSwitchOpenAi": "填写服务商提供的基础地址，通常含 /v1，不含 /chat/completions 或 /responses。",
+  "engineProviderSwitchAnthropic": "填写 Anthropic 兼容服务的基础地址，去掉末尾的 /v1/messages 或 /v1。",
+  "engineProviderTrimEndpoint": "去掉后缀",
+  "engineProviderHideModel": "在模型列表中隐藏",
+  "engineProviderShowModel": "在模型列表中显示",
+  "engineProviderFindHidden": "在搜索中找回已隐藏的模型",
+  "engineSearchBillingHint": "联网搜索单独使用这里的服务和密钥。即使对话选用其他模型，搜索仍可能产生费用。",
+  "engineModelsNotListed": "本次未返回",
+  "engineModelsNotListedHint": "渠道可能只返回部分模型。勾选要移除的模型，保存渠道后生效。",
+  "engineBundledOverlayInvalid": "内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。",
+  "engineProviderVertexHint": "Vertex Express 使用 API Key。填写项目 ID 连接 global 区域，或填写含区域的完整 Base URL。请手动添加模型。",
+  "engineProotTraceFailed": "PRoot 跟踪系统调用时中断，可能与当前内核不兼容。重试时会使用标准跟踪方式。如果仍然失败，可导出诊断或连接远程主机。",
+  "engineWebPluginKeys": "第三方服务的密钥请在对应插件中配置。",
+  "engineWebNotRegistered": "主机未注册此服务",
+  "engineExitSignalHint": "PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。",
+  "engineAutoRestartHistory": "上次安排自动重启的时间为 {time}。退出码 {code}，10 分钟内第 {attempt} 次，计划等待 {delay} 秒。",
+  "@engineAutoRestartHistory": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      },
+      "attempt": {
+        "type": "int"
+      },
+      "delay": {
+        "type": "int"
+      }
+    }
+  },
+  "engineGuestDns": "本机引擎 DNS",
+  "engineGuestDnsAuto": "跟随当前网络",
+  "engineGuestDnsHelp": "填入最多 3 个可信的 DNS 服务器 IP，用空格或逗号分隔。切换网络后仍会使用，可能影响内网解析。留空可恢复自动设置。",
+  "engineGuestDnsInvalid": "请填入 1 至 3 个 IPv4 或 IPv6 地址",
+  "engineProviderBrowseByChannel": "按渠道",
+  "engineProviderBrowseByModel": "按模型",
+  "engineProviderRetryCount": "请求重试次数",
+  "engineProviderRetryNote": "仅在主机判定为可重试时生效。填 0 关闭重试，留空沿用主机设置。",
+  "engineProviderRetryManaged": "此渠道使用主机的自定义重试策略，保存时将保留该策略。",
+  "engineProviderRetryInvalid": "请输入 0 或正整数",
+  "engineModelOffValue": "不思考时的参数值",
+  "engineModelOffHint": "留空使用协议默认值。OpenAI 兼容接口若拒绝 reasoning_effort 为 off，清空此项即可。",
+  "engineSearchViewSettings": "查看搜索服务设置",
+  "engineNetworkProxyHint": "下次启动本机引擎时生效",
+  "engineNetworkProxyCaption": "本机 DSH 的 HTTP 和 HTTPS 请求将使用这个代理。继承这些设置的工具也会使用它。请只填写信任的地址，不要包含账号密码。清空后沿用原有配置。",
+  "engineNetworkProxyInvalid": "请输入不含账号密码的 HTTP 或 HTTPS 代理地址",
+  "engineWaitingForServer": "进程已启动，正在等待本机引擎就绪…",
+  "engineIllegalInstruction": "本机引擎启动时遇到非法指令（SIGILL）。使用虚拟机时，请检查处理器架构和指令转译是否兼容。也可改在宿主设备上运行，或连接远程主机。",
+  "engineLocalScriptInvalid": "本机启动脚本找不到 existsSync。可尝试仅重装引擎层，保留个人配置和工作区。",
+  "engineSubscriptionFreshLogin": "重新发起授权",
+  "engineSubscriptionFreshHint": "浏览器反复要求授权？先关闭旧页面，再重新发起授权。旧链接将失效。",
+  "engineGuestLibcMissing": "运行环境在启动 /usr/bin/env 时找不到 libc.so.6。请检查运行时文件是否完整，以及当前系统能否加载该版本的库。",
+  "engineSubscriptionLinkReplaced": "上次授权已失效。关闭旧页面，打开新链接继续登录。"
 }

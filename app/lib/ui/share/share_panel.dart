@@ -40,6 +40,7 @@ import '../replay/conversation_out.dart';
 import 'share_content.dart';
 import 'share_image_page.dart';
 import 'share_panel_pages.dart';
+import 'share_recap.dart';
 
 /// How much of a conversation goes out.
 enum ShareScope {
@@ -412,7 +413,7 @@ class SharePanelModel extends ChangeNotifier {
     _built = null;
     _building = null;
     _error = null;
-    _fileSaved = false;
+    _savedFor = null;
     _notify();
   }
 
@@ -767,7 +768,7 @@ class SharePanelModel extends ChangeNotifier {
   // ── 文件 ─────────────────────────────────────────────────────────────────
 
   ConversationFormat _format = ConversationFormat.file;
-  bool _fileSaved = false;
+  Object? _savedFor;
   Timer? _doneTimer;
 
   ConversationFormat get format => _format;
@@ -776,33 +777,47 @@ class SharePanelModel extends ChangeNotifier {
     if (value == _format) return;
     _format = value;
     _error = null;
-    _fileSaved = false;
+    _savedFor = null;
     _notify();
   }
 
   /// Just saved: 「已保存」 for a moment.
-  bool get fileSaved => _fileSaved;
+  bool get fileSaved => _savedFor == _format;
+  bool recapSaved(ShareRecap recap) => identical(_savedFor, recap);
 
   /// The chosen form can't go out: over the size a file can carry.
   bool get fileTooLarge => _format.carriesFile && (_built?.tooLarge ?? false);
 
-  Future<void> saveFile() => _busy(ShareWork.saving, () async {
+  Future<({String name, String text, ConversationFormat format})?> _fileContent(ShareRecap? recap) async {
+    if (recap != null) {
+      // Only what the person reviewed, even if more history arrived since.
+      const format = ConversationFormat.markdown;
+      final name = ConversationOut.fileName('${recap.title}-${now().millisecondsSinceEpoch}', format);
+      return (name: name, text: recap.markdown, format: format);
+    }
+    final built = await prepare();
+    if (_format.carriesFile && built.tooLarge) return null;
+    return (name: ConversationOut.fileName(built.share.title, _format), text: built.of(_format).text, format: _format);
+  }
+
+  Future<void> saveFile({ShareRecap? recap}) => _busy(ShareWork.saving, () async {
     try {
       if (artifact case final a?) {
-        await _ref.read(artifactFilesProvider).saveToDownloads(a.sessionId, a.artifact, onProgress: _onProgress);
+        await _ref
+            .read(artifactFilesFor(a.sessionId))
+            .saveToDownloads(a.sessionId, a.artifact, onProgress: _onProgress);
       } else {
         final out = _ref.read(conversationOutProvider);
-        final built = await prepare();
-        if (_format.carriesFile && built.tooLarge) return;
-        final content = built.of(_format).text;
-        await out.save(ConversationOut.fileName(built.share.title, _format), content, _format);
+        final content = await _fileContent(recap);
+        if (content == null) return;
+        await out.save(content.name, content.text, content.format);
       }
       _shared();
       Feel.finished();
-      _fileSaved = true;
+      _savedFor = recap ?? _format;
       _doneTimer?.cancel();
       _doneTimer = Timer(const Duration(milliseconds: 2400), () {
-        _fileSaved = false;
+        _savedFor = null;
         _notify();
       });
     } on PlatformException catch (e) {
@@ -813,17 +828,16 @@ class SharePanelModel extends ChangeNotifier {
     }
   });
 
-  Future<void> shareFile() => _busy(ShareWork.sharing, () async {
+  Future<void> shareFile({ShareRecap? recap}) => _busy(ShareWork.sharing, () async {
     try {
       if (artifact case final a?) {
-        await _ref.read(artifactFilesProvider).share(a.sessionId, a.artifact, onProgress: _onProgress);
+        await _ref.read(artifactFilesFor(a.sessionId)).share(a.sessionId, a.artifact, onProgress: _onProgress);
       } else {
         final out = _ref.read(conversationOutProvider);
-        final built = await prepare();
-        if (_format.carriesFile && built.tooLarge) return;
-        final content = built.of(_format).text;
-        final file = await out.write(ConversationOut.fileName(built.share.title, _format), content);
-        await out.shareFile(file, _format);
+        final content = await _fileContent(recap);
+        if (content == null) return;
+        final file = await out.write(content.name, content.text);
+        await out.shareFile(file, content.format);
       }
       _shared();
     } catch (e) {

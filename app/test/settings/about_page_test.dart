@@ -43,7 +43,7 @@ class _StarStore implements StarPromptStore {
 
 const _profiles = [
   ('about-author-website', 'https://chimneys.ai'),
-  ('about-author-bilibili', 'https://b23.tv/9WBns6Y'),
+  ('about-author-bilibili', 'https://space.bilibili.com/39041753'),
   ('about-author-x', 'https://x.com/cccch1mneyyyy'),
   ('about-author-github', 'https://github.com/ccch1mneyyy'),
 ];
@@ -152,6 +152,26 @@ void main() {
     }
   }
 
+  testWidgets('project links use the localized license section and leave the star prompt alone', (tester) async {
+    const repo = 'https://github.com/ccch1mneyyy/dsh-go';
+    for (final (locale, target) in [
+      (AppLocale.zhCN, 'README.zh.md#授权与致谢'),
+      (AppLocale.en, 'README.md#license-and-credits'),
+      (AppLocale.ja, 'README.ja.md#ライセンスと謝辞'),
+      (AppLocale.ko, 'README.ko.md#라이선스-및-감사'),
+      (AppLocale.es, 'README.es.md#licencia-y-créditos'),
+      (AppLocale.ru, 'README.ru.md#лицензия-и-благодарности'),
+    ]) {
+      await pump(tester, locale: locale);
+      await tap(tester, 'about-project-license');
+      expect(opened.removeLast(), Uri.parse('$repo/blob/main/$target'));
+      await tap(tester, 'about-contributors');
+      expect(opened.removeLast(), Uri.parse('$repo/graphs/contributors'));
+    }
+    expect(opened, isEmpty);
+    expect(store.writes, isEmpty);
+  });
+
   testWidgets('each profile opens its exact personal URL without finishing the star prompt', (tester) async {
     await pump(tester);
     for (final (key, _) in _profiles) {
@@ -168,7 +188,7 @@ void main() {
     expect(store.writes.last.finished, isTrue);
   });
 
-  testWidgets('no browser copies the original B23 URL and reports it', (tester) async {
+  testWidgets('no browser copies the author profile URL and reports it', (tester) async {
     String? clipboard;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
@@ -178,7 +198,7 @@ void main() {
     opener = (_) async => false;
     await pump(tester);
     await tap(tester, 'about-author-bilibili');
-    expect(clipboard, 'https://b23.tv/9WBns6Y');
+    expect(clipboard, 'https://space.bilibili.com/39041753');
     expect(find.text('没能打开浏览器，网址已复制'), findsOneWidget);
     expect(store.writes, isEmpty);
   });

@@ -321,6 +321,9 @@
   "featuresScheduleRule": "Правило",
   "featuresScheduleLinkedChat": "Связанный чат",
   "featuresScheduleChatDeleted": "Чат удалён",
+  "featuresScheduleChatFirstRun": "Чат появится при первом запуске",
+  "featuresScheduleChatEachRun": "Каждый запуск создаёт новый чат",
+  "featuresScheduleMuteChatHint": "Действует на все задачи в этом чате. Настройки оповещений о подтверждениях и вопросах не меняются.",
   "featuresScheduleEdit": "Изменить автоматизацию",
   "featuresScheduleRunNow": "Запустить сейчас",
   "featuresScheduleHistory": "История запусков",
@@ -374,5 +377,14 @@
   "featuresPresetUpdateRequest": "Обнови пресет агента «{name}» ({id}): запиши эти два файла в рабочую область без изменений, сначала удали пакет `{replacing}` через plugin_manager, а затем установи каталог `{directory}` через install_bundle. Больше ничего не делай.\n\n",
   "featuresZoneThisPhone": "{city} · Это устройство",
   "featuresPermissionResetHint": "Разрешения по умолчанию для новых чатов больше не действуют",
-  "featuresPermissionResetDefault": "Сбросить по умолчанию"
+  "featuresPermissionResetDefault": "Сбросить по умолчанию",
+  "featuresSkillImport": "Импорт навыков",
+  "featuresSkillImportHint": "Выберите SKILL.md с полем name или профиль .dshgo с навыками.",
+  "featuresSkillRead": "Открыть SKILL.md",
+  "featuresSkillsRefresh": "Обновить список навыков",
+  "featuresHostDefault": "По умолчанию на хосте",
+  "featuresPresetSetHostDefault": "Использовать по умолчанию на хосте",
+  "featuresPresetHostOnlyHint": "Этот профиль предназначен для отдельного режима. Если сделать его основным на хосте, новые обычные чаты будут использовать первый профиль из своего списка.",
+  "featuresPresetHostDefaultSet": "Профиль по умолчанию на хосте обновлён",
+  "featuresSchedulesRefresh": "Обновить список автоматизаций"
 }

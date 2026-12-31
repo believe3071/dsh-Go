@@ -50,6 +50,13 @@ internal class RuntimeServiceRecovery(
         else -> Retry.SERVICE
     }
 
+    /** Cancel recovery before the queued STOP. An already accepted replacement START keeps its own options. */
+    @Synchronized fun stopOnRemoval(enabled: Boolean): String? {
+        if (!enabled || runStopOwner != stopOwner) return null
+        clear()
+        return runStopOwner
+    }
+
     @Synchronized fun clear() {
         requested = null
         updateHint(null)

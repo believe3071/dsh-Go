@@ -89,6 +89,11 @@ String hiveShortModelLabel(String? model) {
   return agentShortModel(trimmed) ?? trimmed;
 }
 
+String hiveModelAndEffortLabel(String? model, String? effort) => [
+  if (hiveShortModelLabel(model) case final label when label.isNotEmpty) label,
+  if (effort?.trim() case final id? when id.isNotEmpty) effortLabel(id),
+].join(' · ');
+
 /// Last path segment of [path], accepting both POSIX and Windows separators.
 String hiveFolderTail(String path) => path.split(RegExp(r'[/\\]')).where((part) => part.isNotEmpty).lastOrNull ?? path;
 
@@ -197,6 +202,21 @@ enum _SheetMode { liveAdd, liveEdit, draftAdd, draftEdit }
 
 typedef _KnownModel = ({String id, String label, String? description, List<AgentOption> efforts});
 
+// An ACP seat can advertise its own options before anyone has opened that
+// agent's chat. Read from the owning host, never through another mesh node.
+final _seatCapabilities = FutureProvider.autoDispose.family<AgentSessionCapabilities?, (HiveWatch, String)>((
+  ref,
+  target,
+) async {
+  final (watch, session) = target;
+  try {
+    return await watch.sessionCapabilities(session);
+  } on DshException {
+    // Older hosts and sessions that have gone to sleep use the saved choices.
+    return null;
+  }
+});
+
 class _HiveMemberConfigSheet extends ConsumerStatefulWidget {
   const _HiveMemberConfigSheet({
     required this.mode,
@@ -244,6 +264,9 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
   bool _customModelOpen = false;
   String? _busy;
   String? _error;
+  AgentSessionCapabilities? _refreshed;
+  bool _refreshing = false;
+  String? _refreshNote;
 
   late final String _initialName;
   late final String? _initialModel;
@@ -373,8 +396,13 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
     });
   }
 
-  List<_KnownModel> _knownModels(WidgetRef ref) {
+  List<_KnownModel> _knownModels(WidgetRef ref, AgentSessionCapabilities? live) {
     if (!_seatOnline) return const [];
+    if (live != null && live.models.isNotEmpty) {
+      return [
+        for (final o in live.models) (id: o.id, label: o.label, description: o.description, efforts: live.efforts),
+      ];
+    }
     final activeHost = ref.watch(activeHostProvider);
     final isDsh = _agentId == 'dsh' || _agentId == 'acp:dsh';
     if (isDsh && _device.host == activeHost) {
@@ -576,6 +604,32 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
     });
   }
 
+  Future<void> _refreshModels(HiveWatch watch, String session) async {
+    setState(() {
+      _refreshing = true;
+      _refreshNote = null;
+    });
+    AgentSessionCapabilities? result;
+    try {
+      result = await watch.refreshSessionModels(session);
+    } on DshException {
+      // Keep the choices already shown, even when the seat is no longer awake.
+    }
+    if (!mounted) return;
+    final l10n = context.l10n;
+    setState(() {
+      _refreshing = false;
+      if (result == null) {
+        _refreshNote = l10n.agentModelsRefreshFailed;
+      } else if (result.models.isEmpty) {
+        _refreshNote = l10n.agentModelsRefreshEmpty;
+      } else {
+        _refreshed = result;
+        _refreshNote = l10n.agentModelsRefreshed;
+      }
+    });
+  }
+
   Future<void> _run(String key, Future<void> Function() action) async {
     Feel.tick();
     setState(() {
@@ -608,10 +662,23 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
         _agentSpec(_device, _agentId) == 'dsh' &&
         ref.watch(activeAgentBackendProvider) == null;
     final current = canBind ? ref.watch(currentSessionProvider) : null;
-    final available = current == null ? null : 'dsh/$current';
-    final knownModels = _knownModels(ref);
-    final effortOptions = _effortOptions(ref, knownModels);
-    final modeOptions = hiveModeOptionsFor(l10n, _agentId);
+    final bound = widget.initialDraft?.session;
+    final historical = bound != null && bound != 'dsh/$current';
+    final available = bound ?? (current == null ? null : 'dsh/$current');
+    final watch = _device.watch, session = widget.cell?.session;
+    final capabilities =
+        _seatOnline &&
+            _device.direct &&
+            _agentId.startsWith('acp:') &&
+            watch != null &&
+            session != null &&
+            widget.cell?.room == widget.room?.id
+        ? ref.watch(_seatCapabilities((watch, session)))
+        : null;
+    final live = _refreshed ?? capabilities?.value;
+    final knownModels = _knownModels(ref, live);
+    final effortOptions = live != null && live.efforts.isNotEmpty ? live.efforts : _effortOptions(ref, knownModels);
+    final modeOptions = hiveModeOptionsFor(l10n, _agentId, phone: _device.mobile);
     final defaults = _seatOnline ? ref.watch(agentHostDefaultsProvider((host: _device.host, backend: _agentId))) : null;
     final sameAsActiveHost = _seatOnline && _device.host == activeHost;
     final workspaces = sameAsActiveHost
@@ -620,7 +687,7 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
 
     final effectiveMode = _mode != null && modeOptions.any((o) => o.id == _mode) ? _mode! : modeOptions.first.id;
     final selectedModeOption = modeOptions.firstWhere((o) => o.id == effectiveMode, orElse: () => modeOptions.first);
-    final modeSubtitle = agentModeSubtitle(l10n, _agentId, selectedModeOption);
+    final modeSubtitle = agentModeSubtitle(l10n, _agentId, selectedModeOption, phone: _device.mobile);
 
     final modelInCatalog = _model != null && knownModels.any((m) => m.id == _model);
     final showCustomModelField = knownModels.isEmpty || _customModelOpen || (_model != null && !modelInCatalog);
@@ -655,7 +722,7 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
             child: CircularProgressIndicator(strokeWidth: 2, color: color ?? scheme.primary),
           );
 
-    Widget section(String sectionTitle, Widget child, {String? caption}) => Padding(
+    Widget section(String sectionTitle, Widget child, {String? caption, Widget? action}) => Padding(
       padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 16, SheetTitleBar.inset, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -665,7 +732,15 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
-              Text(sectionTitle, style: head),
+              if (action == null)
+                Text(sectionTitle, style: head)
+              else
+                Row(
+                  children: [
+                    Expanded(child: Text(sectionTitle, style: head)),
+                    action,
+                  ],
+                ),
               if (caption != null) Text(caption, style: quiet),
             ],
           ),
@@ -859,7 +934,7 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
                           SwitchListTile.adaptive(
                             key: const ValueKey('hive-use-current-dsh'),
                             contentPadding: EdgeInsets.zero,
-                            title: Text(l10n.hiveUseCurrentDsh),
+                            title: Text(historical ? l10n.hiveUseExistingDsh : l10n.hiveUseCurrentDsh),
                             subtitle: Text(l10n.hiveUseCurrentDshAbout),
                             value: _session != null,
                             onChanged: _busy != null ? null : (on) => setState(() => _session = on ? available : null),
@@ -967,6 +1042,18 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
                                 ),
                               ],
                             ),
+                            action: capabilities == null
+                                ? null
+                                : IconButton(
+                                    tooltip: l10n.agentModelsRefresh,
+                                    icon: _refreshing || capabilities.isLoading
+                                        ? busyGlyph()
+                                        : const Icon(AppIcons.refresh, size: 18),
+                                    onPressed: _busy != null || _refreshing || capabilities.isLoading
+                                        ? null
+                                        : () => unawaited(_refreshModels(watch!, session!)),
+                                  ),
+                            caption: _refreshNote,
                           ),
                           if (efforts.isNotEmpty)
                             section(

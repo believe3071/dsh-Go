@@ -12,6 +12,7 @@ export function wrapAgyModelsCapability(modelsCap, channelModels, channelId) {
   if (clean.length === 0 || !channelId) return modelsCap;
   const currentAcp = modelsCap.current?.()?.model;
   const state = selectedByChannel.get(channelId) ?? { current: clean.includes(currentAcp) ? currentAcp : clean[0] };
+  if (!clean.includes(state.current)) state.current = clean[0];
   state.models = clean;
   selectedByChannel.set(channelId, state);
   return {

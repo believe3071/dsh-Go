@@ -24,6 +24,7 @@
   "localEnvSignInNeedsRuntime": "ローカル実行環境が必要です",
   "localEnvSignInInstallFirst": "インストールするとログインできます",
   "engineStartReopensApp": "エンジンはアプリ起動ごとに1回のみ起動できます。再起動する場合はアプリを開き直します。",
+  "engineLifecycleRetry": "アプリの前面・背面の状態が同期されていません。この端末のタスクは一時停止中または実行中の可能性があります。再試行しています…",
   "engineReopenFailed": "エンジンを再び起動するにはアプリの再起動が必要です。手動で開き直してください。",
   "engineCapShell": "コマンドライン",
   "engineCapShellBuiltin": "組み込みコマンド {count}個",

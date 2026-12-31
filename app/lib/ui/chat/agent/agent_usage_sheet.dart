@@ -41,13 +41,17 @@ import '../../theme/theme.dart';
 import '../usage_sheet.dart' show UsageBar, UsageFigure, contextTone, formatPercent, formatTokens;
 
 /// A rate-limit window's name: 「5 小时」「7 天 · Opus」; unknown ones as sent.
-String agentRateWindowLabel(L10n l10n, String name) => switch (name) {
-  'five_hour' => l10n.agentControlWindowFiveHour,
-  'seven_day' => l10n.agentControlWindowWeekly,
-  'seven_day_opus' => l10n.agentControlWindowWeeklyOpus,
-  'seven_day_sonnet' => l10n.agentControlWindowWeeklySonnet,
-  _ => name,
-};
+String agentRateWindowLabel(L10n l10n, String name) {
+  final parts = name.split(' · ');
+  parts.last = switch (parts.last) {
+    'five_hour' || '5h' => l10n.agentControlWindowFiveHour,
+    'seven_day' || 'weekly' => l10n.agentControlWindowWeekly,
+    'seven_day_opus' => l10n.agentControlWindowWeeklyOpus,
+    'seven_day_sonnet' => l10n.agentControlWindowWeeklySonnet,
+    final value => value,
+  };
+  return parts.join(' · ');
+}
 
 /// `$0.42`; under a cent `<$0.01`.
 String agentMoney(({double amount, String currency}) cost) {

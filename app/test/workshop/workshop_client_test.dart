@@ -179,6 +179,19 @@ void main() {
     await expectLater(restarted.catalog(requireFresh: true), workshopError('workshop_network'));
   });
 
+  test('a TLS failure preserves the offline catalog and does not blame the content', () async {
+    await client.catalog();
+    http.route = (_, _, _, _) => throw const HandshakeException('private endpoint');
+    final cached = await client.catalog();
+    expect(cached.stale, isTrue);
+    expect(cached.catalog.entries.single.metadata.id, 'cat');
+    expect(cached.refreshError?.code, 'workshop_tls');
+    await expectLater(client.catalog(requireFresh: true), workshopError('workshop_tls'));
+    final write = workshopTransportError(const TlsException('hidden'), mutation: true);
+    expect(write.resultUnknown, isTrue);
+    expect(write.toString(), isNot(contains('hidden')));
+  });
+
   test('damaged cache is observable when fresh fetch cannot replace it', () async {
     client.cacheFile.writeAsStringSync('{bad');
     http.route = (_, _, _, _) => throw const SocketException('offline');
@@ -491,6 +504,13 @@ void main() {
     await expectLater(client.upload(WorkshopSubmission.fromJson(workshopSubmissionJson()), archive, credential: credential,
       onProgress: (sent, total) => progress.add([sent, total])), workshopError('workshop_account_origin', unknown: false));
     expect(progress, [[0, 4], [4, 4]]);
+  });
+
+  test('a server capacity response keeps its diagnostic without claiming a known write result', () async {
+    http.route = (_, url, _, _) => url.path.endsWith('/capabilities') ? workshopJsonResponse(workshopCaps())
+      : workshopJsonResponse({'error': 'workshop_capacity'}, status: 503);
+    await expectLater(client.createSubmission(WorkshopMetadata.fromJson(workshopMeta()), requestId: workshopTestId,
+      rightsConfirmed: true, credential: credential), workshopError('workshop_capacity', unknown: true));
   });
 
   test('write timeout and malformed success leave an explicitly unknown result', () async {

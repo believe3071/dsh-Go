@@ -197,6 +197,7 @@
   "agentSessionEnded": "这个会话在主机上停了，再发消息会接着它继续",
   "agentOpeningSession": "正在打开会话",
   "agentAsleep": "已休眠",
+  "agentWake": "唤醒会话",
   "agentWaking": "正在唤醒",
   "agentLoginTitle": "登录 {name}",
   "@agentLoginTitle": {
@@ -283,5 +284,15 @@
   "agentStartupNote": "按主机单独保存；临时切换聊天或打开历史会话不会覆盖此设置。",
   "agentStartupLastUsed": "跟随上次",
   "agentStartupLastUsedSubtitle": "启动时回到上次使用的引擎",
-  "agentStartupUnavailable": "当前未检测到，可保留或重新选择"
+  "agentStartupUnavailable": "当前未检测到，可保留或重新选择",
+  "agentOpenCwdMissing": "主机上的工作目录不存在或无法访问。请恢复目录后重试。",
+  "agentRemoveNpm": "卸载 {name} 的 npm 组件",
+  "@agentRemoveNpm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentRemoveNpmConfirm": "只卸载 DSH Go 在这台主机上安装的全局 npm 包。其他应用和设备也会失去这些命令。独立安装的组件、登录信息和历史会话都会保留。"
 }

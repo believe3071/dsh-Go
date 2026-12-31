@@ -106,5 +106,9 @@
   "diagnosticsForAi": "AI에게 진단 보여주기",
   "diagnosticsForAiHint": "환경 스냅샷을 엔진에 저장해 AI가 직접 읽게 해요",
   "diagnosticsForAiDone": "진단 정보를 저장했어요. AI에게 '진단 확인해 줘'라고 물어보세요",
-  "diagnosticsForAiFailed": "저장하지 못했어요: 로컬 런타임이 아직 설치되지 않았어요"
+  "diagnosticsForAiFailed": "저장하지 못했어요: 로컬 런타임이 아직 설치되지 않았어요",
+  "catalogSearchFeatures": "기능 검색",
+  "catalogNoFeaturesFound": "일치하는 기능이 없어요",
+  "catalogArtifactsAlias": "결과물",
+  "catalogDshChatOnly": "이 기능을 사용하려면 DSH 대화를 여세요"
 }

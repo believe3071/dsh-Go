@@ -1,4 +1,10 @@
 {
+  "diagnosticsMemoryTitle": "应用主进程内存",
+  "diagnosticsMemoryHint": "不含独立引擎和子进程。PSS 按比例分摊共享页，RSS 全额计入，两者不能相加。",
+  "diagnosticsMemoryJava": "Java 堆",
+  "diagnosticsMemoryNative": "原生堆",
+  "diagnosticsMemoryGraphics": "图形",
+  "diagnosticsMemoryCode": "代码和资源",
   "automaticDiagnosticsRecover": "恢复本地记录",
   "automaticDiagnosticsRecoverHint": "仅恢复本机已有的分析记录，跳过旧故障，不会重新发起请求。",
   "automaticDiagnosticsTitle": "自动故障分析",
@@ -44,5 +50,20 @@
   "systemImePermissions": "手机操控权限设置（可选）",
   "systemImePermissionsHint": "按需配置特权通道即可，不用专门为诊断开；原有授权也不代表同意本次采集。",
   "systemImeClear": "清除证据并取消采集",
-  "systemImeMemory": "证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。"
+  "systemImeMemory": "证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。",
+  "diagnosticsStorageTitle": "应用存储占用",
+  "diagnosticsStorageApp": "应用大小",
+  "diagnosticsStorageData": "应用数据",
+  "diagnosticsStorageCache": "其中缓存",
+  "diagnosticsStorageOpenDeleted": "已删文件仍占用",
+  "diagnosticsStorageOpenDeletedHint": "这里估算的是应用仍打开的已删除文件所占空间。最后一个进程关闭文件后，系统才能释放这部分空间。",
+  "diagnosticsStorageHint": "系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。",
+  "diagnosticsIssueDraft": "起草 GitHub 反馈",
+  "diagnosticsIssueDraftHint": "在本机编辑和复制，不会自动提交。分享前请检查个人信息。",
+  "diagnosticsIssueDraftTemplate": "# 标题\n\n## 遇到的问题或希望添加的功能\n\n## 复现步骤或使用场景\n\n## 预期结果\n\n## 环境",
+  "diagnosticsIssueCopyAndOpen": "复制并打开 GitHub",
+  "diagnosticsRuntimeHint": "RSS 包括共享页，各进程的数值可能重叠。仅统计本次可读取的本机引擎和相关进程。",
+  "diagnosticsEngineRss": "本机引擎 RSS",
+  "diagnosticsHelpersRss": "其他运行时进程 RSS",
+  "diagnosticsReleaseEngine": "停止本机引擎，释放内存"
 }

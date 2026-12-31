@@ -491,7 +491,12 @@ class WorkshopGridCard extends ConsumerWidget {
                   children: [
                     previewChild,
                     if (cornerPill != null)
-                      Positioned(top: 8, right: 8, child: cornerPill),
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        right: 8,
+                        child: Align(alignment: Alignment.topRight, child: cornerPill),
+                      ),
                   ],
                 ),
               ),
@@ -519,10 +524,19 @@ class WorkshopGridCard extends ConsumerWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: EngagementInlineRow(
-                            downloads: stats.downloads,
-                            likes: stats.likes,
-                            liked: liked,
+                          // Keep a full label line even when wider counts
+                          // shrink to fit. Adjacent cards then stay aligned.
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(11.5) * 1.25),
+                            child: FittedBox(
+                              alignment: AlignmentDirectional.topStart,
+                              fit: BoxFit.scaleDown,
+                              child: EngagementInlineRow(
+                                downloads: stats.downloads,
+                                likes: stats.likes,
+                                liked: liked,
+                              ),
+                            ),
                           ),
                         ),
                         if (statusDotColor != null)
@@ -575,15 +589,17 @@ class _CardCornerPill extends StatelessWidget {
               ),
               const SizedBox(width: 4),
             ],
-            Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: fg,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                height: 1.15,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: fg,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.15,
+                ),
               ),
             ),
           ],

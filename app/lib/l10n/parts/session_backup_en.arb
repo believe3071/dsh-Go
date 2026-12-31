@@ -27,5 +27,16 @@
   "backupOnPhone": "Backups on this phone",
   "backupEmpty": "No backups yet. They live only on this phone and are removed if you uninstall the app.",
   "backupRestore": "Restore to current workspace",
-  "backupDeleteConfirm": "Delete this local backup and its restore records? The chat on your host stays safe."
+  "backupDeleteConfirm": "Delete this local backup and its restore records? The chat on your host stays safe.",
+  "backupOnlyNew": "Skip backed-up chats with no new messages",
+  "backupNoNewMessages": "The selected chat backups are up to date.",
+  "backupOfflineTitle": "Offline chats",
+  "backupOfflineSave": "Save or update offline chat",
+  "backupOfflineHint": "Choose one chat to save just the text of your questions and replies, encrypted on this device. Read it with your computer off and update it manually after reconnecting.",
+  "backupOfflineDelete": "Delete the offline copy from this device? The original chat stays on the host.",
+  "backupOfflineUpdated": "The offline chat is up to date.",
+  "backupOfflineFailed": "Can’t read this offline copy. Reconnect to the original host and update it.",
+  "backupOfflineSearch": "Search questions and replies",
+  "backupOfflineNoMatch": "No matching messages",
+  "backupOfflineAssistant": "Assistant"
 }

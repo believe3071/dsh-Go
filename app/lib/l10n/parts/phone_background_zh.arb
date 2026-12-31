@@ -9,7 +9,7 @@
   "phoneBackgroundReturnHint": "若任务结束没自动切回，点通知「任务完成 · 查看结果」即可；若系统屏蔽了通知或后台弹出，需手动切回 DSH Go。",
   "phoneBackgroundGotIt": "知道了",
   "phoneBackgroundOpenSettings": "打开系统设置",
-  "phoneBackgroundNotificationBlocked": "请允许手机操控通知的弹出提醒",
+  "phoneBackgroundNotificationBlocked": "应用通知已开，请开启「手机操控确认」的弹出提醒",
   "phonePrivilegedUpgrade": "当前版本暂不支持该特权通道，请更新 DSH Go。",
   "phonePrivilegedSui": "Sui",
   "phonePrivilegedRoot": "Root",

@@ -23,6 +23,7 @@ import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/notify/chat_alerts.dart' show companionHostKey;
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_settings.dart';
+import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart' show chatProvider;
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/session_detail_state.dart';
@@ -36,7 +37,9 @@ import 'package:http/testing.dart';
 import 'package:dsh_app/l10n/gen/app_localizations.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/ui/companion/companion_chrome.dart';
+import 'package:dsh_app/ui/chat/widgets/attachments.dart' show ComposerTray;
 import 'package:dsh_app/ui/companion/companion_composer.dart';
+import 'package:dsh_app/ui/companion/companion_host_chat.dart';
 import 'package:dsh_app/ui/companion/companion_log.dart';
 import 'package:dsh_app/ui/companion/companion_log_rows.dart' show CompanionYourWords;
 import 'package:dsh_app/ui/companion/companion_memory_page.dart';
@@ -62,10 +65,15 @@ import 'package:dsh_client/dsh_client.dart'
         CompanionHostTasksApi,
         CompanionReminderSpec,
         CompanionMapStore,
+        DshEvent,
         DshTransportException,
+        WatchOptions,
         MemoryBatch,
         MemoryRow,
+        SessionProjections,
         SessionSummary,
+        WorkspaceBaseline,
+        WorkspaceUpdate,
         companionMemoryExtractionPrompt,
         isMemoryResponsePreference,
         parseExtractionProposal;
@@ -82,6 +90,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'phone_keeper_fake.dart';
 import 'companion_test_settle.dart';
 import '../../../tooling/companion/offline_http.dart';
+import '../chat/support/harness.dart' show FakePicker, tinyPng;
 import '../support/companion_notes_peer.dart';
 import '../support/companion_session_peer.dart';
 import '../support/companion_compare_peer.dart';
@@ -146,6 +155,39 @@ class _Settings extends SettingsController {
 
   @override
   AppSettings build() => AppSettings(loaded: true, apiKey: apiKey);
+}
+
+class _ExistingChatPeer extends CompanionSessionPeer {
+  _ExistingChatPeer(super.connection);
+
+  @override
+  Stream<WorkspaceUpdate> watchWorkspaces() => Stream.value(const WorkspaceBaseline([], [], []));
+
+  @override
+  Future<List<SessionSummary>> listSessions() async => [
+    SessionSummary.fromJson({
+      'sessionId': 'qq-session',
+      'blank': false,
+      'projections': {
+        'values': {'agentPreset': 'aurabot-social', 'title': 'QQ 原对话'},
+      },
+    }),
+  ];
+
+  @override
+  Future<SessionProjections?> projections(String sessionId) async =>
+      const SessionProjections(3, {'agentPreset': 'aurabot-social', 'blank': false});
+}
+
+class _DelayedLogPeer extends CompanionSessionPeer {
+  _DelayedLogPeer(super.connection);
+  final releaseHistory = Completer<void>();
+
+  @override
+  Stream<DshEvent> watch(String sessionId, {WatchOptions options = const WatchOptions()}) async* {
+    await releaseHistory.future;
+    yield* super.watch(sessionId, options: options);
+  }
 }
 
 class _MapsFullMode extends CompanionModeSetting {
@@ -215,6 +257,7 @@ class _FindConnection extends Notifier<HostConnection?> {
 /// without the test standing up the Host's whole session API.
 class _BoundSessions extends CompanionSessions {
   static const id = 'companion-host-session';
+  bool inlinePersona = false;
 
   @override
   CompanionBinding? ofCharacter(HostRef host, String? sourceKey) => of(host);
@@ -228,7 +271,22 @@ class _BoundSessions extends CompanionSessions {
 
   @override
   Future<CompanionBinding> ensure({String? memoryArchiveId, int? memoryControlRevision, int? memoryHistoryAfterSeq}) async =>
-      CompanionBinding(id, memoryArchiveId: memoryArchiveId, memoryControlRevision: memoryControlRevision);
+      CompanionBinding(id, inlinePersona: inlinePersona, memoryArchiveId: memoryArchiveId, memoryControlRevision: memoryControlRevision);
+}
+
+class _RestoringBindings extends _BoundSessions {
+  final restored = Completer<void>();
+  @override
+  Future<void> get ready => restored.future;
+  @override
+  CompanionBinding? of(HostRef host) => restored.isCompleted ? const CompanionBinding(_BoundSessions.id) : null;
+}
+
+class _LogBindings extends _BoundSessions {
+  String session = _BoundSessions.id;
+
+  @override
+  CompanionBinding of(HostRef host) => CompanionBinding(session);
 }
 
 /// Computer tools are offered only in a connected full room now (light is
@@ -237,13 +295,6 @@ List<Override> get _hostRoom => [
   companionModeProvider.overrideWith(_MapsFullMode.new),
   companionSessionsProvider.overrideWith(_BoundSessions.new),
 ];
-
-/// Skipped, product divergence: a map handoff whose scope the person left
-/// for an unrelated page still shows 查看地址 when they come back. The Agent's
-/// map_open calls ui.accepted (adding the pill) when the task is created,
-/// before mapHandoff.execute; the old Page only presented a map result if the
-/// window and handoff generation were still current at the end.
-const _routeMapPillGap = false;
 
 /// What her model asks for when told [receiptSpokenExample]: the four chosen
 /// receipts into a new 差旅小表.xlsx by eight tonight, carrying on after she leaves.
@@ -341,13 +392,17 @@ class _RoomMemory2 extends _ReceiptMemory {
   }
 }
 
+// The full room waits for ChatController to publish the Host's turn/end.
+// Its coalescing timer needs the widget clock to advance alongside loopback I/O.
+const _hostTaskFrame = Duration(milliseconds: 16);
+
 /// Waits until every receipt [memory] has retained, including ones retained
 /// while waiting, has settled: the whole Agent turn, all its model rounds.
-Future<void> _drained(WidgetTester tester, _ReceiptMemory memory) async {
+Future<void> _drained(WidgetTester tester, _ReceiptMemory memory, {Duration? step}) async {
   for (var seen = 0; seen < memory.receipts.length;) {
     final batch = memory.receipts.sublist(seen);
     seen = memory.receipts.length;
-    await settleMixed(tester, Future.wait(batch.map((receipt) => receipt.catchError((Object _) {}))));
+    await settleMixed(tester, Future.wait(batch.map((receipt) => receipt.catchError((Object _) {}))), step: step);
   }
   await tester.pump();
 }
@@ -834,6 +889,7 @@ void main() {
       };
       messenger.setMockMethodCallHandler(phoneEvents, (_) async => null);
       var access = false;
+      bool? accessibilityCaptureOs;
       var openedSettings = 0;
       var reads = 0;
       messenger.setMockMethodCallHandler(residency, (call) async => {'enabled': false, 'running': false});
@@ -850,6 +906,7 @@ void main() {
             'enabled': true,
             'resident_active': false,
             'accessibility': access,
+            'accessibility_capture_os': ?accessibilityCaptureOs,
             'projection_active': false,
             'usage_access': true,
             'image_capture_os': true,
@@ -954,6 +1011,12 @@ void main() {
       final afterHint = reads;
       await pushStatus(true);
       expect(reads, afterHint, reason: 'unchanged service status does not trigger another read');
+      // Android 10 can authorize the projection path, but cannot capture via accessibility.
+      accessibilityCaptureOs = false;
+      await returnFromSettings(false);
+      expect(grant, findsNothing);
+      expect(projection, findsOneWidget);
+      expect(openedSettings, 1);
       showRoom.value = false; // The room's Navigator goes away with its modal route still open.
       await _settle(tester);
       expect(find.text(l10n.companionScreenSwitch), findsNothing);
@@ -1106,11 +1169,12 @@ void main() {
       );
       await tester.tap(find.byIcon(AppIcons.more));
       await _settle(tester);
-      await tester.ensureVisible(find.text('清空对话'));
+      await tester.ensureVisible(find.text('新对话'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('清空对话'));
+      await tester.tap(find.text('新对话'));
       await _settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, '清空对话'));
+      expect(find.textContaining('当前对话会归档到主机'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, '新对话'));
       await settleMixed(tester, archiveEntered.future);
       expect(archiveRequests.single, {'sessionId': first.sessionId, 'stopActivity': false});
 
@@ -1208,6 +1272,34 @@ void main() {
       await tester.pump();
       expect(find.text('已附当前页面文字'), findsNothing);
       await tester.pumpWidget(_app(const SizedBox()));
+      await _settle(tester);
+    });
+
+    testWidgets('a superseded room explains the unsent line and preserves the draft', (tester) async {
+      final store = installedStore();
+      CompanionStageEvents? stageEvents;
+      CompanionPage room() => CompanionPage(
+        storeOverride: store,
+        stageBuilder: (_, events) {
+          stageEvents = events;
+          return const SizedBox.expand();
+        },
+      );
+      await tester.pumpWidget(_app(room()));
+      (await _stageUp(tester, () => stageEvents)).onReady();
+      await _until2(tester, () => find.byType(EditableText).evaluate().isNotEmpty);
+      await tester.enterText(find.byType(EditableText), '还没发的话');
+      final nav = Navigator.of(tester.element(find.byType(CompanionPage)));
+      stageEvents = null;
+      unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => room())));
+      (await _stageUp(tester, () => stageEvents)).onReady();
+      nav.pop();
+      await _settle(tester);
+      await tester.tap(find.byIcon(AppIcons.send).last);
+      await tester.pump();
+      expect(find.text('还没发的话'), findsOneWidget);
+      expect(find.text('消息未发送。请复制草稿后重新打开伙伴小屋。'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
       await _settle(tester);
     });
 
@@ -2513,11 +2605,11 @@ void main() {
 
       await tester.tap(find.byIcon(AppIcons.more));
       await _settle(tester);
-      await tester.ensureVisible(find.text('清空对话'));
+      await tester.ensureVisible(find.text('新对话'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('清空对话'));
+      await tester.tap(find.text('新对话'));
       await _settle(tester);
-      final confirm = find.widgetWithText(FilledButton, '清空对话');
+      final confirm = find.widgetWithText(FilledButton, '新对话');
       expect(confirm, findsOneWidget);
 
       // Reset only the connection producer. The real Visit observes full→light
@@ -2638,6 +2730,9 @@ void main() {
               extra: [
                 companionModeProvider.overrideWith(_MapsFullMode.new),
                 sessionsProvider.overrideWith(_RestartLogSessions.new),
+                attachmentPickerProvider.overrideWithValue(
+                  FakePicker()..images = [DraftAttachment.sniff('garden.png', tinyPng)],
+                ),
                 companionMemoryOwnerProvider(root.absolute.path).overrideWith((ref) => memory),
               ],
             ),
@@ -2664,14 +2759,18 @@ void main() {
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
 
+          final composer = find.byType(CompanionComposer);
+          await tester.tap(find.descendant(of: composer, matching: find.byIcon(AppIcons.gallery)));
+          await _settle(tester);
+          expect(find.byType(ComposerTray), findsOneWidget);
           allocation.failCreate = failedCreate;
           await tester.tap(find.byIcon(AppIcons.more));
           await _settle(tester);
-          await tester.ensureVisible(find.text('清空对话'));
+          await tester.ensureVisible(find.text('新对话'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('清空对话'));
+          await tester.tap(find.text('新对话'));
           await _settle(tester);
-          await tester.tap(find.widgetWithText(FilledButton, '清空对话'));
+          await tester.tap(find.widgetWithText(FilledButton, '新对话'));
           if (failedCreate) {
             final error = L10n.of(tester.element(find.byType(CompanionPage))).companionSendFailed;
             await _until2(tester, () => find.text(error).evaluate().isNotEmpty);
@@ -2681,6 +2780,7 @@ void main() {
           await _settle(tester);
           final fresh = sessions.ofCharacter(HostRef.local, key)!;
           expect(fresh.sessionId, failedCreate ? first.sessionId : 'screen-room-2');
+          expect(find.byType(ComposerTray), failedCreate ? findsOneWidget : findsNothing);
           expect(fresh.phoneScreenAfterSeq, failedCreate ? 0 : greaterThanOrEqualTo(1));
           expect(memory.store.lightSessionId, phone);
           expect(memory.store.archive['id'], archive);
@@ -2812,11 +2912,11 @@ void main() {
         preferences.refuseNextBinding = !refusedPhoneBinding;
         await tester.tap(find.byIcon(AppIcons.more));
         await _settle(tester);
-        await tester.ensureVisible(find.text('清空对话'));
+        await tester.ensureVisible(find.text('新对话'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('清空对话'));
+        await tester.tap(find.text('新对话'));
         await _settle(tester);
-        await tester.tap(find.widgetWithText(FilledButton, '清空对话'));
+        await tester.tap(find.widgetWithText(FilledButton, '新对话'));
         final error = L10n.of(tester.element(find.byType(CompanionPage))).companionSendFailed;
         await _until2(tester, () => refusedPhoneBinding
             ? commands.any((command) => command.$1 == 'say')
@@ -2949,11 +3049,11 @@ void main() {
 
       await tester.tap(find.byIcon(AppIcons.more));
       await _settle(tester);
-      await tester.ensureVisible(find.text('清空对话'));
+      await tester.ensureVisible(find.text('新对话'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('清空对话'));
+      await tester.tap(find.text('新对话'));
       await _settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, '清空对话'));
+      await tester.tap(find.widgetWithText(FilledButton, '新对话'));
       final error = L10n.of(tester.element(find.byType(CompanionPage))).companionSendFailed;
       await _until2(tester, () => find.text(error).evaluate().isNotEmpty);
       await _settle(tester);
@@ -3038,6 +3138,69 @@ void main() {
         final container = ProviderScope.containerOf(tester.element(find.byType(CompanionPage)));
         return settleMixed(tester, container.read(companionMemoryOwnerProvider(root.absolute.path).future));
       }
+
+      testWidgets('the existing Host chat opens from light mode without sharing phone memory', (tester) async {
+        _resumeApp(tester);
+        final peer = (await tester.runAsync(NotesPeer.open))!;
+        final host = _ExistingChatPeer(peer.connection);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 16));
+          await tester.runAsync(host.closeAll);
+          await tester.runAsync(peer.close);
+        });
+        await host.completeOriginal('qq-session', '在 QQ 说过', 'from-qq');
+        await openLight(
+          tester,
+          apiKey: '',
+          client: MockClient((_) async => fail('must not call the phone model')),
+          connection: HostConnection(client: host, isLocal: true),
+          extra: [companionModeProvider.overrideWith(() => _ChosenMode(CompanionMode.light))],
+        );
+        final container = ProviderScope.containerOf(tester.element(find.byType(CompanionPage)));
+        final memory = await memoryOf(tester);
+        const local = '只在手机上的一条记忆';
+        memory.store.saveManual(
+          const CompanionMemory(id: '11111111-1111-4111-8111-111111111111', text: local, pinned: true),
+          expectedRowRev: null,
+          currentValueChange: true,
+          realityKnown: true,
+        );
+        final phone = memory.store.lightSessionId;
+        final calls = peer.calls.length;
+        await tester.tap(find.byIcon(AppIcons.more));
+        await _settle(tester);
+        final entry = find.byKey(const ValueKey('companion-bind-session'));
+        await tester.ensureVisible(entry);
+        await _settle(tester);
+        await tester.tap(entry);
+        await _settle(tester);
+        await tester.tap(find.text('QQ 原对话'));
+        await _settle(tester);
+        expect(find.textContaining('小屋不会附加人设'), findsOneWidget);
+        expect(host.prompts, isEmpty);
+        await tester.tap(find.widgetWithText(FilledButton, '继续'));
+        await _settle(tester);
+        expect(find.byType(CompanionHostChat), findsOneWidget);
+        final log = tester.widget<CompanionLog>(find.byType(CompanionLog));
+        expect(log.entries.map((e) => e.text), contains('在 QQ 说过'));
+        const text = '在原会话继续聊';
+        await say(tester, text);
+        expect(host.prompts.single.session, 'qq-session');
+        expect(host.prompts.single.text, text);
+        expect(peer.calls.skip(calls).where((c) => c.method == 'POST' && c.uri.path.contains('/companion/')), isEmpty);
+        expect(memory.store.messages().map((row) => row['text']), isNot(contains(text)));
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(find.byType(CompanionHostChat), findsNothing);
+        expect(find.byType(CompanionPage), findsOneWidget);
+        expect(container.read(companionModeProvider), CompanionMode.light);
+        expect(container.read(companionSessionsProvider), isEmpty);
+        expect(memory.store.lightSessionId, phone);
+        expect(memory.store.cards().map((row) => row['text']), contains(local));
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 16));
+      });
 
       const erasePrefix = '我给码头相册新添的封面上原画着一面';
       for (final (name, source, preview) in [
@@ -3229,6 +3392,35 @@ void main() {
         await tester.pump(const Duration(seconds: 16));
       });
 
+      testWidgets('restored Host lines wait for the saved binding before opening the phone log', (tester) async {
+        final peer = (await tester.runAsync(NotesPeer.open))!;
+        final host = CompanionSessionPeer(peer.connection);
+        final binding = _RestoringBindings();
+        addTearDown(() async {
+          if (!binding.restored.isCompleted) binding.restored.complete();
+          await tester.runAsync(host.closeAll);
+          await tester.runAsync(peer.close);
+        });
+        await openLight(
+          tester,
+          apiKey: '',
+          connection: HostConnection(client: host, isLocal: true),
+          client: MockClient((_) async => fail('opening history should not ask a model')),
+          extra: [
+            companionModeProvider.overrideWith(_MapsFullMode.new),
+            companionSessionsProvider.overrideWith(() => binding),
+          ],
+        );
+        await tester.tap(find.byIcon(AppIcons.history));
+        await _settle(tester);
+        expect(find.byKey(const ValueKey('log-phone')), findsNothing);
+        binding.restored.complete();
+        await _until2(tester, () => find.byKey(const ValueKey('log-host:${_BoundSessions.id}')).evaluate().isNotEmpty);
+        expect(find.byKey(const ValueKey('log-phone')), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 16));
+      });
+
       testWidgets('a restored Host line with no visible words keeps the corrected phone entry in the room log', (tester) async {
         final now = DateTime.utc(2026, 11, 21, 10).millisecondsSinceEpoch;
         final database = sqlite3.open('${root.path}/memory.sqlite');
@@ -3237,8 +3429,9 @@ void main() {
           CompanionLocal.at(root),
         );
         final peer = (await tester.runAsync(NotesPeer.open))!;
-        final host = CompanionSessionPeer(peer.connection);
+        final host = _DelayedLogPeer(peer.connection);
         addTearDown(() async {
+          if (!host.releaseHistory.isCompleted) host.releaseHistory.complete();
           await tester.pumpWidget(const SizedBox());
           await tester.pump(const Duration(seconds: 16));
           await _drained(tester, memory);
@@ -3298,8 +3491,11 @@ void main() {
         });
         await tester.tap(find.byIcon(AppIcons.history));
         List<CompanionLogEntry> entries() => tester.widget<CompanionLog>(find.byType(CompanionLog)).entries;
-        await _until2(tester, () => find.byType(CompanionLog).evaluate().isNotEmpty &&
-            entries().any((entry) => entry.text == '刚才河边有什么？'));
+        await _until2(tester, () => find.byKey(ValueKey('log-host:${binding.sessionId}')).evaluate().isNotEmpty);
+        expect(entries(), isEmpty, reason: 'phone screen lines wait for the initial host snapshot');
+        expect(tester.widget<CompanionLog>(find.byType(CompanionLog)).loadingOlder, isTrue);
+        host.releaseHistory.complete();
+        await _until2(tester, () => entries().any((entry) => entry.text == '刚才河边有什么？'));
         final screen = entries().where((entry) => entry.screen).toList();
         expect(screen.map((entry) => entry.text), [corrected]);
         expect(screen.single.messageId, isNull);
@@ -3909,8 +4105,7 @@ void main() {
             expect(model.results.last['accepted'], isTrue);
             expect((model.results.last['task']! as Map)['state'], 'cancelled');
           }
-          // Product divergence for the two route scenarios, see [_routeMapPillGap].
-        }, skip: _routeMapPillGap && (scenario == 'scope-route' || scenario == 'queued-handoff-route'));
+        });
       }
 
       for (final scenario in [
@@ -4173,7 +4368,7 @@ void main() {
               releasePost.complete();
             }
           }
-          await _drained(tester, memory);
+          await _drained(tester, memory, step: _hostTaskFrame);
           final posts = peer.calls.where((call) => call.method == 'POST' && call.uri.path == notesPath).toList();
           if (!accepted) {
             expect(memory.store.tasks(), isEmpty);
@@ -4241,8 +4436,7 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           // The real HttpClient keeps its idle connection on a 15-second fake-clock timer.
           await tester.pump(const Duration(seconds: 16));
-          // Fails on CI since the move to her full session (Pro A21 has no passing run yet); back with Pro's fix.
-        }, skip: scenario == 'accepted');
+        });
       }
 
       for (final scenario in [
@@ -4774,7 +4968,7 @@ void main() {
             await tester.pumpWidget(const SizedBox());
             releasePost.complete();
           }
-          await _drained(tester, memory);
+          await _drained(tester, memory, step: _hostTaskFrame);
           final accepted = scenario == 'accepted' || scenario == 'leave-after-acceptance';
           final posts = peer.calls.where((call) => call.method == 'POST' && call.uri.path == notesPath).toList();
           if (!accepted) {
@@ -4834,8 +5028,7 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           // The real HttpClient keeps its idle connection on a 15-second fake-clock timer.
           await tester.pump(const Duration(seconds: 16));
-          // Fails on CI since the move to her full session (Pro A21 has no passing run yet); back with Pro's fix.
-        }, skip: scenario == 'accepted');
+        });
       }
 
       for (final scenario in ['no-saved-inputs', 'queued-behind-two-hundred-tasks', 'already-possible']) {
@@ -5463,7 +5656,7 @@ void main() {
               }
               releaseCreate.complete();
             }
-            await settleMixed(tester, handling!);
+            await settleMixed(tester, handling!, step: _hostTaskFrame);
             await tester.pump();
             final source = memory.store.messages().singleWhere((row) => row['role'] == 'user');
             expect(source['text'], raw);
@@ -5629,8 +5822,7 @@ void main() {
             tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
             if (previousLifecycle != null) tester.binding.handleAppLifecycleStateChanged(previousLifecycle);
           }
-          // Fails on CI since the move to her full session (Pro A21 has no passing run yet); back with Pro's fix.
-        }, skip: true);
+        });
       }
 
       for (final (kind, scenario) in [
@@ -5994,7 +6186,7 @@ void main() {
           if (acceptedScenario) {
             await settleMixed(tester, posted.future);
           }
-          await settleMixed(tester, handling);
+          await settleMixed(tester, handling, step: _hostTaskFrame);
           await tester.pump();
           final sources = memory.store.messages().where((row) => row['role'] == 'user').toList();
           expect(sources.first['text'], raw);
@@ -6046,7 +6238,7 @@ void main() {
               await tester.pump();
               await tester.tap(find.byIcon(AppIcons.send).last);
               await settleMixed(tester, cancelled.future);
-              await _drained(tester, memory);
+              await _drained(tester, memory, step: _hostTaskFrame);
               expect(memory.store.hostTask(row['task_id']! as String)!['state'], 'cancelled');
               expect(memory.store.hostTaskCommands(row['task_id']! as String), hasLength(2));
               expect(memory.store.messages().last['session_id'], sourceRoom);
@@ -6091,8 +6283,7 @@ void main() {
             isFalse,
           );
           await cleanUp();
-          // Fails on CI since the move to her full session (Pro A21 has no passing run yet); back with Pro's fix.
-        }, skip: scenario == 'accepted' || (kind == 'H' && scenario == 'cancel-after-acceptance'));
+        });
       }
 
       for (final scenario in ['first-delivery', 'over-one-hundred-tasks-before-and-after', 'already-possible']) {
@@ -8823,6 +9014,69 @@ void main() {
         await tester.pump(const Duration(seconds: 20));
       });
 
+      testWidgets('#4259 opening main chat explains room context once for the confirmed binding', (tester) async {
+        final bindings = _LogBindings();
+        await openLight(
+          tester,
+          apiKey: '',
+          client: MockClient((_) async => http.Response('', 500)),
+          extra: [
+            companionModeProvider.overrideWith(_MapsFullMode.new),
+            companionSessionsProvider.overrideWith(() => bindings),
+            sessionsProvider.overrideWith(_RestartLogSessions.new),
+          ],
+          prefs: {'companion_room_view': 'chat'},
+        );
+        final log = find.byType(CompanionLog);
+        final element = tester.element(find.byType(CompanionPage));
+        final navigator = Navigator.of(element);
+        final container = ProviderScope.containerOf(element);
+        final previous = container.read(currentSessionProvider);
+        Future<void> open() async {
+          tester.widget<CompanionLog>(log).onOpenChat!();
+          await tester.pump();
+        }
+
+        await open();
+        expect(find.textContaining('手机记忆'), findsOneWidget);
+        expect(find.textContaining('默认设定'), findsOneWidget);
+        expect(container.read(currentSessionProvider), previous);
+        await tester.tap(find.text('取消'));
+        await tester.pumpAndSettle();
+        expect(container.read(currentSessionProvider), previous);
+
+        await open();
+        bindings.session = 'replacement';
+        await tester.tap(find.text('继续'));
+        await tester.pumpAndSettle();
+        expect(container.read(currentSessionProvider), previous);
+
+        bindings.session = _BoundSessions.id;
+        await open();
+        await tester.tap(find.text('继续'));
+        await tester.pumpAndSettle();
+        expect(container.read(currentSessionProvider), _BoundSessions.id);
+        navigator.pop();
+        await tester.pumpAndSettle();
+        expect(container.read(currentSessionProvider), previous);
+        await open();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(container.read(currentSessionProvider), _BoundSessions.id);
+        await tester.pumpAndSettle();
+        navigator.pop();
+        await tester.pumpAndSettle();
+
+        bindings.session = 'replacement';
+        await open();
+        expect(find.textContaining('手机记忆'), findsOneWidget);
+        expect(container.read(currentSessionProvider), previous);
+        await tester.tap(find.text('取消'));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 20));
+      });
+
       testWidgets('her room opens in the view last chosen: the full log, the half one or her stage', (tester) async {
         final client = MockClient.streaming(
           (_, _) async => http.StreamedResponse(Stream.value(utf8.encode(_sse(['你来啦。']))), 200),
@@ -9037,6 +9291,157 @@ void main() {
         ],
         'notes': notes,
       });
+
+      for (final action in ['photo only', 'caption', 'rebound', 'file', 'rebound in menu']) {
+        testWidgets('room photo tray keeps the selection private until send ($action)', (tester) async {
+          final peer = (await tester.runAsync(NotesPeer.open))!;
+          peer.respond = (request, _) => NotesPeer.json(request, {
+            'error': {'code': 'companion/not-found'},
+          }, status: 404);
+          final host = CompanionSessionPeer(peer.connection);
+          addTearDown(() async {
+            await tester.runAsync(host.closeAll);
+            await tester.runAsync(peer.close);
+          });
+          final binding = _LogBindings();
+          final photo = DraftAttachment.sniff('park.png', tinyPng);
+          final picker = FakePicker()
+            ..images = [photo]
+            ..files = [photo];
+          await openLight(
+            tester,
+            apiKey: '',
+            connection: HostConnection(client: host, isLocal: true),
+            client: MockClient((_) async => fail('photos must stay in the bound session')),
+            extra: [
+              companionModeProvider.overrideWith(_MapsFullMode.new),
+              companionSessionsProvider.overrideWith(() => binding),
+              attachmentPickerProvider.overrideWithValue(picker),
+            ],
+          );
+          final composer = find.byType(CompanionComposer);
+          final gallery = find.descendant(of: composer, matching: find.byIcon(AppIcons.gallery));
+          if (action == 'file' || action == 'rebound in menu') {
+            await tester.longPress(gallery);
+            await _settle(tester);
+            expect(picker.calls, isEmpty);
+            expect(find.byIcon(AppIcons.camera), findsOneWidget);
+            if (action == 'rebound in menu') binding.session = 'replacement';
+            await tester.tap(find.byIcon(AppIcons.files));
+            await _settle(tester);
+            if (action == 'rebound in menu') {
+              expect(picker.calls, isEmpty);
+              expect(find.byType(ComposerTray), findsNothing);
+              expect(host.prompts, isEmpty);
+              await tester.pumpWidget(const SizedBox());
+              await tester.pump(const Duration(seconds: 16));
+              expect(tester.takeException(), isNull);
+              return;
+            }
+            expect(picker.calls, ['files']);
+          } else {
+            await tester.tap(gallery);
+            await _settle(tester);
+          }
+          final tray = find.byType(ComposerTray);
+          expect(tester.widget<ComposerTray>(tray).items, [photo]);
+          expect(host.prompts, isEmpty);
+          if (action == 'rebound') binding.session = 'replacement';
+          if (action == 'caption') await tester.enterText(find.byType(TextField), '花园里有什么？');
+          await _settle(tester);
+          await tester.tap(find.descendant(of: composer, matching: find.byIcon(AppIcons.send)).last);
+          if (action == 'rebound') {
+            await _settle(tester);
+            expect(host.prompts, isEmpty);
+            expect(tester.widget<ComposerTray>(tray).items, [photo]);
+          } else {
+            await _until2(tester, () => host.prompts.isNotEmpty && tray.evaluate().isEmpty);
+            expect(host.prompts.single.session, _BoundSessions.id);
+            expect(host.prompts.single.text, action == 'caption' ? '花园里有什么？' : '[图片]');
+            expect(host.promptImages.single.single.base64Data, base64Encode(tinyPng));
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 16));
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('a host unable to select the full preset explains the missing capability before sending', (tester) async {
+        final peer = (await tester.runAsync(NotesPeer.open))!;
+        final host = CompanionSessionPeer(peer.connection);
+        addTearDown(() async {
+          await tester.runAsync(host.closeAll);
+          await tester.runAsync(peer.close);
+        });
+        final sessions = _BoundSessions()..inlinePersona = true;
+        await openLight(
+          tester,
+          apiKey: '',
+          connection: HostConnection(client: host, isLocal: false),
+          client: MockClient((_) async => fail('no phone model configured')),
+          extra: [
+            companionModeProvider.overrideWith(_MapsFullMode.new),
+            companionSessionsProvider.overrideWith(() => sessions),
+          ],
+        );
+        await say(tester, '在吗？');
+        await _notesVisible(tester, find.textContaining('主机未能启用伙伴预设 dsh-go-companion-full'));
+        expect(host.prompts, isEmpty);
+        expect(peer.hostModel.requests, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 16));
+      });
+
+      for (final phoneConfigured in [false, true]) {
+        testWidgets('full room fits the model on its bound Host after consent, phone key: $phoneConfigured', (
+          tester,
+        ) async {
+          final peer = (await tester.runAsync(NotesPeer.open))!;
+          final host = CompanionSessionPeer(peer.connection);
+          addTearDown(() async {
+            await tester.runAsync(host.closeAll);
+            await tester.runAsync(peer.close);
+          });
+          peer.hostModel
+            ..agent = false
+            ..model = () => MockClient.streaming((_, _) async =>
+                http.StreamedResponse(Stream.value(utf8.encode(_sse([adapterAnswer('适配完成')]))), 200));
+          late CompanionStageEvents events;
+          var phoneCalls = 0;
+          final commands = await openLight(
+            tester,
+            apiKey: phoneConfigured ? 'test-phone-key' : '',
+            connection: HostConnection(client: host, isLocal: true),
+            client: MockClient((_) async {
+              phoneCalls++;
+              return http.Response('', 500);
+            }),
+            extra: [
+              companionModeProvider.overrideWith(_MapsFullMode.new),
+              companionSessionsProvider.overrideWith(_LogBindings.new),
+            ],
+            events: (up) => events = up,
+          );
+          events.onProbe!(bareProbe);
+          for (var i = 0; i < 4; i++) {
+            await _settle(tester);
+          }
+          expect(peer.hostModel.requests, isEmpty);
+          expect(find.text('适配'), findsOneWidget);
+          await tester.tap(find.text('适配'));
+          await _until2(tester, () => commands.any((c) => c.$1 == 'adapter'));
+          final request = peer.hostModel.requests.single;
+          expect(request['sessionId'], _BoundSessions.id);
+          expect(request['kind'], 'followup');
+          expect(request['system'], companionAdaptSystem);
+          expect(request['maxTokens'], 3000);
+          expect(request['input'], contains('EyeOpenL'));
+          expect(phoneCalls, 0);
+          expect(host.prompts, isEmpty);
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 16));
+        });
+      }
 
       testWidgets('a model that needs judgement: her own AI fits it once, and she wears it', (tester) async {
         final adapting = <Map<String, Object?>>[];
@@ -9940,6 +10345,49 @@ void main() {
         );
       }
 
+      testWidgets('new light chats stay in history with a divider even between identical messages (#4263)', (tester) async {
+        // Leave the first user message unanswered so it immediately precedes an
+        // identical message in a different chat. The second reply should survive reopening.
+        var attempts = 0;
+        final client = MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, Object?>;
+          if (_isChat2(body) && ++attempts == 2) return _reply2(words: '新会话的回答。');
+          return http.Response('', 401);
+        });
+        await openLight(tester, apiKey: 'sk-test', client: client);
+        await say(tester, '你好');
+        final memory = await memoryOf(tester);
+        final old = memory.store.lightSessionId;
+        await tester.tap(find.byIcon(AppIcons.more));
+        await _settle(tester);
+        await tester.ensureVisible(find.text('新对话'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('新对话'));
+        await _settle(tester);
+        expect(find.textContaining('记忆和旧对话会保留在本机'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, '新对话'));
+        await settleIo(tester);
+        expect(memory.store.lightSessionId, isNot(old));
+        await say(tester, '你好');
+        final current = memory.store.lightSessionId;
+        expect(memory.store.messages().map((e) => e['session_id']), [old, current, current]);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 20));
+        await openLight(tester, apiKey: 'sk-test', client: client);
+        final reopened = await memoryOf(tester);
+        expect(reopened.store, isNot(same(memory.store)));
+        expect(reopened.store.messages(sessionId: current).map((e) => e['text']), ['你好', '新会话的回答。']);
+
+        await tester.tap(find.byIcon(AppIcons.history));
+        await settleMixed(tester, CompanionLightHistory.at(root).load());
+        await tester.pumpAndSettle();
+        final words = tester.widgetList<CompanionYourWords>(find.byType(CompanionYourWords));
+        expect(words.map((w) => (w.text, w.follows)), [('你好', false), ('你好', false)]);
+        expect(find.descendant(of: find.byType(CompanionLog), matching: find.textContaining('新对话')), findsOneWidget);
+        expect(find.descendant(of: find.byType(CompanionLog), matching: find.text('新会话的回答。')), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      });
+
       testWidgets('starting over drops the reply on its way: it never writes itself back', (tester) async {
         final body = StreamController<List<int>>();
         final client = MockClient.streaming((_, _) async => http.StreamedResponse(body.stream, 200));
@@ -9951,11 +10399,11 @@ void main() {
         await tester.tap(find.byIcon(AppIcons.more));
         await settleIo(tester);
         // The menu scrolls on a short screen.
-        await tester.ensureVisible(find.text('清空对话'));
+        await tester.ensureVisible(find.text('新对话'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('清空对话'));
+        await tester.tap(find.text('新对话'));
         await settleIo(tester);
-        await tester.tap(find.widgetWithText(FilledButton, '清空对话'));
+        await tester.tap(find.widgetWithText(FilledButton, '新对话'));
         await settleIo(tester);
 
         final composer = tester.widget<CompanionComposer>(find.byType(CompanionComposer));

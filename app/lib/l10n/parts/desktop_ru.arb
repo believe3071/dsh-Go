@@ -55,6 +55,10 @@
   "desktopJoinFailed": "Не удалось присоединиться — возможно, ссылка истекла",
   "desktopHiveRooms": "Комнаты",
   "desktopHiveActivity": "Активность",
+  "desktopDshNotFound": "Команда dsh не найдена. Выполните dsh --version в терминале на целевом компьютере. Убедитесь, что dsh установлен и доступен через PATH, затем повторите попытку.",
+  "desktopDshStartCancelled": "Запуск DSH отменён. Вы можете запустить его снова.",
+  "desktopDshNotResponding": "DSH запущен, но не отвечает. Повторите попытку позже или проверьте журналы DSH на целевом компьютере.",
+  "desktopDshNpmMissing": "На этом компьютере не найден npm. Установите Node.js с npm, перезапустите DSH Go на этом компьютере и повторите попытку.",
   "desktopDshRunning": "Работает",
   "desktopDshFound": "Найден",
   "desktopNeedsPart": "Не хватает компонента",
@@ -191,5 +195,6 @@
   "desktopSshHiveUnverified": "Отпечаток не подтверждён",
   "desktopPairScopeLanOnly": "QR только для LAN · Включите справа «Свой ретранслятор» или DSH Remote для доступа извне",
   "desktopPairScopeRelay": "Со своим ретранслятором · Доступ из других сетей",
-  "desktopPairScopeLanWithRemote": "QR для LAN · Удалённый доступ работает через DSH Remote"
+  "desktopPairScopeLanWithRemote": "QR для LAN · Удалённый доступ работает через DSH Remote",
+  "desktopNextIntro": "В настройках DSH NEXT включите доступ через браузер и скопируйте локальную ссылку для входа. Кнопка вставки ниже заполнит адрес и токен. Доступ по локальной сети не нужен."
 }

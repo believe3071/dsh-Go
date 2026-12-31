@@ -62,6 +62,7 @@
   "localEnvSignInNeedsRuntime": "需要本机运行环境",
   "localEnvSignInInstallFirst": "安装后即可登录",
   "engineStartReopensApp": "引擎每次打开 App 只能启动一次，再启动会重新打开 App。",
+  "engineLifecycleRetry": "前后台状态尚未同步，本机任务可能仍在暂停或运行；正在重试。",
   "engineReopenFailed": "引擎要重新打开 App 才能再启动，请手动重开一次。",
   "engineCapShell": "命令行",
   "engineCapShellBuiltin": "内置 {count} 个命令",

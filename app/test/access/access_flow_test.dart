@@ -275,7 +275,7 @@ void main() {
       expect(_primaryLabel(tester), '去应用信息');
     });
 
-    testWidgets('Xiaomi keeps the option under 高级设置', (tester) async {
+    testWidgets('Xiaomi distinguishes HyperOS menus from the older MIUI path', (tester) async {
       final driver = FakeAccessDriver(
         readingsWith(
           offPhone,
@@ -289,7 +289,9 @@ void main() {
       await c.read(phoneProvider.notifier).acceptDisclosure();
       await c.read(accessSetupProvider.notifier).choose({AccessFeature.phone});
       await _frames(tester);
-      expect(find.text('在应用信息的「高级设置」里打开「允许受限制的设置」'), findsOneWidget);
+      expect(find.textContaining('辅助功能 → 已下载的应用'), findsOneWidget);
+      expect(find.textContaining('HyperOS 4'), findsOneWidget);
+      expect(find.textContaining('HyperOS 3'), findsOneWidget);
       expect(_primaryLabel(tester), '去应用信息');
     });
 

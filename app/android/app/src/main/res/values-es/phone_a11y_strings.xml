@@ -17,7 +17,7 @@
     <string name="overlay_stop_row">Detener</string>
     <string name="overlay_step">Paso %1$d</string>
     <string name="overlay_dsh_working">DSH trabajando</string>
-    <string name="overlay_screen_view">Pantalla en segundo plano (solo lectura). Toca para cambiar tamaño</string>
+    <string name="overlay_screen_view">Pantalla en segundo plano, solo lectura. Toca para alternar tamaños o ajusta el tamaño con dos dedos.</string>
     <string name="overlay_screen_minimize">Minimizar pantalla en segundo plano</string>
     <string name="overlay_screen_restore">Pantalla en segundo plano minimizada. Toca para expandir</string>
     <string name="overlay_move_left">Mover a la izquierda</string>

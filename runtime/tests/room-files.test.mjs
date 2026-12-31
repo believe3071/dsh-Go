@@ -2,7 +2,7 @@
 // the limits, another host's copy of the record, and what goes away with a room.
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -294,7 +294,7 @@ test('a finished task lists the files it made: those that are there, and room-ma
   await s.settle();
   const [task] = s.room(id).board().values(), host = s.rooms.self;
   assert.equal(task.state, 'done');
-  assert.deepEqual(task.made, [
+  assert.deepEqual(task.made.map(({ path, size, host }) => ({ path, size, host })), [
     { path: 'out/report.md', size: 6, host },
     { path: join(outside, 'notes.txt'), size: 9, host },
     { path: 'big.bin', size: FILE_LIMITS.maxFileBytes + 1, host },
@@ -306,6 +306,24 @@ test('a finished task lists the files it made: those that are there, and room-ma
   const commands = createAgentCommands({ rooms: s.rooms }), ask = path => commands['room-made']({ room: id, task: task.id, path });
   const report = await ask('out/report.md');
   assert.deepEqual([report.name, report.mediaType, report.size, Buffer.from(report.data, 'base64').toString()], ['report.md', 'text/markdown', 6, '# done']);
+  const path = join(work, 'out', 'report.md');
+  const preview = path => commands['room-made']({ room: id, task: task.id, path, allowMetadata: true });
+  assert.equal(task.made[0].mtimeMs, (await stat(path)).mtimeMs);
+  assert.equal((await preview('out/report.md')).changed, undefined);
+  const large = await preview('big.bin');
+  assert.equal(large.size, FILE_LIMITS.maxFileBytes + 1);
+  assert.equal(large.data, undefined, 'metadata only, no bytes past the preview limit');
+  assert.equal(large.mtimeMs, Math.trunc(task.made[2].mtimeMs));
+  await assert.rejects(preview('secret.txt'), { code: 'not-found' });
+  await writeFile(path, '# next');
+  await utimes(path, 1700000000, 1700000000);
+  const updated = await preview('out/report.md');
+  assert.equal(updated.changed, true, 'a same-size replacement is still a change');
+  assert.equal(updated.mtimeMs, 1700000000000);
+  assert.equal(Buffer.from(updated.data, 'base64').toString(), '# next');
+  await writeFile(path, 'a different length');
+  await utimes(path, new Date(task.made[0].mtimeMs), new Date(task.made[0].mtimeMs));
+  assert.equal((await preview('out/report.md')).changed, true);
   const elsewhere = await ask(join(outside, 'notes.txt'));
   assert.deepEqual([elsewhere.mediaType, Buffer.from(elsewhere.data, 'base64').toString()], ['text/plain', 'elsewhere']);
   for (const path of ['secret.txt', '../work/secret.txt', 'big.bin', 'gone.md', 'out']) await assert.rejects(ask(path), { code: 'not-found' }, path);

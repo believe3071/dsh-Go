@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n.dart';
 import '../../../plugins/seams/seams.dart' show Slots, seatInventoryProvider;
 import '../../../state/engine_settings_state.dart';
+import '../../../state/hosts_state.dart';
 import '../../../state/plugin_config/plugin_config_state.dart';
 import '../../../state/plugins_state.dart';
 import '../../common/app_dialog.dart';
@@ -33,16 +34,20 @@ import '../../settings/settings_widgets.dart' show SettingsSection;
 import '../../shell/page_frame.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import '../../web/dsh_web_launcher.dart' show DshWebOpenScope;
+import '../../web/dsh_web_launcher.dart' show DshWebOpenScope, NoDshWeb, RelayDshWeb, dshWebAccessProvider;
 import '../../web/web_target.dart';
 import '../seats/seat_links.dart' show seatWebOpenerProvider;
 import 'plugin_config_entries.dart' show pluginConfigNamedByBundle, pluginConfigTitle, retryPluginList;
 import 'plugin_config_layout.dart';
+import 'plugin_model_picker.dart';
 import 'plugin_config_save_bar.dart';
 
 /// A plugin form's fields read and write [PluginConfigController].
 class PluginConfigSource extends SchemaFormSource {
   const PluginConfigSource(this.ns);
+
+  @override
+  Widget? fieldAction(SchemaFieldSpec spec, SchemaNode node) => pluginModelPicker(spec, node);
 
   final String ns;
 
@@ -85,7 +90,7 @@ PluginBundle? pluginConfigBundleOf(List<PluginBundle>? bundles, String ns) =>
 DshWebTarget pluginConfigWebTarget(String ns, {required String title, List<PluginBundle>? bundles}) {
   final bundle = pluginConfigBundleOf(bundles, ns);
   if (bundle == null) return DshWebTarget(pluginItem: [title, ns]);
-  return DshWebTarget(pluginItem: [...?bundle.meta?.title?.all, bundle.name]);
+  return DshWebTarget(pluginItem: [...?bundle.meta?.title?.all, bundle.name], pluginPackage: bundle.name);
 }
 
 /// Which choice rows of [layout] draw as capsules now (an unset optional
@@ -128,6 +133,9 @@ class _PageFrame {
     if (state == null) return [async.isLoading, async.hasError, async.error];
     final form = state[ns];
     final settings = form == null ? null : state.settingsFor(ns);
+    final layout = form == null
+        ? null
+        : cachedPluginConfigLayout(form, copy: namespaceCopy[ns] ?? const {}, query: query, draft: settings?[ns]);
     return [
       state.forms,
       state.entries,
@@ -140,10 +148,11 @@ class _PageFrame {
       // 「在网页版设置」 is shut while a save or a live write is on its way.
       state.isApplying(ns),
       state.pending[ns]?.isNotEmpty ?? false,
-      if (form != null && settings != null) ...[
+      if (layout != null && settings != null) ...[
         settings.canWrite(ns),
         settings.isLocked(ns),
-        _capsules(cachedPluginConfigLayout(form, copy: namespaceCopy[ns] ?? const {}, query: query), settings),
+        layout,
+        _capsules(layout, settings),
       ],
     ];
   }
@@ -273,8 +282,23 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.pluginConfigSaving)));
       return;
     }
+    bool available() {
+      if (ref.read(dshWebAccessProvider) case NoDshWeb(:final reason)) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(reason)));
+        return false;
+      }
+      return true;
+    }
+
+    if (!available()) return;
     if (state != null && state.hasDraft(ns)) {
+      final host = ref.read(activeHostProvider);
       if (!await _confirmDiscard() || !mounted) return;
+      // A route can disappear while the dialog is up. Never drop this
+      // draft for a failed handoff, or a different host's draft.
+      if (ref.read(activeHostProvider) != host || !available()) return;
+      final latest = ref.read(pluginConfigProvider).value;
+      if (_busy(latest) || !listEquals(state.draftOf(ns), latest?.draftOf(ns))) return;
       _controller.discard(ns);
     }
     final own = target == null || (target.pluginItem.length == 1 && target.pluginItem.single == ns);
@@ -446,9 +470,10 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
 
     final settings = state.settingsFor(ns);
     final copy = namespaceCopy[ns] ?? const <String, FieldCopy>{};
-    final layout = cachedPluginConfigLayout(form, copy: copy, query: _query);
+    final layout = cachedPluginConfigLayout(form, copy: copy, query: _query, draft: settings[ns]);
     final searching = _query.trim().isNotEmpty;
     final web = _hasWebPage(form, bundles);
+    final access = web ? ref.watch(dshWebAccessProvider) : null;
     // What the Host keeps as the person's own (held edits are 放弃's).
     final userSet = form.view.user?.isNotEmpty ?? false;
 
@@ -456,10 +481,14 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
       children: [
         EngineFieldRow(
           key: const ValueKey('plugin-config-web'),
-          title: l10n.pluginConfigOpenWeb,
-          subtitle: l10n.pluginConfigOpenWebHint,
-          opensExternally: true,
-          enabled: !_busy(state),
+          title: access is RelayDshWeb ? l10n.commonOpenInWeb : l10n.pluginConfigOpenWeb,
+          subtitle: switch (access) {
+            NoDshWeb(:final reason) => reason,
+            RelayDshWeb() => l10n.pluginConfigRelayHint,
+            _ => l10n.pluginConfigOpenWebHint,
+          },
+          opensExternally: access is! NoDshWeb,
+          enabled: access is! NoDshWeb && !_busy(state),
           onTap: () => unawaited(_openWeb(title, bundles)),
         ),
       ],

@@ -73,19 +73,21 @@ class _AgentHostCardState extends ConsumerState<AgentHostCard> {
     super.dispose();
   }
 
-  Future<bool> _confirm({required String title, required String body, required String action}) async =>
-      await showAppDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonCancel)),
-            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(action)),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> _confirm({required String title, required String body, required String action}) async {
+    final host = widget.host;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(action)),
+        ],
+      ),
+    );
+    return confirmed == true && mounted && widget.host == host;
+  }
 
   Future<void> _setOn(bool on) async {
     final l10n = context.l10n;

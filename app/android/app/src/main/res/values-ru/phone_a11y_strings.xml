@@ -17,7 +17,7 @@
     <string name="overlay_stop_row">Стоп</string>
     <string name="overlay_step">Шаг %1$d</string>
     <string name="overlay_dsh_working">DSH работает</string>
-    <string name="overlay_screen_view">Фоновый экран (только просмотр). Нажмите, чтобы изменить размер</string>
+    <string name="overlay_screen_view">Фоновый экран, только просмотр. Нажмите для смены размера или сведите и разведите пальцы для его настройки.</string>
     <string name="overlay_screen_minimize">Свернуть фоновый экран</string>
     <string name="overlay_screen_restore">Фоновый экран свёрнут. Нажмите, чтобы развернуть</string>
     <string name="overlay_move_left">Сместить влево</string>

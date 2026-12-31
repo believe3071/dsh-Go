@@ -24,6 +24,7 @@
   "localEnvSignInNeedsRuntime": "Needs DSH on this phone",
   "localEnvSignInInstallFirst": "Install it to sign in",
   "engineStartReopensApp": "The engine starts once each time the app opens, so starting it again reopens the app.",
+  "engineLifecycleRetry": "Foreground and background state are out of sync. Local tasks may still be paused or running. Retrying…",
   "engineReopenFailed": "The engine needs the app reopened before it can start again. Please reopen it.",
   "engineCapShell": "Command line",
   "engineCapShellBuiltin": "{count} built-in commands",

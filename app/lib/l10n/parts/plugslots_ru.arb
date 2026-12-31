@@ -22,6 +22,8 @@
   "plugslotsAllow": "Разрешить",
   "plugslotsNoResponse": "Плагин «{plugin}» не ответил",
   "plugslotsFailed": "В плагине «{plugin}» произошла ошибка",
+  "plugslotsNewCommandTitle": "Выполнить команду в новом чате?",
+  "plugslotsNewCommandRun": "Создать и выполнить",
   "plugslotsNeedsChat": "Сначала откройте чат",
   "plugslotsFromPlugin": "От «{plugin}»",
   "plugslotsPanelOffline": "Не удаётся связаться с плагином",
@@ -88,5 +90,6 @@
   "plugslotsPlaceElsewhere": "В других местах",
   "plugslotsPlaceUnknown": "Веб-интерфейс плагина",
   "plugslotsChatEntry": "Плагины",
-  "plugslotsChatWebFrom": "Веб-плагины · {names}"
+  "plugslotsChatWebFrom": "Веб-плагины · {names}",
+  "plugslotsDraftPreserved": "Текущий черновик сохранён без замены."
 }

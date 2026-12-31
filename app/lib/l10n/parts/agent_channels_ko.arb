@@ -11,6 +11,7 @@
   "channelTransportGateway": "게이트웨이",
   "channelTransportGatewayLong": "로컬 게이트웨이 (권장)",
   "channelTransportDirect": "직접 연결",
+  "channelGatewayUrlInvalid": "HTTPS 주소를 입력하세요. 로컬 게이트웨이는 localhost와 사설 IP의 HTTP 주소도 지원해요. 계정 정보, 쿼리 매개변수 또는 키는 넣지 마세요.",
   "channelTransportGatewayHint": "호스트 로컬 게이트웨이를 통해 전달해요. 프로토콜 간 변환, 재시작 없는 전환, 장애 조치를 지원해요",
   "channelTransportDirectHint": "주소와 키를 에이전트 설정에 직접 기록해요. 프로토콜이 일치하는 에이전트만 사용할 수 있으며 전환 시 세션 재시작이 필요해요",
   "channelTranslated": "프로토콜 변환",
@@ -42,6 +43,13 @@
   "channelGatewayIdle": "아직 게이트웨이를 거친 에이전트가 없어요",
   "channelSwitchedHot": "{name} 채널로 전환했어요. 다음 메시지부터 적용돼요",
   "channelSwitchedNewChats": "{name} 채널로 전환했어요. 새 채팅부터 적용돼요",
+  "channelCodexWindow": "Codex 입력 한도(토큰)",
+  "channelCodexWindowHint": "사용자 지정 모델을 고르고 제공업체가 확인한 입력 한도를 입력하세요. 비워 두면 자동으로 감지합니다. 대화를 다시 시작하면 적용됩니다.",
+  "channelCodexWindowInvalid": "양의 정수를 입력하세요. 비워 두면 자동으로 감지합니다.",
+  "channelCodexWindowRaw": "아래 추가 환경 변수에서 DSH_GO_CODEX_MODEL_WINDOWS 값이 JSON 객체인지 확인하세요.",
+  "channelCatalogRestartTitle": "게이트웨이 전환 완료, 컨텍스트 한도 갱신 대기 중",
+  "channelCatalogRestartBody": "새 게이트웨이 요청은 이제 “{name}”을 사용합니다. 실행 중인 Codex는 시작할 때의 컨텍스트 한도를 계속 사용합니다. 다시 시작하면 기록과 작업 폴더를 유지한 채 모델 목록을 다시 불러옵니다.",
+  "channelCatalogRestartHint": "게이트웨이를 전환했습니다. 컨텍스트 한도를 갱신하려면 Codex 대화를 다시 시작하세요.",
   "channelRestartTitle": "실행 중인 세션이 이전 경로를 사용 중이에요",
   "channelRestartBody": "{agent}에서 실행 중인 세션이 있어요. 지금 재시작하면 대화 기록과 작업 폴더를 유지한 채 '{name}' 채널로 전환돼요. 새 채팅에만 적용할 수도 있어요.",
   "channelRestartLater": "새 채팅에만 적용",
@@ -96,5 +104,9 @@
   "channelPairAdd": "추가",
   "channelPairValue": "값",
   "channelUsers": "적용할 에이전트",
-  "channelUsersNote": "켜 둔 에이전트의 새 채팅이 이 채널을 사용해요. 게이트웨이를 거치면 프로토콜이 다른 에이전트도 사용할 수 있어요."
+  "channelUsersNote": "켜 둔 에이전트의 새 채팅이 이 채널을 사용해요. 게이트웨이를 거치면 프로토콜이 다른 에이전트도 사용할 수 있어요.",
+  "channelModelDeclared": "서비스가 명시한 정보",
+  "channelModelTools": "도구 호출 지원",
+  "channelModelNoTools": "도구 호출 미지원",
+  "channelModelOutputType": "출력 유형"
 }

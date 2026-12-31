@@ -111,6 +111,7 @@
   "agentSessionEnded": "このセッションはホスト上で停止しています。次のメッセージを送信すると再開します",
   "agentOpeningSession": "セッションを開いています",
   "agentAsleep": "休止中",
+  "agentWake": "セッションを再開",
   "agentWaking": "起動中",
   "agentLoginTitle": "{name} にログイン",
   "agentLoginChecking": "ログイン状態を確認中…",
@@ -162,5 +163,8 @@
   "agentStartupNote": "ホストごとに保存されます。チャット切替や履歴の閲覧では上書きされません。",
   "agentStartupLastUsed": "前回を継続",
   "agentStartupLastUsedSubtitle": "前回使っていたエンジンを開き直す",
-  "agentStartupUnavailable": "現在は未検出です"
+  "agentStartupUnavailable": "現在は未検出です",
+  "agentOpenCwdMissing": "ホストの作業ディレクトリが見つからないか、アクセスできません。ディレクトリを復元して再試行してください。",
+  "agentRemoveNpm": "{name} の npm コンポーネントをアンインストール",
+  "agentRemoveNpmConfirm": "このホストに DSH Go がインストールしたグローバル npm パッケージだけを削除します。他のアプリやデバイスからもこれらのコマンドを使えなくなります。別途インストールしたコンポーネント、ログイン情報、会話履歴は残ります。"
 }

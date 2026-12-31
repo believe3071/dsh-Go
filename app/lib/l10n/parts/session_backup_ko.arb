@@ -27,5 +27,16 @@
   "backupOnPhone": "휴대폰의 백업",
   "backupEmpty": "아직 저장된 백업이 없어요. 백업은 이 휴대폰에만 저장되며 앱을 삭제하면 함께 사라져요.",
   "backupRestore": "현재 워크스페이스로 복구",
-  "backupDeleteConfirm": "이 휴대폰의 백업과 복구 기록을 삭제할까요? 호스트의 원본 대화는 영향을 받지 않아요."
+  "backupDeleteConfirm": "이 휴대폰의 백업과 복구 기록을 삭제할까요? 호스트의 원본 대화는 영향을 받지 않아요.",
+  "backupOnlyNew": "백업 이후 새 메시지가 없는 대화 건너뛰기",
+  "backupNoNewMessages": "선택한 대화의 백업이 최신 상태입니다.",
+  "backupOfflineTitle": "오프라인 대화",
+  "backupOfflineSave": "오프라인 대화 저장 또는 업데이트",
+  "backupOfflineHint": "대화 하나를 선택하면 질문과 답변의 텍스트만 이 기기에 암호화해 저장합니다. 컴퓨터가 꺼져 있어도 읽을 수 있고 다시 연결한 뒤 직접 업데이트할 수 있습니다.",
+  "backupOfflineDelete": "이 기기의 오프라인 사본을 삭제할까요? 호스트의 원본 대화는 유지됩니다.",
+  "backupOfflineUpdated": "오프라인 대화가 최신 상태입니다.",
+  "backupOfflineFailed": "오프라인 사본을 읽을 수 없습니다. 원래 호스트에 다시 연결한 뒤 업데이트하세요.",
+  "backupOfflineSearch": "질문과 답변 검색",
+  "backupOfflineNoMatch": "일치하는 메시지가 없습니다",
+  "backupOfflineAssistant": "어시스턴트"
 }

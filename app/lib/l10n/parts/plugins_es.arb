@@ -169,6 +169,7 @@
   "pluginsMarketTitle": "Tienda de plugins",
   "pluginsConnectToManage": "Conecta el motor para gestionar plugins",
   "pluginsSafeModeOperationsBlocked": "No se pueden instalar ni desinstalar plugins en modo seguro",
+  "pluginsRemoteNativeHint": "DSH Remote no muestra en el chat los botones nativos de los complementos ni el estado de los subagentes. Usa la aplicación de escritorio en el equipo anfitrión.",
   "pluginsRelayToggleOnly": "{host} · Por relay solo se pueden activar o desactivar plugins. Instálalos en esa computadora.",
   "pluginsInstallThisPhone": "Instalar en: Este teléfono",
   "pluginsInstallHost": "Instalar en: {host}",
@@ -405,5 +406,8 @@
   "connectorsTools": "{count, plural, one{1 herramienta} other{{count} herramientas}}",
   "connectorsToolsTruncated": "Demasiadas herramientas; solo se muestran algunas",
   "connectorsStateTools": "{count, plural, one{Conectado · 1 herramienta} other{Conectado · {count} herramientas}}",
-  "connectorsStateCredentials": "Faltan credenciales"
+  "connectorsStateCredentials": "Faltan credenciales",
+  "pluginsRestartHelp": "Cómo reiniciar",
+  "pluginsRemoteRestartHelp": "La aplicación no administra este servidor DSH ni lo reiniciará automáticamente. Guarda tu trabajo y comprueba que nadie lo esté usando.\n\nCierra por completo la aplicación de escritorio y ábrela de nuevo. Si iniciaste DSH en una terminal, pulsa Ctrl+C en ella, espera a que termine y repite el comando original (por ejemplo, dsh web) con las mismas opciones. Si es un servicio del sistema, reinícialo desde el administrador de servicios.\n\nVuelve a conectar cuando el host esté listo.",
+  "pluginsRestartPending": "Reinicio pendiente"
 }

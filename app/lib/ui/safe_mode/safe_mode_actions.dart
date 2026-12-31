@@ -12,6 +12,7 @@ import '../../state/engine_control.dart';
 import '../../state/safe_mode_state.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
+import '../engine/engine_status.dart';
 import '../engine/log_view.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -250,6 +251,46 @@ abstract final class SafeModeActions {
 
   /// Starts again in the current mode.
   static Future<void> retry(BuildContext context) => EngineControl.restart(_container(context));
+
+  // Android re-extracts a current engine only in the error phase. The
+  // installed marker distinguishes this from first install or a reset.
+  static bool canReinstallEngine(RuntimeStatus status) =>
+      status.phase == RuntimePhase.error &&
+      status.failure?.kind == FailureKind.launchFailed &&
+      !status.rootMaintenanceEnabled &&
+      status.installedVersion != null &&
+      status.installedVersion == status.bundledVersion;
+
+  static Future<void> reinstallEngine(BuildContext context) async {
+    final l10n = context.l10n;
+    final container = _container(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.phoneFailureReinstallEngine),
+        content: SingleChildScrollView(child: Text(l10n.phoneFailureReinstallEngineBody)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.phoneFailureReinstallEngine)),
+        ],
+      ),
+    );
+    if (ok != true || !canReinstallEngine(container.read(localRuntimeProvider).status)) return;
+    try {
+      final runtime = container.read(localRuntimeProvider.notifier);
+      await runtime.install();
+      // Android completes install after activation. Its event stream can
+      // still show the old failure or extraction progress at this point.
+      final status = await container.read(runtimeBridgeProvider).status();
+      if (status.phase == RuntimePhase.installed && !status.rootMaintenanceEnabled) await runtime.start();
+    } catch (error) {
+      if (messenger != null && messenger.mounted) {
+        final detail = error is PlatformException ? humanizeRuntimeError(error.message) : null;
+        messenger.showSnackBar(SnackBar(content: Text(detail ?? l10n.commonFailedTryAgain)));
+      }
+    }
+  }
 
   static Future<void> retryWithTawcroot(BuildContext context) async {
     final container = _container(context);

@@ -19,6 +19,7 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../speech/speech_audio.dart';
 import '../../../speech/speech_settings.dart';
+import '../../../state/android_features.dart' show operatingSystemProvider;
 import '../../../state/voice_settings.dart';
 import '../../common/app_sheet.dart';
 import '../../companion/companion_stage.dart';
@@ -325,6 +326,14 @@ class _BackdropChooserState extends ConsumerState<_BackdropChooser> {
               margin: EdgeInsets.zero,
               children: [
                 SettingsSwitchTile(
+                  key: const ValueKey('call-barge-in'),
+                  title: l10n.speechCallBargeIn,
+                  subtitle: l10n.speechCallBargeInHint,
+                  value: settings.bargeIn,
+                  onChanged: (on) =>
+                      unawaited(ref.read(callSettingsProvider.notifier).edit((saved) => saved.copyWith(bargeIn: on))),
+                ),
+                SettingsSwitchTile(
                   key: const ValueKey('call-background'),
                   title: l10n.speechCallBackground,
                   subtitle: l10n.speechCallBackgroundHint,
@@ -333,6 +342,8 @@ class _BackdropChooserState extends ConsumerState<_BackdropChooser> {
                     ref.read(callSettingsProvider.notifier).edit((saved) => saved.copyWith(background: on)),
                   ),
                 ),
+                const CallIdleTile(),
+                if (ref.watch(operatingSystemProvider) == 'android') const CallVolumeGateTile(),
               ],
             ),
             const SizedBox(height: 20),
@@ -504,6 +515,40 @@ class _Placeholder extends StatelessWidget {
     ),
     child: Center(child: Icon(icon, color: Colors.white70, size: 28)),
   );
+}
+
+class CallVolumeGateTile extends ConsumerWidget {
+  const CallVolumeGateTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SettingsSwitchTile(
+    key: const ValueKey('speech-call-volume-gate'),
+    title: context.l10n.speechCallVolumeGate,
+    subtitle: context.l10n.speechCallVolumeGateHint,
+    value: ref.watch(callSettingsProvider.select((s) => s.volumeGate)),
+    onChanged: (on) => unawaited(ref.read(callSettingsProvider.notifier).edit((s) => s.copyWith(volumeGate: on))),
+  );
+}
+
+class CallIdleTile extends ConsumerWidget {
+  const CallIdleTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return SettingsSegmentTile<int>(
+      key: const ValueKey('speech-call-idle'),
+      title: l10n.speechCallIdle,
+      subtitle: l10n.speechCallIdleHint,
+      segments: [
+        for (final minutes in CallSettings.idleChoices)
+          PillSegment(minutes, minutes == 0 ? l10n.engineFieldOff : '$minutes'),
+      ],
+      selected: ref.watch(callSettingsProvider.select((s) => s.idleMinutes)),
+      onChanged: (minutes) =>
+          unawaited(ref.read(callSettingsProvider.notifier).edit((saved) => saved.copyWith(idleMinutes: minutes))),
+    );
+  }
 }
 
 /// 快 / 适中 / 耐心, for 停顿多久算说完 here and in the settings.

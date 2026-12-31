@@ -181,7 +181,7 @@ class _PetPickerState extends ConsumerState<PetPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final selected = ref.watch(petPrefsProvider.select((p) => p.packId));
+    final selected = ref.watch(displayedPetIdProvider);
     final brought = ref.watch(userPetsProvider).value ?? const <PetPack>[];
     final tiles = <Widget>[
       for (final id in builtInPets) _Option(id: id, selected: id == selected, onTap: () => _pick(id)),

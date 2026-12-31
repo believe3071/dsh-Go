@@ -78,6 +78,8 @@
       }
     }
   },
+  "plugslotsNewCommandTitle": "Run this command in a new chat?",
+  "plugslotsNewCommandRun": "Create and run",
   "plugslotsNeedsChat": "Open a chat first",
   "plugslotsFromPlugin": "From {plugin}",
   "@plugslotsFromPlugin": {
@@ -228,5 +230,6 @@
   "plugslotsPlaceElsewhere": "Elsewhere",
   "plugslotsPlaceUnknown": "Its web interface",
   "plugslotsChatEntry": "Plugins",
-  "plugslotsChatWebFrom": "Web plugins · {names}"
+  "plugslotsChatWebFrom": "Web plugins · {names}",
+  "plugslotsDraftPreserved": "Kept your current draft without replacing it."
 }

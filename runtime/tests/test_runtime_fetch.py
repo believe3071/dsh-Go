@@ -342,7 +342,7 @@ os.replace(sys.argv[1], sys.argv[2])
                 self.assertEqual(self.calls()[before:], [primary] + ([backup] if backup else []) + [cas])
 
     def test_pinned_termux_inputs_do_not_require_live_package_index(self):
-        for pkg, version, pool in (("proot", "5.1.107.105", "p"),
+        for pkg, version, pool in (("proot", "5.1.107.106", "p"),
                                    ("libtalloc", "2.6.0", "libt"),
                                    ("libandroid-shmem", "0.7", "liba")):
             for arch in ("aarch64", "x86_64"):
@@ -351,8 +351,10 @@ os.replace(sys.argv[1], sys.argv[2])
                     primary = f"https://packages.termux.dev/apt/termux-main/pool/main/{pool}/{pkg}/{name}"
                     mirror = f"https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/pool/main/{pool}/{pkg}/{name}"
                     cas = f"{self.store}/sha256-{self.sha}"
-                    entry = ('PIN["$TEST_NAME"]="$EXPECTED"\n'
-                             f'value="$(termux_deb {pkg} {version} {arch})"\nprintf "%s" "$value"')
+                    self.routes = {primary: [22, "404"], cas: [0, self.payload]}
+                    before = len(self.calls())
+                    entry = ('[[ -n "$(pin_of "$TEST_NAME")" ]]\n'
+                             'PIN["$TEST_NAME"]="$EXPECTED"\n'                             f'value="$(termux_deb {pkg} {version} {arch})"\nprintf "%s" "$value"')
                     # Both mirrors down: CAS still serves the pinned hash without a live index.
                     self.routes = {primary: [22, "404"], mirror: [22, "404"], cas: [0, self.payload]}
                     before = len(self.calls())

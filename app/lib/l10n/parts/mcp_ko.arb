@@ -123,5 +123,13 @@
   "mcpAdvancedHint": "도구 로딩, 시간 초과 및 자동 재연결",
   "mcpAdvancedUnavailable": "지금은 이 설정을 변경할 수 없어요. 서버가 실행 중이 아니거나 이 호스트에서 아직 지원하지 않아요.",
   "mcpAdvancedReadOnly": "이 호스트에서는 앱에서 이 설정을 볼 수만 있고 변경할 수 없어요.",
-  "mcpReconnectOrder": "첫 대기 시간은 최대 대기 시간보다 길 수 없어요"
+  "mcpReconnectOrder": "첫 대기 시간은 최대 대기 시간보다 길 수 없어요",
+  "mcpPlaywrightTemplate": "Playwright MCP 명령 채우기",
+  "mcpPlaywrightHint": "호스트에 Playwright MCP와 브라우저가 설치되어 있어야 합니다. 창 없이 실행하며 브라우저를 닫으면 로그인 상태가 사라집니다.",
+  "mcpJsonImport": "JSON에서 가져오기",
+  "mcpJsonHint": "mcpServers 또는 단일 서버 구성을 붙여 넣으세요. 저장하기 전에 명령어와 보안 값을 확인하세요.",
+  "mcpJsonInvalid": "구성을 확인하세요. stdio에는 command가, HTTP에는 url이 필요합니다.",
+  "mcpPlaywrightProfile": "브라우저 프로필 디렉터리(선택 사항)",
+  "mcpPlaywrightProfileHint": "비워 두면 브라우저를 닫을 때 로그인 상태가 사라집니다. 유지하려면 개인 프로필 대신 호스트의 전용 디렉터리를 지정하세요.",
+  "mcpPlaywrightOutput": "호스트의 출력 디렉터리(선택 사항)"
 }

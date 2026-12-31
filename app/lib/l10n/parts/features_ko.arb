@@ -321,6 +321,9 @@
   "featuresScheduleRule": "규칙",
   "featuresScheduleLinkedChat": "연결된 채팅",
   "featuresScheduleChatDeleted": "삭제된 채팅",
+  "featuresScheduleChatFirstRun": "처음 실행할 때 대화 생성",
+  "featuresScheduleChatEachRun": "실행할 때마다 새 대화 생성",
+  "featuresScheduleMuteChatHint": "이 대화의 모든 작업에 적용돼요. 승인과 질문 알림 설정은 그대로 유지돼요.",
   "featuresScheduleEdit": "작업 편집",
   "featuresScheduleRunNow": "지금 실행",
   "featuresScheduleHistory": "실행 기록",
@@ -374,5 +377,14 @@
   "featuresPresetUpdateRequest": "에이전트 프리셋 '{name}' ({id})을(를) 업데이트해 주세요. 워크스페이스에 아래 두 파일을 내용 그대로 작성한 뒤 plugin_manager로 번들 `{replacing}`을(를) 먼저 제거하고 install_bundle로 `{directory}` 디렉터리를 설치해 주세요. 이 작업만 수행해 주세요.\n\n",
   "featuresZoneThisPhone": "{city} · 이 기기",
   "featuresPermissionResetHint": "새 채팅의 기본 권한이 더 이상 유효하지 않아요",
-  "featuresPermissionResetDefault": "기본값 복원"
+  "featuresPermissionResetDefault": "기본값 복원",
+  "featuresSkillImport": "스킬 가져오기",
+  "featuresSkillImportHint": "name 필드가 있는 SKILL.md 파일이나 스킬이 포함된 .dshgo 프로필을 선택하세요.",
+  "featuresSkillRead": "SKILL.md 보기",
+  "featuresSkillsRefresh": "스킬 목록 새로고침",
+  "featuresHostDefault": "호스트 기본값",
+  "featuresPresetSetHostDefault": "호스트 기본값으로 설정",
+  "featuresPresetHostOnlyHint": "전용 모드 프리셋입니다. 호스트 기본값으로 설정해도 일반 새 채팅에서는 선택 목록의 첫 번째 프리셋을 사용합니다.",
+  "featuresPresetHostDefaultSet": "호스트 기본 프리셋을 변경했습니다",
+  "featuresSchedulesRefresh": "자동화 작업 새로고침"
 }

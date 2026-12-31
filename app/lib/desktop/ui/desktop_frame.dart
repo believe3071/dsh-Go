@@ -24,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/adaptive_layout_state.dart';
 import '../../state/agent_backend_state.dart';
+import '../../state/drawer_view_state.dart' show drawerSelectionProvider;
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../../ui/chat/chat_chrome.dart' show ChatViewport;
 import '../../ui/features/all_features_page.dart';
@@ -219,7 +220,14 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
     );
   }
 
-  void _back() => unawaited(_front?.maybePop());
+  void _back() {
+    final selection = ref.read(drawerSelectionProvider.notifier);
+    if (selection.active) {
+      selection.end();
+      return;
+    }
+    unawaited(_front?.maybePop());
+  }
 
   /// A command from a Mac's menu bar: what its key does here.
   void _run(DesktopCommand command) {

@@ -79,5 +79,16 @@
   "backupOnPhone": "手机上的备份",
   "backupEmpty": "这里空空的，还没有备份。备份只存在这台手机上，卸载 App 会一起丢掉。",
   "backupRestore": "恢复到当前工作区",
-  "backupDeleteConfirm": "删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。"
+  "backupDeleteConfirm": "删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。",
+  "backupOnlyNew": "跳过已备份且没有新消息的对话",
+  "backupNoNewMessages": "所选对话的备份已是最新。",
+  "backupOfflineTitle": "离线对话",
+  "backupOfflineSave": "保存或更新离线对话",
+  "backupOfflineHint": "选择一条对话，只在本机加密保存提问和回复的文字。电脑关机后也能读，重新连接后可手动更新。",
+  "backupOfflineDelete": "删除本机上的离线副本？主机上的对话会保留。",
+  "backupOfflineUpdated": "离线对话已是最新。",
+  "backupOfflineFailed": "无法读取离线副本，请连回原主机更新。",
+  "backupOfflineSearch": "搜索提问和回复",
+  "backupOfflineNoMatch": "没有匹配的消息",
+  "backupOfflineAssistant": "助手"
 }

@@ -373,12 +373,12 @@ def deletion_variants(repo: Path, prefix: Path, output: Path):
     rows = [
         ('runtime/session-deletion/core.mjs',
          'node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/dsh-go-deletion.mjs', 'core.mjs',
-         'ec16ee9056f6f0cfedd548081a7a1b9c19a25c82eed296198fc2fb3a2a8f294e',
-         '8e90566125c80feafc17342b2bc060f7d1f60199339284fe1b15dd9dd7a7db44'),
+         '3974447e310e8e643ca794da76c6065b1495d933fad1de253942a8997eea068c',
+         '12159db27dc4fbef17e697df783e1cb1618fd5d1840d4b70a6b171c56f202a63'),
         ('runtime/bridge/dsh-go-bridge/lib/session-deletion.js',
          'runtime/bridge/dsh-go-bridge/lib/session-deletion.js', 'session-deletion.js',
-         '3f0a8031b4a6c1135b56fd69f25808a5b1228fdd37c2ac8e955f5a5b6d30b818',
-         '63028876a6f3ad3615e18bce0253e3aa9bfc7bfed19aeb5e2080b881bd3eca23'),
+         'b20867abc88f32cc21fc5a927d168845fb9400514baa4baebebabc6dda925193',
+         'f1f5005ba3e6647e69bdf89f254c1bb36b9bc51319778c3d88980228ba91c7e2'),
     ]
     patch = repo / 'runtime/ohos/package/session-deletion-ohos.diff'
     spec = importlib.util.spec_from_file_location('deletion_rtbuild', repo / 'runtime/lib/rtbuild.py')

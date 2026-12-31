@@ -1,4 +1,6 @@
 {
+  "agentForkSession": "分叉会话",
+  "agentForkCreated": "已创建分叉，可在历史会话中查看。",
   "agentControlModel": "模型",
   "agentControlMode": "权限模式",
   "agentControlModeSemantics": "权限模式：{mode}",
@@ -134,6 +136,12 @@
     }
   },
   "agentModelDefault": "默认模型",
+  "agentModelsRefresh": "刷新可用模型",
+  "agentModelsRefreshed": "已读取当前会话提供的模型列表",
+  "agentModelsRefreshFailed": "未能刷新模型，已保留原列表",
+  "agentModelsRefreshEmpty": "当前会话没有返回可选模型",
+  "agentModelStartEmpty": "启动空会话并读取模型",
+  "agentModelStartHint": "发消息前就能选择主机提供的模型和思考深度。启动会话不会发送草稿或附件。",
   "agentModelLater": "开一次对话后，这里会列出 {name} 能用的模型和思考深度。在那之前，新对话用它自己的默认设置。",
   "@agentModelLater": {
     "placeholders": {
@@ -146,11 +154,16 @@
       "name": { "type": "String" }
     }
   },
+  "agentPiChannelModels": "Pi 目前只列出了 DSH Go 渠道模型。若要使用 Pi 原生模型，请检查主机上 Pi 的登录状态和 API 密钥配置。",
+  "agentDshAcpModels": "此会话使用主机上的 DSH acp 配置方案。网页模型设置通常只修改 web 配置方案，两边可用的模型可能不同。",
+  "agentAgyGatewayModels": "可选模型和思考档位由 Antigravity 的 ACP 服务提供。切换网关不会自动添加渠道模型。若缺少模型，请检查主机上的 ACP 网关配置，再重新打开会话。",
   "agentImagesUnsupported": "{name} 这个对话收不了图片",
   "@agentImagesUnsupported": {
     "placeholders": {
       "name": { "type": "String" }
     }
   },
-  "agentImagesTooLarge": "图片太多太大，一次发不过去，少放几张再发"
+  "agentImagesTooLarge": "图片太多太大，一次发不过去，少放几张再发",
+  "agentGatewayFallback": "未匹配时使用的网关模型",
+  "agentPiNoLevels": "Pi 没有返回这个渠道模型的思考档位。可在主机的 Pi models.json 中检查模型的推理设置。"
 }

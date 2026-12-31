@@ -34,8 +34,12 @@ class RuntimeUpgradeCompatibilityTest {
         write("rootfs.version", "old")
     }
     private fun check() = checkEngineCompatibility(base, next, "new", abi)
-    private fun rejected(reason: String) {
-        val error = assertThrows(RuntimeUpgradeBlocked::class.java) { check() }
+    private fun rejected(reason: String, field: String? = null) {
+        val logs = mutableListOf<String>()
+        val error = assertThrows(RuntimeUpgradeBlocked::class.java) {
+            checkEngineCompatibility(base, next, "new", abi, onLog = logs::add)
+        }
+        if (field != null) assertEquals(listOf("[dsh-app] runtime base check failed: $field"), logs)
         assertEquals("runtime_upgrade_blocked:$reason", error.message)
         assertEquals("old", File(base, "rootfs.version").readText())
         assertEquals("user tool", File(base, "rootfs/usr/bin/gh").readText())
@@ -94,10 +98,10 @@ class RuntimeUpgradeCompatibilityTest {
     @Test fun wrongAbiOrUserDistributionUpgradeIsNotSilentlyAccepted() {
         installed()
         write("rootfs/etc/dsh-app/runtime.json", info("old").put("abi", "x86_64").toString())
-        rejected("base")
+        rejected("base", "abi")
         installed()
         write("rootfs/etc/os-release", "ID=ubuntu\nVERSION_ID=26.04\n")
-        rejected("base")
+        rejected("base", "os-release")
     }
 
     @Test fun legacyPointReleaseAndPythonPatchAreAdoptedInPlace() {
@@ -189,7 +193,7 @@ class RuntimeUpgradeCompatibilityTest {
     @Test fun layeredUpgradeStillRejectsChangedInstalledBase() {
         layeredAssets()
         write("rootfs/etc/os-release", "ID=ubuntu\nVERSION_ID=26.04\n")
-        rejected("base")
+        rejected("base", "os-release")
         layeredAssets()
         write("rootfs/etc/dsh-app/runtime.json",
             info("old").put("upgrade", descriptor("b".repeat(64))).put("ubuntuVersion", "24.10").toString())

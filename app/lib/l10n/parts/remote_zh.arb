@@ -1,13 +1,23 @@
 {
+  "remoteAttentionTitle": "远程收件箱",
+  "remoteAttentionRead": "标为已读",
+  "remoteAttentionEmpty": "当前主机没有待处理的对话",
+  "remoteAttentionChanged": "连接已变更，请从对话列表重新打开收件箱。",
+  "remoteAttentionPending": "待处理",
   "remoteDshMode": "实例管理",
   "remoteManaged": "托管 DSH",
   "remoteAttachOnly": "已有 DSH",
   "remoteAgentsOnly": "仅 Agent",
   "remoteManagedHelp": "自动启动或复用托管 DSH；若已有实例无法复用，不会自动替换。",
-  "remoteAttachOnlyHelp": "仅转发到远端 127.0.0.1 指定端口，不启停或重启 DSH。",
+  "remoteAttachOnlyHelp": "通过 SSH 转发到指定的 DSH 地址和端口，不启停或重启 DSH。",
   "remoteAgentsOnlyConnected": "已连接 SSH（仅 Agent）",
   "remoteDshPort": "远端 DSH 端口",
   "remoteDshToken": "DSH 登录令牌",
+  "remoteTokenManual": "手动填写",
+  "remoteTokenFile": "远端文件",
+  "remoteTokenFileRequired": "请填写远端令牌文件路径",
+  "remoteTokenFileHelp": "填写 SSH 主机上的文件路径。每次连接通过 SFTP 读取一行令牌，手机只保存路径。文件由你在远端更新。",
+  "remoteErrAttachTokenFile": "无法读取远端登录令牌。请检查 SFTP、文件路径和读取权限，文件中应只有一行令牌。",
   "remoteDshTokenHelp": "填入既有实例启动链接中的 token，仅存于本机安全存储。",
   "remoteAttachWorkingDirectoryHelp": "既有实例不自动探测目录；请填远端绝对路径，留空则用 DSH 默认目录。",
   "remoteSshCompression": "SSH 压缩",
@@ -61,6 +71,7 @@
   "remoteErrBrowserSignInUnsupported": "服务器不支持浏览器登录",
   "remoteErrTooManyRequests": "请求太频繁",
   "remoteErrHostUnreachable": "没能连上远程主机",
+  "remoteErrTlsHandshake": "TLS 握手失败，请检查服务器地址和 HTTPS 配置",
   "remoteErrRemoteConnection": "远程连接失败",
   "remoteOnline": "在线",
   "remoteOffline": "离线",
@@ -87,6 +98,7 @@
   "remoteErrDshMissing": "主机未安装 dsh，请安装后重试，或在启动命令填完整路径",
   "remoteStartCommandExample": "启动命令示例：~/.nvm/versions/node/v22.0.0/bin/dsh web",
   "remoteErrDshStartTimeout": "远端 DSH 启动超时",
+  "remoteErrDshLaunchPending": "远端托管 DSH 正在运行，尚未读到启动地址。请稍候或检查启动日志。",
   "remoteErrDshExited": "远端 DSH 启动后立即退出",
   "remoteErrDshStart": "没能在远端启动 DSH",
   "remoteExitCode": "退出码 {code}",
@@ -653,11 +665,25 @@
   "remoteSignOut": "退出",
   "remoteErrHostsRetry": "没能获取主机列表 · 轻点重试",
   "remoteNoHosts": "还没有主机",
-  "remoteRelaySetupHelp": "在主机的 DSH 里装好远程插件并登录",
+  "remoteRelaySetupHelp": "在主机的 DSH 插件管理中从 npm 安装 {packageName}，用同一账号登录。",
+  "@remoteRelaySetupHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteRelaySignOutTitle": "退出 DSH Remote？",
   "remoteRelaySignOutBody": "将从账号移除这台手机；主机上的 DSH 和对话不受影响，随时可重登。",
   "remoteRelaySignInTitle": "登录 DSH Remote",
-  "remoteRelaySignInHelp": "用 DSH Remote 账号跨网同步多台电脑（可选）",
+  "remoteRelaySignInHelp": "在电脑的 DSH 中安装 {packageName}，跨网也能接着聊。",
+  "@remoteRelaySignInHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteBrowserSignIn": "在浏览器中登录",
   "remoteSignInWithProvider": "使用 {provider} 登录",
   "@remoteSignInWithProvider": {
@@ -769,6 +795,8 @@
   "remoteDirectoryDocumentsPath": "手机存储/Documents",
   "remoteDirectoryLocations": "位置",
   "remoteDirectoryRecent": "最近",
+  "remoteDirectoryPathHint": "D:/work 或 /home/me",
+  "remoteDirectoryDriveHelp": "可从任意文件夹开始浏览。在 Windows 上，输入 D:/ 后点「前往」即可从 D 盘根目录开始。",
   "remoteDirectoryEnterPath": "输入路径",
   "remoteDirectoryGo": "前往",
   "remoteDirectoryAbsolutePath": "写完整路径，如 /root/workspace 或 C:/Users/me",
@@ -853,7 +881,7 @@
       }
     }
   },
-  "remoteDirectoryInvalidName": "名字里不能有「/」",
+  "remoteDirectoryInvalidName": "请使用单个文件夹名称，不含 / 或 \\",
   "remoteWorkspaceErrNameConflict": "已有同名的工作区",
   "remoteWorkspaceErrInvalidPath": "这个文件夹不能用作工作区",
   "remoteWorkspaceErrNotFound": "这个工作区已经不在了",
@@ -1036,6 +1064,13 @@
   "remotePathLan": "LAN 局域网",
   "remotePathP2p": "P2P 点对点",
   "remoteNetworkDetails": "网络详情",
+  "remoteTransportTitle": "DSH Remote 连接方式",
+  "remoteTransportAuto": "自动",
+  "remoteTransportTurn": "TURN 优先",
+  "remoteTransportRelay": "仅 Relay",
+  "remoteTransportAutoHint": "下次连接时自动尝试直连、TURN 和 Relay。",
+  "remoteTransportTurnHint": "下次连接跳过直连，按 TURN → Relay 的顺序尝试。",
+  "remoteTransportRelayHint": "下次连接只使用 Relay 中继。",
   "remoteNetworkAutomatic": "自动依次尝试 LAN → P2P → TURN → Relay，连接全程端到端加密。",
   "remoteNetworkCurrentPath": "当前路径",
   "remoteNetworkConnectDuration": "连接耗时",
@@ -1086,6 +1121,9 @@
   "devicesLoadFailed": "没能读取设备列表",
   "devicesUnavailable": "这台主机不提供设备列表",
   "devicesThisDevice": "当前设备",
+  "devicesSignOutBlocked": "当前连接不支持远程退出，请从另一台已登录的设备操作。",
+  "devicesReadOnly": "主机未识别当前设备，此列表只读。请用已登录的其他设备操作。",
+  "devicesCurrentHint": "不能在这里退出当前设备。使用 DSH Remote 时，可回到「远程主机」的账号卡片退出，也可从另一台设备操作。",
   "devicesOnline": "在线",
   "devicesLastSignIn": "{when}登录",
   "@devicesLastSignIn": {
@@ -1270,6 +1308,8 @@
   "remoteSshAgentHostFooter": "仅需远端已安装 Node 22+，首次连接时自动部署轻量 Agent 主机。",
   "remoteSshJoinHive": "自动加入蜂巢",
   "remoteSshJoinHiveHelp": "打开后无需切换主机，蜂巢里也能直接调度它的 Agent",
+  "remoteHostAlias": "设置主机备注",
+  "remoteHostAliasHint": "仅本机可见，留空恢复原名",
   "remoteRemoveHost": "移除主机",
   "remoteRemoveHostTitle": "移除「{name}」？",
   "@remoteRemoveHostTitle": {
@@ -1289,5 +1329,73 @@
     }
   },
   "remoteErrRemoveHostUnsupported": "当前服务器暂不支持直接移除设备，请前往网页控制台管理",
-  "remoteOpenConsoleShort": "网页控制台"
+  "remoteOpenConsoleShort": "网页控制台",
+  "remotePasteSsh": "粘贴 SSH 地址",
+  "remoteSshPasteFormat": "请粘贴 user@host:2222 或 ssh -p 2222 user@host，不含密码",
+  "remoteTransportSkipTurn": "跳过 TURN",
+  "remoteTransportSkipTurnHint": "下次连接先尝试局域网或 P2P 直连，失败直接使用 Relay。",
+  "remoteCellularRelay": "蜂窝网络仅用 Relay",
+  "remoteCellularRelayHint": "下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网沿用所选的连接方式。",
+  "remoteSshNoCredentials": "免凭据",
+  "remoteSshNoCredentialsHelp": "仅适用于接受用户名直接登录的服务器。保存时移除此主机已存的 SSH 密码和私钥。",
+  "remoteSshCredentialsRequired": "这台服务器不接受免凭据登录，请改用密码或私钥",
+  "remoteDshHost": "远端 DSH 地址",
+  "remoteDshHostHint": "从 SSH 主机到此地址的连接使用 HTTP，登录令牌会发到该地址。仅连接可信网络中的 DSH。",
+  "remoteDirectServers": "直连服务器",
+  "remoteDirectAdd": "添加直连服务器",
+  "remoteDirectIntro": "使用已有 DSH Web 的地址和登录令牌，无需 SSH 或中继。",
+  "remoteDirectAddress": "输入 HTTPS 地址，不要包含账号、参数或片段。本机回环也可使用 HTTP。",
+  "remoteDirectTokenHint": "只向此地址发送登录令牌，设备仅在安全存储中保留会话。请确认服务器可信。",
+  "remoteDirectExpired": "直连会话已失效，请在编辑主机里重新输入登录令牌。",
+  "remoteDirectRemove": "仅删除此设备上的直连配置和登录会话，服务器上的数据不受影响。",
+  "remoteDirectNative": "直连服务器可在原生模式下使用。",
+  "remoteDirectSave": "登录并连接",
+  "remotePasteDshLink": "粘贴启动链接",
+  "remotePasteDshSshError": "请粘贴 DSH Web 输出的 HTTP 启动链接。HTTPS 地址可使用直连服务器。",
+  "remoteWorkspacePathTree": "按目录查看",
+  "remoteWorkspaceManualGroups": "按分组查看",
+  "remoteRetainSsh": "保留 SSH 连接",
+  "remoteRetainSshHint": "切换主机时复用已连接的 SSH。进入后台 5 分钟后释放闲置连接。",
+  "remoteSshReleased": "已断开",
+  "remoteNetworkLastError": "上次失败原因",
+  "remoteNetworkNextRetry": "下次重试",
+  "remoteStopManaged": "停止托管 DSH",
+  "remoteStopManagedWarning": "将断开 SSH，并停止这台主机上由应用启动的 DSH。其他客户端、进行中的对话和传输也会中断。下次连接时可以重新启动。",
+  "remoteManagedStopped": "已停止托管 DSH",
+  "remoteManagedStopFailed": "未能确认托管 DSH 已停止，请在远端检查进程。",
+  "remoteTmuxStartHelp": "托管启动需要前台命令。请先在远端用 tmux 启动 DSH，再选「已有 DSH」并粘贴启动链接。",
+  "remoteManagedRestartConfirm": "即将停止并重新启动这台主机上由本应用启动的 DSH。其他客户端的对话和文件传输也可能中断。请先确认无人使用。重新连接后会保留当前对话。",
+  "remoteManagedRestarting": "正在重启远端 DSH，重新连接后可以继续发送消息。",
+  "remoteManagedRestarted": "远端 DSH 已重启并重新连接。",
+  "remoteManagedRestartFailed": "未能重启远端 DSH。请在「远程主机」查看连接状态并重试。",
+  "remoteManagedRestartChanged": "主机或连接已变更，未继续重启。请确认目标后重新连接。",
+  "remoteWindowsJobHint": "Windows 未能启动命令工具。可先确认无人使用并停止托管 DSH，再在 Windows 桌面终端运行\n{command}\n保持终端打开。在 SSH 主机设置中选择“{mode}”，粘贴启动链接后重试。",
+  "@remoteWindowsJobHint": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteNetworkDirectDetails": "直连协商详情",
+  "remoteNetworkDirectExplain": "时间从发出连接请求算起。交换了本地网络候选地址，也可能因网络隔离等原因无法直连。",
+  "remoteNetworkAccepted": "请求获准",
+  "remoteNetworkOffer": "发出 Offer",
+  "remoteNetworkAnswer": "收到 Answer",
+  "remoteNetworkLocalCandidate": "发出本机 host 候选",
+  "remoteNetworkRemoteCandidate": "收到对端 host 候选",
+  "remoteNetworkNotObserved": "未观测到",
+  "remoteNetworkIceLookup": "获取 ICE 服务耗时",
+  "remoteNetworkDirectBudget": "直连超时设置",
+  "remoteWorkspaceTree": "项目树",
+  "remoteWorkspaceNewSubgroup": "新建子组",
+  "remoteSshSingleHostBlock": "请只粘贴一个不含通配符的 Host 段。支持 HostName、User、Port 和 IdentityFile，暂不支持 ProxyJump 或 ProxyCommand。",
+  "remoteSshChooseKeyHere": "已填入 SSH 地址。IdentityFile 指向原设备，请在此设备上手动选择私钥。",
+  "remoteNetworkWifiRetry": "回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。",
+  "remoteSshCredentialsReadFailed": "无法读取这台主机的登录凭据。",
+  "remoteSshReenter": "重新填写凭据",
+  "remoteSshReenterHint": "应用会重试读取并保留能读到的凭据。请重新填写其余项目，尤其是私钥密码。保存时，未能读取且留空的项目会被移除。取消编辑不会改动已存的凭据。"
 }

@@ -17,7 +17,7 @@
     <string name="overlay_stop_row">停止</string>
     <string name="overlay_step">ステップ %1$d</string>
     <string name="overlay_dsh_working">DSH が操作中</string>
-    <string name="overlay_screen_view">バックグラウンド画面（閲覧専用）。タップでサイズ切替</string>
+    <string name="overlay_screen_view">バックグラウンド画面（閲覧専用）。タップでサイズ切替、ピンチで拡大縮小。</string>
     <string name="overlay_screen_minimize">バックグラウンド画面を最小化</string>
     <string name="overlay_screen_restore">バックグラウンド画面を最小化中。タップで展開</string>
     <string name="overlay_move_left">左へ移動</string>

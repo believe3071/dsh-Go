@@ -20,6 +20,7 @@
   "botsNestedCount": "{count, plural, one{Включая {count} дочернего агента} few{Включая {count} дочерних агента} many{Включая {count} дочерних агентов} other{Включая {count} дочернего агента}}",
   "botsBackToParent": "Назад к «{title}»",
   "botsTeamMemberCount": "{count, plural, one{Команда агентов, {count} участник} few{Команда агентов, {count} участника} many{Команда агентов, {count} участников} other{Команда агентов, {count} участника}}",
+  "botsCreateChatForTeam": "Создать чат и настроить команду",
   "botsAgentTeam": "Команда агентов",
   "botsSubagentRunningCount": "{count, plural, one{{count} субагент} few{{count} субагента} many{{count} субагентов} other{{count} субагента}}, {running, plural, one{{running} запущен} few{{running} запущены} many{{running} запущено} other{{running} запущено}}",
   "botsSubagents": "Субагенты",
@@ -288,6 +289,9 @@
   "botsPetDisplayWhen": "Когда показывать",
   "botsPetWhenActive": "Во время работы",
   "botsPetAlways": "Всегда",
+  "botsPetScreenshotHere": "Добавлять снимки экрана в текущий чат",
+  "botsPetScreenshotHereHint": "Снимки экрана от питомца попадут в черновик открытого чата или в новый чат. Автоматической отправки нет.",
+  "botsPetOverlayOpacity": "Непрозрачность питомца",
   "botsPetFadeIdle": "Приглушать в простое",
   "botsPetFadeIdleHint": "В спокойном состоянии питомец и компаньон становятся полупрозрачными, чтобы не мешать на экране",
   "botsPetOverlayShows": "В плавающем окне",
@@ -442,5 +446,43 @@
   "botsTeamModeTurnOff": "Выключить режим команды",
   "botsTeamModeOffDone": "Режим команды выключен; напарники и задачи сохранены",
   "botsTeamModeFailed": "Не удалось переключить. Попробуйте снова",
-  "botsTeamModeUnsupported": "Это подключение ещё не поддерживает переключение режима команды"
+  "botsTeamModeUnsupported": "Это подключение ещё не поддерживает переключение режима команды",
+  "botsPetAnimateIdle": "Повторять анимацию ожидания",
+  "botsPetAnimateIdleHint": "Плавающий пиксельный питомец продолжает двигаться в покое. Это может увеличить расход батареи. Сон и уменьшение движения сохраняются.",
+  "botsPetOverlayPowerSave": "В режиме энергосбережения показывается пиксельный питомец. Когда вы выключите этот режим, компаньон вернётся.",
+  "botsPetOverlayTimeout": "Компаньон не успел загрузиться. Пока показывается пиксельный питомец. Можно повторить попытку.",
+  "botsPetOverlayGraphics": "Не удалось отобразить компаньона. Пока показывается пиксельный питомец. Повторите попытку или обновите системный WebView.",
+  "botsPetTapAsk": "Вопрос по нажатию на питомца",
+  "botsPetTapAskHint": "Одно нажатие открывает поле вопроса, двойное — чат.",
+  "botsPetAppShortcuts": "Ярлыки приложений",
+  "botsPetAppShortcutsHint": "Выберите приложения для меню долгого нажатия на питомца.",
+  "botsPetOverlayStorageFailed": "Сейчас не удаётся прочитать файлы компаньона.",
+  "botsPetOverlayPageFailed": "Не удалось открыть страницу компаньона.",
+  "botsPetOverlayChannelFailed": "Сейчас не удаётся подключиться к службе плавающего окна.",
+  "botsPetMotionPreview": "Предпросмотр анимаций",
+  "botsPetMotionJuggling": "Многозадачность",
+  "botsPetMotionSweeping": "Уборка",
+  "botsPetMotionNotification": "Уведомление",
+  "botsPetMotionAttention": "Привлечение внимания",
+  "botsPetMotionError": "Ошибка",
+  "botsPetMotionCarrying": "Перенос",
+  "botsPetMotionSleeping": "Сон",
+  "botsPetMotionWaking": "Пробуждение",
+  "botsPetMotionRoam": "Прогулка",
+  "botsPetMotionDocked": "У края экрана",
+  "botsPetMotionReaction": "Реакция на касание",
+  "botsPetMotionDrag": "Перетаскивание",
+  "botsPetMotionFailed": "Не удалось загрузить анимацию",
+  "botsPetAutoTuck": "Убирать к краю при простое",
+  "botsPetAutoTuckHint": "Через 30 секунд бездействия питомец или компаньон наполовину скроется за краем экрана. Даже при выключенной функции его можно смахнуть к краю.",
+  "botsBatchTooLarge": "Вложения сверх лимита хоста в {size} на сообщение пропущены.",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPetFollowHost": "Разрешить хосту выбирать питомца",
+  "botsPetFollowHostHint": "Хост может выбрать в ui.json только установленного питомца. Ручной выбор отключает эту настройку. Текущий pet.id — {id}."
 }

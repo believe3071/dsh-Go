@@ -55,6 +55,10 @@
   "desktopJoinFailed": "No se pudo unir; es posible que el enlace haya caducado",
   "desktopHiveRooms": "Salas",
   "desktopHiveActivity": "Actividad",
+  "desktopDshNotFound": "No se encontró el comando dsh. Ejecuta dsh --version en una terminal del equipo de destino. Comprueba que dsh esté instalado y en el PATH y vuelve a intentarlo.",
+  "desktopDshStartCancelled": "Se canceló el inicio de DSH. Puedes volver a iniciarlo.",
+  "desktopDshNotResponding": "DSH está en ejecución pero no responde. Inténtalo más tarde o consulta los registros de DSH en el equipo de destino.",
+  "desktopDshNpmMissing": "No se encontró npm en este equipo. Instala Node.js con npm, reinicia DSH Go en este equipo y vuelve a intentarlo.",
   "desktopDshRunning": "En ejecución",
   "desktopDshFound": "Encontrado",
   "desktopNeedsPart": "Falta un componente",
@@ -191,5 +195,6 @@
   "desktopSshHiveUnverified": "Huella sin verificar",
   "desktopPairScopeLanOnly": "QR solo LAN · Activa el relevo propio o DSH Remote a la derecha para acceso remoto",
   "desktopPairScopeRelay": "Incluye relevo propio · Listo para acceso remoto",
-  "desktopPairScopeLanWithRemote": "QR de LAN · Acceso remoto activo vía DSH Remote"
+  "desktopPairScopeLanWithRemote": "QR de LAN · Acceso remoto activo vía DSH Remote",
+  "desktopNextIntro": "Activa el acceso desde el navegador en los ajustes de DSH NEXT y copia el enlace de inicio de sesión local. Usa el botón de pegar para rellenar la dirección y el token. No hace falta activar el acceso por LAN."
 }

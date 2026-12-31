@@ -20,7 +20,7 @@ import 'support/fake_plugin_host.dart';
 import 'support/notice_on_top.dart';
 
 void main() {
-  for (final outcome in ['undo', 'success', 'failure']) {
+  for (final outcome in ['undo', 'success', 'failure', 'needs-stop']) {
     final undo = outcome == 'undo';
     testWidgets('market removal hides before dispatch and outcome=$outcome', (tester) async {
       final carrier = FakePluginCarrier();
@@ -31,8 +31,13 @@ void main() {
         if (installed) bundleJson('dsh-approval-gate', version: '0.4.0'),
       ];
       carrier.handlers['pluginManager/removeBundle'] = (_) {
-        if (outcome == 'failure') {
-          return {'stage': 'remove', 'target': 'dsh-approval-gate', 'application': 'failed'};
+        if (outcome == 'failure' || outcome == 'needs-stop') {
+          return {
+            'stage': 'remove',
+            'target': 'dsh-approval-gate',
+            'application': 'failed',
+            if (outcome == 'needs-stop') 'error': {'code': 'stop-profile'},
+          };
         }
         installed = false;
         return {'stage': 'remove', 'target': 'dsh-approval-gate', 'changed': true, 'application': 'applied'};
@@ -76,10 +81,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(carrier.argsOf('pluginManager/removeBundle'), hasLength(1));
         expect(find.widgetWithText(SnackBarAction, '撤销'), findsNothing);
-        expect(container.read(installedPluginsProvider).value, outcome == 'failure' ? hasLength(1) : isEmpty);
-        if (outcome == 'failure') {
+        expect(container.read(installedPluginsProvider).value, installed ? hasLength(1) : isEmpty);
+        if (outcome == 'failure' || outcome == 'needs-stop') {
           final content = tester.widget<SnackBar>(find.byType(SnackBar)).content as Text;
           expect(content.data, startsWith('没能卸载'));
+          if (outcome == 'needs-stop') {
+            expect(content.data, contains('停用插件'));
+            expect(content.data, contains('重启'));
+            expect(carrier.argsOf('pluginManager/setBundleEnabled'), isEmpty);
+          }
           expect(snackBarOnTop(tester, content.data!), isTrue);
         } else {
           expect(find.byType(SnackBar), findsNothing, reason: 'the undo notice already said 已卸载');

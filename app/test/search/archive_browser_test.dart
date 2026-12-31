@@ -246,4 +246,20 @@ void main() {
     expect(backend.calls, isEmpty);
     expect(host.argsOf('workspace/unarchiveSession'), isEmpty);
   });
+
+  testWidgets('a restore received before the confirmation repaints prevents deletion', (tester) async {
+    final backend = _DeletionBackend();
+    final (host, container) = await _openArchive(tester, backend: backend);
+    await _askDelete(tester);
+    host.archived = [];
+    host.push({'type': 'archived', 'archivedSessionIds': host.archived});
+    await tester.idle();
+    expect(container.read(sessionsProvider.notifier).archivedSessions, isEmpty);
+    expect(tester.widget<FilledButton>(_confirm).onPressed, isNotNull);
+    await tester.tap(_confirm);
+    await settle(tester);
+    expect(backend.calls, isEmpty);
+    expect(container.read(sessionsProvider).requireValue.single.sessionId, 'a1');
+    expect(find.textContaining('(inventory-changed)'), findsOneWidget);
+  });
 }

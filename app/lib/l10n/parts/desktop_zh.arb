@@ -83,6 +83,10 @@
   "desktopJoinFailed": "没有加入，链接可能已失效",
   "desktopHiveRooms": "群",
   "desktopHiveActivity": "动态",
+  "desktopDshNotFound": "目标电脑上找不到 dsh 命令。请在那台电脑的终端运行 dsh --version，确认已安装并加入 PATH 后重试。",
+  "desktopDshStartCancelled": "DSH 启动已取消，可以重新启动。",
+  "desktopDshNotResponding": "DSH 正在运行，但没有响应。请稍后重试，或查看目标电脑上的 DSH 日志。",
+  "desktopDshNpmMissing": "这台电脑上找不到 npm。请安装含 npm 的 Node.js，重启这台电脑上的 DSH Go 后重试。",
   "desktopDshRunning": "在运行",
   "desktopDshFound": "已找到",
   "desktopNeedsPart": "还差一个运行组件",
@@ -310,5 +314,6 @@
   "desktopSshHiveUnverified": "待验证指纹",
   "desktopPairScopeLanOnly": "当前二维码仅限局域网 · 开启右侧「自建中继」或「DSH Remote」即可跨网",
   "desktopPairScopeRelay": "已附带自建中继 · 支持跨网连接",
-  "desktopPairScopeLanWithRemote": "二维码仅局域网 · 已通过 DSH Remote 支持跨网"
+  "desktopPairScopeLanWithRemote": "二维码仅局域网 · 已通过 DSH Remote 支持跨网",
+  "desktopNextIntro": "在 DSH NEXT 设置中开启浏览器访问，复制本机登录链接，点下方粘贴按钮填入地址和令牌。无需开启局域网访问。"
 }

@@ -401,6 +401,7 @@
   "pluginsMarketTitle": "插件市场",
   "pluginsConnectToManage": "连上引擎后管理插件",
   "pluginsSafeModeOperationsBlocked": "安全模式下不能安装或卸载插件",
+  "pluginsRemoteNativeHint": "通过 DSH Remote 连接时，聊天里不显示主机插件的原生按钮和子代理状态。可在主机上打开桌面版查看。",
   "pluginsRelayToggleOnly": "{host} · 经中转只能开关，安装请在那台电脑上进行",
   "@pluginsRelayToggleOnly": {
     "placeholders": {
@@ -928,5 +929,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "pluginsRestartHelp": "如何重启",
+  "pluginsRemoteRestartHelp": "此 DSH 不由本应用托管，应用不会自动重启它。请先保存工作并确认无人使用。\n\n桌面端请完全退出并重新打开。若从终端启动，请在原终端按 Ctrl+C，等进程退出后重新执行原命令（如 dsh web），保留原参数。若由系统服务管理，请在服务管理器中重启对应服务。\n\n主机恢复后再重新连接。",
+  "pluginsRestartPending": "待重启"
 }

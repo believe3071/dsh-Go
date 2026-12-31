@@ -75,6 +75,7 @@ void main() {
 
     test('a shared text with one goes to its replay, not the composer', () {
       final url = 'https://go.dshtui.com/c/Ab3dE5gH9k#k=$key';
+      expect(IncomingShare(text: url, selection: true).hostedLink, isNull);
       expect(IncomingShare(text: '「修复登录」· dsh-go 对话\n$url').hostedLink, Uri.parse(url));
       expect(
         IncomingShare(

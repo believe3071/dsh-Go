@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
+import '../../common/app_dialog.dart';
 import '../../common/pressable.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -94,6 +95,59 @@ class _LiveSlider extends StatefulWidget {
 class _LiveSliderState extends State<_LiveSlider> {
   bool _held = false;
 
+  Future<void> _enterValue() async {
+    final node = widget.node;
+    final current = _clean(widget.value);
+    final initial = current == current.truncateToDouble() ? current.toStringAsFixed(0) : current.toString();
+    ({double? number, String? error, double? next}) check(String text) {
+      final number = double.tryParse(text.trim().replaceFirst(',', '.'));
+      final error = number == null ? context.l10n.plugInputNumber : node.validate(number);
+      // Use the same stops as the thumb. Show the snapped value before applying it.
+      final next = number == null || error != null
+          ? null
+          : _clean(node.min + ((number - node.min) / node.step).round() * node.step).clamp(node.min, node.max);
+      return (number: number, error: error, next: next);
+    }
+
+    var input = check(initial);
+    final result = await showAppDialog<double>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) {
+          final l10n = context.l10n;
+          final (:number, :error, :next) = input;
+          void finish() {
+            if (input.next case final amount?) Navigator.pop(context, amount);
+          }
+
+          return AlertDialog(
+            scrollable: true,
+            title: Text(node.label),
+            content: TextFormField(
+              initialValue: initial,
+              autofocus: true,
+              keyboardType: TextInputType.numberWithOptions(decimal: true, signed: node.min < 0),
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                errorText: error,
+                helperText: next != null && number != next
+                    ? '≈ ${dshUiLiveNumber(node, next)}'
+                    : '${dshUiLiveNumber(node, node.min)} – ${dshUiLiveNumber(node, node.max)}',
+              ),
+              onChanged: (value) => update(() => input = check(value)),
+              onFieldSubmitted: (_) => finish(),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
+              FilledButton(onPressed: next == null ? null : finish, child: Text(l10n.commonDone)),
+            ],
+          );
+        },
+      ),
+    );
+    if (mounted && identical(widget.node, node) && result != null && result != current) widget.onChanged?.call(result);
+  }
+
   @override
   Widget build(BuildContext context) {
     final node = widget.node;
@@ -115,24 +169,29 @@ class _LiveSliderState extends State<_LiveSlider> {
             children: [
               Expanded(child: Text(node.label, style: _labelStyle(context))),
               const SizedBox(width: 12),
-              // While held, the value lifts into a tinted pill: what the finger changes.
-              AnimatedContainer(
-                duration: duration,
-                curve: AppMotion.std,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: ShapeDecoration(
-                  color: _held
-                      ? colors.primary.withValues(alpha: dark ? 0.2 : 0.1)
-                      : colors.primary.withValues(alpha: 0),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  shown,
-                  key: ValueKey('slider-value:${node.path}'),
-                  style: AppType.tabular(
-                    theme.textTheme.titleSmall!.copyWith(
-                      color: _held ? colors.primary : colors.onSurface,
-                      fontWeight: FontWeight.w600,
+              Pressable(
+                enabled: widget.onChanged != null,
+                onTap: widget.onChanged == null ? null : _enterValue,
+                semanticLabel: '${context.l10n.commonEdit} ${node.label} · $shown',
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedContainer(
+                  duration: duration,
+                  curve: AppMotion.std,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: ShapeDecoration(
+                    color: _held
+                        ? colors.primary.withValues(alpha: dark ? 0.2 : 0.1)
+                        : colors.primary.withValues(alpha: 0),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    shown,
+                    key: ValueKey('slider-value:${node.path}'),
+                    style: AppType.tabular(
+                      theme.textTheme.titleSmall!.copyWith(
+                        color: _held ? colors.primary : colors.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

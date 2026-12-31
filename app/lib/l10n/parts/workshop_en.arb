@@ -128,7 +128,10 @@
   "workshopErrorNetwork": "No connection. Try again later.",
   "workshopErrorTimeout": "Request timed out. Try again later.",
   "workshopErrorServer": "Workshop service error. Try again later.",
+  "workshopErrorCapacity": "The Workshop server is at capacity. A maintainer needs to free up space before you try again.",
   "workshopErrorRateLimited": "Too many requests. Try again in a while.",
+  "workshopErrorBadCatalog": "The workshop catalog has an invalid format and could not be updated.",
+  "workshopErrorCatalogRollback": "The new catalog is older or missing withdrawal records. The cached catalog was kept.",
   "workshopErrorBadData": "Unexpected data from the Workshop (ignored). Try again later.",
   "workshopErrorCatalogChanged": "This item just changed. Refresh and look again.",
   "workshopErrorNotFound": "This item can't be found. It may have been taken down.",
@@ -202,5 +205,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "workshopErrorTls": "Couldn’t establish a secure connection to the Workshop. Try again later or switch networks."
 }

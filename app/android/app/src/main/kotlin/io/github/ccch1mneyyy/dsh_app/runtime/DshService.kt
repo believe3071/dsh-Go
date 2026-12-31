@@ -147,6 +147,17 @@ class DshService : Service() {
         return if (running && installSink == null && controller.canRecreateService()) START_STICKY else START_NOT_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // A separate app task can disappear while the main window is still in use.
+        // Never interrupt a runtime install, or treat Home / screen lock as a swipe.
+        if (activeService === this && running && installSink == null && !MainActivity.isStarted) {
+            val stop = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getBoolean("flutter.stop_on_task_removal", false)
+            RuntimeController.get(this).onTaskRemoved(stop)
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         if (activeService === this) activeService = null
         protection.detach(this, engineStillRunning = RuntimeController.peekPhase() == RuntimeController.Phase.RUNNING)
@@ -436,7 +447,7 @@ class DshService : Service() {
             }
             // While DSH operates the phone: say what it does and offer 停止操作 for that task.
             val phone = PhoneControl.peek()
-            val phoneTask = phone?.liveTask()
+            val phoneTask = phone?.notificationTask()
             val phoneLine = phoneTask?.let { phone?.foregroundLine(it) }
             if (phoneTask != null) {
                 val stopPhone = PendingIntent.getService(

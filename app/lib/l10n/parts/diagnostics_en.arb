@@ -1,4 +1,10 @@
 {
+  "diagnosticsMemoryTitle": "App process memory",
+  "diagnosticsMemoryHint": "Excludes separate engine and child processes. PSS counts a share of shared pages, RSS counts them in full. Don’t add the two.",
+  "diagnosticsMemoryJava": "Java heap",
+  "diagnosticsMemoryNative": "Native heap",
+  "diagnosticsMemoryGraphics": "Graphics",
+  "diagnosticsMemoryCode": "Code and resources",
   "automaticDiagnosticsRecover": "Recover local records",
   "automaticDiagnosticsRecoverHint": "Restores local analysis records only—skips past failures and won’t resend old requests.",
   "automaticDiagnosticsTitle": "Automatic failure analysis",
@@ -44,5 +50,20 @@
   "systemImePermissions": "Phone-control permissions (optional)",
   "systemImePermissionsHint": "Optional—no need to enable a privileged channel just for diagnostics, and prior permissions don’t auto-approve this capture.",
   "systemImeClear": "Clear evidence and cancel capture",
-  "systemImeMemory": "Stored in memory only (cleared on restart; new captures overwrite old ones). Included only when you manually ask AI to diagnose or export a ZIP; clearing doesn’t remove exported files."
+  "systemImeMemory": "Stored in memory only (cleared on restart; new captures overwrite old ones). Included only when you manually ask AI to diagnose or export a ZIP; clearing doesn’t remove exported files.",
+  "diagnosticsStorageTitle": "App storage",
+  "diagnosticsStorageApp": "App size",
+  "diagnosticsStorageData": "App data",
+  "diagnosticsStorageCache": "Cache in app data",
+  "diagnosticsStorageOpenDeleted": "Deleted files still open",
+  "diagnosticsStorageOpenDeletedHint": "This estimate covers deleted files that the app still has open. Android can reclaim the space after the last process closes each file.",
+  "diagnosticsStorageHint": "Android includes cache in app data. Manage the cache in App info. Back up first if you plan to clear app data, as this deletes local content.",
+  "diagnosticsIssueDraft": "Draft a GitHub issue",
+  "diagnosticsIssueDraftHint": "Edit and copy locally. Nothing is submitted automatically. Check for personal details before sharing.",
+  "diagnosticsIssueDraftTemplate": "# Title\n\n## Problem or feature request\n\n## Steps to reproduce or use case\n\n## Expected result\n\n## Environment",
+  "diagnosticsIssueCopyAndOpen": "Copy and open GitHub",
+  "diagnosticsRuntimeHint": "RSS includes shared pages and can overlap between processes. Only visible local engine processes are sampled.",
+  "diagnosticsEngineRss": "Local engine RSS",
+  "diagnosticsHelpersRss": "Other runtime processes RSS",
+  "diagnosticsReleaseEngine": "Stop local engine to free memory"
 }

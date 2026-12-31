@@ -27,5 +27,16 @@
   "backupOnPhone": "スマホ内のバックアップ",
   "backupEmpty": "バックアップはまだありません。バックアップはこのスマホ内にのみ保存され、アプリをアンインストールすると一緒に消えます。",
   "backupRestore": "現在のワークスペースに復元",
-  "backupDeleteConfirm": "このスマホ上のバックアップと復元記録を削除しますか？ホスト上の元のチャットには影響しません。"
+  "backupDeleteConfirm": "このスマホ上のバックアップと復元記録を削除しますか？ホスト上の元のチャットには影響しません。",
+  "backupOnlyNew": "新しいメッセージのないバックアップ済みのチャットをスキップ",
+  "backupNoNewMessages": "選択したチャットのバックアップは最新です。",
+  "backupOfflineTitle": "オフラインの会話",
+  "backupOfflineSave": "オフラインの会話を保存・更新",
+  "backupOfflineHint": "会話を1つ選ぶと、質問と回答のテキストだけをこの端末に暗号化して保存します。パソコンの電源を切っても読め、再接続後に手動で更新できます。",
+  "backupOfflineDelete": "この端末のオフラインコピーを削除しますか？ホストの会話は残ります。",
+  "backupOfflineUpdated": "オフラインの会話は最新です。",
+  "backupOfflineFailed": "オフラインコピーを読めません。元のホストに再接続して更新してください。",
+  "backupOfflineSearch": "質問と回答を検索",
+  "backupOfflineNoMatch": "一致するメッセージがありません",
+  "backupOfflineAssistant": "アシスタント"
 }

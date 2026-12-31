@@ -24,6 +24,7 @@
   "localEnvSignInNeedsRuntime": "이 기기의 로컬 런타임이 필요해요",
   "localEnvSignInInstallFirst": "설치하면 바로 로그인할 수 있어요",
   "engineStartReopensApp": "엔진은 앱을 열 때마다 한 번만 시작할 수 있어, 다시 시작하면 앱이 새로 열려요.",
+  "engineLifecycleRetry": "포그라운드와 백그라운드 상태가 동기화되지 않았습니다. 기기 작업이 여전히 일시 중지되었거나 실행 중일 수 있습니다. 다시 시도하는 중…",
   "engineReopenFailed": "엔진을 다시 시작하려면 앱을 다시 열어야 해요. 직접 앱을 다시 열어 주세요.",
   "engineCapShell": "명령줄",
   "engineCapShellBuiltin": "내장 명령 {count}개",

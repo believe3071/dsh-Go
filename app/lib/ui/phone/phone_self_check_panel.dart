@@ -83,12 +83,27 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final snapshot = _controller.snapshot;
-    final failedStep = snapshot.steps
-        .where((step) => step.reason != null && (step.state == 'fail' || step.state == 'unknown'))
-        .firstOrNull;
+    // A rejected start can still report why the check did not run.
+    final emptyReport = snapshot.state == 'idle' && snapshot.reason == null;
+    // Refused commands include the previous report. Only summarize that report on a successful read.
+    final failures = snapshot.steps.where(
+      (step) => step.reason != null && (step.state == 'fail' || step.state == 'unknown'),
+    );
+    final failedStep = snapshot.accepted && !_controller.readFailed ? failures.firstOrNull : null;
     final reason = _controller.readFailed
         ? 'unavailable'
         : phoneSelfCheckReasonGroup(snapshot.reason ?? failedStep?.reason);
+    // An unconfirmed release disconnects the borrowed channel even when the probe itself failed first.
+    final cleanup = phoneSelfCheckReasonGroup(failures.where((step) => step.stage == 'cleanup').firstOrNull?.reason);
+    final showCleanup =
+        failedStep != null && cleanup != reason && (cleanup == 'cleanup' || cleanup == 'target_cleanup');
+    final probeFailed = failedStep?.stage == 'input_probe' && failedStep!.observed;
+    final probeHint = switch ((reason, failedStep?.probeStage)) {
+      ('input_window' || 'denied', 'activity_start') => l10n.phoneSelfCheckProbeStartFailed,
+      ('input' || 'denied', 'input_send') => l10n.phoneSelfCheckProbeSendFailed,
+      ('input', 'receipt_wait') => l10n.phoneSelfCheckProbeNoReceipt,
+      _ => null,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,12 +116,21 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
                 children: [
                   Text(l10n.phoneSelfCheckRunState(snapshot.state), key: const ValueKey('self-check-state')),
                   if (reason != 'none') ...[const SizedBox(height: 4), Text(l10n.phoneSelfCheckReason(reason))],
+                  if (probeHint != null) ...[const SizedBox(height: 4), Text(probeHint)],
+                  if (probeFailed) ...[const SizedBox(height: 4), Text(l10n.phoneSelfCheckProbeScope)],
+                  if (showCleanup) ...[const SizedBox(height: 4), Text(l10n.phoneSelfCheckReason(cleanup))],
                   const SizedBox(height: 12),
                   if (snapshot.active)
                     OutlinedButton(
                       key: const ValueKey('self-check-cancel'),
                       onPressed: _controller.canCancel ? () => unawaited(_controller.cancel()) : null,
                       child: Text(l10n.phoneSelfCheckCancel),
+                    )
+                  else if (_controller.readFailed && !snapshot.available)
+                    FilledButton(
+                      key: const ValueKey('self-check-retry'),
+                      onPressed: _controller.refresh,
+                      child: Text(l10n.commonRetry),
                     )
                   else
                     FilledButton(
@@ -187,6 +211,8 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
                                         style: Theme.of(context).textTheme.bodySmall,
                                       ),
                                     ],
+                                    if (step.probeFailure case final detail?)
+                                      Text(detail, style: Theme.of(context).textTheme.bodySmall),
                                   ],
                                 ),
                               ),
@@ -201,10 +227,12 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
                           ),
                         ),
                       const SizedBox(height: 12),
-                      Text(l10n.phoneSelfCheckReportHint),
+                      Text(emptyReport ? l10n.phoneSelfCheckNoReport : l10n.phoneSelfCheckReportHint),
                       TextButton(
                         key: const ValueKey('self-check-save'),
-                        onPressed: _saving || _controller.commandPending ? null : _save,
+                        onPressed: _saving || _controller.commandPending || !snapshot.available || emptyReport
+                            ? null
+                            : _save,
                         child: Text(_saving ? l10n.phoneSelfCheckSaving : l10n.phoneSelfCheckSave),
                       ),
                     ],

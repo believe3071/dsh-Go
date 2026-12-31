@@ -619,6 +619,38 @@ class _CompanionTasksPageState extends ConsumerState<CompanionTasksPage> {
     );
   }
 
+  Future<void> _deleteFinished(MemoryRow task) async {
+    final l10n = context.l10n;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.commonDelete),
+        content: Text(l10n.companionTaskDeleteConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(dialog).colorScheme.error),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    final memory = _memory!;
+    try {
+      memory.store.deleteFinishedTask(task['task_id']! as String, expectedTaskRev: task['task_rev']! as int);
+    } on DshRemoteException {
+      showBriefNotice(context, l10n.companionTaskChanged);
+      return;
+    } on Object {
+      showBriefNotice(context, l10n.companionMemorySaveFailed);
+      return;
+    }
+    memory.changed();
+    Navigator.of(context).maybePop();
+  }
+
   Future<void> _cancelLookup(MemoryRow task) async {
     if (_busy || !_owns(task)) {
       return;
@@ -3030,6 +3062,12 @@ class _CompanionTasksPageState extends ConsumerState<CompanionTasksPage> {
     return AppPage(
       title: l10n.companionTasksTitle,
       actions: [
+        if (task != null && memory!.store.canDeleteFinishedTask(task))
+          IconButton(
+            tooltip: l10n.commonDelete,
+            icon: const Icon(AppIcons.delete),
+            onPressed: _busy ? null : () => _deleteFinished(task),
+          ),
         IconButton(
           tooltip: l10n.companionReminderCheck,
           icon: const Icon(AppIcons.refresh),

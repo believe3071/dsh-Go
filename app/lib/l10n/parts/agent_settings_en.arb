@@ -35,6 +35,16 @@
   "agentSettingsUpdateHint": "This version is too old; update to the one DSH Go supports",
   "agentSettingsUpdating": "Updating…",
   "agentSettingsInstall": "Install",
+  "agentCodexPackageMissing": "Codex is missing the package for this platform. Check that your npm registry has the package, then rescan in Agent settings or set a custom CLI path to a working copy of Codex.",
+  "agentCodexReinstall": "Reinstall Codex",
+  "agentCodexReinstallConfirm": "npm will install @openai/codex@{version} globally on this device, replacing the current global version. Codex may still fail to start if the registry lacks the platform package.",
+  "@agentCodexReinstallConfirm": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "agentSettingsUpdateUnsupported": "{name} can't be updated automatically on this host",
   "@agentSettingsUpdateUnsupported": {
     "placeholders": {
@@ -155,12 +165,19 @@
   "agentLimitsMax": "Running together, at most",
   "agentLimitsNote": "Only a session that is idle and not open anywhere is ended; one that is working or waiting for you is not.",
   "agentLimitsFailed": "Couldn't change it: {detail}",
-  "agentUninstallTitle": "Uninstall Agent",
-  "agentUninstallSubtitle": "Remove the program; tick below to also clean up its data",
-  "agentUninstallRunning": "Uninstalling…",
-  "agentUninstallOptSessions": "Also delete local chat history (cannot be undone)",
-  "agentUninstallOptData": "Also unbind this channel and remove saved API keys (shared channels and other agents are kept)",
-  "agentUninstallConfirm": "Uninstall",
-  "agentUninstallDone": "Agent uninstalled",
-  "agentUninstallFailed": "Uninstall did not finish:"
+"agentUninstallTitle": "Uninstall Agent",
+"agentUninstallSubtitle": "Remove the program; tick below to also clean up its data",
+"agentUninstallRunning": "Uninstalling…",
+"agentUninstallOptSessions": "Also delete local chat history (cannot be undone)",
+"agentUninstallOptData": "Also unbind this channel and remove saved API keys (shared channels and other agents are kept)",
+"agentUninstallConfirm": "Uninstall",
+"agentUninstallDone": "Agent uninstalled",
+"agentUninstallFailed": "Uninstall did not finish:",
+"agentCodexServerCrash": "The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host. Include the crash time when reporting it.",
+"agentRemoveComponent": "Uninstall component",
+"agentRemoveSdk": "Uninstall Claude SDK",
+"agentRemoveSdkConfirm": "Remove only the Claude SDK and bundled runtime installed by DSH Go on this host. A separate CLI, sign-ins, channels and conversation history will stay. You can reinstall the SDK later.",
+"agentComponentBusy": "The component is in use. Close its active sessions and wait for sign-in or installation to finish.",
+"agentRemoveAgy": "Uninstall Antigravity CLI",
+"agentRemoveAgyConfirm": "Remove only the agy program downloaded to this host by DSH Go. Sign-in data and chat history stay on the host. Other devices will also need to wait until it is reinstalled."
 }

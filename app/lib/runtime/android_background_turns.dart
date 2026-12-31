@@ -64,13 +64,11 @@ final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
     try {
       final sessions = await client.listSessions();
       if (!ref.mounted || !identical(mux.generation, expected) || !identical(touched, changes)) return;
+      // This is a full list, so a missing session is gone. Keep newer live
+      // events received while this read was in flight, including new sessions.
+      running.retainAll(changes);
       for (final session in sessions) {
-        if (changes.contains(session.sessionId)) continue;
-        if (session.running) {
-          running.add(session.sessionId);
-        } else {
-          running.remove(session.sessionId);
-        }
+        if (session.running && !changes.contains(session.sessionId)) running.add(session.sessionId);
       }
       publish();
     } on DshException {
@@ -110,11 +108,12 @@ final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
     if (!receipt.provenance.current) return;
     syncGeneration();
     final (id, active) = switch (receipt.event) {
+      SessionAddedEvent(:final summary) => (summary.sessionId, summary.running),
       SessionStatusEvent(:final sessionId, :final running) => (sessionId, running),
       SessionRemovedEvent(:final sessionId) => (sessionId, false),
       _ => (null, false),
     };
-    if (id == null) return;
+    if (id == null || id.isEmpty) return;
     touched?.add(id);
     if (active) {
       running.add(id);

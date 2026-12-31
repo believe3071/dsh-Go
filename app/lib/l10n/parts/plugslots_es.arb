@@ -22,6 +22,8 @@
   "plugslotsAllow": "Permitir",
   "plugslotsNoResponse": "{plugin} no respondió",
   "plugslotsFailed": "{plugin} tuvo un problema",
+  "plugslotsNewCommandTitle": "¿Ejecutar este comando en un chat nuevo?",
+  "plugslotsNewCommandRun": "Crear y ejecutar",
   "plugslotsNeedsChat": "Abre un chat primero",
   "plugslotsFromPlugin": "De {plugin}",
   "plugslotsPanelOffline": "No se puede conectar con el plugin",
@@ -88,5 +90,6 @@
   "plugslotsPlaceElsewhere": "Otra ubicación",
   "plugslotsPlaceUnknown": "Su interfaz web",
   "plugslotsChatEntry": "Plugins",
-  "plugslotsChatWebFrom": "Plugins web · {names}"
+  "plugslotsChatWebFrom": "Plugins web · {names}",
+  "plugslotsDraftPreserved": "Se conservó el borrador actual sin reemplazarlo."
 }

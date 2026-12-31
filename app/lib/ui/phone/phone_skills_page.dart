@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../phone/phone_channel.dart';
+import '../../phone/phone_skill_skip.dart';
+import '../../runtime/runtime_state.dart' show localRuntimeLogsProvider;
 import '../../state/phone_skills_state.dart';
 import '../../state/phone_state.dart' show phoneChannelProvider;
 import '../../state/sessions_state.dart';
@@ -158,7 +160,16 @@ class _PhoneSkillsPageState extends ConsumerState<PhoneSkillsPage> {
     final hidden = ref.watch(hiddenSkillDraftsProvider);
     final drafts = [...data.drafts.where((d) => !hidden.contains(d.id))]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    if (drafts.isEmpty) return [PageFootnote(context.l10n.phoneSkillsDraftsEmpty)];
+    if (drafts.isEmpty) {
+      final l10n = context.l10n;
+      final reason = data.learn && data.drafts.isEmpty
+          ? ref.watch(localRuntimeLogsProvider.select((lines) => recentPhoneSkillSkip(lines, l10n)))
+          : null;
+      return [
+        PageFootnote(l10n.phoneSkillsDraftsEmpty),
+        if (reason != null) PageFootnote('${l10n.phoneSkillsRecentSkip}\n$reason'),
+      ];
+    }
     return [
       for (final (i, draft) in drafts.indexed) ...[
         if (i > 0) const SizedBox(height: 12),

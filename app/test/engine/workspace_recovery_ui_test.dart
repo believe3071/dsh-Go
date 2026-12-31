@@ -155,6 +155,7 @@ void main() {
       reason: 'installed local runtime must expose index rescue without DSH RPC',
     );
     await tester.ensureVisible(find.byKey(_tile));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(_tile));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
@@ -315,6 +316,7 @@ void main() {
     await confirm(tester);
     expect(f.native, hasLength(1));
     await tester.ensureVisible(find.byKey(_tile));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(_tile));
     await tester.pump();
     expect(find.byType(AlertDialog), findsNothing);

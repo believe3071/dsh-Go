@@ -26,5 +26,24 @@
   "fileSharingUnavailable": "このバージョンではUbuntuフォルダ共有に対応していません。アプリを更新してください。",
   "fileSharingSaveFailed": "共有設定の保存に失敗しました。しばらくしてから再試行してください。",
   "fileSharingErrorLocked": "ルートメンテナンスモードが有効です。先にメンテナンスモードをオフにしてからエンジンを起動してください。",
-  "fileSharingErrorFailed": "処理が完了しませんでした。エンジン状態とログを確認してください。"
+  "fileSharingErrorFailed": "処理が完了しませんでした。エンジン状態とログを確認してください。",
+  "fileSharingBackupTitle": "ホームディレクトリのバックアップ",
+  "fileSharingBackupHint": "隠しファイルを含む /root のファイルを ZIP に保存します。",
+  "fileSharingBackupBody": "ZIP は暗号化されず、会話、鍵、ログイン情報が含まれる場合があります。信頼できる場所に保存し、共有しないでください。\n\nシンボリックリンクと特殊ファイルは除外されます。保存が終わるまでメンテナンスモードのままにして、ファイルを編集しないでください。",
+  "fileSharingBackupSaved": "{files} ファイルを保存し、{skipped} 件をスキップしました。",
+  "fileSharingBackupFailed": "バックアップが完了しませんでした。メンテナンスモードと空き容量を確認し、不完全な ZIP を削除して再試行してください。",
+  "fileSharingBackupDestination": "DSH Go の共有フォルダ以外を選んでください。",
+  "fileSharingBackupUnavailable": "保存先を選択できません。メンテナンスモードを確認するか、ファイルマネージャーで手動コピーしてください。",
+  "@fileSharingBackupSaved": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "fileSharingBackupDshOnly": "/root/.dsh のみバックアップ",
+  "fileSharingBackupDshOnlyHint": "この中の読み取れる会話、履歴キャッシュ、設定を保存します。ワークスペースなど、他のフォルダは含みません。"
 }

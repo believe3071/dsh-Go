@@ -537,7 +537,10 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
           FeatureMessage(
             icon: AppIcons.error,
             title: l10n.agentLoginFailed,
-            body: error,
+            body: switch (AgentCliProblem.detect(_id, error)) {
+              null => error,
+              final issue => '${issue.hint(l10n)}\n$error',
+            },
             action: (l10n.commonRetry, () => unawaited(_check())),
           )
         else
@@ -867,6 +870,7 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
               ),
             ],
           ),
+          if (AgentCliProblem.detect(_id, _tail.join('\n')) case final issue?) FeatureNote(issue.hint(l10n)),
           if (_tail.isNotEmpty) _TailBlock(lines: _tail),
           actions([
             TextButton(onPressed: () => setState(() => _flow = _Flow.none), child: Text(l10n.commonClose)),

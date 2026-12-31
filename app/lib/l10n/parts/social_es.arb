@@ -117,6 +117,7 @@
   "porchFailOuting": "Aún no ha regresado",
   "porchFailNeighborGone": "Está en inmersión; no se puede encontrar su casa por ahora",
   "porchFailNoModel": "Configura primero un modelo en Ajustes para que pueda salir",
+  "porchFailModelRequest": "Falló la solicitud al modelo. Inténtalo de nuevo o elige otro modelo.",
   "porchFailRateLimited": "Demasiados intentos; descansa un momento",
   "porchFailVisit": "Dio media vuelta a mitad de camino; inténtalo un poco más tarde",
   "porchFailDraft": "No pudo terminarla esta vez. Inténtalo de nuevo o elige otro modelo",

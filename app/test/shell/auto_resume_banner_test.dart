@@ -117,6 +117,19 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  test('closing the host before its first handshake leaves no recovery to show', () async {
+    final container = ProviderContainer(
+      overrides: [activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(fakeHost(client)))],
+    );
+    addTearDown(container.dispose);
+    final recovery = container.listen(sessionAutoResumeProvider, (_, _) {});
+    await pumpEventQueue();
+    await client.close();
+    await pumpEventQueue();
+    expect(recovery.read().requireValue, isNull);
+    expect(carrier.link, isNull);
+  });
+
   test('follows the connection\'s link rather than dialing one', () async {
     final container = ProviderContainer(
       overrides: [activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(fakeHost(client)))],

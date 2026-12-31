@@ -40,6 +40,8 @@
     }
   },
   "voiceSettingsFailed": "没能读取语音设置，请重试",
+  "voiceHoldEmptyField": "长按空输入框说话",
+  "voiceHoldEmptyFieldHint": "关闭后，长按空输入框可粘贴文字，仍可按住麦克风说话。",
   "voiceModeSection": "识别方式",
   "voiceModelSection": "语音模型",
   "voiceModelFooter": "下载后在手机上识别中文、英文、粤语、日语和韩语，录音不出手机。",
@@ -106,7 +108,7 @@
     }
   },
   "voiceModelDeleteTitle": "删除语音模型？",
-  "voiceModelDeleteBody": "删除后语音输入改用系统识别，需要时可以重新下载。",
+  "voiceModelDeleteBody": "删除模型也会停用本机的语音输入插件包，依赖它的其他识别插件将暂停工作。重新下载模型会再次启用该插件包。",
   "voiceModelDeleteFailed": "没能删除语音模型，请重试",
   "voiceModelDeleteStopping": "下载还在停止，请稍后再删",
   "voiceModelStartedToast": "语音模型开始下载 · 约 {size}",
@@ -151,5 +153,19 @@
   "voiceCloudSection": "云端识别服务",
   "voiceCloudFooter": "录音会发给这个服务识别。Key 只存在这台手机上。",
   "voiceCloudBaseHelper": "填到 /v1 为止，App 会请求 …/audio/transcriptions",
-  "voiceCloudModelHelper": "例如 whisper-1、FunAudioLLM/SenseVoiceSmall"
+  "voiceCloudModelHelper": "例如 whisper-1、FunAudioLLM/SenseVoiceSmall",
+  "voiceSlideCancel": "上滑取消",
+  "voiceSendOnRelease": "松手发送语音转写",
+  "voiceSendOnReleaseHint": "空白草稿按住说话，松手后自动发送识别结果。上滑取消。",
+  "voiceErrorRecognizerUnresponsive": "系统语音识别没有响应，请重试或更换识别方式",
+  "voiceMicCheck": "麦克风自检",
+  "voiceMicCheckHint": "请说话 2 秒。只在本机检测信号，不识别、保存或上传录音。",
+  "voiceMicCheckSpeak": "正在检测，请说话",
+  "voiceMicCheckBusy": "麦克风正在使用，请空闲后再试",
+  "voiceMicCheckEmpty": "录音已开启，但没有收到音频数据",
+  "voiceMicCheckSilent": "采样值全为零，请检查系统麦克风开关后重试",
+  "voiceMicCheckSignal": "检测到音频信号",
+  "voiceOfflineDictation": "输入框离线听写",
+  "voiceOfflineDictationHint": "使用下方的流式识别模型，录音留在手机上。文字只填入草稿，通话仍用所选识别方式。",
+  "voiceOfflineUnavailable": "离线听写不可用。请在语音设置的实时字幕里检查流式识别模型。"
 }

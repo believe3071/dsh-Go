@@ -201,6 +201,23 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('turning off playback keeps the chosen picture available for preview and re-enabling', (tester) async {
+      final image = (await tester.runAsync(() => _photo(dir)))!;
+      await pump(tester, stored: CustomLaunch(kind: LaunchMediaKind.image, path: image, width: 540, height: 960));
+      final switchTile = find.byKey(const ValueKey('launch-play-on-startup'));
+      await tester.ensureVisible(switchTile);
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      final before = prefs.getString(CustomLaunch.prefsKey);
+      for (final enabled in [false, true]) {
+        await tester.tap(switchTile);
+        await tester.pumpAndSettle();
+        expect(prefs.getBool('launch_play_on_startup'), enabled);
+        expect(prefs.getString(CustomLaunch.prefsKey), before);
+        expect(find.text('预览'), findsOneWidget);
+      }
+    });
+
     testWidgets('fit and background are stored as they are picked', (tester) async {
       final handle = tester.ensureSemantics();
       final path = (await tester.runAsync(() => _photo(dir)))!;

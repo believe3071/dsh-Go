@@ -68,5 +68,6 @@
   "accessFinishFailed": "設定を完了できませんでした",
   "accessVoiceDownload": "音声モデル（約 {size} MB）はエンジン準備完了後にダウンロードを開始します。進行状況は「設定 › 一般 › 音声入力」で確認できます。",
   "accessPageTitle": "システム権限",
-  "accessPageSubtitle": "各機能に必要なシステム権限"
+  "accessPageSubtitle": "各機能に必要なシステム権限",
+  "accessRestrictedXiaomi": "HyperOS 4 はアプリ情報の ⋮ で制限付き設定を許可します。HyperOS 3 は「権限の管理 → ⋮」で権限の取得を許可します。旧 MIUI は図をご覧ください。"
 }

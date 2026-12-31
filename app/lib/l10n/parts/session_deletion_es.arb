@@ -12,7 +12,7 @@
   "shellChatsDeleted": "{count, plural, one{1 chat eliminado permanentemente} other{{count} chats eliminados permanentemente}}",
   "shellDeletePartial": "{deleted, plural, one{1 chat eliminado} other{{deleted} chats eliminados}}; {failed, plural, one{1 con error} other{{failed} con error}}",
   "shellDeleteRunning": "Detén primero las tareas en curso (activas y programadas).",
-  "shellDeleteRelated": "Bloqueado por el host: este chat aún tiene tareas programadas.",
+  "shellDeleteRelated": "Revisa las tareas programadas vinculadas y actualiza la lista. Los chats de subagentes solo se pueden eliminar junto con el chat principal.",
   "shellDeleteWriterHeld": "Otro proceso está usando este chat. Ciérralo allí y reintenta.",
   "shellDeleteNotFound": "Este chat ya no está en el host. Actualiza la lista.",
   "shellDeleteConnectionLost": "Se perdió la conexión; eliminación sin confirmar. Actualiza la lista de chats.",
@@ -20,5 +20,11 @@
   "shellDeleteInventoryChanged": "La lista de chats cambió. Actualiza y vuelve a seleccionar.",
   "shellDeleteProtocolError": "Eliminación sin confirmar. Actualiza la lista de chats para comprobar.",
   "shellDeleteNotAttempted": "Aún no se eliminó. Revisa la lista de chats y reintenta.",
-  "shellDeleteFailed": "El host no confirmó la eliminación. Actualiza antes de reintentar."
+  "shellDeleteFailed": "El host no confirmó la eliminación. Actualiza antes de reintentar.",
+  "shellDeleteStorageFull": "El almacenamiento del host está lleno. Libera espacio y actualiza la lista de chats para comprobar si se eliminó el chat.",
+  "shellDeleteStorageDenied": "El almacenamiento del host es de solo lectura o se denegó el acceso. Revisa los permisos de escritura y actualiza la lista de chats para comprobar el resultado.",
+  "shellDeleteOtherVersions": "Eliminar también las demás versiones de los mismos grupos",
+  "shellDeleteSchedule": "Elimina primero las tareas programadas vinculadas y vuelve a intentarlo.",
+  "shellDeleteSubagent": "Este chat de un subagente se elimina junto con el chat principal.",
+  "shellDeleteGoal": "Este chat o un subagente aún tiene un objetivo activo. Finalízalo y vuelve a intentarlo."
 }

@@ -55,6 +55,10 @@
   "desktopJoinFailed": "参加できませんでした。リンクの期限が切れている可能性があります",
   "desktopHiveRooms": "ルーム",
   "desktopHiveActivity": "アクティビティ",
+  "desktopDshNotFound": "接続先のパソコンに dsh コマンドが見つかりません。接続先のターミナルで dsh --version を実行し、dsh がインストールされ、PATH が通っていることを確認してから、もう一度お試しください。",
+  "desktopDshStartCancelled": "DSH の起動がキャンセルされました。もう一度起動できます。",
+  "desktopDshNotResponding": "DSH は実行中ですが応答がありません。しばらくしてから再試行するか、接続先のパソコンで DSH のログを確認してください。",
+  "desktopDshNpmMissing": "このパソコンに npm が見つかりません。npm を含む Node.js をインストールし、このパソコンの DSH Go を再起動してからもう一度お試しください。",
   "desktopDshRunning": "稼働中",
   "desktopDshFound": "検出済み",
   "desktopNeedsPart": "コンポーネントが1つ不足しています",
@@ -191,5 +195,6 @@
   "desktopSshHiveUnverified": "フィンガープリント未確認",
   "desktopPairScopeLanOnly": "LAN 専用 QR · 右側で「セルフホストリレー」または「DSH Remote」を有効にすると外出先からも接続可能",
   "desktopPairScopeRelay": "セルフホストリレー付き · 外出先からの接続に対応",
-  "desktopPairScopeLanWithRemote": "QR は LAN 専用 · DSH Remote 経由で外出先からも接続可能"
+  "desktopPairScopeLanWithRemote": "QR は LAN 専用 · DSH Remote 経由で外出先からも接続可能",
+  "desktopNextIntro": "DSH NEXT の設定でブラウザアクセスを有効にし、ローカルのログインリンクをコピーして、下の貼り付けボタンでアドレスとトークンを入力します。LAN アクセスは不要です。"
 }

@@ -11,6 +11,7 @@
   "channelTransportGateway": "Gateway",
   "channelTransportGatewayLong": "Local gateway (recommended)",
   "channelTransportDirect": "Direct",
+  "channelGatewayUrlInvalid": "Enter an HTTPS URL. The local gateway also accepts HTTP on localhost and private network IPs. Omit credentials, query parameters and keys.",
   "channelTransportGatewayHint": "Goes through the host's local gateway: translates between protocols, switches without a restart, can fail over",
   "channelTransportDirectHint": "Writes the address and key into the agent's own config; only agents that speak its protocol, and a switch needs a restart",
   "channelTranslated": "Translated",
@@ -51,6 +52,14 @@
   "@channelSwitchedHot": {"placeholders": {"name": {"type": "String"}}},
   "channelSwitchedNewChats": "Switched to {name} for new chats",
   "@channelSwitchedNewChats": {"placeholders": {"name": {"type": "String"}}},
+  "channelCodexWindow": "Codex input limit (tokens)",
+  "channelCodexWindowHint": "Pick a custom model and enter the input limit confirmed by your provider. Leave it blank for automatic detection. Restart the chat to apply.",
+  "channelCodexWindowInvalid": "Enter a positive whole number or leave blank for automatic detection.",
+  "channelCodexWindowRaw": "Check DSH_GO_CODEX_MODEL_WINDOWS in Extra environment below. Its value must be a JSON object.",
+  "channelCatalogRestartTitle": "Gateway switched, context limit pending",
+  "channelCatalogRestartBody": "New gateway requests now use “{name}”. Running Codex chats still use the context limit from startup. Restart to reload the model catalog and keep your history and working folder.",
+  "@channelCatalogRestartBody": {"placeholders": {"name": {"type": "String"}}},
+  "channelCatalogRestartHint": "Gateway switched. Restart Codex chats to update the context limit.",
   "channelRestartTitle": "Running sessions are still on the old route",
   "channelRestartBody": "{agent} has sessions running. Restart them now to move them to “{name}”, keeping their history and folder, or leave the switch to new chats.",
   "@channelRestartBody": {"placeholders": {"agent": {"type": "String"}, "name": {"type": "String"}}},
@@ -111,5 +120,9 @@
   "channelPairAdd": "Add",
   "channelPairValue": "value",
   "channelUsers": "Use for these agents",
-  "channelUsersNote": "New chats of the agents switched on run on this channel; through the gateway, agents of another protocol can use it too."
+  "channelUsersNote": "New chats of the agents switched on run on this channel; through the gateway, agents of another protocol can use it too.",
+  "channelModelDeclared": "Service declaration",
+  "channelModelTools": "Tool calls supported",
+  "channelModelNoTools": "Tool calls unsupported",
+  "channelModelOutputType": "Output type"
 }

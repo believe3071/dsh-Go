@@ -321,6 +321,9 @@
   "featuresScheduleRule": "Regla",
   "featuresScheduleLinkedChat": "Chat vinculado",
   "featuresScheduleChatDeleted": "Chat eliminado",
+  "featuresScheduleChatFirstRun": "El primer uso crea un chat",
+  "featuresScheduleChatEachRun": "Cada ejecución abre un chat nuevo",
+  "featuresScheduleMuteChatHint": "Afecta a todas las tareas del chat. Los avisos de aprobaciones y preguntas mantienen su configuración.",
   "featuresScheduleEdit": "Editar automatización",
   "featuresScheduleRunNow": "Ejecutar ahora",
   "featuresScheduleHistory": "Historial de ejecuciones",
@@ -374,5 +377,14 @@
   "featuresPresetUpdateRequest": "Actualiza el preajuste de agente \"{name}\" ({id}): escribe estos dos archivos textualmente en el espacio de trabajo. Usa plugin_manager para eliminar el paquete `{replacing}` y luego usa install_bundle para instalar el directorio `{directory}`. Haz solo esto.\n\n",
   "featuresZoneThisPhone": "{city} · Este dispositivo",
   "featuresPermissionResetHint": "El permiso por defecto para nuevos chats ya no es válido",
-  "featuresPermissionResetDefault": "Restablecer valor por defecto"
+  "featuresPermissionResetDefault": "Restablecer valor por defecto",
+  "featuresSkillImport": "Importar habilidades",
+  "featuresSkillImportHint": "Elige un archivo SKILL.md con el campo name o un perfil .dshgo que contenga habilidades.",
+  "featuresSkillRead": "Ver SKILL.md",
+  "featuresSkillsRefresh": "Actualizar habilidades",
+  "featuresHostDefault": "Predeterminado del host",
+  "featuresPresetSetHostDefault": "Usar como predeterminado del host",
+  "featuresPresetHostOnlyHint": "Este ajuste es para un modo específico. Aunque sea el predeterminado del host, los chats normales nuevos usarán el primero de su propia lista.",
+  "featuresPresetHostDefaultSet": "Se actualizó el ajuste predeterminado del host",
+  "featuresSchedulesRefresh": "Actualizar automatizaciones"
 }

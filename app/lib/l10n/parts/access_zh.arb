@@ -135,5 +135,6 @@
     }
   },
   "accessPageTitle": "系统权限",
-  "accessPageSubtitle": "各项功能用到的系统权限"
+  "accessPageSubtitle": "各项功能用到的系统权限",
+  "accessRestrictedXiaomi": "HyperOS 4 在应用信息的 ⋮ 里允许受限制的设置，HyperOS 3 在「权限管理 → ⋮」里允许应用获取权限。旧版 MIUI 请点「看图示」。"
 }

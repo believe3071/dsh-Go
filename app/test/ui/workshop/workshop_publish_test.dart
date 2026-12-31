@@ -15,6 +15,7 @@ import 'package:dsh_app/state/workshop_publish_sources.dart';
 import 'package:dsh_app/state/workshop_publish_state.dart';
 import 'package:dsh_app/themes/theme_pack.dart';
 import 'package:dsh_app/ui/workshop/workshop_auto_cover.dart';
+import 'package:dsh_app/ui/workshop/workshop_mine_text.dart' show workshopStamp;
 import 'package:dsh_app/ui/workshop/workshop_publish_page.dart';
 import 'package:dsh_app/ui/workshop/workshop_publish_preview.dart';
 import 'package:dsh_app/ui/workshop/workshop_publish_text.dart';
@@ -444,12 +445,16 @@ void main() {
       final first = world.client.creates.single.requestId;
 
       // The app is opened again: same phone record, new controllers.
+      final startedAt = world.preferences.pending.values.single.startedAt!;
       await tester.pumpWidget(const SizedBox.shrink());
       world.client.creating = null;
       await _open(tester, world);
 
       expect(find.text('有一份投稿还没结束'), findsOneWidget);
       expect(find.text('小猫'), findsOneWidget);
+      expect(find.text('本机开始时间'), findsOneWidget);
+      expect(find.text(workshopStamp(startedAt)), findsOneWidget);
+      expect(find.textContaining('暂时无法判断工坊是否已收到'), findsOneWidget);
       expect(find.text('选一个要投稿的'), findsNothing);
       expect(find.text('下一步'), findsNothing);
       expect(world.client.creates, hasLength(1), reason: 'restoring sends nothing');
@@ -458,6 +463,7 @@ void main() {
       await _settle(tester);
       expect(world.client.creates, hasLength(2));
       expect(world.client.creates.last.requestId, first);
+      expect(_publish(tester).pendingStartedAt, isNull);
       expect(find.text('已交给工坊，等待审核'), findsOneWidget);
     });
   });
@@ -739,6 +745,29 @@ void main() {
       await _settle(tester);
       expect(find.text('已交给工坊，等待审核'), findsOneWidget);
     });
+
+    for (final unknown in [false, true]) {
+      testWidgets('server capacity explains the next step without losing the submission (unknown: $unknown)', (
+        tester,
+      ) async {
+        final world = _World();
+        world.client.creating = (_) async =>
+            throw WorkshopException('workshop_capacity', status: 503, resultUnknown: unknown);
+        await _open(tester, world);
+        await _toReview(tester);
+        await tester.tap(find.widgetWithText(FilledButton, '投稿'));
+        await _settle(tester);
+        expect(find.textContaining('工坊服务器容量已满'), findsOneWidget);
+        expect(find.textContaining('工坊暂未响应'), findsNothing);
+        expect(find.text('不确定有没有交上去'), unknown ? findsOneWidget : findsNothing);
+        final first = world.client.creates.single.requestId;
+        world.client.creating = null;
+        await tester.tap(find.widgetWithText(FilledButton, unknown ? '查看结果' : '继续投稿'));
+        await _settle(tester);
+        expect(world.client.creates.map((call) => call.requestId), [first, first]);
+        expect(find.text('已交给工坊，等待审核'), findsOneWidget);
+      });
+    }
 
     testWidgets('an unknown result is called unknown and only the same request can be asked again', (tester) async {
       final world = _World();

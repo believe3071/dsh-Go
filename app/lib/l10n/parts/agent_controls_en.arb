@@ -1,4 +1,6 @@
 {
+  "agentForkSession": "Fork session",
+  "agentForkCreated": "The fork is in session history.",
   "agentControlModel": "Model",
   "agentControlMode": "Permissions",
   "agentControlModeSemantics": "Permissions: {mode}",
@@ -62,8 +64,19 @@
   "agentContextFree": "Free space",
   "agentContextDeferred": "{name} (loaded on demand)",
   "agentModelDefault": "Default model",
+  "agentModelsRefresh": "Refresh available models",
+  "agentModelsRefreshed": "Loaded the models reported by this session",
+  "agentModelsRefreshFailed": "Couldn’t refresh models. The previous list is still available.",
+  "agentModelsRefreshEmpty": "This session returned no model choices.",
+  "agentModelStartEmpty": "Start an empty session and load models",
+  "agentModelStartHint": "Choose a model and thinking level offered by the host before your first message. Starting the session won’t send your draft or attachments.",
   "agentModelLater": "Once you've had a chat with {name}, its models and thinking levels show here. Until then, new chats use its own defaults.",
   "agentModelOwn": "{name} offers no models to pick here; it uses its own settings.",
+  "agentPiChannelModels": "Pi currently lists only DSH Go channel models. To use native Pi models, check the Pi sign-in and API key settings on the host.",
+  "agentDshAcpModels": "This chat uses the host’s DSH acp profile. The web model settings usually change only the web profile, so the available models may differ.",
+  "agentAgyGatewayModels": "Antigravity’s ACP server provides the available models and thinking levels. Switching gateways does not add channel models automatically. If models are missing, check the ACP gateway settings on the host and reopen the session.",
   "agentImagesUnsupported": "This chat with {name} can't take pictures",
-  "agentImagesTooLarge": "Too many large pictures to send at once. Try fewer."
+  "agentImagesTooLarge": "Too many large pictures to send at once. Try fewer.",
+  "agentGatewayFallback": "Gateway model when there’s no match",
+  "agentPiNoLevels": "Pi reported no thinking levels for this channel model. Check the model’s reasoning settings in Pi’s models.json on the host."
 }

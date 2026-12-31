@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/phone/android_shell_channel.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/state/plugins_state.dart' show localSafeModeProvider;
@@ -64,7 +65,10 @@ Future<ShellNative> _pump(
     goldenApp(
       home: const AndroidShellPage(),
       brightness: Brightness.light,
-      overrides: [phoneProvider.overrideWith(() => _Phone(enabled: phoneEnabled)), ...overrides],
+      overrides: [
+        phoneProvider.overrideWith(() => _Phone(enabled: phoneEnabled)),
+        ...overrides,
+      ],
     ),
   );
   await settlePhone(tester);
@@ -225,6 +229,91 @@ void main() {
     expect(native.callsOf('configureAndroidShell'), hasLength(4));
   });
 
+  testWidgets('an enable confirmation cannot follow a channel change during resume', (tester) async {
+    final native = await _pump(tester);
+    await _tap(tester, 'android-shell-enable');
+    native.status = shellStatus(backend: 'adb');
+    await leaveAndResume(tester);
+    await _tap(tester, 'risk-confirm');
+    expect(native.callsOf('configureAndroidShell'), isEmpty);
+    expect(_switch(tester).value, isFalse);
+  });
+
+  testWidgets('a pairing dialog cannot submit to a newly selected channel', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(backend: 'adb')),
+    );
+    await _tap(tester, 'android-shell-pair');
+    await tester.enterText(find.byKey(const ValueKey('android-shell-pair-code')), '654321');
+    await tester.enterText(find.byKey(const ValueKey('android-shell-pair-port')), '37111');
+    native.status = shellStatus();
+    await leaveAndResume(tester);
+    await _tap(tester, 'android-shell-adb-submit');
+    expect(native.callsOf('androidShellPair'), isEmpty);
+    expect(native.callsOf('androidShellConnect'), isEmpty);
+  });
+
+  testWidgets('returning to a disabled channel cancels the open connection form', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(
+        status: shellStatus(enabled: true, backend: 'adb', adbPaired: true, reasonCode: 'notConnected'),
+      ),
+    );
+    await _tap(tester, 'android-shell-connect');
+    native.status = shellStatus(backend: 'adb', adbPaired: true);
+    await leaveAndResume(tester);
+    await _tap(tester, 'android-shell-adb-submit');
+    expect(native.callsOf('androidShellConnect'), isEmpty);
+    expect(_switch(tester).value, isFalse);
+  });
+
+  testWidgets('a previous Shizuku connection failure cannot turn into a port error after resume', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected')),
+    );
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'connectFailed'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorServiceConnectFailed), findsOneWidget);
+    native.status = shellStatus(enabled: true, backend: 'adb', adbPaired: true, reasonCode: 'notConnected');
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorConnectFailed), findsNothing);
+    expect(find.byKey(const ValueKey('android-shell-operation-error')), findsNothing);
+    expect(native.callsOf('androidShellConnect'), hasLength(1));
+  });
+
+  testWidgets('a confirmed connection clears a prior connection probe failure', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected')),
+    );
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'identityChanged'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorIdentityChanged), findsOneWidget);
+    native.status = shellStatus(enabled: true, ready: true, shizukuGranted: true, uid: 2000, reasonCode: null);
+    await leaveAndResume(tester);
+    expect(find.byKey(const ValueKey('android-shell-operation-error')), findsNothing);
+    expect(native.callsOf('androidShellConnect'), hasLength(1));
+  });
+
+  testWidgets('a rejected shell protocol explains the version mismatch until a confirmed connection', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected')),
+    );
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'protocolMismatch'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorProtocolMismatch), findsOneWidget);
+    expect(find.text(appL10n.androidShellErrorIdentityChanged), findsNothing);
+    native.status = shellStatus(enabled: true, ready: true, shizukuGranted: true, uid: 2000, reasonCode: null);
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorProtocolMismatch), findsNothing);
+    expect(native.callsOf('androidShellConnect'), hasLength(1));
+    expect(native.callsOf('androidShellRequestPermission'), isEmpty);
+  });
+
   testWidgets('dismissing enable does not configure or grant permission', (tester) async {
     final native = await _pump(tester);
     await _tap(tester, 'android-shell-enable');
@@ -233,6 +322,72 @@ void main() {
     expect(native.callsOf('configureAndroidShell'), isEmpty);
     expect(native.callsOf('androidShellRequestPermission'), isEmpty);
     expect(_switch(tester).value, isFalse);
+  });
+
+  testWidgets('a failed permission dispatch is distinct from a pending grant and can be retried', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, reasonCode: 'permissionRequired')),
+    );
+    native.replies['androidShellRequestPermission'] = false;
+    await _tap(tester, 'android-shell-authorize');
+    expect(find.text(appL10n.androidShellErrorShizukuRequestFailed), findsOneWidget);
+
+    native.replies['androidShellRequestPermission'] = true;
+    await _tap(tester, 'android-shell-authorize');
+    expect(find.text(appL10n.androidShellErrorShizukuRequestFailed), findsNothing);
+    expect(find.byKey(const ValueKey('android-shell-authorize')), findsOneWidget);
+    expect(native.callsOf('androidShellRequestPermission'), hasLength(2));
+    expect(native.callsOf('androidShellConnect'), isEmpty);
+  });
+
+  testWidgets('a failed Shizuku permission request cannot follow a switch to direct ADB', (tester) async {
+    final stopped = shellStatus(enabled: true, reasonCode: 'shizukuStopped')
+      ..['shizuku'] = {'installed': true, 'running': false, 'granted': false};
+    final native = await _pump(tester, native: ShellNative(status: stopped));
+    native.replies['androidShellRequestPermission'] = false;
+    await _tap(tester, 'android-shell-authorize');
+    expect(find.text(appL10n.androidShellErrorShizukuRequestFailed), findsOneWidget);
+
+    native.status = shellStatus(enabled: true, backend: 'adb', adbPaired: true, reasonCode: 'notConnected');
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorShizukuRequestFailed), findsNothing);
+    expect(native.callsOf('androidShellRequestPermission'), hasLength(1));
+    expect(native.callsOf('androidShellConnect'), isEmpty);
+  });
+
+  testWidgets('a direct ADB pairing error stays with its own channel', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(
+        status: shellStatus(enabled: true, backend: 'adb', reasonCode: 'adbNotPaired'),
+      ),
+    );
+    native.replies['androidShellStartPairing'] = {'ok': false, 'errorCode': 'connectFailed'};
+    await _tap(tester, 'android-shell-start-pairing');
+    expect(find.text(appL10n.androidShellErrorConnectFailed), findsOneWidget);
+
+    native.status = shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected');
+    await leaveAndResume(tester);
+    expect(find.byKey(const ValueKey('android-shell-operation-error')), findsNothing);
+    expect(native.callsOf('androidShellStartPairing'), hasLength(1));
+    expect(native.callsOf('androidShellConnect'), isEmpty);
+  });
+
+  testWidgets('a later Shizuku grant clears the old permission warning without connecting', (tester) async {
+    final stopped = shellStatus(enabled: true, reasonCode: 'shizukuStopped')
+      ..['shizuku'] = {'installed': true, 'running': false, 'granted': false};
+    final native = await _pump(tester, native: ShellNative(status: stopped));
+    native.replies['androidShellRequestPermission'] = false;
+    await _tap(tester, 'android-shell-authorize');
+    expect(find.byKey(const ValueKey('android-shell-operation-error')), findsOneWidget);
+
+    native.status = shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected');
+    await leaveAndResume(tester);
+    expect(find.byKey(const ValueKey('android-shell-operation-error')), findsNothing);
+    expect(find.byKey(const ValueKey('android-shell-connect-shizuku')), findsOneWidget);
+    expect(native.callsOf('androidShellRequestPermission'), hasLength(1));
+    expect(native.callsOf('androidShellConnect'), isEmpty);
   });
 
   testWidgets('Shizuku connect is explicit and does not use display methods', (tester) async {
@@ -248,6 +403,92 @@ void main() {
     expect(native.callsOf('requestShizukuPermission'), isEmpty);
   });
 
+  testWidgets('a failed Shizuku connection does not ask for a wireless debugging port', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected')),
+    );
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'connectFailed'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorServiceConnectFailed), findsOneWidget);
+    expect(find.text(appL10n.androidShellErrorConnectFailed), findsNothing);
+
+    native.status = shellStatus(enabled: true, ready: true, shizukuGranted: true, uid: 2000, reasonCode: null);
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorServiceConnectFailed), findsNothing);
+    expect(native.callsOf('androidShellConnect'), hasLength(1));
+  });
+
+  testWidgets('a Shizuku service timeout is distinct from command execution and clears on recovery', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'shizukuBindTimeout')),
+    );
+    expect(find.text(appL10n.androidShellErrorShizukuBindTimeout), findsOneWidget);
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'shizukuBindTimeout'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorShizukuBindTimeout), findsOneWidget);
+    expect(find.text(appL10n.androidShellErrorTimeout), findsNothing);
+    expect(find.text(appL10n.androidShellErrorConnectFailed), findsNothing);
+    expect(find.text(appL10n.androidShellErrorNotConnected), findsNothing);
+    native.status = shellStatus(enabled: true, ready: true, shizukuGranted: true, uid: 2000, reasonCode: null);
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorShizukuBindTimeout), findsNothing);
+    expect(find.text(appL10n.androidShellReady), findsOneWidget);
+    expect(native.callsOf('androidShellConnect'), hasLength(1));
+    expect(native.callsOf('androidShellRequestPermission'), isEmpty);
+  });
+
+  testWidgets('pending Shizuku cleanup is reported once, including after reopening settings', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'cleanupFailed')),
+    );
+    expect(find.text(appL10n.androidShellErrorShizukuCleanup), findsOneWidget);
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'cleanupFailed'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorShizukuCleanup), findsOneWidget);
+    expect(find.text(appL10n.androidShellErrorCleanupFailed), findsNothing);
+    await openPhoneFold(tester, 'android-shell-details');
+    expect(find.text(appL10n.androidShellErrorCode('cleanupFailed')), findsOneWidget);
+
+    native.status = shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected');
+    await tester.tap(find.text(appL10n.androidShellRefresh));
+    await settlePhone(tester);
+    expect(find.text(appL10n.androidShellErrorShizukuCleanup), findsNothing);
+    expect(native.callsOf('androidShellConnect'), hasLength(1));
+    expect(native.callsOf('androidShellRequestPermission'), isEmpty);
+    expect(native.callsOf('androidShellStop'), isEmpty);
+  });
+
+  testWidgets('a cleanup error returned only by connect is cleared on a confirmed ready link', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected')),
+    );
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'cleanupFailed'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorShizukuCleanup), findsOneWidget);
+    native.status = shellStatus(enabled: true, ready: true, shizukuGranted: true, uid: 2000, reasonCode: null);
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorShizukuCleanup), findsNothing);
+    expect(find.text(appL10n.androidShellReady), findsOneWidget);
+    expect(
+      androidShellErrorText(appL10n, 'cleanupFailed', backend: AndroidShellBackend.adb),
+      appL10n.androidShellErrorCleanupFailed,
+    );
+  });
+
+  testWidgets('ADB connection failures still explain the wireless debugging port', (tester) async {
+    await _pump(
+      tester,
+      native: ShellNative(
+        status: shellStatus(enabled: true, backend: 'adb', adbPaired: true, reasonCode: 'connectFailed'),
+      ),
+    );
+    expect(find.text(appL10n.androidShellErrorConnectFailed), findsOneWidget);
+  });
+
   testWidgets('pairing and connection forms separate ports and discard the code', (tester) async {
     final native = await _pump(
       tester,
@@ -257,19 +498,20 @@ void main() {
     );
     await _tap(tester, 'android-shell-pair');
     final codeField = find.byKey(const ValueKey('android-shell-pair-code'));
+    expect(find.textContaining('系统未提供配对码'), findsOneWidget);
     final codeWidget = tester.widget<TextField>(codeField);
     expect(codeWidget.obscureText, isTrue);
     expect(codeWidget.enableSuggestions, isFalse);
     expect(codeWidget.enableIMEPersonalizedLearning, isFalse);
     await tester.enterText(codeField, '654321');
-    await tester.enterText(find.byKey(const ValueKey('android-shell-pair-port')), '37111');
+    await tester.enterText(find.byKey(const ValueKey('android-shell-pair-port')), '[2001:db8::10]:37111');
     await _tap(tester, 'android-shell-adb-submit');
     expect(native.callsOf('androidShellPair').single.arguments, {'code': '654321', 'port': 37111});
     await _tap(tester, 'android-shell-connect');
     final portField = find.byKey(const ValueKey('android-shell-connect-port'));
     expect(tester.widget<TextField>(portField).controller!.text, isEmpty);
     expect(find.byKey(const ValueKey('android-shell-pair-code')), findsNothing);
-    await tester.enterText(portField, '42123');
+    await tester.enterText(portField, '192.0.2.10:42123');
     await _tap(tester, 'android-shell-adb-submit');
     expect(native.callsOf('androidShellConnect').single.arguments, {'port': 42123});
     await openPhoneFold(tester, 'android-shell-details');
@@ -406,6 +648,7 @@ void main() {
         'notConnected',
         'shizukuMissing',
         'shizukuStopped',
+        'shizukuBindTimeout',
         'permissionRequired',
         'adbNotPaired',
         'connectFailed',
@@ -416,6 +659,7 @@ void main() {
         'cancelled',
         'timeout',
         'confirmationDenied',
+        'confirmationTimeout',
         'cleanupFailed',
         'locked',
         'confirmationUnavailable',
@@ -441,7 +685,11 @@ void main() {
     });
 
     testWidgets('unlocked: a third choice, switching to it is a high-risk confirmation', (tester) async {
-      final native = await _pump(tester, native: ShellNative(status: _rootStatus()), overrides: _root(unlocked: true));
+      final native = await _pump(
+        tester,
+        native: ShellNative(status: _rootStatus()),
+        overrides: _root(unlocked: true),
+      );
       await _tap(tester, 'android-shell-backend-root');
       expect(find.text(appL10n.androidShellRootRiskTitle), findsOneWidget);
       expect(find.byKey(const ValueKey('risk-silence')), findsNothing);
@@ -454,7 +702,11 @@ void main() {
     });
 
     testWidgets('declining the notice keeps the backend', (tester) async {
-      final native = await _pump(tester, native: ShellNative(status: _rootStatus()), overrides: _root(unlocked: true));
+      final native = await _pump(
+        tester,
+        native: ShellNative(status: _rootStatus()),
+        overrides: _root(unlocked: true),
+      );
       await _tap(tester, 'android-shell-backend-root');
       await tester.tap(find.descendant(of: find.byType(SheetHeader), matching: find.byType(SheetIconButton)));
       await tester.pumpAndSettle();
@@ -464,7 +716,9 @@ void main() {
     testWidgets('a Root selection left by a removed plugin says why and switches back', (tester) async {
       final native = await _pump(
         tester,
-        native: ShellNative(status: _rootStatus(backend: 'root', available: false, reasonCode: 'rootPluginRequired')),
+        native: ShellNative(
+          status: _rootStatus(backend: 'root', available: false, reasonCode: 'rootPluginRequired'),
+        ),
       );
       expect(find.byKey(const ValueKey('android-shell-root-locked')), findsOneWidget);
       expect(find.byKey(const ValueKey('android-shell-backend-root')), findsNothing);

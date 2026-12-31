@@ -1,4 +1,7 @@
 {
+  "agentInventoryAcpNote": "Only MCP servers supplied by DSH Go are listed. Their connection status is unknown. The CLI’s own MCP servers, skills, subagents and instructions are not read.",
+  "agentInventoryUnread": "Not read",
+  "agentMcpSupplied": "Supplied",
   "agentInventoryGroup": "Extensions & instructions",
   "agentInventoryMcp": "MCP servers",
   "agentInventorySkills": "Skills & subagents",

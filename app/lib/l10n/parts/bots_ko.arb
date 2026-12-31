@@ -20,6 +20,7 @@
   "botsNestedCount": "하위 에이전트 {count}개 포함",
   "botsBackToParent": "'{title}'(으)로 돌아가기",
   "botsTeamMemberCount": "에이전트 팀, 멤버 {count}명",
+  "botsCreateChatForTeam": "채팅을 만들고 팀 설정",
   "botsAgentTeam": "에이전트 팀",
   "botsSubagentRunningCount": "서브 에이전트 {count}개, {running}개 실행 중",
   "botsSubagents": "서브 에이전트",
@@ -288,6 +289,9 @@
   "botsPetDisplayWhen": "표시 시점",
   "botsPetWhenActive": "활동 중일 때만",
   "botsPetAlways": "항상 표시",
+  "botsPetScreenshotHere": "현재 대화에 스크린샷 추가",
+  "botsPetScreenshotHereHint": "펫으로 찍은 화면을 현재 대화의 초안에 추가해요. 열린 대화가 없으면 새 초안에 넣으며 자동으로 보내지 않아요.",
+  "botsPetOverlayOpacity": "플로팅 펫 불투명도",
   "botsPetFadeIdle": "대기 중 흐리게",
   "botsPetFadeIdleHint": "일이 없을 때는 펫과 컴패니언이 살짝 흐려져 화면을 덜 가려요",
   "botsPetOverlayShows": "플로팅 창에 표시할 대상",
@@ -442,5 +446,43 @@
   "botsTeamModeTurnOff": "팀 모드 끄기",
   "botsTeamModeOffDone": "팀 모드를 껐어요. 팀원과 작업은 그대로 남아 있어요",
   "botsTeamModeFailed": "전환하지 못했어요. 다시 시도해 주세요",
-  "botsTeamModeUnsupported": "이 연결에서는 아직 팀 모드를 전환할 수 없어요"
+  "botsTeamModeUnsupported": "이 연결에서는 아직 팀 모드를 전환할 수 없어요",
+  "botsPetAnimateIdle": "대기 애니메이션 반복",
+  "botsPetAnimateIdleHint": "떠 있는 픽셀 펫이 대기 중에도 계속 움직여 배터리 사용량이 늘 수 있어요. 수면과 동작 줄이기 설정은 유지돼요.",
+  "botsPetOverlayPowerSave": "절전 모드에서는 픽셀 펫이 대신 표시됩니다. 절전 모드를 끄면 동반자가 자동으로 돌아옵니다.",
+  "botsPetOverlayTimeout": "동반자 로딩 시간이 초과되어 픽셀 펫이 표시됩니다. 다시 시도할 수 있습니다.",
+  "botsPetOverlayGraphics": "동반자를 표시할 수 없어 픽셀 펫이 대신 표시됩니다. 다시 시도하거나 시스템 WebView를 업데이트하세요.",
+  "botsPetTapAsk": "플로팅 펫을 탭하여 질문",
+  "botsPetTapAskHint": "한 번 탭하면 질문 입력창이 열리고 두 번 탭하면 대화가 열립니다.",
+  "botsPetAppShortcuts": "앱 바로가기",
+  "botsPetAppShortcutsHint": "플로팅 펫을 길게 누를 때 표시할 앱을 선택합니다.",
+  "botsPetOverlayStorageFailed": "지금은 동반자의 파일을 읽을 수 없어요.",
+  "botsPetOverlayPageFailed": "동반자 페이지를 열지 못했어요.",
+  "botsPetOverlayChannelFailed": "지금은 플로팅 창 서비스에 연결할 수 없어요.",
+  "botsPetMotionPreview": "동작 미리보기",
+  "botsPetMotionJuggling": "멀티태스킹",
+  "botsPetMotionSweeping": "청소",
+  "botsPetMotionNotification": "알림",
+  "botsPetMotionAttention": "관심 끌기",
+  "botsPetMotionError": "오류",
+  "botsPetMotionCarrying": "나르기",
+  "botsPetMotionSleeping": "잠자기",
+  "botsPetMotionWaking": "일어나기",
+  "botsPetMotionRoam": "산책",
+  "botsPetMotionDocked": "가장자리에 붙기",
+  "botsPetMotionReaction": "터치 반응",
+  "botsPetMotionDrag": "끌기",
+  "botsPetMotionFailed": "동작을 불러오지 못했습니다",
+  "botsPetAutoTuck": "대기 중 자동으로 가장자리에 숨기기",
+  "botsPetAutoTuckHint": "펫이나 컴패니언가 30초 동안 대기하면 화면 가장자리에 반쯤 숨습니다. 이 기능을 꺼도 직접 가장자리로 밀 수 있습니다.",
+  "botsBatchTooLarge": "첨부 파일의 총 크기가 호스트 한도인 {size}를 초과하여 일부 파일을 건너뛰었습니다.",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPetFollowHost": "호스트가 지정한 펫 사용",
+  "botsPetFollowHostHint": "현재 호스트의 ui.json에 지정된 펫이 설치되어 있으면 표시합니다. 직접 선택하면 이 설정이 꺼집니다. 현재 pet.id는 {id}입니다."
 }

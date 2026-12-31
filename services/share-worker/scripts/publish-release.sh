@@ -469,6 +469,10 @@ $HELPERS_EN support automatic updates and verification. You do not need to downl
 ⭐ 喜欢 DSH Go 的话，[给仓库点个 Star](https://github.com/$REPO) 支持一下 · Like DSH Go? [Star the repository](https://github.com/$REPO) — it really helps.
 
 NOTES
+APK_RUNTIME=$(jq -r '.assets.arm64.runtime // .runtime // empty' "$MANIFEST")
+if [[ -n "$APK_RUNTIME" ]]; then
+  printf 'Android arm64 内置运行时 · Bundled runtime  `%s`\n\n' "$APK_RUNTIME" >>"$TMP/gh-notes.md"
+fi
 cat "$TMP/notes.md" >>"$TMP/gh-notes.md"
 if [[ -n "$X64" ]]; then cat >>"$TMP/gh-notes.md" <<NOTES
 

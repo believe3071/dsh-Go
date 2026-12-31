@@ -24,6 +24,7 @@
   "localEnvSignInNeedsRuntime": "Requiere el entorno local",
   "localEnvSignInInstallFirst": "Instálalo para iniciar sesión",
   "engineStartReopensApp": "El motor solo puede iniciarse una vez por apertura de la app; volver a iniciarlo reabrirá la app.",
+  "engineLifecycleRetry": "No se ha sincronizado el estado de la app en primer y segundo plano. Las tareas locales podrían seguir en pausa o en ejecución. Reintentando…",
   "engineReopenFailed": "El motor necesita que se vuelva a abrir la app para iniciarse de nuevo. Ábrela manualmente.",
   "engineCapShell": "Línea de comandos",
   "engineCapShellBuiltin": "{count} comandos integrados",

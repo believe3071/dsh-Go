@@ -12,7 +12,7 @@
   "shellChatsDeleted": "{count}件のチャットを完全に削除しました",
   "shellDeletePartial": "{deleted}件を削除、{failed}件が失敗しました",
   "shellDeleteRunning": "先に実行中のタスク（アクティブな処理やスケジュールタスクを含む）を停止してください。",
-  "shellDeleteRelated": "このチャットにはスケジュールタスクが残っているため、ホストが削除をブロックしました。",
+  "shellDeleteRelated": "関連するスケジュールを確認して一覧を更新してください。サブエージェントのチャットは親チャットと一緒にのみ削除できます。",
   "shellDeleteWriterHeld": "別のプロセスがこのチャットを使用中です。そちらを閉じてから再試行してください。",
   "shellDeleteNotFound": "ホスト上にこのチャットが見つかりません。一覧を更新してください。",
   "shellDeleteConnectionLost": "接続が切れたため削除できたか確認できません。まず一覧を更新して確認してください。",
@@ -20,5 +20,11 @@
   "shellDeleteInventoryChanged": "チャット一覧が更新されました。一覧を再読み込みして選び直してください。",
   "shellDeleteProtocolError": "削除が完了したか確認できません。一覧を更新して確認してください。",
   "shellDeleteNotAttempted": "まだ削除されていません。一覧を確認してから再試行してください。",
-  "shellDeleteFailed": "ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。"
+  "shellDeleteFailed": "ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。",
+  "shellDeleteStorageFull": "ホストの空き容量が不足しています。空き容量を確保してからチャット一覧を更新し、削除結果を確認してください。",
+  "shellDeleteStorageDenied": "ホストのストレージが読み取り専用か、アクセスが拒否されました。書き込み権限を確認してからチャット一覧を更新し、削除結果を確認してください。",
+  "shellDeleteOtherVersions": "同じグループの他のバージョンも削除",
+  "shellDeleteSchedule": "関連する定期タスクを削除してから、もう一度削除してください。",
+  "shellDeleteSubagent": "これはサブエージェントの会話です。親の会話と一緒に削除されます。",
+  "shellDeleteGoal": "この会話またはサブエージェントに進行中の目標があります。目標を終了してからもう一度お試しください。"
 }

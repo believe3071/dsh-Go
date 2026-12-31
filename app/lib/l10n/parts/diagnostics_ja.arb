@@ -1,4 +1,10 @@
 {
+  "diagnosticsMemoryTitle": "アプリのメインプロセスのメモリ",
+  "diagnosticsMemoryHint": "別プロセスのエンジンと子プロセスは含まれません。共有ページはPSSでは按分、RSSでは全量を計上するため、両者は合算できません。",
+  "diagnosticsMemoryJava": "Java ヒープ",
+  "diagnosticsMemoryNative": "ネイティブヒープ",
+  "diagnosticsMemoryGraphics": "グラフィックス",
+  "diagnosticsMemoryCode": "コードとリソース",
   "automaticDiagnosticsRecover": "ローカル記録を復元",
   "automaticDiagnosticsRecoverHint": "この端末に保存済みの分析記録のみを復元します。過去の障害はスキップし、再送信は行いません。",
   "automaticDiagnosticsTitle": "自動障害分析",
@@ -44,5 +50,20 @@
   "systemImePermissions": "スマホ操作の権限設定（任意）",
   "systemImePermissionsHint": "特権チャンネルは必要に応じて設定すれば十分です。診断のためだけに有効化する必要はなく、既存の権限が今回の収集への同意になることもありません。",
   "systemImeClear": "証跡を消去して収集をキャンセル",
-  "systemImeMemory": "証跡はメモリ上にのみ保持され、再起動で消去されます（新規収集で上書き）。手動で「AIに診断を見せる」またはZIPエクスポート時のみ添付され、消去しても出力済みファイルには影響しません。"
+  "systemImeMemory": "証跡はメモリ上にのみ保持され、再起動で消去されます（新規収集で上書き）。手動で「AIに診断を見せる」またはZIPエクスポート時のみ添付され、消去しても出力済みファイルには影響しません。",
+  "diagnosticsStorageTitle": "アプリのストレージ",
+  "diagnosticsStorageApp": "アプリのサイズ",
+  "diagnosticsStorageData": "アプリのデータ",
+  "diagnosticsStorageCache": "うちキャッシュ",
+  "diagnosticsStorageOpenDeleted": "削除後も使用中",
+  "diagnosticsStorageOpenDeletedHint": "アプリが開いたままの削除済みファイルの推定使用量です。最後のプロセスがファイルを閉じると、領域を解放できます。",
+  "diagnosticsStorageHint": "システムのアプリデータにはキャッシュが含まれます。キャッシュはアプリ情報で管理できます。アプリデータを消去すると端末上の内容が削除されるので、事前にバックアップしてください。",
+  "diagnosticsIssueDraft": "GitHub の Issue を下書き",
+  "diagnosticsIssueDraftHint": "端末で編集・コピーします。自動送信はされません。共有前に個人情報をご確認ください。",
+  "diagnosticsIssueDraftTemplate": "# タイトル\n\n## 問題または機能の要望\n\n## 再現手順または利用場面\n\n## 期待する結果\n\n## 環境",
+  "diagnosticsIssueCopyAndOpen": "コピーして GitHub を開く",
+  "diagnosticsRuntimeHint": "RSS は共有ページを含み、プロセス間で重複する場合があります。確認できたローカルエンジン関連のプロセスのみを表示します。",
+  "diagnosticsEngineRss": "ローカルエンジン RSS",
+  "diagnosticsHelpersRss": "他のランタイムプロセスの RSS",
+  "diagnosticsReleaseEngine": "ローカルエンジンを停止してメモリを解放"
 }

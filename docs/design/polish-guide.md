@@ -76,7 +76,7 @@
 - **只加便宜的效果**：位移、缩放、按压光晕。不加模糊，不加持续的离屏层，不加循环动画。
 - **回弹只给位移和缩放**，透明度永远不越过 1；回弹量用 `AppMotion` 里的弹簧，不手写。跟手之后的落位用 `AppMotion.settle` 接住手指速度。
 - **两档都要成立**：新效果先判断 `AppMotion.fluid(context)`，标准档走原来的路径；树结构两档保持一致，切换时子树状态不丢。
-- **效果都有对应的省电手段**：防跳帧时钟（`FrameClock`）让卡顿后的动画接着走而不是跳到半路；被盖住的页面移动时画快照（`_Recede`），玻璃不用每帧重新采样。
+- **效果都有对应的省电手段**：防跳帧时钟（`FrameClock`）缓和单次卡顿，连续慢帧按实际时间推进，避免动画迟迟不能结束；被盖住的页面移动时画快照（`_Recede`），玻璃不用每帧重新采样。
 - 聊天列表不回弹：回弹不发 `OverscrollNotification`，`OverscrollForwarder` 依赖它。
 
 现有效果：按压光晕（`AppInkGlow`，`rowSplash`）、松手回弹（`Pressable`）、对话框弹出（`showAppDialog`，新对话框都走它）、卡片展开成页面（`CardOrigin`，`FeatureCard` / `OverviewCard` 已接）、深浅色从手指处揭开（`ThemeRevealHost`）、气泡从输入框升起（`StreamFadeIn.rise`）、列表回弹（`AppMotion.scrollPhysics`）、分段滑块回弹、长按抬起（`HoldLift`）、对勾一笔画出（`DrawnCheck`）、数字滚动（`RollingCount`）、发送键飞出、列表弹性入场（`FadeSlideIn`）、抽屉视差（只平移，不缩放）。

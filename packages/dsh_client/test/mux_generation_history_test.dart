@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:test/test.dart';
 
 class _Carrier extends DshCarrier {
@@ -62,6 +63,58 @@ class _Link implements DshMuxLink {
 const _options = MuxOptions(retryCaps: [Duration.zero]);
 
 void main() {
+  test('short ready generations retain backoff, stable and explicit reconnects reset it', () {
+    fakeAsync((time) {
+      const caps = [Duration(seconds: 1), Duration(seconds: 4), Duration(seconds: 12)];
+      final carrier = _Carrier();
+      final client = DshClient.withCarrier(carrier, muxOptions: const MuxOptions(retryCaps: caps));
+      final mux = client.mux;
+      late _Link link;
+      void expectReadyWithin(Duration upper, {Duration lower = Duration.zero}) {
+        _Link? next;
+        carrier.nextLink.future.then((l) => next = l);
+        unawaited(mux.ready());
+        if (lower > Duration.zero) {
+          time.elapse(lower);
+          expect(next, isNull, reason: 'an additional ready caller must respect backoff');
+        }
+        time.elapse(upper - lower);
+        link = next!;
+        link.ready();
+        time.flushMicrotasks();
+        expect(mux.generation, isNotNull);
+        expect(mux.waitingToRetry, isFalse);
+      }
+
+      void dropAfter(int seconds) {
+        time.elapse(Duration(seconds: seconds));
+        link.lost(const DshCarrierLostException('network lost'), null);
+      }
+
+      expectReadyWithin(Duration.zero);
+      dropAfter(4);
+      expectReadyWithin(caps.first);
+      dropAfter(2);
+      expectReadyWithin(caps[1], lower: caps.first);
+      dropAfter(5);
+      expectReadyWithin(caps.last, lower: caps[1]);
+      dropAfter(13);
+      expectReadyWithin(caps.first);
+      dropAfter(1);
+      final immediate = carrier.nextLink.future;
+      mux.reconnect();
+      immediate.then((l) => link = l);
+      time.flushMicrotasks();
+      link.ready();
+      expect(mux.generation, isNotNull);
+      dropAfter(2);
+      expectReadyWithin(caps.first);
+      unawaited(client.close());
+      time.flushMicrotasks();
+      expect(time.nonPeriodicTimerCount, 0);
+    });
+  });
+
   for (final (name, stream) in <(String, Stream<Object?> Function(DshMux))>[
     ('receipts', (mux) => mux.hostEventReceipts),
     ('events', (mux) => mux.hostEvents),

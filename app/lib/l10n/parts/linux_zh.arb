@@ -17,6 +17,7 @@
   "linuxStageTools": "安装工具",
   "linuxEngineOffline": "本机引擎没在运行，启动引擎后再来开启。",
   "linuxRequestFailed": "没能和引擎通信，请稍后重试。",
+  "linuxAssetsUnavailable": "当前安装包缺少可用的 Linux 组件。请换用包含 Linux 组件的 App 版本。重启 App 或重装 Linux 都无法补齐组件。",
   "linuxRestartRequired": "Linux 已经停止，重新打开 App 后才能再开启。",
   "linuxReopenApp": "重新打开 App",
   "linuxReopenFailed": "没能自动重新打开，请手动退出 App 再打开。",
@@ -63,5 +64,6 @@
   "linuxProxySameAsHttp": "同 HTTP",
   "linuxProxyLoopbackNote": "127.0.0.1 指的是这台手机，不是电脑。",
   "linuxProxyUrlInvalid": "请填 http:// 或 https:// 开头的地址，例如 http://127.0.0.1:7890",
-  "searchKwLinux": "Linux,终端,命令行,虚拟机,gh,GitHub CLI,python,pip,代理"
+  "searchKwLinux": "Linux,终端,命令行,虚拟机,gh,GitHub CLI,python,pip,代理",
+  "linuxCloseUnconfirmed": "上次未能确认 Linux 正常关闭，原有数据已保留。关闭开关可停止自动恢复。重新安装会清空 Linux 内所有数据。"
 }

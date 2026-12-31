@@ -488,6 +488,7 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
     );
     screen = TerminalKeyboard(
       key: _keyboard,
+      inputOwner: (_tab.id, _terminal),
       focusNode: widget.focusNode,
       enabled: canType,
       deferAfterAndroidInsetLoss: android,

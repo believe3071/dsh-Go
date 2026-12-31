@@ -26,5 +26,24 @@
   "fileSharingUnavailable": "当前版本不支持 Ubuntu 目录共享，请更新 App。",
   "fileSharingSaveFailed": "保存共享开关失败，请稍后重试。",
   "fileSharingErrorLocked": "根目录维护模式已开启，请先关闭维护模式再启动引擎。",
-  "fileSharingErrorFailed": "操作未完成，请查看引擎状态和日志。"
+  "fileSharingErrorFailed": "操作未完成，请查看引擎状态和日志。",
+  "fileSharingBackupTitle": "备份家目录",
+  "fileSharingBackupHint": "将 /root 下的文件另存为 ZIP，包含隐藏文件。",
+  "fileSharingBackupBody": "ZIP 未加密，可能包含聊天记录、密钥和登录信息。请选择你信任的位置，不要把备份发给别人。\n\n会跳过符号链接和特殊文件。保存完成前请保持维护模式，避免编辑文件。",
+  "fileSharingBackupSaved": "已备份 {files} 个文件，跳过 {skipped} 项。",
+  "fileSharingBackupFailed": "未完成备份。请检查维护模式和可用空间，删除不完整的 ZIP 后重试。",
+  "fileSharingBackupDestination": "请选择 DSH Go 共享目录以外的位置。",
+  "fileSharingBackupUnavailable": "无法选择保存位置。请确认维护模式已开启，或用文件管理器手动复制。",
+  "@fileSharingBackupSaved": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "fileSharingBackupDshOnly": "仅备份 /root/.dsh",
+  "fileSharingBackupDshOnlyHint": "包含此目录下可读的会话、历史缓存和配置，不含工作区等其他目录。"
 }

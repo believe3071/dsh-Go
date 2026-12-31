@@ -245,6 +245,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('voice-model-delete')));
     await tester.pumpAndSettle();
     expect(find.text('删除语音模型？'), findsOneWidget);
+    expect(find.textContaining('语音输入插件包'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('voice-model-delete-ok')));
     await tester.pumpAndSettle();
     expect(model.actions, ['delete']);

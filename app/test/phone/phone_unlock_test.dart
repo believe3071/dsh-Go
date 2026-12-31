@@ -60,7 +60,7 @@ void main() {
       for (final (unlock, title, hint) in [
         (PhoneUnlock.systemPages, '系统设置', '含权限页、安装器、安全中心、通知栏'),
         (PhoneUnlock.secretFields, '密码和验证码', '填写密码、验证码和支付密码'),
-        (PhoneUnlock.ownApp, 'DSH Go 自身', '读取和打开 DSH Go 的界面'),
+        (PhoneUnlock.ownApp, 'DSH Go 自身', '只读，不能点按、滚动或输入'),
       ]) {
         expect(find.text(title), findsOneWidget);
         expect(find.text(hint), findsOneWidget);
@@ -212,6 +212,7 @@ void main() {
 
     testWidgets('a task that starts while the page is open: the hold goes dead', (tester) async {
       final h = await pumpPhone(tester, const PhoneUnlockConfirmPage(unlock: PhoneUnlock.ownApp));
+      expect(find.text('可打开 DSH Go 的页面，不能点按、滚动或输入'), findsOneWidget);
       h.native!.push(phoneStatus(a11y: true, taskActive: true));
       await settlePhone(tester);
       expect(tester.widget<HoldToConfirmButton>(find.byType(HoldToConfirmButton)).enabled, isFalse);

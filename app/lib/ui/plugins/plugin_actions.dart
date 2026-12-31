@@ -11,6 +11,7 @@ import '../../state/hosts_state.dart';
 import '../../state/plugins_state.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
+import '../remote/managed_ssh_restart.dart';
 import '../theme/theme.dart';
 import 'market_widgets.dart';
 import 'plugin_widgets.dart';
@@ -21,6 +22,34 @@ import '../common/undo_notice_window.dart';
 /// capture the [ProviderContainer], messenger and root navigator up front so
 /// the outcome is still reported after the sheet that started them closed.
 
+RemoteDshRestart? _remoteRestart(BuildContext context, PluginHost? host) =>
+    host == null || host.isLocal ? null : RemoteDshRestart.capture(context, host.client);
+
+SnackBar _restartNotice(
+  String text, {
+  required RemoteDshRestart? remote,
+  ProviderContainer? local,
+  bool Function()? available,
+  Duration duration = const Duration(seconds: 4),
+}) => SnackBar(
+  content: Text(text),
+  duration: duration,
+  persist: false,
+  action: local == null && remote == null
+      ? null
+      : SnackBarAction(
+          label: remote?.label ?? appL10n.pluginsRestartNow,
+          onPressed: () {
+            if (available != null && !available()) return;
+            if (remote != null) {
+              unawaited(remote.run());
+            } else {
+              unawaited(EngineControl.restart(local!));
+            }
+          },
+        ),
+);
+
 /// Queues [request] on the active host and reports the outcome: a toast for
 /// 「已安装」, a restart offer for `restart-required` or an update, the reason
 /// otherwise.
@@ -30,6 +59,7 @@ Future<PluginInstallJob> runPluginInstall(BuildContext context, PluginInstallReq
   final messenger = ScaffoldMessenger.maybeOf(context);
   final navigator = Navigator.of(context, rootNavigator: true);
   final host = container.read(pluginHostProvider);
+  final remote = _remoteRestart(context, host);
   final job = await container.read(pluginInstallsProvider.notifier).install(request);
   final name = request.title ?? request.name;
   // The bar you watched filled: installed. Felt once for the job, however many waited on it.
@@ -42,9 +72,10 @@ Future<PluginInstallJob> runPluginInstall(BuildContext context, PluginInstallReq
         }
       } else {
         messenger?.showSnackBar(
-          SnackBar(
+          _restartNotice(
+            l10n.pluginsInstalledRemoteRestart(name, host?.label ?? l10n.commonRemoteHost),
+            remote: remote,
             duration: const Duration(seconds: 6),
-            content: Text(l10n.pluginsInstalledRemoteRestart(name, host?.label ?? l10n.commonRemoteHost)),
           ),
         );
       }
@@ -375,9 +406,10 @@ Future<bool> removePluginBundle(BuildContext context, PluginBundle bundle, {Rout
   final messenger = ScaffoldMessenger.maybeOf(context);
   final selectedHost = container.read(activeHostProvider);
   final host = container.read(pluginHostProvider);
+  final remote = _remoteRestart(context, host);
   final generation = host?.client.mux.generation;
   final readyGeneration = host?.client.mux.lastReadyGenerationNumber;
-  final title = bundle.title();
+  final title = bundle.title(l10n.localeName);
   final colors = DshColors.of(context);
   final ok = await showAppDialog<bool>(
     context: context,
@@ -518,21 +550,11 @@ Future<bool> removePluginBundle(BuildContext context, PluginBundle bundle, {Rout
     if (result.succeeded) {
       final local = host.isLocal;
       await publishResult(
-        SnackBar(
-          content: Text(
-            local
-                ? l10n.pluginsUninstalledRestartLocal(title)
-                : l10n.pluginsUninstalledRestartRemote(title, host.label),
-          ),
-          persist: false,
-          action: local
-              ? SnackBarAction(
-                  label: l10n.pluginsRestartNow,
-                  onPressed: () {
-                    if (owned()) unawaited(EngineControl.restart(container));
-                  },
-                )
-              : null,
+        _restartNotice(
+          local ? l10n.pluginsUninstalledRestartLocal(title) : l10n.pluginsUninstalledRestartRemote(title, host.label),
+          remote: remote,
+          local: local ? container : null,
+          available: owned,
         ),
       );
       return true;
@@ -552,6 +574,7 @@ Future<void> togglePluginBundle(BuildContext context, PluginBundle bundle, bool 
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final host = container.read(pluginHostProvider);
+  final remote = _remoteRestart(context, host);
   try {
     final result = await container.read(installedPluginsProvider.notifier).setEnabled(bundle, enabled);
     if (!result.succeeded) {
@@ -564,21 +587,14 @@ Future<void> togglePluginBundle(BuildContext context, PluginBundle bundle, bool 
       messenger
         ?..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text(
-              local
-                  ? (enabled ? l10n.pluginsEnabledRestartLocal : l10n.pluginsDisabledRestartLocal)
-                  : (enabled
-                        ? l10n.pluginsEnabledRestartRemote(host!.label)
-                        : l10n.pluginsDisabledRestartRemote(host!.label)),
-            ),
-            persist: false,
-            action: local
-                ? SnackBarAction(
-                    label: l10n.pluginsRestartNow,
-                    onPressed: () => unawaited(EngineControl.restart(container)),
-                  )
-                : null,
+          _restartNotice(
+            local
+                ? (enabled ? l10n.pluginsEnabledRestartLocal : l10n.pluginsDisabledRestartLocal)
+                : (enabled
+                      ? l10n.pluginsEnabledRestartRemote(host!.label)
+                      : l10n.pluginsDisabledRestartRemote(host!.label)),
+            remote: remote,
+            local: local ? container : null,
           ),
         );
     }

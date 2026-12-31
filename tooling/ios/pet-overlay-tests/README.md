@@ -13,6 +13,8 @@
 - 每次新的暂停只请求一次导航到所属对话；导航在发送前消费，选择“保持暂停”后反复回前台仍可提示确认，但不会再次跳转。系统“还原到 App”和前台 `reviewPausedTask` 是新的显式导航意图，可以各自再请求一次。继续、结束或更换任务会清理旧意图；导航本身不会清除暂停或替代动作批准。
 - 系统关闭 PiP 会 snooze，不能由后续 `push` 自动重开；小窗失败、被系统关闭或失去音频不会自动暂停手机任务。显式播放/暂停控件和设备锁定仍会暂停手机任务。录音/独占媒体会话接管、音频中断、锁屏、PiP 失败或不可用都不能继续报告 `keepingAlive=true`。引擎只在系统实际接受持续任务或可选 PiP 实际运行时报告后台执行许可，不以开关代替。
 
+画中画只在显示层可接收新帧时取用像素缓冲。UIKit 直接在缓冲区的 BGRA 行上绘制，沿用每行实际字节数和左上角坐标。模拟器采集脚本检查四角颜色与方向、行距、同尺寸缓冲池复用、旧帧占用时的隔离、尺寸切换和绘制异常后的上下文恢复。实际耗电需在设备上测量。
+
 ## 与 phone owner 的 Swift surface
 
 所有入口和闭包都在主线程 / `@MainActor`。
@@ -122,7 +124,8 @@ Apple 的 [媒体播放配置](https://developer.apple.com/documentation/avfound
 ### Linux：资产与脚本
 
 ```bash
-python3 -B tooling/ios/pet-overlay-tests/audit-assets.py --output /tmp/pet-asset-audit
+# 需安装 Pillow
+python3 -B tooling/ios/pet-overlay-tests/audit-assets.py --output "$(mktemp -d)"
 bash -n tooling/ios/pet-overlay-tests/contract.sh
 bash -n tooling/ios/pet-overlay-tests/capture-simulator.sh
 ```

@@ -11,6 +11,7 @@
   "channelTransportGateway": "网关",
   "channelTransportGatewayLong": "本地网关（推荐）",
   "channelTransportDirect": "直连",
+  "channelGatewayUrlInvalid": "请填写 HTTPS 地址。本地网关也支持本机和内网 IP 的 HTTP 地址。请勿在地址中填写账号、查询参数或密钥。",
   "channelTransportGatewayHint": "经主机本地网关转发：能跨协议互转、切换不用重启、可设故障转移",
   "channelTransportDirectHint": "把地址和 Key 直接写进 Agent 配置；只给协议对得上的 Agent 用，切换要重启会话",
   "channelTranslated": "协议转译",
@@ -51,6 +52,14 @@
   "@channelSwitchedHot": {"placeholders": {"name": {"type": "String"}}},
   "channelSwitchedNewChats": "已切到 {name}，新对话生效",
   "@channelSwitchedNewChats": {"placeholders": {"name": {"type": "String"}}},
+  "channelCodexWindow": "Codex 输入上限（token）",
+  "channelCodexWindowHint": "点选自定义模型，填写服务商确认的可用输入量。留空自动读取，重启对话后生效。",
+  "channelCodexWindowInvalid": "请填写正整数，留空可恢复自动读取",
+  "channelCodexWindowRaw": "请先检查下方附加环境变量中的 DSH_GO_CODEX_MODEL_WINDOWS，值应为 JSON 对象。",
+  "channelCatalogRestartTitle": "网关已切换，模型窗口待更新",
+  "channelCatalogRestartBody": "网关上的新请求已走「{name}」。运行中的 Codex 仍使用启动时的上下文上限。重启后会重新读取模型目录，保留对话记录和工作目录。",
+  "@channelCatalogRestartBody": {"placeholders": {"name": {"type": "String"}}},
+  "channelCatalogRestartHint": "网关已切换，重启 Codex 对话后更新上下文上限",
   "channelRestartTitle": "正在进行的会话还走旧的路",
   "channelRestartBody": "{agent} 有会话正在运行。现在重启，它们会改走「{name}」，对话记录和工作目录都保留；也可以只让新对话生效。",
   "@channelRestartBody": {"placeholders": {"agent": {"type": "String"}, "name": {"type": "String"}}},
@@ -111,5 +120,9 @@
   "channelPairAdd": "添加",
   "channelPairValue": "值",
   "channelUsers": "启用到哪些 Agent",
-  "channelUsersNote": "开着的 Agent 新对话走这条渠道；走网关时协议不同的 Agent 也能用。"
+  "channelUsersNote": "开着的 Agent 新对话走这条渠道；走网关时协议不同的 Agent 也能用。",
+  "channelModelDeclared": "服务端声明",
+  "channelModelTools": "支持工具调用",
+  "channelModelNoTools": "不支持工具调用",
+  "channelModelOutputType": "输出类型"
 }

@@ -69,6 +69,7 @@
       }
     }
   },
+  "botsCreateChatForTeam": "创建对话并设置团队",
   "botsAgentTeam": "智能体团队",
   "botsSubagentRunningCount": "{count} 个子代理，{running} 个运行中",
   "@botsSubagentRunningCount": {
@@ -716,6 +717,9 @@
   "botsPetDisplayWhen": "显示时机",
   "botsPetWhenActive": "有事时显示",
   "botsPetAlways": "一直显示",
+  "botsPetScreenshotHere": "截图追加到当前对话",
+  "botsPetScreenshotHereHint": "用桌宠截图提问时，先放进当前对话的草稿。没有当前对话时新建草稿，不会自动发送。",
+  "botsPetOverlayOpacity": "悬浮不透明度",
   "botsPetFadeIdle": "闲着时变淡",
   "botsPetFadeIdleHint": "没事时宠物和伙伴会淡一些，少挡屏幕",
   "botsPetOverlayShows": "悬浮窗里显示",
@@ -1075,5 +1079,50 @@
   "botsTeamModeTurnOff": "关闭团队模式",
   "botsTeamModeOffDone": "已关闭团队模式，队友和任务都还在",
   "botsTeamModeFailed": "没切换成，请重试",
-  "botsTeamModeUnsupported": "这条连接还切换不了团队模式"
+  "botsTeamModeUnsupported": "这条连接还切换不了团队模式",
+  "botsPetAnimateIdle": "待机时持续播放动画",
+  "botsPetAnimateIdleHint": "悬浮像素宠物会一直播放待机动作，可能增加耗电。休眠和减弱动画不受影响。",
+  "botsPetOverlayPowerSave": "省电模式下暂时显示像素宠物。关闭省电模式后会自动恢复伙伴。",
+  "botsPetOverlayTimeout": "伙伴加载超时，暂时显示像素宠物。可以重试。",
+  "botsPetOverlayGraphics": "伙伴画面渲染失败，暂时显示像素宠物。请重试或更新系统 WebView。",
+  "botsPetTapAsk": "单击悬浮宠物提问",
+  "botsPetTapAskHint": "点一下打开「问一句」，双击仍打开对话。",
+  "botsPetAppShortcuts": "应用快捷方式",
+  "botsPetAppShortcutsHint": "为悬浮宠物的长按菜单选择常用应用。",
+  "botsPetOverlayStorageFailed": "暂时无法读取伙伴资料。",
+  "botsPetOverlayPageFailed": "伙伴页面启动失败。",
+  "botsPetOverlayChannelFailed": "暂时无法连接悬浮窗服务。",
+  "botsPetMotionPreview": "动作预览",
+  "botsPetMotionJuggling": "多任务",
+  "botsPetMotionSweeping": "清扫",
+  "botsPetMotionNotification": "消息提醒",
+  "botsPetMotionAttention": "引起注意",
+  "botsPetMotionError": "出错",
+  "botsPetMotionCarrying": "搬运",
+  "botsPetMotionSleeping": "睡觉",
+  "botsPetMotionWaking": "醒来",
+  "botsPetMotionRoam": "漫游",
+  "botsPetMotionDocked": "贴边",
+  "botsPetMotionReaction": "触摸回应",
+  "botsPetMotionDrag": "拖动",
+  "botsPetMotionFailed": "动作加载失败",
+  "botsPetAutoTuck": "闲着时自动收边",
+  "botsPetAutoTuckHint": "宠物或伙伴空闲 30 秒后会缩到屏幕边缘。关闭后仍可手动甩到边上。",
+  "botsBatchTooLarge": "附件合计超过主机上限 {size}，已跳过多出的附件。",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPetFollowHost": "跟随主机选择宠物",
+  "botsPetFollowHostHint": "当前主机在 ui.json 中指定的宠物已安装时才会跟随。手动选择会关闭跟随。当前 pet.id 为 {id}。",
+  "@botsPetFollowHostHint": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  }
 }

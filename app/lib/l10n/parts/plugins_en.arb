@@ -176,6 +176,7 @@
   "pluginsMarketTitle": "Plugin market",
   "pluginsConnectToManage": "Connect to the engine to manage plugins",
   "pluginsSafeModeOperationsBlocked": "Can’t install or uninstall plugins in Safe mode",
+  "pluginsRemoteNativeHint": "DSH Remote does not show native plugin buttons or subagent status in chat. View them in the desktop app on the host.",
   "pluginsRelayToggleOnly": "{host} · Relay only supports turning plugins on or off. Install on that computer.",
   "pluginsInstallThisPhone": "Install to: This phone",
   "pluginsInstallHost": "Install to: {host}",
@@ -450,5 +451,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "pluginsRestartHelp": "How to restart",
+  "pluginsRemoteRestartHelp": "This app does not manage this DSH server and will not restart it automatically. Save your work and check that nobody is using it.\n\nFor the desktop app, quit it completely and reopen it. If you started DSH in a terminal, press Ctrl+C there, wait for it to exit and run the original command again (for example, dsh web) with the same options. For a system service, restart it in the service manager.\n\nReconnect when the host is ready.",
+  "pluginsRestartPending": "Restart pending"
 }

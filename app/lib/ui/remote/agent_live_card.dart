@@ -19,7 +19,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/agent_backend_state.dart' show agentBackendsConnectionProvider;
 import '../../state/agent_live_state.dart';
+import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/session_search.dart' show folderLabel;
 import '../chat/agent/agent_mark.dart';
 import '../common/app_dialog.dart';
@@ -73,11 +75,25 @@ Future<void> endAgentSessionsWithNotice(
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.l10n;
-  final working = sessions.any((s) => s.status == 'running');
-  if (!await confirmEndAgentSessions(context, count: sessions.length, working: working)) return;
+  final host = ref.read(activeHostProvider);
+  final client = ref.read(agentBackendsConnectionProvider)?.client;
+  bool current() =>
+      context.mounted &&
+      ref.read(activeHostProvider) == host &&
+      identical(ref.read(agentBackendsConnectionProvider)?.client, client);
+  final working = sessions.any((s) => s.status == 'running' || s.status == 'requires-action');
+  if (!await confirmEndAgentSessions(context, count: sessions.length, working: working) || !current()) return;
   Feel.tick();
-  final failure = await endAgentSessions(ref, [for (final s in sessions) s.key], all: all);
-  if (failure != null) messenger?.showSnackBar(SnackBar(content: Text(l10n.agentLiveEndFailed(failure))));
+  // A second device can reopen a session under the same key while the
+  // dialog is up. Only older hosts without instance IDs need close-all.
+  final instances = {for (final s in sessions) s.key: ?s.instanceId};
+  final failure = await endAgentSessions(
+    ref,
+    [for (final s in sessions) s.key],
+    all: all && instances.isEmpty,
+    instances: instances,
+  );
+  if (failure != null && current()) messenger?.showSnackBar(SnackBar(content: Text(l10n.agentLiveEndFailed(failure))));
 }
 
 class AgentLiveCard extends ConsumerStatefulWidget {

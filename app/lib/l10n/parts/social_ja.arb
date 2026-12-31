@@ -117,6 +117,7 @@
   "porchFailOuting": "彼女はまだ帰ってきていません",
   "porchFailNeighborGone": "相手は潜水中なので、今はおうちが見つかりません",
   "porchFailNoModel": "彼女が出かけられるよう、先に設定でモデルを構成してください",
+  "porchFailModelRequest": "モデルへのリクエストに失敗しました。もう一度試すか、別のモデルを選んでください。",
   "porchFailRateLimited": "操作が集中しています。少し休んでからお試しください",
   "porchFailVisit": "途中で引き返してきました。少し時間を置いてもう一度お試しください",
   "porchFailDraft": "今回はうまく書けませんでした。もう一度試すか、別のモデルを選んでください",

@@ -26,5 +26,24 @@
   "fileSharingUnavailable": "현재 버전에서는 Ubuntu 디렉터리 공유를 지원하지 않아요. 앱을 업데이트해 주세요.",
   "fileSharingSaveFailed": "공유 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
   "fileSharingErrorLocked": "루트 유지보수 모드가 켜져 있어요. 먼저 유지보수 모드를 끈 뒤 엔진을 시작해 주세요.",
-  "fileSharingErrorFailed": "작업을 완료하지 못했어요. 엔진 상태와 로그를 확인해 주세요."
+  "fileSharingErrorFailed": "작업을 완료하지 못했어요. 엔진 상태와 로그를 확인해 주세요.",
+  "fileSharingBackupTitle": "홈 디렉터리 백업",
+  "fileSharingBackupHint": "숨김 파일을 포함한 /root의 파일을 ZIP으로 저장합니다.",
+  "fileSharingBackupBody": "암호화되지 않은 ZIP에 대화, 키, 로그인 정보가 포함될 수 있습니다. 믿을 수 있는 위치에 저장하고 공유하지 마세요.\n\n심볼릭 링크와 특수 파일은 건너뜁니다. 저장이 끝날 때까지 유지보수 모드를 켜 두고 파일을 수정하지 마세요.",
+  "fileSharingBackupSaved": "파일 {files}개를 백업하고 항목 {skipped}개를 건너뛰었습니다.",
+  "fileSharingBackupFailed": "백업이 완료되지 않았습니다. 유지보수 모드와 여유 공간을 확인하고 불완전한 ZIP을 삭제한 후 다시 시도하세요.",
+  "fileSharingBackupDestination": "DSH Go 공유 폴더 밖의 위치를 선택하세요.",
+  "fileSharingBackupUnavailable": "저장 위치를 선택할 수 없습니다. 유지보수 모드를 확인하거나 파일 관리자에서 직접 복사하세요.",
+  "@fileSharingBackupSaved": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "fileSharingBackupDshOnly": "/root/.dsh만 백업",
+  "fileSharingBackupDshOnlyHint": "이 폴더에서 읽을 수 있는 대화, 기록 캐시와 설정을 저장합니다. 작업 공간 등 다른 폴더는 제외합니다."
 }

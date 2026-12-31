@@ -26,5 +26,24 @@
   "fileSharingUnavailable": "Ubuntu directory sharing isn't supported in this version. Update the app.",
   "fileSharingSaveFailed": "Couldn't save directory sharing setting. Try again.",
   "fileSharingErrorLocked": "Rootfs maintenance mode is on. Turn it off before starting the engine.",
-  "fileSharingErrorFailed": "Operation didn't finish. Check engine status and logs."
+  "fileSharingErrorFailed": "Operation didn't finish. Check engine status and logs.",
+  "fileSharingBackupTitle": "Back up home directory",
+  "fileSharingBackupHint": "Save files from /root, including hidden files, as a ZIP.",
+  "fileSharingBackupBody": "The ZIP is unencrypted and may contain chats, keys and sign-in details. Choose a trusted location and keep it private.\n\nSymbolic links and special files are skipped. Keep maintenance mode on and avoid editing files until saving finishes.",
+  "fileSharingBackupSaved": "Files backed up: {files}. Items skipped: {skipped}.",
+  "fileSharingBackupFailed": "Backup did not finish. Check maintenance mode and free space, then discard the incomplete ZIP before retrying.",
+  "fileSharingBackupDestination": "Choose a location outside DSH Go shared folders.",
+  "fileSharingBackupUnavailable": "Cannot choose a location. Check maintenance mode or copy the files manually in a file manager.",
+  "@fileSharingBackupSaved": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "fileSharingBackupDshOnly": "Back up only /root/.dsh",
+  "fileSharingBackupDshOnlyHint": "Includes readable chats, history caches and settings in this folder. Excludes the workspace and other folders."
 }

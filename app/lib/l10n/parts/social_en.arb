@@ -143,6 +143,7 @@
   "porchFailOuting": "She isn't back yet",
   "porchFailNeighborGone": "They're diving out of sight for now",
   "porchFailNoModel": "Set up a model in Settings first, so she can go out",
+  "porchFailModelRequest": "The model request failed. Try again or choose a different model.",
   "porchFailRateLimited": "Too many tries — rest a bit",
   "porchFailVisit": "She turned back halfway; try again a little later",
   "porchFailDraft": "She couldn't finish it this time. Try again, or pick another model",

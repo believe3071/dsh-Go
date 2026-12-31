@@ -1437,12 +1437,12 @@ Future<void> _act(
   Feel.tick();
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final editor = TimelineEditor(ref, sessionId);
   choice ??= await showAppSheet<_Choice>(
     context,
     builder: (_) => _ActionsSheet(tree: tree, task: task, status: status),
   );
   if (choice == null || !context.mounted) return;
-  final editor = TimelineEditor(ref, sessionId);
   try {
     switch (choice) {
       case _Control(:final intent):
@@ -1472,6 +1472,7 @@ Future<void> _noteOnReport(BuildContext context, WidgetRef ref, String sessionId
   Feel.tick();
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final editor = TimelineEditor(ref, sessionId);
   final text = await showAppSheet<String>(
     context,
     isScrollControlled: true,
@@ -1479,7 +1480,7 @@ Future<void> _noteOnReport(BuildContext context, WidgetRef ref, String sessionId
   );
   if (text == null || !context.mounted) return;
   try {
-    final sent = await TimelineEditor(ref, sessionId).noteReport(report, text);
+    final sent = await editor.noteReport(report, text);
     messenger?.showBriefNotice(_said(l10n, sent, l10n.chatTimelineNoted));
   } catch (_) {
     messenger?.showBriefNotice(l10n.chatTimelineEditFailed);

@@ -128,7 +128,10 @@
   "workshopErrorNetwork": "网络不通，稍后再试。",
   "workshopErrorTimeout": "请求超时，稍后再试。",
   "workshopErrorServer": "工坊服务暂时异常，稍后再试。",
+  "workshopErrorCapacity": "工坊服务器容量已满，需要维护者处理。请等容量恢复后再试。",
   "workshopErrorRateLimited": "操作太频繁了，过一会儿再试。",
+  "workshopErrorBadCatalog": "工坊目录格式有误，暂时无法更新。",
+  "workshopErrorCatalogRollback": "新目录比本机缓存更旧，或缺少下架记录，已保留原目录。",
   "workshopErrorBadData": "工坊返回数据异常，已忽略，请稍后再试。",
   "workshopErrorCatalogChanged": "这个作品刚刚有变化，请刷新后再看。",
   "workshopErrorNotFound": "找不到这个作品了，可能已经下架。",
@@ -202,5 +205,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "workshopErrorTls": "无法与工坊建立安全连接，请稍后重试或切换网络。"
 }

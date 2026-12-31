@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -57,7 +57,7 @@ Future<void> checkForUpdates(BuildContext context, WidgetRef ref) async {
 String formatUpdateSize(int bytes) => '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
 
 /// What went wrong, for the person: (title, explanation).
-(String, String) describeUpdateProblem(UpdateProblem problem, {int? size}) => switch (problem) {
+(String, String) describeUpdateProblem(UpdateProblem problem, {int? size, String? installErrorCode}) => switch (problem) {
   UpdateProblem.network => (appL10n.updateDownloadInterrupted, appL10n.updateDownloadInterruptedMessage),
   UpdateProblem.unavailable => (appL10n.updateDownloadUnavailable, appL10n.updateDownloadUnavailableMessage),
   UpdateProblem.checksum => (appL10n.updateChecksumFailed, appL10n.updateChecksumFailedMessage),
@@ -71,24 +71,32 @@ String formatUpdateSize(int bytes) => '${(bytes / 1024 / 1024).toStringAsFixed(1
   UpdateProblem.installCancelled => (appL10n.updateInstallCancelled, appL10n.updateInstallCancelledMessage),
   UpdateProblem.installUnconfirmed => (appL10n.updateInstallUnconfirmed, appL10n.updateInstallUnconfirmedMessage),
   UpdateProblem.signature => (appL10n.updateSignatureMismatch, appL10n.updateSignatureMismatchMessage),
+  UpdateProblem.signatureUnavailable => (appL10n.updateSignatureUnavailable, appL10n.updateSignatureUnavailableMessage),
   UpdateProblem.notDsh => (appL10n.updateWrongPackage, appL10n.updateWrongPackageMessage),
   UpdateProblem.downgrade => (appL10n.updateDowngradeBlocked, appL10n.updateDowngradeBlockedMessage),
   UpdateProblem.incompatible => (appL10n.updateIncompatible, appL10n.updateIncompatibleMessage),
+  UpdateProblem.invalid when installErrorCode == AppUpdateState.apkInspectionFailedCode => (
+    appL10n.updatePackageCorrupt,
+    appL10n.updatePackageUnreadableMessage,
+  ),
   UpdateProblem.invalid => (appL10n.updatePackageCorrupt, appL10n.updatePackageCorruptMessage),
   UpdateProblem.blocked => (appL10n.updateInstallBlocked, appL10n.updateInstallBlockedMessage),
   UpdateProblem.installFailed => (appL10n.updateInstallIncomplete, appL10n.updateInstallIncompleteMessage),
 };
 
-/// Problems where retrying in the app can't help: the way out is the browser.
-const _browserOnly = {
+/// Use the release page as the primary action for package conflicts and system blocks.
+const _showReleasePage = {
+  UpdateProblem.blocked,
   UpdateProblem.signature,
+  UpdateProblem.signatureUnavailable,
+  UpdateProblem.notDsh,
   UpdateProblem.noChecksum,
   UpdateProblem.incompatible,
   UpdateProblem.downgrade,
 };
 
-/// Install failures the system's own installer may get past (the package is still here).
-const _systemInstallerHelps = {UpdateProblem.installFailed, UpdateProblem.blocked};
+/// The verified package is still available to retry after the user resolves an installation problem.
+const _installProblems = {UpdateProblem.installFailed, UpdateProblem.blocked};
 
 /// An install that was cancelled, or whose result never came back: the package is ready again.
 const _installUnfinished = {UpdateProblem.installCancelled, UpdateProblem.installUnconfirmed};
@@ -178,6 +186,15 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     );
   }
 
+  Future<void> _copyText(BuildContext context, String text) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (context.mounted) showBriefNotice(context, context.l10n.commonCopied);
+    } on PlatformException {
+      if (context.mounted) showBriefNotice(context, context.l10n.commonFailedTryAgain);
+    }
+  }
+
   Future<void> _openPage(BuildContext context, Uri? page) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final uri = page ?? githubReleasesPage;
@@ -235,6 +252,11 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     }
     // The patch's size when one applies: what the download really is.
     final size = update.downloadSize;
+    // Allow verification before granting install permission, as well as after a system warning.
+    final apkReference = switch (update.task) {
+      UpdateTaskPhase.ready || UpdateTaskPhase.needsPermission || UpdateTaskPhase.failed => update.apkReference,
+      _ => null,
+    };
     final facts = [
       l10n.updateCurrentVersion(update.current.name),
       ?(size == null ? null : formatUpdateSize(size)),
@@ -247,7 +269,24 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetTitleBar(update.checkFailure == null ? l10n.updateNewVersionFound : l10n.updateTileUnavailable),
+          SheetTitleBar(
+            update.checkFailure == null ? l10n.updateNewVersionFound : l10n.updateTileUnavailable,
+            actions: [
+              if (update.installerLink case final installer?) ...[
+                if (update.task != UpdateTaskPhase.failed || !_showReleasePage.contains(update.problem))
+                  SheetIconButton(
+                    icon: AppIcons.openExternal,
+                    tooltip: l10n.updateOpenReleasePage,
+                    onPressed: () => _openPage(context, update.releasePage),
+                  ),
+                SheetIconButton(
+                  icon: AppIcons.copy,
+                  tooltip: l10n.updateCopyDownloadLink,
+                  onPressed: () => _copyText(context, installer.toString()),
+                ),
+              ],
+            ],
+          ),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 8),
@@ -296,6 +335,11 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                             ),
                             const SizedBox(height: 2),
                             Text(facts, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
+                            if (latest.apkFor(update.flavor)?.runtimeVersion case final runtime?)
+                              Text(
+                                '${l10n.phoneEngineRuntime} · $runtime',
+                                style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+                              ),
                           ],
                         ),
                       ),
@@ -303,9 +347,20 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                   ),
                   const SizedBox(height: 16),
                   if (_status(context, update) case final status?) ...[status, const SizedBox(height: 16)],
+                  if (apkReference != null) ...[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        icon: const Icon(AppIcons.copy),
+                        label: Text(l10n.updateCopyApkDetails),
+                        onPressed: () => _copyText(context, apkReference),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   if (!update.desktopInstaller && !update.busy && (update.task == UpdateTaskPhase.ready ||
                       update.task == UpdateTaskPhase.needsPermission ||
-                      update.task == UpdateTaskPhase.failed && _systemInstallerHelps.contains(update.problem))) ...[
+                      update.task == UpdateTaskPhase.failed && _installProblems.contains(update.problem))) ...[
                     _routeControls(context, update),
                     const SizedBox(height: 16),
                   ],
@@ -331,7 +386,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                       ),
                     ],
                   ),
-                  if (!update.noticeOnly)
+                  if (!update.noticeOnly &&
+                      update.problem != UpdateProblem.signature &&
+                      update.problem != UpdateProblem.signatureUnavailable)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                       child: Text(
@@ -540,13 +597,14 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         final (title, text) = describeUpdateProblem(
           update.problem ?? UpdateProblem.installFailed,
           size: update.asset?.size,
+          installErrorCode: update.installErrorCode,
         );
         return _Notice(
           icon: AppIcons.error,
           background: colors.dangerContainer,
           foreground: colors.onDangerContainer,
           title: title,
-          text: text,
+          text: [text, if (update.installErrorCode case final code?) l10n.selfUpdateErrorCode(code)].join('\n'),
         );
       case UpdateTaskPhase.idle:
         return null;
@@ -572,7 +630,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     final l10n = context.l10n;
     final controller = ref.read(appUpdateProvider.notifier);
     void close() => Navigator.of(context).pop();
-    final page = update.latest?.pageUrl;
+    final page = update.releasePage;
 
     Widget pair(String secondary, VoidCallback? onSecondary, String primary, VoidCallback? onPrimary) => Row(
       children: [
@@ -594,7 +652,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
       ],
     );
 
-    // The in-app install was stopped or failed with the package still here.
+    // Android can also open the verified APK with the user's installer.
     Widget withSystemInstaller(Widget buttons) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -604,7 +662,8 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
           key: const ValueKey('update-system-installer'),
           onPressed: () async {
             final messenger = ScaffoldMessenger.maybeOf(context);
-            if (!await controller.installWithSystem()) {
+            if (!await controller.installWithSystem() && mounted &&
+                ref.read(appUpdateProvider).task == update.task) {
               messenger?.showSnackBar(SnackBar(content: Text(appL10n.updateSystemInstallerFailed)));
             }
           },
@@ -745,7 +804,8 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
           update.loadingInstallStatus || !_validPort || unsupportedUid ? null :
             () => _submitInstall(),
         );
-        final buttons = route == UpdateInstallRoute.system && _installUnfinished.contains(update.problem)
+        final buttons = route == UpdateInstallRoute.system &&
+            (_installUnfinished.contains(update.problem) || update.apkHere && !update.desktopInstaller)
             ? withSystemInstaller(install) : install;
         return update.apkHere ? withExport(buttons) : buttons;
       case UpdateTaskPhase.needsPermission:
@@ -761,13 +821,19 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
           () => unawaited(controller.requestInstallPermission()),
         );
       case UpdateTaskPhase.failed:
-        if (_browserOnly.contains(update.problem)) {
-          final buttons = pair(l10n.commonClose, close, l10n.updateOpenReleasePage, () => unawaited(_openPage(context, page)));
+        final retryInstall = update.loadingInstallStatus || !_validPort ? null : () => _submitInstall(retry: true);
+        if (_showReleasePage.contains(update.problem)) {
+          final blocked = update.problem == UpdateProblem.blocked;
+          final buttons = pair(
+            blocked ? l10n.commonRetry : l10n.commonClose,
+            blocked ? retryInstall : close,
+            l10n.updateOpenReleasePage,
+            () => unawaited(_openPage(context, page)),
+          );
           return update.apkHere ? withExport(buttons) : buttons;
         }
-        final retry = pair(l10n.commonLater, close, l10n.commonRetry,
-          update.loadingInstallStatus || !_validPort ? null : () => _submitInstall(retry: true));
-        final buttons = _route(update) == UpdateInstallRoute.system && _systemInstallerHelps.contains(update.problem)
+        final retry = pair(l10n.commonLater, close, l10n.commonRetry, retryInstall);
+        final buttons = _route(update) == UpdateInstallRoute.system && update.problem == UpdateProblem.installFailed
             ? withSystemInstaller(retry) : retry;
         return update.apkHere ? withExport(buttons) : buttons;
     }

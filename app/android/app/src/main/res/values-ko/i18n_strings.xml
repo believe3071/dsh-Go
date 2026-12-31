@@ -119,6 +119,7 @@
     <string name="pet_label">펫</string>
     <string name="pet_open_channel">펫에서 열기</string>
     <string name="pet_tap_open">탭하여 열기</string>
+    <string name="pet_open_blocked">DSH Go의 백그라운드 팝업 또는 알림을 허용해 주세요.</string>
     <string name="pet_probe_title">로그인 수정</string>
     <string name="pet_probe_done">완료</string>
     <string name="pet_probe_public">대화가 완료되었습니다</string>
@@ -135,17 +136,21 @@
     <string name="pet_companion_answer">답해 주기</string>
     <string name="pet_companion_typing">입력 중…</string>
     <string name="pet_companion_room">그녀의 방 열기</string>
+    <string name="pet_companion_to_work">업무 모드로 전환</string>
+    <string name="pet_companion_to_room">방 모드로 전환</string>
     <string name="pet_companion_unwatch">화면 보지 않기</string>
     <string name="pet_companion_watch">함께 화면 보기</string>
     <string name="pet_companion_tuck">화면 가장자리로 숨기기</string>
     <string name="pet_companion_hide">1시간 숨기기</string>
     <string name="pet_wheel_talk">대화</string>
     <string name="pet_wheel_room">방 열기</string>
+    <string name="pet_wheel_to_work">업무 모드</string>
+    <string name="pet_wheel_to_room">방 모드</string>
     <string name="pet_wheel_unwatch">안 보기</string>
     <string name="pet_wheel_watch">같이 보기</string>
     <string name="pet_wheel_tuck">가장자리</string>
     <string name="pet_wheel_hide">1시간 숨김</string>
-    <string name="pet_companion_unwatched">화면 보기를 멈췄어요. 다시 켜려면 길게 눌러 “함께 화면 보기”를 선택하세요.</string>
+    <string name="pet_companion_unwatched">화면 보기를 멈췄어요. 다시 켜려면 길게 누르고 방 모드에서 “함께 화면 보기”를 선택하세요.</string>
     <string name="pet_companion_hidden">1시간 뒤에 다시 돌아올게요</string>
     <string name="pet_companion_task_done">저쪽 작업이 끝났어요. 확인해 볼까요?</string>
     <string name="pet_companion_task_error">저쪽 작업에 문제가 생겼어요. 같이 볼까요?</string>
@@ -161,6 +166,7 @@
     <string name="pet_ask_send">전송</string>
     <string name="pet_ask_hold_to_talk">길게 눌러 말하기</string>
     <string name="pet_ask_sending">전송 중</string>
+    <string name="pet_ask_open_draft">전송을 확인할 수 없어요. 여기를 눌러 새 대화에서 초안을 여세요.</string>
     <string name="pet_ask_failed">전송 실패</string>
     <string name="pet_ask_listening">듣는 중 · 손을 떼면 완료</string>
     <string name="pet_ask_transcribing">음성 인식 중</string>
@@ -301,7 +307,6 @@
     <string name="service_stop_phone">휴대폰 제어 중지</string>
     <string name="service_stop">엔진 중지</string>
     <string name="service_package_checksum_failed">런타임 검증에 실패했습니다(SHA-256 불일치). 앱을 다시 설치하세요</string>
-    <string name="service_storage_insufficient">저장 공간 부족: 약 %1$s MB 필요, %2$s MB 사용 가능</string>
     <string name="voice_call_channel">음성 통화</string>
     <string name="voice_call_channel_description">백그라운드 음성 통화 중 표시되는 상시 알림</string>
     <string name="voice_call_title">음성 통화</string>

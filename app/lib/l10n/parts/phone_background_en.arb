@@ -9,7 +9,7 @@
   "phoneBackgroundReturnHint": "If the app doesn't return when done, tap “Task complete · View result”. If notifications or background pop-ups are blocked, switch back to DSH Go manually.",
   "phoneBackgroundGotIt": "Got it",
   "phoneBackgroundOpenSettings": "Open system settings",
-  "phoneBackgroundNotificationBlocked": "Allow pop-up alerts for phone-control notifications",
+  "phoneBackgroundNotificationBlocked": "App notifications are on. Allow pop-ups for “Phone control approval”.",
   "phonePrivilegedUpgrade": "This version doesn't support that privileged channel. Update DSH Go.",
   "phonePrivilegedSui": "Sui",
   "phonePrivilegedRoot": "Root",

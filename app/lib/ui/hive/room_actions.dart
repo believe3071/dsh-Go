@@ -87,6 +87,27 @@ class RoomDeleteButton extends StatelessWidget {
   }
 }
 
+Future<void> confirmArchiveBoard(BuildContext context, HiveRoom room) async {
+  final watch = room.source.watch!;
+  final l10n = context.l10n;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(l10n.roomArchiveDone),
+      content: Text(l10n.roomArchiveBody),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+        FilledButton(
+          key: const ValueKey('room-archive-confirm'),
+          onPressed: () => Navigator.pop(dialog, true),
+          child: Text(l10n.commonConfirm),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true && context.mounted) await hiveTry(context, () => watch.archiveBoard(room.id));
+}
+
 /// Prompts the person to confirm deleting [room], stating what is removed and what is kept.
 /// Returns true once the room has been deleted on its Host.
 Future<bool> confirmDeleteHiveRoom(BuildContext context, HiveRoom room) async {

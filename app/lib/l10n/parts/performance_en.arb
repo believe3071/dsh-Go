@@ -51,5 +51,11 @@
   "performanceRefreshHintOhos": "Auto: fastest while things move, handed back when still; Max: always fastest, more battery and heat; System: asks for nothing extra.",
   "performanceFrameCache": "Frame cache",
   "performanceFrameCacheHint": "Smoother, with slightly more touch delay",
-  "searchKwRefreshRate": "refresh rate high refresh 120Hz 90Hz smooth"
+  "searchKwRefreshRate": "refresh rate high refresh 120Hz 90Hz smooth",
+  "performanceKeepScreenOn": "Keep screen on during a task",
+  "performanceKeepScreenOnHint": "Keeps the screen awake while you view a running chat or a live preview of the background display. Leaving the view, switching apps or finishing the task restores the system timeout.",
+  "performanceSlowConnect": "Give the local engine more time to connect",
+  "performanceSlowConnectHint": "Try this for repeated retries on slow networks. Restart the local engine to wait up to 2 seconds before trying the next address. Unresponsive IPv6 can make this slower.",
+  "performanceEngineHeapCap": "Local engine heap cap (MiB)",
+  "performanceEngineHeapHint": "The next launch uses the lower of this cap and the automatic device limit for Node’s old-space heap. A low cap can interrupt long chats."
 }

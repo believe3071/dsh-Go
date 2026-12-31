@@ -83,6 +83,10 @@
   "desktopJoinFailed": "Couldn't join; the link may have expired",
   "desktopHiveRooms": "Rooms",
   "desktopHiveActivity": "Activity",
+  "desktopDshNotFound": "The dsh command was not found. Run dsh --version in a terminal on the target computer. Check that dsh is installed and on PATH, then try again.",
+  "desktopDshStartCancelled": "DSH startup was cancelled. You can start it again.",
+  "desktopDshNotResponding": "DSH is running but did not respond. Try again later or check the DSH logs on the target computer.",
+  "desktopDshNpmMissing": "npm was not found on this computer. Install Node.js with npm, restart DSH Go on this computer, then try again.",
   "desktopDshRunning": "Running",
   "desktopDshFound": "Found",
   "desktopNeedsPart": "Needs one component",
@@ -247,5 +251,6 @@
   "desktopSshHiveUnverified": "Fingerprint unverified",
   "desktopPairScopeLanOnly": "LAN-only QR · Enable Self-hosted relay or DSH Remote on the right for remote access",
   "desktopPairScopeRelay": "Includes self-hosted relay · Cross-network ready",
-  "desktopPairScopeLanWithRemote": "LAN QR · Cross-network active via DSH Remote"
+  "desktopPairScopeLanWithRemote": "LAN QR · Cross-network active via DSH Remote",
+  "desktopNextIntro": "Enable browser access in DSH NEXT settings, copy the local login link, then use the paste button below to fill in the address and token. LAN access can stay off."
 }

@@ -108,10 +108,15 @@ void main() {
 
   test('no-token startup failure has an exact safe explanation in both languages', () {
     expect(humanizeRuntimeError(_noToken), _tokenReason);
+    expect(humanizeRuntimeError(_noToken.replaceFirst('180', '300')), _tokenReason.replaceFirst('180', '300'));
     AppLocale.use(AppLocale.en);
     expect(
       humanizeRuntimeError(_noToken),
       'Startup timed out (no startup token after 180 seconds). Check the logs.',
+    );
+    expect(
+      humanizeRuntimeError(_noToken.replaceFirst('180', '600')),
+      'Startup timed out (no startup token after 600 seconds). Check the logs.',
     );
   });
 
@@ -139,6 +144,19 @@ void main() {
       expect(detail, appL10n.phoneEngineErrorSeeLogs);
       expect(detail, isNot(contains(_private)));
       expect(detail, isNot(contains('old-plugin')));
+    }
+  });
+
+  test('#2493 the installer reports storage amounts independently of the device locale', () {
+    const error = 'install failed: runtime_storage_insufficient:641,640';
+    for (final locale in AppLocale.all) {
+      AppLocale.use(locale);
+      expect(humanizeRuntimeError(error), appL10n.phoneEngineStorageDetails('641', '640'));
+      expect(
+        engineDetail(_status(phase: RuntimePhase.error, error: error)),
+        appL10n.phoneEngineStorageDetails('641', '640'),
+      );
+      expect(humanizeRuntimeError('$error token=$_private'), isNull);
     }
   });
 
