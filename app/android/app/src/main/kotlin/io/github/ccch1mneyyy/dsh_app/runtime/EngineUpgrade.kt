@@ -19,9 +19,19 @@ internal val ENGINE_PATHS = listOf(
     "usr/local/bin/corepack", "usr/local/bin/pnpm", "usr/local/bin/pnpx", "usr/local/bin/pn", "usr/local/bin/pnx",
 )
 
+private val EXTRA_UPGRADE_PATH = Regex("usr/lib/[a-z0-9_-]+/libatomic\\.so\\.1(\\.\\d+)*")
+
+/** Base engine paths plus individual Node runtime library files (never a shared /usr/lib dir). */
+internal fun isValidUpgradePaths(paths: List<String>): Boolean {
+    if (paths.take(ENGINE_PATHS.size) != ENGINE_PATHS) return false
+    val extra = paths.drop(ENGINE_PATHS.size)
+    if (extra.distinct().size != extra.size) return false
+    return extra.all { it.matches(EXTRA_UPGRADE_PATH) }
+}
+
 internal data class EngineUpgradeSpec(val baseId: String, val ubuntuVersion: String, val paths: List<String>) {
     fun validate() {
-        if (!baseId.matches(Regex("[a-f0-9]{64}")) || ubuntuVersion.isBlank() || paths != ENGINE_PATHS) {
+        if (!baseId.matches(Regex("[a-f0-9]{64}")) || ubuntuVersion.isBlank() || !isValidUpgradePaths(paths)) {
             throw RuntimeUpgradeBlocked("manifest")
         }
     }
@@ -86,6 +96,7 @@ internal class EngineUpgrade(
         }
         writeSynced(File(preparing, "version"), version)
         writeSynced(File(preparing, "original"), spec.paths.filter { present(File(root, it)) }.joinToString("\n"))
+        writeSynced(File(preparing, "paths"), spec.paths.joinToString("\n"))
         sync()
         afterStep("prepared")
         move(preparing, pending)
@@ -107,17 +118,21 @@ internal class EngineUpgrade(
         validateVersion(version)
         val original = try { File(pending, "original").readLines() }
             catch (_: Exception) { throw RuntimeUpgradeBlocked("transaction") }
-        if (original.distinct() != original || original.any { it !in ENGINE_PATHS }) {
+        val paths = try {
+            val file = File(pending, "paths")
+            if (present(file)) file.readLines() else ENGINE_PATHS
+        } catch (_: Exception) { throw RuntimeUpgradeBlocked("transaction") }
+        if (!isValidUpgradePaths(paths) || original.distinct() != original || original.any { it !in paths }) {
             throw RuntimeUpgradeBlocked("transaction")
         }
-        for (path in ENGINE_PATHS) {
+        for (path in paths) {
             safePath(root, path)
             safePath(File(pending, "new"), path)
             safePath(File(pending, "old"), path)
         }
         if (Files.deleteIfExists(marker.toPath())) syncDirectory(base)
         afterStep("retired")
-        for (path in ENGINE_PATHS) {
+        for (path in paths) {
             val target = safePath(root, path)
             val next = safePath(File(pending, "new"), path)
             val old = safePath(File(pending, "old"), path)

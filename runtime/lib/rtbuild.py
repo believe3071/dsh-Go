@@ -51,6 +51,19 @@ def upgrade_descriptor(abi, ubuntu_version, base_sha, deb_shas, python_sha):
     return {"schema": 1, "baseId": identity, "ubuntuVersion": ubuntu_version,
             "paths": ENGINE_PATHS}
 
+
+def engine_upgrade_paths(entries):
+    # Node 26 links libatomic.so.1. EngineUpgrade moves only listed paths and keeps
+    # the rest of /usr, so sync just the libatomic files, never their parent dir.
+    extra = []
+    for path, e in entries.items():
+        name = posixpath.basename(path)
+        if (path.startswith("usr/lib/") and path.count("/") == 3
+                and e.kind in ("file", "symlink")
+                and (name == "libatomic.so.1" or name.startswith("libatomic.so.1."))):
+            extra.append(path)
+    return ENGINE_PATHS + sorted(extra)
+
 ABI = {
     "arm64-v8a": {"machine": 183, "npm_cpu": "arm64", "node": "arm64", "ubuntu": "arm64", "termux": "aarch64"},
     "x86_64": {"machine": 62, "npm_cpu": "x64", "node": "x64", "ubuntu": "amd64", "termux": "x86_64"},
@@ -1735,6 +1748,8 @@ def cmd_assemble(args):
             e.mode = (e.mode & 0o777) | 0o600
 
     # 7. The same normalized tree feeds either the legacy archive or both layers.
+    upgrade["paths"] = engine_upgrade_paths(entries)
+    entries["etc/dsh-app/runtime.json"].data = (json.dumps(runtime_info, indent=2, sort_keys=True) + "\n").encode()
     if layered:
         base, engine = partition_entries(entries)
         compatibility = base_compatibility(base, with_python=bool(args.python))

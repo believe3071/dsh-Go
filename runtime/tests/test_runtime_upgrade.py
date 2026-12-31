@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 sys.dont_write_bytecode = True
@@ -40,6 +41,21 @@ class RuntimeUpgradePackaging(unittest.TestCase):
             self.assertNotIn(path, ('usr', 'usr/local', 'usr/local/bin', 'opt/python', 'var/lib/dpkg', 'root'))
             self.assertNotIn('..', path.split('/'))
             self.assertFalse(any(other.startswith(path + '/') for other in rtbuild.ENGINE_PATHS if other != path))
+
+    def test_libatomic_files_join_upgrade_paths_without_parent_dir(self):
+        entries = {
+            'usr/lib/aarch64-linux-gnu/libatomic.so.1': SimpleNamespace(kind='symlink'),
+            'usr/lib/aarch64-linux-gnu/libatomic.so.1.2.0': SimpleNamespace(kind='file'),
+            'usr/lib/aarch64-linux-gnu': SimpleNamespace(kind='dir'),
+            'usr/lib/aarch64-linux-gnu/libatomic.so.2': SimpleNamespace(kind='file'),
+            'usr/lib/aarch64-linux-gnu/sub/libatomic.so.1': SimpleNamespace(kind='file'),
+            'usr/lib/aarch64-linux-gnu/libstdc++.so.6': SimpleNamespace(kind='symlink'),
+            'usr/lib/libatomic.so.1': SimpleNamespace(kind='symlink'),
+        }
+        self.assertEqual(rtbuild.engine_upgrade_paths(entries), rtbuild.ENGINE_PATHS + [
+            'usr/lib/aarch64-linux-gnu/libatomic.so.1',
+            'usr/lib/aarch64-linux-gnu/libatomic.so.1.2.0',
+        ])
 
     def test_real_assembler_and_manifest_emit_the_same_upgrade_contract(self):
         with tempfile.TemporaryDirectory() as temporary:

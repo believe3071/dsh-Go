@@ -54,6 +54,28 @@ class RuntimeUpgradeCompatibilityTest {
         assertEquals("user pip package", File(base, "rootfs/opt/python/lib/site-packages/custom.py").readText())
     }
 
+    @Test fun manifestAcceptsLibatomicFilePathsOnlyInExtraUpgradePaths() {
+        installed()
+        val libatomic = listOf(
+            "usr/lib/aarch64-linux-gnu/libatomic.so.1",
+            "usr/lib/aarch64-linux-gnu/libatomic.so.1.2.0",
+        )
+        val good = JSONObject(next.toString())
+        good.getJSONObject("upgrade").put("paths", org.json.JSONArray(ENGINE_PATHS + libatomic))
+        write("staging/etc/dsh-app/runtime.json", good.toString())
+        assertEquals(ENGINE_PATHS + libatomic, checkEngineCompatibility(base, good, "new", abi).paths)
+
+        for (badPath in listOf("usr/lib/aarch64-linux-gnu/libc.so.6", "usr/lib/aarch64-linux-gnu", "etc/ld.so.conf")) {
+            val bad = JSONObject(next.toString())
+            bad.getJSONObject("upgrade").put("paths", org.json.JSONArray(ENGINE_PATHS + badPath))
+            write("staging/etc/dsh-app/runtime.json", bad.toString())
+            val error = assertThrows(RuntimeUpgradeBlocked::class.java) {
+                checkEngineCompatibility(base, bad, "new", abi)
+            }
+            assertEquals("runtime_upgrade_blocked:manifest", error.message)
+        }
+    }
+
     @Test fun changedDebPinBaseIdIsAllowedButChangedSystemIsNot() {
         installed()
         // [fork] baseId only reflects system deb pins; a change must not block engine upgrade.

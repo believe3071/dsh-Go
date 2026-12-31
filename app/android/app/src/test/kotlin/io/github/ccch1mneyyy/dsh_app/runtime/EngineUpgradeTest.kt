@@ -95,6 +95,36 @@ class EngineUpgradeTest {
         assertCurrent()
     }
 
+    @Test fun libatomicFilesAreAddedToExistingSystemAndSurviveJournalRecovery() {
+        val libDir = "usr/lib/aarch64-linux-gnu"
+        val extraPaths = listOf("$libDir/libatomic.so.1", "$libDir/libatomic.so.1.2.0")
+        val fullPaths = ENGINE_PATHS + extraPaths
+        val extraSpec = spec.copy(paths = fullPaths)
+        for (killStep in listOf(null, "journal", "activate:$libDir/libatomic.so.1")) {
+            base.deleteRecursively(); base.mkdirs(); installed()
+            write("rootfs/$libDir/libstdc++.so.6", "keep libstdc++")
+            write("staging/$libDir/libatomic.so.1.2.0", "new libatomic")
+            Files.createSymbolicLink(File(base, "staging/$libDir/libatomic.so.1").toPath(), java.nio.file.Path.of("libatomic.so.1.2.0"))
+            var hit = false
+            val transaction = EngineUpgrade(base, sync = {}, afterStep = {
+                if (killStep != null && !hit && it == killStep) { hit = true; throw IOException("simulated kill") }
+            })
+            if (killStep != null) {
+                assertThrows(IOException::class.java) { transaction.activate("new", extraSpec) }
+                assertTrue(hit)
+                File(base, "staging").deleteRecursively()
+                EngineUpgrade(base, sync = {}).recover()
+            } else {
+                transaction.activate("new", extraSpec)
+            }
+            assertEquals("new libatomic", File(base, "rootfs/$libDir/libatomic.so.1.2.0").readText())
+            assertEquals("libatomic.so.1.2.0", Files.readSymbolicLink(File(base, "rootfs/$libDir/libatomic.so.1").toPath()).toString())
+            assertEquals("keep libstdc++", File(base, "rootfs/$libDir/libstdc++.so.6").readText())
+            assertUsers()
+            assertEquals("new", File(base, "rootfs.version").readText())
+        }
+    }
+
     @Test fun committedCleanupRemovesInterruptedOldPayloadWithoutFollowingLinks() {
         for (partial in listOf(false, true)) {
             base.deleteRecursively(); base.mkdirs(); installed()
