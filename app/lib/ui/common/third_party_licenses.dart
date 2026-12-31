@@ -131,7 +131,7 @@ SOFTWARE.
 ''';
 const _nodeMit =
     '''
-Node.js 24.23.0
+Node.js 26.15.1
 Copyright Node.js contributors. All rights reserved.
 
 $_mitTerms

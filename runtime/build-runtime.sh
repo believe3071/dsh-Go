@@ -41,9 +41,9 @@ LOCKS="$HERE/locks"
 PY=(python3 -I "$HERE/lib/rtbuild.py")
 
 # ---- pinned inputs (override via environment; pinned hashes then must be updated too) ----
-RUNTIME_REVISION="${RUNTIME_REVISION:-r17}"  # DSH 0.3.0-rc.2 and Node 24.23.0
+RUNTIME_REVISION="${RUNTIME_REVISION:-r18}"  # DSH 0.3.0-rc.2 and Node 26.15.1
 DSH_VERSION="${DSH_VERSION:-0.3.0-rc.2}"
-NODE_VERSION="${NODE_VERSION:-24.23.0}"
+NODE_VERSION="${NODE_VERSION:-26.15.1}"
 # pnpm runs DSH's plugin installs (pluginManager / `dsh plugin`); the version the DSH repo pins.
 PNPM_VERSION="${PNPM_VERSION:-11.28.5}"
 # dist.integrity of pnpm-$PNPM_VERSION.tgz, identical on registry.npmjs.org and npmmirror
@@ -52,7 +52,8 @@ UBUNTU_VERSION="${UBUNTU_VERSION:-24.04.5}"
 PROOT_VERSION="5.1.107.105"
 TALLOC_VERSION="2.6.0"
 SHMEM_VERSION="0.7"
-UBUNTU_EXTRA="${UBUNTU_EXTRA:-tzdata ca-certificates git}"   # extra noble debs (+ dependency closure)
+# libatomic1: official Node 26 binaries link libatomic.so.1 (not in Ubuntu Base).
+UBUNTU_EXTRA="${UBUNTU_EXTRA:-tzdata ca-certificates git libatomic1}"   # extra noble debs (+ dependency closure)
 PYTHON_VERSION="${PYTHON_VERSION:-3.12.15}"
 PBS_RELEASE="${PBS_RELEASE:-20261021}"    # astral-sh/python-build-standalone release tag
 COMPRESS="${COMPRESS:-xz}"          # xz | gz
@@ -77,8 +78,8 @@ PBS_MIRROR="https://registry.npmmirror.com/-/binary/python-build-standalone"
 declare -A PIN=(
   [ubuntu-base-24.04.5-base-arm64.tar.gz]=a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2
   [ubuntu-base-24.04.5-base-amd64.tar.gz]=e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86
-  [node-v24.23.0-linux-arm64.tar.xz]=2887a787e600588c0bac69748f8544b5627aff1e6957634225e6f59940297d7b
-  [node-v24.23.0-linux-x64.tar.xz]=2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369
+  [node-v26.15.1-linux-arm64.tar.xz]=47740c479c839dec174bfffccda8207540211c4d33031759fa168472f2fa6420
+  [node-v26.15.1-linux-x64.tar.xz]=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
   [proot_5.1.107.105_aarch64.deb]=da329490a50b9708d3be17357013cb3cd1c20b84c1849b51d437cb19ea2b1439
   [proot_5.1.107.105_x86_64.deb]=34ffe5451db21351365202c4932b0713d668628c34aad4a04046fe2dacc9e388
   [libtalloc_2.6.0_aarch64.deb]=9e1a28ccd53d96cf3f45ee51275f006f642cada4ee551dc38a1a96d4978d753d

@@ -44,7 +44,7 @@ chroot 这条路里，**root 只做两件事**：`mount --bind` 和 `chroot(2)`�
 | AGP | **9.1.0** | `app/android/settings.gradle.kts` |
 | Android SDK | 36 | build-tools 36.0.0 |
 | NDK | 28.x | 编译 tawcroot / runtime |
-| Node.js | **24.23.0** | 由 `runtime/build-runtime.sh` 打进 rootfs |
+| Node.js | **26.15.1** | 由 `runtime/build-runtime.sh` 打进 rootfs |
 | Python | 3.12.x | rootfs 内，`build-runtime.sh` 的 pin 表管理 |
 | 内存 | **≥ 8 GB** | Gradle 建议 `-Xmx1800m` + 单 worker，否则 daemon 易被 OOM 杀 |
 
@@ -422,21 +422,21 @@ everyGeneratedScriptIsExecutable
 ### 7.1 `runtime/build-runtime.sh`（修改，6 行）
 
 ```sh
-NODE_VERSION="${NODE_VERSION:-24.23.0}"
+NODE_VERSION="${NODE_VERSION:-26.15.1}"
 
 PIN=(
-  [node-v24.23.0-linux-arm64.tar.xz]=2887a787e600588c0bac69748f8544b5627aff1e6957634225e6f59940297d7b
-  [node-v24.23.0-linux-x64.tar.xz]=2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369
+  [node-v26.15.1-linux-arm64.tar.xz]=47740c479c839dec174bfffccda8207540211c4d33031759fa168472f2fa6420
+  [node-v26.15.1-linux-x64.tar.xz]=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
 )
 ```
 
-- 两个架构都固定 sha256，来源为 `nodejs.org/dist/v24.23.0/SHASUMS256.txt`，并与 npmmirror 镜像交叉核对
-- `.github/workflows/ci.yml`、`goldens.yml` 的 `NODE_VERSION` 同步改为 24.23.0
+- 两个架构都固定 sha256，来源为 `nodejs.org/dist/v26.15.1/SHASUMS256.txt`，并与 npmmirror 镜像交叉核对
+- `.github/workflows/ci.yml`、`goldens.yml` 的 `NODE_VERSION` 同步改为 26.15.1
 - `THIRD_PARTY_NOTICES.md`、`app/lib/ui/common/third_party_licenses.dart` 的版本号同步
 
 ### 7.2 `runtime/locks/ubuntu-noble-{arm64,amd64}.json`
 
-重新解析 noble 24.04.5 的 27 个包：`ca-certificates`、`tzdata`、`openssl`、`git`、`perl`、`krb5`、`libsasl2`、`libssh`、`libexpat`、`libnghttp2`、`libbrotli` 等。
+重新解析 noble 24.04.5 的包（原 27 个加 `libatomic1` 共 28 个直接包 + 精确版本联动的 `gcc-14-base`，合计 29 个；`libatomic1` 供 Node 26 运行）：`ca-certificates`、`tzdata`、`openssl`、`git`、`perl`、`krb5`、`libsasl2`、`libssh`、`libexpat`、`libnghttp2`、`libbrotli` 等。
 
 ### 7.3 `runtime/RuntimeUpgradeCompatibility.kt`（修改，+28 行）
 
@@ -494,8 +494,8 @@ val variantSuffix = when {
 
 | 工作流 | 改动 |
 |---|---|
-| `ci.yml` | 删 `push`，只留 `pull_request` + `workflow_dispatch`；Node 24.23.0；`checks` 先跑 `check-fork-symbols.sh`，去掉 iOS 回归 job |
-| `goldens.yml` | Node 24.23.0 |
+| `ci.yml` | 删 `push`，只留 `pull_request` + `workflow_dispatch`；Node 26.15.1；`checks` 先跑 `check-fork-symbols.sh`，去掉 iOS 回归 job |
+| `goldens.yml` | Node 26.15.1 |
 | `ios-compile.yml`、`ios-guest.yml`、`ios-ui-tour.yml` | 删 `push`，只留手动（`ios-compile` 保留 `workflow_call`） |
 | `ohos-compile.yml` | 删 `push`，只留手动 + `workflow_call` |
 | `sync-upstream.yml` | 新增：`safe` / `prefer-fork` 两种策略 + `dry_run`；合并后跑符号检查，失败即 abort |

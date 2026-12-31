@@ -3,7 +3,8 @@
   "want": [
     "tzdata",
     "ca-certificates",
-    "git"
+    "git",
+    "libatomic1"
   ],
   "packages": [
     {
@@ -16,6 +17,17 @@
       "installedSize": 314,
       "upgradesBase": null,
       "neededBy": "requested"
+    },
+    {
+      "package": "gcc-14-base",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "architecture": "arm64",
+      "filename": "pool/main/g/gcc-14/gcc-14-base_14.2.0-4ubuntu2~24.04.2_arm64.deb",
+      "sha256": "dc4d9e2f176ecaf3ee801ba3e34a8ebb8b2e0e832c4157cb8fdc970243b588aa",
+      "size": 51162,
+      "installedSize": 113,
+      "upgradesBase": "14.2.0-4ubuntu2~24.04.1",
+      "neededBy": "libatomic1"
     },
     {
       "package": "git",
@@ -38,6 +50,17 @@
       "installedSize": 2164,
       "upgradesBase": null,
       "neededBy": "git"
+    },
+    {
+      "package": "libatomic1",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "architecture": "arm64",
+      "filename": "pool/main/g/gcc-14/libatomic1_14.2.0-4ubuntu2~24.04.2_arm64.deb",
+      "sha256": "35d7ecdc48adf16588aaff2e502e1ad524adc122bdeb2a77671582b33f6ef5e6",
+      "size": 11602,
+      "installedSize": 81,
+      "upgradesBase": null,
+      "neededBy": "requested"
     },
     {
       "package": "libbrotli1",
