@@ -75,6 +75,10 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
+      # Cheap fork-feature gate before spending runner minutes on runtime and APK builds.
+      - name: Check fork features still present
+        run: bash scripts/check-fork-symbols.sh
+
       # The hosted image carries toolchains this build never uses. Dropping them
       # buys back the disk the runtime build and the Gradle caches need.
       - name: Free disk space on hosted runners
