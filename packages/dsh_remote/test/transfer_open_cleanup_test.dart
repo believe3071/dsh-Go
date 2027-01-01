@@ -9,7 +9,8 @@ import 'support/fake_remote.dart';
 
 // Public per-call deadline, below the existing 25-second health interval.
 const _callTimeout = Duration(seconds: 3);
-const _watchdog = Duration(seconds: 5);
+// 仅防挂死的外层兜底：RPC 超时由上方假定时器手动触发，CI 高负载下分块往返可能超过 5s 墙钟。
+const _watchdog = Duration(seconds: 20);
 final _largeText = 'x' * (3 * 1024 * 1024);
 
 class _Deadline implements Timer {

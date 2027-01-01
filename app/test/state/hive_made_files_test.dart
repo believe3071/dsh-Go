@@ -27,6 +27,8 @@ class _Watch extends HiveWatch {
   bool offline = false;
   bool changed = false;
   Completer<void>? gate;
+  // 通知第一个进入 gate 阻塞的读取已到关卡，替代依赖事件循环轮数的 pumpEventQueue。
+  Completer<void>? gateEntered;
 
   /// Runs before the read with this number (from 1) is answered.
   final before = <int, void Function()>{};
@@ -49,7 +51,12 @@ class _Watch extends HiveWatch {
     before.remove(asked.length)?.call();
     // As the Host had it when asked, also when the answer is held back.
     final file = hostFiles[asset == null ? path : '$path>$asset'];
-    await gate?.future;
+    final held = gate;
+    if (held != null) {
+      gateEntered?.complete();
+      gateEntered = null;
+      await held.future;
+    }
     if (offline) throw const DshTransportException('offline');
     if (file == null) throw const DshRemoteException('agent-backends/not-found', 'this file is not on this host');
     final size = file.bytes.length, from = offset.clamp(0, size), to = (offset + length).clamp(from, size);
@@ -475,8 +482,9 @@ void main() {
     watch.put('a.md', utf8.encode('one'));
     final origin = open(['a.md']);
     final gate = watch.gate = Completer<void>();
+    final entered = watch.gateEntered = Completer<void>();
     final older = origin.files.materialize('s', origin.artifact);
-    await pumpEventQueue();
+    await entered.future;
     watch.gate = null;
     final newer = <File>[];
     for (final (i, text) in ['two', 'three'].indexed) {
@@ -524,8 +532,9 @@ void main() {
     }
     final read = open(['a.bin']);
     watch.gate = Completer();
+    final firstEntered = watch.gateEntered = Completer<void>();
     final reading = expectLater(fetch(read), throwsA(isA<DshClosedException>()));
-    await pumpEventQueue();
+    await firstEntered.future;
     read.close();
     watch.gate!.complete();
     await reading;
@@ -534,9 +543,10 @@ void main() {
 
     final saved = open(['b.bin']);
     watch.gate = Completer();
+    final saveEntered = watch.gateEntered = Completer<void>();
     final joined = fetch(saved);
     final saving = saved.files.saveToDownloads(saved.sessionId, saved.artifact);
-    await pumpEventQueue();
+    await saveEntered.future;
     saved.close();
     watch.gate!.complete();
     expect(await saving, 'Download/DSH-Go/b.bin');
