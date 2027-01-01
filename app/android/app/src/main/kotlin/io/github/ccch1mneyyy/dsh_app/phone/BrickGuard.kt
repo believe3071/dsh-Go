@@ -335,13 +335,22 @@ object BrickGuard {
             if (depth < 3) {
                 val ta = toolAndArgs(seg.tokens) ?: continue
                 val (cmd, args) = ta
-                if (cmd in setOf("su", "sh", "bash", "toybox")) {
+                if (cmd in setOf("su", "sh", "bash", "toybox", "RD")) {
                     val cIdx = args.indexOf("-c")
                     if (cIdx >= 0 && cIdx + 1 < args.size) {
                         val inner = args[cIdx + 1]
                         if (inner.isNotBlank()) {
                             val v = decide(inner, env, depth + 1)
                             if (v !is Verdict.Allow) verdicts.add(v)
+                        }
+                    }
+                } else if (cmd == "chroot") {
+                    for (k in 0 until (args.size - 2).coerceAtLeast(0)) {
+                        val base = args[k].substringAfterLast('/')
+                        if ((base == "sh" || base == "bash" || base == "mksh") && args[k + 1] == "-c" && args[k + 2].isNotBlank()) {
+                            val v = decide(args[k + 2], env, depth + 1)
+                            if (v !is Verdict.Allow) verdicts.add(v)
+                            break
                         }
                     }
                 }
@@ -422,6 +431,44 @@ object BrickGuard {
         }
         if (i >= tokens.size) return null
         return tokens[i].substringAfterLast('/') to tokens.drop(i + 1)
+    }
+
+    /** Explicit file-write operands; only these positions report unresolved write targets. */
+    private fun writeFileArgs(cmd: String, args: List<String>, pos: List<String>): List<String>? = when (cmd) {
+        "dd" -> args.filter { it.startsWith("of=") }.map { it.removePrefix("of=") }
+        "tee" -> positionalArgs(args, emptySet())
+        "cp", "install" -> pos.lastOrNull()?.let { listOf(it) } ?: emptyList()
+        "rm", "rmdir", "unlink", "mv", "touch", "mkdir", "truncate", "shred" -> pos
+        "chmod", "chown", "chgrp", "chattr" ->
+            if (!args.any { it.startsWith("--reference") } && pos.size > 1) pos.drop(1) else pos
+        "find" -> if (args.contains("-delete")) pos else emptyList()
+        "curl" -> optionValues(args, setOf("-o"), setOf("--output"))
+        "wget" -> optionValues(args, setOf("-O"), setOf("--output-document"))
+        else -> null
+    }
+
+    private fun optionValues(args: List<String>, shorts: Set<String>, longs: Set<String>): List<String> {
+        val out = ArrayList<String>()
+        var i = 0
+        while (i < args.size) {
+            val a = args[i]
+            when {
+                a in shorts || a in longs -> {
+                    if (i + 1 < args.size) out.add(args[i + 1])
+                    i++
+                }
+                a.startsWith("-") && !a.startsWith("--") && a.length > 2 -> {
+                    val so = a.substring(0, 2)
+                    if (so in shorts) out.add(a.substring(2))
+                }
+                else -> {
+                    val eq = a.indexOf('=')
+                    if (eq > 2 && a.startsWith("--") && a.substring(0, eq) in longs) out.add(a.substring(eq + 1))
+                }
+            }
+            i++
+        }
+        return out
     }
 
     private fun insideDir(path: String, dir: String): Boolean = path == dir || path.startsWith("$dir/")
@@ -514,18 +561,13 @@ object BrickGuard {
 
         // Dedicated test folders: any write/create/delete/chmod/move into them.
         val folderPaths: List<String> = when {
-            cmd == "dd" -> args.filter { it.startsWith("of=") }.map { it.removePrefix("of=") }
-            cmd == "tee" -> positionalArgs(args, emptySet())
-            cmd == "cp" -> pos.lastOrNull()?.let { listOf(it) } ?: emptyList()
-            cmd == "find" -> if (args.contains("-delete")) pos else emptyList()
-            // Control keywords and awk args are script/input tokens, not write targets (avoid BG_UNRESOLVED on $1).
             cmd in READ_CMDS || cmd in CTRL_CMDS || cmd == "awk" -> emptyList()
-            // Every positional argument can name a protected target; a value that is not a path
-            // simply resolves to nothing. Never pre-filter by a leading "/" (that hid `$VAR`).
-            else -> pos
+            else -> writeFileArgs(cmd, args, pos) ?: pos
         }
         for (fp in folderPaths) {
-            val resolved = expand(fp, vars) ?: run { results.add(Verdict.Block(UNRESOLVED_MSG)); null } ?: break
+            // Non-write arguments with dynamic syntax are skipped here; only explicit write targets
+            // below report BG_UNRESOLVED.
+            val resolved = expand(fp, vars) ?: continue
             val n = normalizeFs(resolved, env.workdir)
             if (hitsHardTestDir(n)) { results.add(Verdict.Block(HARD_FOLDER_MSG)); break }
             if (insideDir(n, WARN_TEST_DIR)) {
@@ -539,6 +581,8 @@ object BrickGuard {
                 .firstNotNullOfOrNull { verdictForPath(it, allowW1 = true) }
             cmd == "tee" -> positionalArgs(args, emptySet()).firstNotNullOfOrNull { verdictForPath(it, allowW1 = true) }
             cmd == "cp" -> pos.lastOrNull()?.let { verdictForPath(it, allowW1 = true) }
+            cmd in setOf("touch", "mkdir", "install", "rmdir", "unlink", "chmod", "chown", "chgrp", "chattr", "curl", "wget") ->
+                writeFileArgs(cmd, args, pos)?.firstNotNullOfOrNull { verdictForPath(it, allowW1 = false) }
             cmd == "mkfs" || cmd.startsWith("mkfs.") || cmd in FORMAT_TOOLS -> {
                 pos.firstNotNullOfOrNull { verdictForPath(it, allowW1 = false, formatTool = true) }
             }

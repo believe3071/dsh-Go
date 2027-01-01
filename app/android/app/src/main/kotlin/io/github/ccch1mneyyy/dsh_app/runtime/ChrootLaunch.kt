@@ -327,9 +327,9 @@ object ChrootLaunch {
             // rebuilds the whole set.
             if (rootMode) {
                 val binDir = root + "/usr/local/bin"
-                val stamp = "$binDir/.dsh-android-tools-v1"
+                val stamp = "$binDir/.dsh-android-tools-v2"
                 append("if [ -f ").append(shellQuote(stamp)).append(" ]")
-                ANDROID_TOOLS.forEach { name ->
+                (ANDROID_TOOLS + "RD").forEach { name ->
                     append(" && [ -x ").append(shellQuote("$binDir/$name")).append(" ]")
                 }
                 append("; then :\nelse\n")
@@ -341,6 +341,12 @@ object ChrootLaunch {
                         .append(" > ").append(shellQuote("$binDir/$name")).append(" 2>/dev/null && chmod 755 ")
                         .append(shellQuote("$binDir/$name")).append(" || _df=1\n")
                 }
+                // Host-shell entry so commands can write `RD -c 'ls /data/adb'` without a
+                // /proc/1/root prefix; BrickGuard inspects `RD -c` recursively like `sh -c`.
+                append("  printf '%s\\n' '#!/bin/sh' ")
+                    .append(shellQuote("exec /usr/sbin/chroot /proc/1/root /system/bin/sh \"\$@\""))
+                    .append(" > ").append(shellQuote("$binDir/RD")).append(" 2>/dev/null && chmod 755 ")
+                    .append(shellQuote("$binDir/RD")).append(" || _df=1\n")
                 append("  [ \"\$_df\" = 0 ] && : > ").append(shellQuote(stamp)).append(" 2>/dev/null || :\n")
                 append("fi\n")
             }

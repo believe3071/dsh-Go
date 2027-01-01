@@ -174,5 +174,13 @@ check runtime/tests/direct/startup-policy.py 'ChrootLabelLevel.kt'
 check runtime/tests/direct/startup-policy.py 'RootModePnpm.kt'
 check runtime/tests/direct/compile-cleanup-probe.sh '$RUNTIME/ChrootLabelLevel.kt'
 check runtime/tests/direct/compile-cleanup-probe.sh '$RUNTIME/RootfsSelfHeal.kt'
+# 宿主根目录 RD 包装器与按写入位置判定的 BrickGuard（防同步上游时退回全参数误拦）
+check $RT/ChrootLaunch.kt '"$binDir/RD"'
+check $RT/ChrootLaunch.kt 'exec /usr/sbin/chroot /proc/1/root /system/bin/sh'
+check $K/BrickGuard.kt 'private fun writeFileArgs('
+check $K/BrickGuard.kt '"toybox", "RD"'
+check runtime/patches/companion/dsh-tool-bash.diff 'function bgWriteFileArgs('
+check runtime/patches/companion/dsh-tool-bash.diff '"toybox", "RD"'
+check $RT/GuestSetup.kt "RD -c 'ls -ld /data/adb'"
 if [ $fail -ne 0 ]; then echo "FORK FEATURES MISSING"; exit 1; fi
 echo "fork features intact"

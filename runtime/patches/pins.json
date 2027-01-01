@@ -155,7 +155,7 @@
     "companion/dsh-tool-bash.diff": {
       "0.3.0-rc.2": {
         "node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js": {
-          "after": "16b5de1ee9b65696b86e5f7f63e977c2c810e7ed4e855d41e30c4a5e9d41e868",
+          "after": "346175bf609bd035f561b66d53fc241c953d3f9b54a45f3d78efac4f29a42301",
           "before": "2327fb5282a574cee7e6bad849b45a8b21de49c5531e7984986547cf8661ecf0"
         }
       }

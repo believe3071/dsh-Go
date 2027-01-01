@@ -1,7 +1,7 @@
 # Native execution facts: upstream bash results have no producer identity for trusted, committed companion outcomes (companion-tools-runtime.test.mjs).
 --- a/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js
-@@ -1,11 +1,666 @@
+@@ -1,11 +1,705 @@
 +export const dshGoCompanionResultVersion = 1;
  import z from "@deepseek-ai/schemastery";
  import { isAbsolute, posix, sep } from "node:path";
@@ -354,6 +354,38 @@
 +	return labels.size ? [...labels].join("、") : "修改文件或目录（写入/变更操作）";
 +}
 +
++function bgOptionValues(args, shorts, longs) {
++	const out = [];
++	for (let i = 0; i < args.length; i++) {
++		const a = args[i];
++		if (shorts.has(a) || longs.has(a)) { if (i + 1 < args.length) out.push(args[i + 1]); i++; continue; }
++		if (a.startsWith("-") && !a.startsWith("--") && a.length > 2) {
++			const so = a.slice(0, 2);
++			if (shorts.has(so)) out.push(a.slice(2));
++			continue;
++		}
++		const eq = a.indexOf("=");
++		if (eq > 2 && a.startsWith("--") && longs.has(a.slice(0, eq))) out.push(a.slice(eq + 1));
++	}
++	return out;
++}
++
++/** Explicit file-write operands; only these positions report unresolved write targets. */
++function bgWriteFileArgs(cmd, args, pos) {
++	if (cmd === "dd") return args.filter((a) => a.startsWith("of=")).map((a) => a.slice(3));
++	if (cmd === "tee") return bgPosArgs(args, new Set());
++	if (cmd === "cp" || cmd === "install") return pos.length ? [pos[pos.length - 1]] : [];
++	if (["rm", "rmdir", "unlink", "mv", "touch", "mkdir", "truncate", "shred"].includes(cmd)) return pos;
++	if (["chmod", "chown", "chgrp", "chattr"].includes(cmd)) {
++		const skipMode = !args.some((a) => a.startsWith("--reference")) && pos.length > 1;
++		return skipMode ? pos.slice(1) : pos;
++	}
++	if (cmd === "find") return args.includes("-delete") ? pos : [];
++	if (cmd === "curl") return bgOptionValues(args, new Set(["-o"]), new Set(["--output"]));
++	if (cmd === "wget") return bgOptionValues(args, new Set(["-O"]), new Set(["--output-document"]));
++	return null;
++}
++
 +function bgEvalSegment(seg, rawCommand, env, vars, actionDesc) {
 +	const results = [];
 +	const verdictForPath = (rawPath, allowW1, formatTool = false) => {
@@ -390,17 +422,12 @@
 +	if (!ta) return bgPick(results);
 +	const [cmd, args] = ta;
 +	const pos = bgPosArgs(args);
-+	let folderPaths = [];
-+	if (cmd === "dd") folderPaths = args.filter((a) => a.startsWith("of=")).map((a) => a.slice(3));
-+	else if (cmd === "tee") folderPaths = bgPosArgs(args, new Set());
-+	else if (cmd === "cp") folderPaths = pos.length ? [pos[pos.length - 1]] : [];
-+	else if (cmd === "find") folderPaths = args.includes("-delete") ? pos : [];
-+	// Positional args of control keywords and awk are script/input tokens, not write targets; skip BG_UNRESOLVED on $1.
-+	else if (BG_READ_CMDS.has(cmd) || BG_CTRL_CMDS.has(cmd) || cmd === "awk") folderPaths = [];
-+	else folderPaths = pos;
++	const folderPaths = (BG_READ_CMDS.has(cmd) || BG_CTRL_CMDS.has(cmd) || cmd === "awk") ? [] : (bgWriteFileArgs(cmd, args, pos) ?? pos);
 +	for (const fp of folderPaths) {
++		// Non-write arguments with dynamic syntax are skipped here; only explicit write targets
++		// below report BG_UNRESOLVED.
 +		const expanded = bgExpand(fp, vars);
-+		if (expanded === null) { results.push({ type: "Block", message: BG_UNRESOLVED }); break; }
++		if (expanded === null) continue;
 +		const n = bgNormFs(expanded, env.workdir);
 +		if (bgHitsHardDir(n)) { results.push({ type: "Block", message: BG_HARD_DIR_MSG }); break; }
 +		if (bgInsideDir(n, BG_WARN_DIR)) { results.push(verdictForPath(expanded, false)); break; }
@@ -411,6 +438,9 @@
 +	if (cmd === "dd") extra = mappedV(args.filter((a) => a.startsWith("of=")).map((a) => a.slice(3)), (p) => verdictForPath(p, true));
 +	else if (cmd === "tee") extra = mappedV(bgPosArgs(args, new Set()), (p) => verdictForPath(p, true));
 +	else if (cmd === "cp") extra = pos.length ? verdictForPath(pos[pos.length - 1], true) : null;
++	else if (["touch", "mkdir", "install", "rmdir", "unlink", "chmod", "chown", "chgrp", "chattr", "curl", "wget"].includes(cmd)) {
++		extra = mappedV(bgWriteFileArgs(cmd, args, pos) || [], (p) => verdictForPath(p, false, false));
++	}
 +	else if (cmd === "mkfs" || cmd.startsWith("mkfs.") || BG_FORMAT_TOOLS.has(cmd)) {
 +		extra = mappedV(pos, (p) => verdictForPath(p, false, true));
 +	} else if (BG_PART_TABLE_TOOLS.has(cmd)) {
@@ -486,11 +516,20 @@
 +			const ta = bgToolArgs(seg.tokens);
 +			if (ta) {
 +				const [cmd, args] = ta;
-+				if (["su", "sh", "bash", "toybox"].includes(cmd)) {
++				if (["su", "sh", "bash", "toybox", "RD"].includes(cmd)) {
 +					const ci = args.indexOf("-c");
 +					if (ci >= 0 && ci + 1 < args.length && args[ci + 1].trim()) {
 +						const iv = bgDecide(args[ci + 1], env, depth + 1);
 +						if (iv.type !== "Allow") verdicts.push(iv);
++					}
++				} else if (cmd === "chroot") {
++					for (let k = 0; k + 2 < args.length; k++) {
++						const base = args[k].split("/").pop();
++						if ((base === "sh" || base === "bash" || base === "mksh") && args[k + 1] === "-c" && args[k + 2].trim()) {
++							const iv = bgDecide(args[k + 2], env, depth + 1);
++							if (iv.type !== "Allow") verdicts.push(iv);
++							break;
++						}
 +					}
 +				}
 +			}
@@ -668,7 +707,7 @@
  //#region lib/types/background.js
  /**
  * Generic-job adaptation for bash process handles: the terminal outcome the
-@@ -964,7 +1619,7 @@
+@@ -964,7 +1658,7 @@
  				...stopped !== void 0 ? { stopped } : {}
  			};
  		};
@@ -677,7 +716,7 @@
  			name: "bash",
  			description: bashDescription(),
  			parameters: {
-@@ -1206,6 +1861,8 @@
+@@ -1206,6 +1900,8 @@
  			presentCall: presentBashCall,
  			presentResult: presentBashResult
  		});

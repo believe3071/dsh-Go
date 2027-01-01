@@ -51,8 +51,9 @@ object GuestSetup {
         """        |
         |## Root 自检
         |
-        |- 先测 bash（不信裸 `id`，proot 会伪造 0）：`C=${'$'}(sed -n 's/^CapEff:[[:space:]]*//p' /proc/self/status); [ ${'$'}((16#${'$'}C & 0x200000)) -ne 0 ]`；成立即 bash 已是真 root，直接用 bash 跑（不套 `su -c`，真机根在 `/proc/1/root`）。
-        |- 否则用 `android_shell` 跑 `id -u` 只看返回 JSON 顶层 `uid`：`0` 才是 root（走该工具，不套 `su -c`），`2000` 是 ADB/Shizuku 非 root；`rootUnavailable`/`su` 失败提醒查 App 门禁解锁和 Root 管理器（KernelSU/Magisk/APatch）授权。两者皆无则告知当前无 root。
+        |- 先测 bash（不信裸 `id`，proot 会伪造 0）：`C=${'$'}(sed -n 's/^CapEff:[[:space:]]*//p' /proc/self/status); [ ${'$'}((16#${'$'}C & 0x200000)) -ne 0 ]`；成立即 bash 已是真 root（Root 模式），Ubuntu 内的 root 命令直接用 bash 跑（不套 `su -c`）。
+        |- Root 模式下要访问 Android 根目录（`/data`、`/system` 等）时，优先用 `RD -c '<命令>'`（如 `RD -c 'ls -ld /data/adb'`）：`RD` 已把 `/` 切到 Android 根目录，引号里直接写 `/data/...`，不用手写 `/proc/1/root` 前缀。
+        |- `RD` 不可用或报权限不足时，再用 `android_shell` 跑 `id -u` 只看返回 JSON 顶层 `uid`：`0` 才是 root（走该工具，不套 `su -c`），`2000` 是 ADB/Shizuku 非 root；`rootUnavailable`/`su` 失败提醒查 App 门禁解锁和 Root 管理器（KernelSU/Magisk/APatch）授权。两者皆无则告知当前无 root。
         |""").trimMargin()
 
     private val AGENTS_MD_EN = """
@@ -75,8 +76,9 @@ object GuestSetup {
         |
         |## Root check
         |
-        |- Probe bash first (bare `id` can be faked by proot): `C=${'$'}(sed -n 's/^CapEff:[[:space:]]*//p' /proc/self/status); [ ${'$'}((16#${'$'}C & 0x200000)) -ne 0 ]`; if true bash already has real root — run it directly (no `su -c`; real Android root is `/proc/1/root`).
-        |- Otherwise run `id -u` via `android_shell` and read only the top-level `uid` in the JSON result: `0` is root (use that tool, no `su -c`); `2000` is non-root ADB/Shizuku; on `rootUnavailable`/su failure remind the user to unlock Root in the App and grant this App in the root manager (KernelSU/Magisk/APatch). If neither works, say plainly there is no root.
+        |- Probe bash first (bare `id` can be faked by proot): `C=${'$'}(sed -n 's/^CapEff:[[:space:]]*//p' /proc/self/status); [ ${'$'}((16#${'$'}C & 0x200000)) -ne 0 ]`; if true bash already has real root (Root mode) — run Ubuntu root commands directly (no `su -c`).
+        |- In Root mode, to run commands under the Android root (`/data`, `/system`, etc.), prefer `RD -c '<command>'` (e.g. `RD -c 'ls -ld /data/adb'`): `RD` switches `/` to the Android root, so write `/data/...` directly inside the quotes without a `/proc/1/root` prefix.
+        |- If `RD` is unavailable or fails with permission denied, run `id -u` via `android_shell` and read only the top-level `uid` in the JSON result: `0` is root (use that tool, no `su -c`); `2000` is non-root ADB/Shizuku; on `rootUnavailable`/su failure remind the user to unlock Root in the App and grant this App in the root manager (KernelSU/Magisk/APatch). If neither works, say plainly there is no root.
         |""".trimMargin()
 
     /**

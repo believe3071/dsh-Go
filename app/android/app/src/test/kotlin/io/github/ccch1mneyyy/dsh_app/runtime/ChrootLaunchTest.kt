@@ -224,8 +224,12 @@ class ChrootLaunchTest {
         // Only rootMode can chroot to /proc/1/root; the dropped app uid has no CAP_SYS_CHROOT.
         assertFalse(planScripts(rootMode = false).launch.contains("/usr/local/bin/am'"))
         // A version stamp lets later starts skip the rewrite, while a stale file rebuilds.
-        assertTrue(s.launch.contains(".dsh-android-tools-v1"))
+        assertTrue(s.launch.contains(".dsh-android-tools-v2"))
         assertTrue(s.launch.contains("[ -f '"))
+        // RD runs a shell inside the Android root so inner commands use /data/... directly.
+        assertTrue(s.launch.contains("/usr/local/bin/RD'"))
+        assertTrue(s.launch.contains("exec /usr/sbin/chroot /proc/1/root /system/bin/sh \"\$@\""))
+        assertFalse(planScripts(rootMode = false).launch.contains("/usr/local/bin/RD'"))
     }
 
     @Test

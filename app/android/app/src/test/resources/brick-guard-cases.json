@@ -602,5 +602,83 @@
     "cmd": "echo x > $UNKNOWN_FILE",
     "bl": false,
     "expect": "Block"
+  },
+  {
+    "name": "curl fixed -o with command substitution in header allowed",
+    "cmd": "curl -L -o /tmp/a.zip -H 'Authorization: Bearer $(echo tok)' https://example.com/a.zip",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "curl fixed --output= with token command substitution allowed",
+    "cmd": "curl --output=/tmp/a.zip --user \"u:$(cat /tmp/pw)\" https://example.com/a.zip",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "gh api command substitution non-write arg allowed",
+    "cmd": "gh api repos/o/r/commits/$(git rev-parse HEAD) --jq .sha",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "python script with variable args allowed",
+    "cmd": "python3 tool.py --flag $FLAGS",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "chmod with dynamic mode and normal file allowed",
+    "cmd": "chmod $MODE /tmp/a.txt",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "curl -o to G3 package database still blocked",
+    "cmd": "curl -o /data/system/packages.xml https://example.com/p",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "curl -o to block device blocked",
+    "cmd": "curl -o /dev/block/by-name/xbl https://example.com/img",
+    "bl": true,
+    "expect": "Block"
+  },
+  {
+    "name": "curl unresolved -o target still blocked",
+    "cmd": "curl -o $UNKNOWN_OUT https://example.com/a.zip",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "touch write target to G3 file blocked",
+    "cmd": "touch /data/system/packages.xml",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "RD read Android /data/adb allowed",
+    "cmd": "RD -c 'ls -ld /data/adb'",
+    "bl": false,
+    "expect": "Allow"
+  },
+  {
+    "name": "RD inner rm modules root still blocked",
+    "cmd": "RD -c 'rm -rf /data/adb/modules'",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "RD inner dd boot on locked BL still blocked",
+    "cmd": "RD -c 'dd if=/sdcard/a.img of=/dev/block/by-name/boot'",
+    "bl": false,
+    "expect": "Block"
+  },
+  {
+    "name": "chroot inner sh rm modules root still blocked",
+    "cmd": "chroot /proc/1/root /system/bin/sh -c 'rm -rf /data/adb/modules'",
+    "bl": false,
+    "expect": "Block"
   }
 ]
