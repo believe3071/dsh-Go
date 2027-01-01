@@ -18,6 +18,7 @@ import '../usage_sheet.dart' show formatPercent;
 import 'context_ring.dart';
 import 'image_actions.dart';
 import 'image_gallery.dart';
+import 'open_file.dart';
 import 'plus_panel.dart';
 
 export 'plus_panel.dart' show AttachSource;
@@ -192,7 +193,7 @@ class ComposerTray extends StatelessWidget {
                       onCrop: onCrop == null ? null : (ctx, page) => onCrop!(ctx, images[page]),
                     ),
                   )
-                : FileCard(name: a.name, bytes: a.size, height: 56, tinted: true);
+                : FileCard(name: a.name, bytes: a.size, height: 56, tinted: true, onTap: () => openDraftFile(context, a));
             final label = i < labels.length ? labels[i] : null;
             return _Removable(
               onRemove: () => onRemove(a),
@@ -229,6 +230,9 @@ List<ViewerImage> _draftGallery(Iterable<DraftAttachment> images) => [
   for (final image in images)
     ViewerImage(name: image.name, image: MemoryImage(image.bytes), heroTag: 'draft-${image.id}'),
 ];
+
+Future<void> openDraftFile(BuildContext context, DraftAttachment file) =>
+    openHeldFile(context, id: 'draft-${file.id}', name: file.name, bytes: file.size, load: () async => file.bytes);
 
 /// How far the remove badge sticks out past a tray tile's corner.
 const _overhang = 8.0;
@@ -299,6 +303,7 @@ class SentAttachments extends StatelessWidget {
       owner = null,
       images = const [],
       files = const [],
+      onOpenFile = null,
       held = const [];
 
   const SentAttachments.echoed({
@@ -309,10 +314,11 @@ class SentAttachments extends StatelessWidget {
     required this.files,
   })
     : drafts = const [],
+      onOpenFile = null,
       held = const [];
 
   /// Pictures kept elsewhere than a DSH session ([HeldPicture]).
-  const SentAttachments.held(this.held, {super.key, this.files = const []})
+  const SentAttachments.held(this.held, {super.key, this.files = const [], this.onOpenFile})
     : drafts = const [],
       sessionId = null,
       owner = null,
@@ -324,6 +330,17 @@ class SentAttachments extends StatelessWidget {
   final List<ImageAttachment> images;
   final List<FileAttachment> files;
   final List<HeldPicture> held;
+
+  /// Opens one of [files] kept elsewhere than a DSH session, by its index.
+  final ValueChanged<int>? onOpenFile;
+
+  VoidCallback? _opener(BuildContext context, int index) {
+    final file = files[index];
+    if (onOpenFile case final open?) return () => open(index);
+    // A replay carries names only.
+    if (sessionId == null || file.attachmentId == null || file.name == null) return null;
+    return () => openSentFile(context, sessionId!, file);
+  }
 
   bool get isEmpty => drafts.isEmpty && images.isEmpty && files.isEmpty && held.isEmpty;
 
@@ -359,8 +376,9 @@ class SentAttachments extends StatelessWidget {
       for (var i = 0; i < sessionPictures.length; i++) _HeldImage(pictures: sessionPictures, index: i, single: single),
       for (var i = 0; i < held.length; i++) _HeldImage(pictures: held, index: i, single: single),
       for (final d in drafts)
-        if (!d.isImage) FileCard(name: d.name, bytes: d.size),
-      for (final f in files) FileCard(name: f.name ?? l10n.chatFile, bytes: f.bytes),
+        if (!d.isImage) FileCard(name: d.name, bytes: d.size, onTap: () => openDraftFile(context, d)),
+      for (final (i, f) in files.indexed)
+        FileCard(name: f.name ?? l10n.chatFile, bytes: f.bytes, onTap: _opener(context, i)),
     ];
     return Wrap(alignment: WrapAlignment.end, spacing: 4, runSpacing: 4, children: children);
   }
@@ -522,7 +540,7 @@ class _ImagePlaceholder extends StatelessWidget {
 
 /// A file attachment: type badge, name, "PDF · 1.2 MB".
 class FileCard extends StatelessWidget {
-  const FileCard({super.key, required this.name, this.bytes, this.height = 56, this.tinted = false});
+  const FileCard({super.key, required this.name, this.bytes, this.height = 56, this.tinted = false, this.onTap});
 
   final String name;
   final int? bytes;
@@ -530,6 +548,9 @@ class FileCard extends StatelessWidget {
 
   /// On the composer's glass (a faint fill) rather than a bubble-coloured card.
   final bool tinted;
+
+  /// Null when only the file's name is known.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -542,7 +563,7 @@ class FileCard extends StatelessWidget {
     final onBadge = dsh.onIdentity[tint % dsh.onIdentity.length];
     final meta = [if (ext != null) ext.toUpperCase(), if (bytes != null) formatBytes(bytes!)].join(' · ');
     // 外圆角 16、内边距 8、类型块圆角 8:内外同心(16 − 8)。
-    return Container(
+    final card = Container(
       height: height,
       constraints: const BoxConstraints(minWidth: 140, maxWidth: 220),
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
@@ -580,6 +601,7 @@ class FileCard extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null ? card : Pressable(onTap: onTap, child: card);
   }
 
   static String? _extension(String name) {

@@ -25,6 +25,7 @@ import 'widgets/approval_card.dart';
 import 'widgets/artifact_card.dart';
 import 'widgets/assistant_message.dart';
 import 'widgets/attachments.dart' show HeldPicture, SentAttachments;
+import 'widgets/open_file.dart' show openSessionFile;
 import 'widgets/change_card.dart';
 import 'widgets/command_row.dart';
 import 'widgets/message_stamp.dart';
@@ -333,6 +334,10 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
     final session = ref.read(agentChatProvider).session?.key ?? '';
     return SentAttachments.held(
       files: [for (final path in files) FileAttachment(name: path.split(RegExp(r'[\\/]')).last)],
+      onOpenFile: switch (widget.workspace) {
+        final workspace? => (index) => openSessionFile(context, workspace.id, files[index]),
+        null => null,
+      },
       <HeldPicture>[
         for (final image in images)
           (

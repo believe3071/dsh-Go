@@ -18,10 +18,11 @@ import '../../theme/theme.dart';
 /// is made up, so nothing there may reach a Host by it: the providers the page reads files
 /// through are overridden around it as well, and plugins' actions stay away.
 class PreviewOrigin extends InheritedWidget {
-  const PreviewOrigin({super.key, required this.refresh, required this.hostPath, this.note, required super.child});
+  const PreviewOrigin({super.key, this.refresh, required this.hostPath, this.note, required super.child});
 
   /// Checks the file again; what changed arrives through the file's watch. Throws when it can't.
-  final Future<void> Function() refresh;
+  /// Null: the file cannot change.
+  final Future<void> Function()? refresh;
 
   /// The path to show and copy for a file the preview knows by [Artifact.path].
   final String Function(String path) hostPath;
@@ -97,7 +98,7 @@ class _PreviewRefreshKeyState extends State<PreviewRefreshKey> {
     if (_checking) return;
     _checking = true;
     try {
-      await widget.origin.refresh();
+      await widget.origin.refresh!();
       if (!mounted) return;
       setState(() => _checked = true);
       _rest?.cancel();

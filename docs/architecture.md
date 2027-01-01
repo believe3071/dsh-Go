@@ -266,7 +266,7 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
 
 外部 Agent 的 `model-menu` 命令通过现有会话通道按 `backend` 读取主机的 `agent-menus.json`。清单来自已经打开的会话，只有模型、模式和思考深度的候选项。主机按启动时的命令路径和当前渠道区分清单，不同步当前选择、授权、会话指令或草稿。仅在本机尚无记录且用户打开新对话的选择面板时查询。主机不支持、离线或没有可用清单时，用户仍可主动启动空会话读取。
 
-外部 Agent 的活跃会话用 `workspaceFiles: true` 声明文件浏览能力。App 通过原通道发送 `workspace-file`，只读列目录、搜文件名、读元数据、文本或分片字节。Hub 依据 `key` 与 `instanceId` 选取当前进程，工作目录完全取自主机。请求路径和解析符号链接后的路径均须在目录内，隐藏文件和常见凭据不参与。App 按主机、对话与实例隔离文件浏览器、预览、分享和保存，切换后旧请求失效。详见 `agents/workspace-files.js` 和 `app/lib/state/agent_workspace.dart`。
+外部 Agent 的活跃会话用 `workspaceFiles: true` 声明文件浏览能力。App 通过原通道发送 `workspace-file`，只读列目录、搜文件名、读元数据、文本或分片字节。Hub 依据 `key` 与 `instanceId` 选取当前进程，工作目录完全取自主机。请求路径和解析符号链接后的路径均须在目录内，隐藏文件和常见凭据不参与；例外是 App 自己传到 `.dsh-go/uploads/` 的文件，可按路径逐个读取，供消息里的文件卡片打开。App 按主机、对话与实例隔离文件浏览器、预览、分享和保存，切换后旧请求失效。详见 `agents/workspace-files.js` 和 `app/lib/state/agent_workspace.dart`。
 
 外部 agent 会话目录的 WS `sessions` 命令可用 `cached:true` 先取最近成功值，再由原通道接收后台刷新结果；缓存归 hub，通知归请求通道，旧值回包先于刷新推送。HTTP 与 Remote 保持现读；范围、失效与关闭规则见 [目录缓存契约](design/bridge-contract.md#外部-agent-会话目录缓存)。两个入口的 hub、命令校验和 WS 处理保持同一语义；回归见 `runtime/tests/agent-host-catalog-cache.test.mjs` 与 `agent-host-catalog-lifecycle.test.mjs`。
 
@@ -402,6 +402,7 @@ Android `dsh/pet_overlay` 的 `setTapAsk` 和 `setAppShortcuts` 只写入本机�
 | **Android 运行时与发布** | `runtime.yml`、`tawcroot-compat.yml`、`release-apk.yml`、`phone-delay-benchmark.yml` | rootfs 运行时构建、tawcroot 兼容检查、手动发版 APK、手机操控延迟基准 |
 | **iOS 验证** | `ios-compile.yml`、`ios-guest.yml`、`ios-ui-tour.yml` | 模拟器/未签名 IPA 与嵌入式引擎回归、iSH guest 策略与构建、iOS UI 巡检 |
 | **本地 Mac 执行机** | `local-mac.yml` | 本地 Mac 在线时把 iOS、Flutter 慢套件、Dart、Android 等任务交给其一次性虚拟机；15 分钟没报到即自动改用 GitHub 执行机 |
+| **Linux 服务器执行机** | `linux-box.yml` | 为桌面、鸿蒙打包、运行时和 golden 工作流预留服务器空位（Ubuntu 24.04 / 22.04 容器、Windows 虚拟机）；没有空位或连不上时立即改用 GitHub 执行机。`ci.yml` 自行预留 |
 | **HarmonyOS 构建** | `ohos-compile.yml`、`ohos-hap.yml`、`ohos-release-dispatch.yml` | macOS 编译 Dart AOT（与本地构建同传 `DSH_OHOS_BUILD=true`），组装公开未签名 HAP。手动构建可指定同仓可信版本与包摘要，选择复用完整 Linux 组件。校验 `pkgContextInfo.json` 与标准化 OHMUrl 字节码记录，发版派发 |
 | **macOS 桌面端构建** | `desktop-macos.yml` | macos-26 上打两种芯片的 `.dmg`，安装 Apple 芯片那份并走查（主机启动、红绿灯、全屏、关窗与退出），截图存产物；推 `macos/**` 分支也会触发 |
 | **桌面端构建** | `desktop-linux.yml` | Ubuntu 22.04（glibc 2.35 基线）构建与验收 Linux x64 单文件 AppImage 与便携 `tar.gz`（含 Node 22.24.0、随包插件库、`AppRun`、`dsh-go.desktop`、`install-linux.sh`） |

@@ -99,6 +99,23 @@ for (const [name, Hub, commands, run] of [['host', HostHub, hostCommands, hostRu
     assert.equal(readFileSync(first.path, 'utf8'), 'one');
   });
 
+  test(`${name}: a sent file can be read again, and nothing else under .dsh-go`, async t => {
+    const f = await fixture(t, Hub, commands, run);
+    const view = await f.hub.view('codex/same'), ops = commands(f.hub);
+    const request = (method, path) => run(ops, {
+      op: 'workspace-file', key: 'codex/same', instanceId: view.instanceId, method, path, range: { offset: 1, limit: 9 },
+    });
+    const { path } = ok(await f.put({ name: 'notes.txt', data: b64('one') }));
+    assert.equal(ok(await request('read', path)).text, 'one');
+    const key = ok(await f.put({ name: 'secret.pem', data: b64('x') })).path;
+    mkdirSync(join(f.uploads, 'deep'));
+    writeFileSync(join(f.uploads, 'deep', 'a.txt'), 'x');
+    for (const other of [key, f.uploads, join(f.cwd, '.dsh-go', '.gitignore'), join(f.uploads, 'deep', 'a.txt')]) {
+      fails(await request('stat', other), 'workspace-file/outside-workspace');
+    }
+    assert.deepEqual(ok(await request('list', '.')).entries, []);
+  });
+
   test(`${name}: a name is never a path`, async t => {
     const f = await fixture(t, Hub, commands, run);
     assert.equal(ok(await f.put({ name: '../../escape/../evil.sh', data: b64('x') })).path, join(f.uploads, 'evil.sh'));

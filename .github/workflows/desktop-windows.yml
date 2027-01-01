@@ -36,13 +36,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  box:
+    if: >
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.draft == false)
+    uses: ./.github/workflows/linux-box.yml
+    with:
+      kind: win
+    secrets: inherit
+
   build:
+    needs: box
     name: Windows x64 runner and host
     if: >
       github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.draft == false)
-    runs-on: windows-2022
+    runs-on: ${{ needs.box.outputs.runner || 'windows-2022' }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -52,6 +63,8 @@ jobs:
         with:
           node-version: 24.22.3
       - name: Install Flutter
+        # The VM on the Linux box has this version on PATH.
+        if: ${{ !startsWith(runner.name, 'dshgo-') }}
         env:
           FLUTTER_VERSION: 3.47.7
           FLUTTER_SHA256: c2c875da25a1a1448d18ee4e8f398b2f6fce888b4775d8f9130538e16d826cb4

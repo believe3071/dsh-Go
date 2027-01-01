@@ -523,9 +523,9 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
 
   /// With an origin sharing and opening are in the menu: the bar keeps to what the page itself does.
   List<Widget> get _actions => [
-    if (PreviewOrigin.maybeOf(context) case final origin?)
-      PreviewRefreshKey(origin)
-    else ...[
+    if (PreviewOrigin.maybeOf(context) case final origin?) ...[
+      if (origin.refresh != null) PreviewRefreshKey(origin),
+    ] else ...[
       if (isDesktop && ref.watch(artifactFilesFor(widget.sessionId).select((files) => files.canFetch)))
         GlassIconButton(
           icon: ArtifactAction.open.icon,
@@ -713,7 +713,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
         frame: frame,
         actions: [
           if (PreviewOrigin.maybeOf(context) case final origin?) ...[
-            PreviewRefreshKey(origin, glass: false),
+            if (origin.refresh != null) PreviewRefreshKey(origin, glass: false),
             IconButton(
               tooltip: l10n.viewArtifactMore,
               onPressed: _busy ? null : _menu,

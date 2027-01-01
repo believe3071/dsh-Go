@@ -64,6 +64,7 @@ jobs:
       runner_checks: ${{ steps.machines.outputs.runner_checks }}
       shards: ${{ steps.machines.outputs.shards }}
       shard_total: ${{ steps.machines.outputs.shard_total }}
+      box_shards: ${{ steps.machines.outputs.box_shards }}
       # app gates Flutter analyze, the one job a pro/ PR keeps; every other area is off for it.
       app: ${{ steps.scope.outputs.all == 'true' || steps.filter.outputs.app == 'true' }}
       app_tests: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.app == 'true') && !startsWith(github.head_ref, 'pro/') }}
@@ -216,6 +217,8 @@ jobs:
           heavy=(android page_0 page_2 page_1 dart memory runtime visit_1 visit_0)
           want=0
           for job in "${heavy[@]}"; do if waiting "$job"; then want=$((want + 1)); fi; done
+          # Whatever is free beyond those takes general Flutter shards.
+          if [ "$RUN_APP_TESTS" = true ]; then want=$((want + 4)); fi
           box_free=0
           if [ "$want" -gt 0 ] && [ -n "$BOX_KEY" ]; then
             (umask 077; printf '%s\n' "$BOX_KEY" > "$RUNNER_TEMP/box"; printf '%s\n' "$BOX_KNOWN_HOSTS" > "$RUNNER_TEMP/box_hosts")
@@ -226,6 +229,7 @@ jobs:
           fi
           echo "Free slots: Linux box $box_free of $want wanted, local Mac $mac_free"
           place dsh-go-box "$box_free" "${heavy[@]}"
+          box_shards=$left
           place dsh-go-mac-linux "$mac_free" android dart page_0 page_2 page_1 memory runtime checks analyze visit_1 visit_0
           for job in "${!enabled[@]}"; do
             echo "runner_$job=${target[$job]:-ubuntu-24.04}" >> "$GITHUB_OUTPUT"
@@ -236,6 +240,7 @@ jobs:
           if [ "$box_free" -ge 8 ]; then total=14; fi
           echo "shard_total=$total" >> "$GITHUB_OUTPUT"
           echo "shards=[$(seq -s, 0 $((total - 1)))]" >> "$GITHUB_OUTPUT"
+          echo "box_shards=$box_shards" >> "$GITHUB_OUTPUT"
 
   ios-runtime:
     name: iOS runtime regression
@@ -377,7 +382,7 @@ jobs:
     # How many at once is bounded by 16 GB of memory: about 3.5 GB a part for the page, 2 GB for the visit.
     # Those two have no goldens and go to the Linux box or the local Mac's arm64 VMs when
     # there is room. The general shards stay on x64, which the goldens were drawn on.
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.split_file == 'none' && matrix.shard < fromJSON(needs.changes.outputs.box_shards) && 'dsh-go-box' || matrix.runner }}
     timeout-minutes: 25
     strategy:
       fail-fast: false

@@ -70,11 +70,11 @@ async function installFixture(options = {}) {
       mkdirSync(cli, { recursive: true });
       writeFileSync(join(cli, 'npm-cli.js'), managerSource);
     }
-    if (options.pnpm && WINDOWS) {
-      // Windows runs no shebang scripts: a PATH entry resolving to a .cjs file runs with node.
-      writeFileSync(join(bin, 'pnpm.cjs'), managerSource);
-      symlinkSync(join(bin, 'pnpm.cjs'), join(bin, 'pnpm'));
-    } else if (options.pnpm) writeFileSync(join(bin, 'pnpm'), `#!${process.execPath}\n${managerSource}`, { mode: 0o755 });
+    if (options.pnpm) {
+      const cli = join(root, 'node', 'lib', 'node_modules', 'pnpm', 'bin');
+      mkdirSync(cli, { recursive: true });
+      writeFileSync(join(cli, 'pnpm.cjs'), managerSource);
+    }
     const body = options.disposeProbe ? `
       const {AgentHub} = await import(${JSON.stringify(hubModule)});
       const {readFileSync} = await import('node:fs');
@@ -121,8 +121,9 @@ async function installFixture(options = {}) {
       ${body}
     `;
     const { stdout } = await run(process.execPath, ['--input-type=module', '-e', script], {
-      // Only the fake managers are on PATH (Windows spells the variable Path).
-      env: { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH')), PATH: bin, CALLS: join(root, 'calls.jsonl'), REGISTRY: options.registry ?? '', SCOPE_REGISTRY: options.scope ?? '', FAILURE: options.failure ?? '', LIFECYCLE: options.lifecycle ? '1' : '', INSTALLED_VERSION: options.version ?? '', EXTRA_OUTPUT: options.output ?? '', STUBBORN: options.disposeProbe ? '1' : '', PID_FILE: join(root, 'installer.pid') },
+      // Only the fake managers are on PATH (Windows spells the variable Path). Without npm it is empty:
+      // any other PATH also searches /usr/local/bin, where GitHub's runners have a real npm.
+      env: { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH')), PATH: options.npm === false ? '' : bin, CALLS: join(root, 'calls.jsonl'), REGISTRY: options.registry ?? '', SCOPE_REGISTRY: options.scope ?? '', FAILURE: options.failure ?? '', LIFECYCLE: options.lifecycle ? '1' : '', INSTALLED_VERSION: options.version ?? '', EXTRA_OUTPUT: options.output ?? '', STUBBORN: options.disposeProbe ? '1' : '', PID_FILE: join(root, 'installer.pid') },
     });
     const calls = readFileSync(join(root, 'calls.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
     return { ...JSON.parse(stdout.trim()), calls: calls.filter(call => call.args[0] !== 'config') };

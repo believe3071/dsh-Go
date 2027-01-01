@@ -273,6 +273,38 @@ void main() {
     expect(road.agentDrops, 0);
   });
 
+  test('a running DSH that could not be reached at first is joined by itself', () async {
+    host.dsh = host.started;
+    var failures = 1;
+    final l = ComputerLink(
+      road: road,
+      name: 'Desk',
+      probeEvery: const Duration(milliseconds: 50),
+      connectClient: ({required baseUri, required token, required hostHeader}) async {
+        if (failures-- > 0) throw const DshTransportException('GET / timed out');
+        return DshClient(DshConnection(baseUri, hostHeader: hostHeader));
+      },
+    );
+    links.add(l);
+    await l.open();
+    expect(l.hasDsh, isFalse);
+    final agents = l.agents;
+    await _until(() => l.hasDsh);
+    expect(l.agents, same(agents));
+    expect(road.connects, 1);
+    expect(host.seen.where((s) => s.startsWith('POST')), isEmpty);
+  });
+
+  test('looking for a running DSH never starts a stopped one', () async {
+    host.dsh = {'v': 1, 'installed': true, 'running': false};
+    final l = link(autoStartDsh: false);
+    await l.open();
+    final looks = host.seen.where((s) => s == 'GET /dsh-go/v1/dsh').length;
+    await _until(() => host.seen.where((s) => s == 'GET /dsh-go/v1/dsh').length > looks + 1);
+    expect(l.hasDsh, isFalse);
+    expect(host.seen.where((s) => s.startsWith('POST')), isEmpty);
+  });
+
   test('stopped DSH restarts alone without dropping healthy agents', () async {
     host.dsh = host.started;
     final l = link();

@@ -11,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/attachments.dart';
+import '../chat/widgets/attachments.dart' show openDraftFile, openImageViewer;
+import '../chat/widgets/open_file.dart' show openHeldFile;
 import '../chat/widgets/plus_panel.dart' show AttachSource, pickChatAttachments;
 import '../common/app_sheet.dart';
 import '../common/expand_reveal.dart';
@@ -156,7 +158,15 @@ class HiveFileTray extends StatelessWidget {
             key: ValueKey(file.id),
             clipBehavior: Clip.none,
             children: [
-              _Tile(name: file.name, size: file.size, image: file.isImage ? file.bytes : null),
+              Pressable(
+                onTap: () => unawaited(
+                  file.isImage
+                      ? openImageViewer(context, MemoryImage(file.bytes), heroTag: 'draft-${file.id}', name: file.name)
+                      : openDraftFile(context, file),
+                ),
+                semanticLabel: file.name,
+                child: _Tile(name: file.name, size: file.size, image: file.isImage ? file.bytes : null),
+              ),
               Positioned(
                 top: -6,
                 right: -6,
@@ -312,7 +322,19 @@ class HiveSaidFiles extends ConsumerWidget {
               ),
             }
           else
-            _Tile(name: file.name, size: file.size, height: 46),
+            Pressable(
+              onTap: () => unawaited(
+                openHeldFile(
+                  context,
+                  id: '$room-${file.id}',
+                  name: file.name,
+                  bytes: file.size,
+                  load: () => watch!.roomFile(room, file.id),
+                ),
+              ),
+              semanticLabel: file.name,
+              child: _Tile(name: file.name, size: file.size, height: 46),
+            ),
       ],
     );
   }

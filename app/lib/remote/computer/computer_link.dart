@@ -360,15 +360,15 @@ class ComputerLink implements HostLink {
   }
 
   /// Reconnects or restarts DSH alone, leaving the healthy agent host connection untouched.
-  Future<void> _recoverDsh() =>
-      _dshRecovery ??= _runDshRecovery().whenComplete(() => _dshRecovery = null);
+  Future<void> _recoverDsh({bool startIfStopped = true}) =>
+      _dshRecovery ??= _runDshRecovery(startIfStopped).whenComplete(() => _dshRecovery = null);
 
-  Future<void> _runDshRecovery() async {
+  Future<void> _runDshRecovery(bool startIfStopped) async {
     final agents = _agents;
     final address = _address;
     if (_closed || agents == null || address == null || !_status.isConnected) return;
     _road.dropDsh();
-    final dsh = await _findDsh(agents);
+    final dsh = await _findDsh(agents, startIfStopped: startIfStopped);
     if (_closed || !identical(agents, _agents) || !_status.isConnected) return;
     if (dsh != null && dsh.usable) {
       try {
@@ -477,6 +477,11 @@ class ComputerLink implements HostLink {
 
   Future<void> _probeTick() async {
     if (!await _ping(const Duration(seconds: 8))) return;
+    if (!_hasDsh && _usingDsh == null) {
+      // One failed look or sign-in while connecting left the agents alone. A DSH that runs is
+      // joined; one that is stopped stays so until something needs it.
+      return _recoverDsh(startIfStopped: false);
+    }
     final mux = _client?.mux.state;
     if (_hasDsh &&
         _dshRecovery == null &&

@@ -23,8 +23,6 @@ done
 NODE_VERSION="${NODE_VERSION:-$(sed -nE 's/^NODE_VERSION="\$\{NODE_VERSION:-(.+)\}"$/\1/p' "$RUNTIME/build-runtime.sh")}"
 NODE="$RUNTIME/.cache/host-node/node-v$NODE_VERSION-linux-x64/bin/node"
 [[ -x "$NODE" ]] || NODE="$(command -v node)"
-# Several CI runners can share one machine: take a free port unless one was given.
-free_port() { "$NODE" -e "const s=require('net').createServer().listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})"; }
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/dsh-native-test.XXXXXX")"
 DSH_PID=""
 stop_dsh() {
@@ -88,6 +86,8 @@ run_case() { # run_case <label> <port> <script> <extra_arg_or_empty> <patch file
     DSH_PID=""
     return 1
   fi
+  # Port 0 lets dsh web pick one; probed beforehand, it could be taken before dsh web binds it.
+  port="$(sed -n 's#^dsh web: http://127\.0\.0\.1:\([0-9]*\)/.*#\1#p' "$log" | head -1)"
   if [[ -n "$extra" ]]; then
     "$NODE" "$script" "http://127.0.0.1:$port" "$token" "$extra" || rc=$?
   else
@@ -113,12 +113,9 @@ if [[ -n "$PORT" ]]; then
   run_case empty "$PORT" "$HERE/native-bridge.mjs" "--empty" "$TMP/bridge.patch.yml" || rc=$?
 else
   # Each case has its own DSH_HOME and ephemeral port, so all three boots overlap.
-  p1="$(free_port)"; p2="$(free_port)"; p3="$(free_port)"
-  while [[ "$p2" == "$p1" ]]; do p2="$(free_port)"; done
-  while [[ "$p3" == "$p1" || "$p3" == "$p2" ]]; do p3="$(free_port)"; done
-  (run_case fixtures "$p1" "$HERE/native-bridge.mjs" "" "$TMP/bridge.patch.yml" "$TMP/fixtures.patch.yml") >"$TMP/out-fixtures.log" 2>&1 & pid1=$!
-  (run_case voice "$p2" "$HERE/native-capabilities-live.mjs" "" "$TMP/bridge.patch.yml" "$TMP/voice.patch.yml") >"$TMP/out-voice.log" 2>&1 & pid2=$!
-  (run_case empty "$p3" "$HERE/native-bridge.mjs" "--empty" "$TMP/bridge.patch.yml") >"$TMP/out-empty.log" 2>&1 & pid3=$!
+  (run_case fixtures 0 "$HERE/native-bridge.mjs" "" "$TMP/bridge.patch.yml" "$TMP/fixtures.patch.yml") >"$TMP/out-fixtures.log" 2>&1 & pid1=$!
+  (run_case voice 0 "$HERE/native-capabilities-live.mjs" "" "$TMP/bridge.patch.yml" "$TMP/voice.patch.yml") >"$TMP/out-voice.log" 2>&1 & pid2=$!
+  (run_case empty 0 "$HERE/native-bridge.mjs" "--empty" "$TMP/bridge.patch.yml") >"$TMP/out-empty.log" 2>&1 & pid3=$!
   wait "$pid1" || rc=$?; cat "$TMP/out-fixtures.log"
   wait "$pid2" || rc=$?; cat "$TMP/out-voice.log"
   wait "$pid3" || rc=$?; cat "$TMP/out-empty.log"

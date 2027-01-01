@@ -13,7 +13,12 @@ const privateFile = /^(?:\.|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.|$)|(?:credentials?
 const visible = name => !privateFile.test(name) && !/[\x00-\x1f\\]/.test(name) && (sep === '/' || !name.includes(':'));
 
 function check(root, target) {
-  if (!inside(root, target) || (target !== root && !relative(root, target).split(sep).every(visible))) throw denied();
+  if (!inside(root, target)) throw denied();
+  if (target === root) return;
+  const names = relative(root, target).split(sep);
+  // What the App itself sent (file-upload.js) can be looked at again, one file at a time.
+  const sent = names.length === 3 && names[0] === '.dsh-go' && names[1] === 'uploads';
+  if (!(sent ? names.slice(2) : names).every(visible)) throw denied();
 }
 
 async function entries(folder) {

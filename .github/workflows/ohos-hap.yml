@@ -86,10 +86,17 @@ jobs:
     with:
       source_sha: ${{ needs.resolve.outputs.sha }}
 
-  package:
+  # After the compile, so the slot is not held while that runs.
+  box:
     needs: [resolve, compile]
     if: ${{ always() && needs.resolve.result == 'success' && (needs.compile.result == 'success' || needs.compile.result == 'skipped') }}
-    runs-on: ubuntu-24.04
+    uses: ./.github/workflows/linux-box.yml
+    secrets: inherit
+
+  package:
+    needs: [resolve, compile, box]
+    if: ${{ always() && needs.resolve.result == 'success' && (needs.compile.result == 'success' || needs.compile.result == 'skipped') }}
+    runs-on: ${{ needs.box.outputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -97,12 +104,15 @@ jobs:
           ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
 
+      # The Linux box has this JDK, Python, SDK and the default native libraries in its image.
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        if: ${{ !startsWith(runner.name, 'dshgo-') }}
         with:
           distribution: temurin
           java-version: '17'
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !startsWith(runner.name, 'dshgo-') }}
         with:
           python-version: '3.12'
 
@@ -118,13 +128,14 @@ jobs:
 
       - name: Restore OpenHarmony API 26 Linux SDK cache
         id: sdk-cache
+        if: ${{ !startsWith(runner.name, 'dshgo-') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/dsh-ohos-sdk-api26
           key: ohos-sdk-api26-${{ env.OHOS_SDK_SHA256 }}
 
       - name: Download and verify OpenHarmony API 26 Linux SDK
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && !startsWith(runner.name, 'dshgo-')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -159,6 +170,7 @@ jobs:
 
       - name: Restore Node headers and OHOS native libs cache
         id: deps-cache
+        if: ${{ !startsWith(runner.name, 'dshgo-') || inputs.include_linux || inputs.native_hap_version != '' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -167,7 +179,7 @@ jobs:
           key: ohos-deps-${{ env.NODE_SRC_SHA256 }}-${{ inputs.include_linux && 'linux-' || '' }}${{ env.NATIVE_BOOTSTRAP_SHA256 }}
 
       - name: Prepare Node headers and prebuilt OHOS native libs
-        if: steps.deps-cache.outputs.cache-hit != 'true'
+        if: steps.deps-cache.outputs.cache-hit != 'true' && (!startsWith(runner.name, 'dshgo-') || inputs.include_linux || inputs.native_hap_version != '')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
