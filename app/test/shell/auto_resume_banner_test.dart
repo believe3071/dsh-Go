@@ -69,7 +69,7 @@ void main() {
         items: [('a', autoResumeAwaiting), ('b', autoResumeAwaiting), ('c', autoResumeAwaiting), ('d', 'resumed')],
       ),
     );
-    expect(find.text('主机重启过，3 个会话停在了半路'), findsOneWidget);
+    expect(find.text('主机重启过，3 个对话停在了半路'), findsOneWidget);
     await tester.tap(find.text('全部接着做'));
     await pumpFrames(tester);
     expect(decisions(), [

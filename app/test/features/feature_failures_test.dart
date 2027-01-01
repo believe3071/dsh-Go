@@ -8,6 +8,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/engine_settings/engine_settings_hub.dart';
 import 'package:dsh_app/ui/features/agent_presets_page.dart';
 import 'package:dsh_app/ui/features/feature_format.dart';
@@ -186,12 +187,12 @@ void main() {
     await _pump(tester, const Scaffold(body: DshFeatureOffline()), _desktop(link, presence, FakePluginCarrier()));
     await tester.tap(find.text('启动 DSH'));
     await pumpFrames(tester, 5);
-    expect(find.textContaining('dsh --version'), findsOneWidget);
+    expect(find.textContaining('找不到 dsh 命令'), findsOneWidget);
     expect(find.textContaining('private detail'), findsNothing);
     link.failure = const DshHttpException(409, 'private detail');
     await tester.tap(find.text('启动 DSH'));
     await pumpFrames(tester, 5);
-    expect(find.textContaining('dsh --version'), findsNothing);
+    expect(find.textContaining('找不到 dsh 命令'), findsNothing);
     expect(find.textContaining('private detail'), findsNothing);
     expect(link.requests, [false, false]);
   });
@@ -298,7 +299,7 @@ void main() {
       expect(carrier.argsOf('settings/mutate').single['expectedRevision'], 2);
       final container = ProviderScope.containerOf(tester.element(find.byType(PermissionPage)));
       expect(container.read(settingsProvider).autoApproveCommands, conflict);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ConfirmDialog), findsNothing);
       if (conflict) expect(find.text('刚在别处改过，已刷新'), findsOneWidget);
     });
   }

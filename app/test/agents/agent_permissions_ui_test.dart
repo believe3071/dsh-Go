@@ -218,7 +218,7 @@ void main() {
       await pumpFrames(tester);
       expect(find.text('未读取'), acp ? findsNWidgets(2) : findsNothing);
       expect(find.text('没有'), acp ? findsNothing : findsNWidgets(2));
-      expect(find.textContaining('仅列出 DSH Go'), acp ? findsOneWidget : findsNothing);
+      expect(find.textContaining('只列出 DSH Go'), acp ? findsOneWidget : findsNothing);
       await tester.tap(find.text('MCP 服务器'));
       await pumpFrames(tester);
       expect(find.text('peers'), findsOneWidget);
@@ -229,7 +229,7 @@ void main() {
       await tester.tap(find.text('指令文件'));
       await pumpFrames(tester);
       expect(find.text('没有指令文件'), acp ? findsNothing : findsOneWidget);
-      expect(find.textContaining('仅列出 DSH Go'), acp ? findsOneWidget : findsNothing);
+      expect(find.textContaining('只列出 DSH Go'), acp ? findsOneWidget : findsNothing);
     });
   }
 
@@ -473,7 +473,7 @@ void main() {
     await tester.tap(find.text('open-pc'));
     await pumpFrames(tester);
     expect(find.text('Remote workspace policy'), findsOneWidget);
-    expect(find.textContaining('手机无沙箱'), findsNothing);
+    expect(find.textContaining('手机上没有沙箱'), findsNothing);
   });
 
   testWidgets('_ModeSheet shows inline error on failure, auto-closes on success, and renders phone/synthetic hints', (
@@ -510,7 +510,7 @@ void main() {
     await tester.tap(find.text('open'));
     await pumpFrames(tester);
 
-    expect(find.text('手机无沙箱，运行命令仍会询问；免确认请选「完全访问」'), findsOneWidget);
+    expect(find.text('手机上没有沙箱，运行命令前会问你'), findsOneWidget);
     expect(find.byKey(const ValueKey('agent-mode-synthetic-note')), findsOneWidget);
 
     // Switching while failing keeps sheet open and shows inline error INSIDE the sheet.
@@ -524,7 +524,7 @@ void main() {
     await tester.tap(find.text('只读'));
     await pumpFrames(tester);
     expect(find.byKey(const ValueKey('agent-mode-error')), findsNothing);
-    expect(find.text('手机无沙箱，运行命令仍会询问；免确认请选「完全访问」'), findsNothing);
+    expect(find.text('手机上没有沙箱，运行命令前会问你'), findsNothing);
     expect(codexController.setModeCalls, ['read-only', 'read-only']);
   });
 

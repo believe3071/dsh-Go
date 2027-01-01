@@ -17,8 +17,10 @@ import '../../l10n/l10n.dart';
 import '../../state/android_features.dart';
 import '../../state/attachments.dart' show OhosAttachmentPicker;
 import '../../tavern/tavern_provider.dart';
-import '../common/app_dialog.dart';
+import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
+import '../engine_settings/field_sheets.dart' show FieldSheetFrame;
+import '../settings/settings_widgets.dart';
 
 /// Picks one or more files; an empty list when nothing was picked.
 final tavernChatPickerProvider = Provider<Future<List<TavernChatFile>> Function()>((ref) {
@@ -87,22 +89,18 @@ Future<void> importTavernChats(BuildContext context, WidgetRef ref, String chara
   }
   messenger.showSnackBar(SnackBar(content: Text(l10n.tavernImportedChats(result.chatIds.length))));
   if (result.notices.isEmpty || !context.mounted) return;
-  await showAppDialog<void>(
-    context: context,
-    builder: (dialog) => AlertDialog(
+  await showAppSheet<void>(
+    context,
+    isScrollControlled: true,
+    builder: (_) => FieldSheetFrame(
       key: const ValueKey('tavern-import-notices'),
-      title: Text(l10n.tavernImportNoticesTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final notice in result.notices)
-              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('· $notice')),
-          ],
+      title: l10n.tavernImportNoticesTitle,
+      children: [
+        SheetGroup(
+          margin: const EdgeInsets.only(bottom: 12),
+          children: [for (final notice in result.notices) SettingsTile(title: notice)],
         ),
-      ),
-      actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(l10n.commonDone))],
+      ],
     ),
   );
 }

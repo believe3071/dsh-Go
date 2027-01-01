@@ -18,7 +18,7 @@ import '../../state/market_stats.dart';
 import '../../state/plugins/local_plugin_archive.dart';
 import '../../state/plugins_state.dart';
 import '../../state/ssh_retention.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/ask_ai.dart';
 import '../common/brief_notice.dart';
 import '../common/segmented_pill.dart';
@@ -154,19 +154,13 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
         messenger?.showBriefNotice(l10n.pluginsOperationHostChanged);
         return;
       }
-      final confirmed = await showAppDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(l10n.pluginsImportLocal),
-          scrollable: true,
-          content: Text(l10n.pluginsImportLocalConfirm(staged.name, staged.version)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.commonInstall)),
-          ],
-        ),
+      final confirmed = await showConfirm(
+        context,
+        title: l10n.pluginsImportLocalConfirm(staged.name, staged.version),
+        body: l10n.pluginsImportLocalWarning,
+        action: l10n.commonInstall,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
       if (!currentHost()) {
         messenger?.showBriefNotice(l10n.pluginsOperationHostChanged);
         return;

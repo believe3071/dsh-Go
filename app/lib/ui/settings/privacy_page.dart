@@ -82,11 +82,10 @@ class PrivacyPage extends ConsumerWidget {
         const UsageStatsSection(),
         if (!isDesktop)
           SettingsSection(
-            title: l10n.phoneLocalOcrTitle,
-            footer: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),
+            footer: Text(l10n.phoneLocalOcrSummary),
             children: [
-              ListTile(
-                title: Text(l10n.phoneLocalOcrTitle),
+              SettingsTile(
+                title: l10n.phoneLocalOcrTitle,
                 onTap: () => unawaited(
                   Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const PhoneControlScreen())),
                 ),

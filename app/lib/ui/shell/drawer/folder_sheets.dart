@@ -10,6 +10,7 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/drawer_view_state.dart';
 import '../../common/app_sheet.dart';
+import '../../common/discard_guard.dart';
 import '../../common/list_page_row.dart';
 import '../../common/segmented_pill.dart';
 import '../../common/sheet_title_bar.dart';
@@ -126,7 +127,6 @@ Future<FolderDraft?> showFolderEditor(
   Iterable<String> takenNames = const [],
 }) => showAppSheet<FolderDraft>(
   context,
-  dismissal: SheetDismissal.button,
   isScrollControlled: true,
   builder: (_) => FolderEditorSheet(initial: initial, takenNames: takenNames.toSet()),
 );
@@ -153,6 +153,11 @@ class _FolderEditorSheetState extends State<FolderEditorSheet> {
     super.dispose();
   }
 
+  bool _dirty() =>
+      _name.text.trim() != (widget.initial?.name ?? '') ||
+      _tint != widget.initial?.tint ||
+      _emoji != widget.initial?.emoji;
+
   void _submit() {
     final name = _name.text.trim();
     if (name.isEmpty) return;
@@ -168,103 +173,107 @@ class _FolderEditorSheetState extends State<FolderEditorSheet> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final editing = widget.initial != null;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTitleBar(editing ? l10n.shellEditFolder : l10n.shellNewFolder),
-            SheetGroup(
-              margin: _groupMargin,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    controller: _name,
-                    autofocus: !editing,
-                    maxLength: DrawerViewController.maxName,
-                    textInputAction: TextInputAction.done,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
-                    decoration: InputDecoration(
-                      hintText: l10n.commonName,
-                      counterText: '',
-                      errorText: _problem,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                      filled: false,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+    return DiscardGuard(
+      listenable: _name,
+      isDirty: _dirty,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SheetTitleBar(editing ? l10n.shellEditFolder : l10n.shellNewFolder),
+              SheetGroup(
+                margin: _groupMargin,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      controller: _name,
+                      autofocus: !editing,
+                      maxLength: DrawerViewController.maxName,
+                      textInputAction: TextInputAction.done,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
+                      decoration: InputDecoration(
+                        hintText: l10n.commonName,
+                        counterText: '',
+                        errorText: _problem,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                        filled: false,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onChanged: (_) => setState(() => _problem = null),
+                      onSubmitted: (_) => _submit(),
                     ),
-                    onChanged: (_) => setState(() => _problem = null),
-                    onSubmitted: (_) => _submit(),
                   ),
-                ),
-              ],
-            ),
-            SheetGroup(
-              title: l10n.shellFolderMark,
-              margin: _groupMargin,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  child: Column(
-                    children: [
-                      _MarkRow(
-                        children: [
-                          _MarkKey(
-                            label: l10n.commonDefault,
-                            selected: _tint == null && _emoji == null,
-                            onTap: () => setState(() {
-                              _tint = null;
-                              _emoji = null;
-                            }),
-                            child: const FolderMarkGlyph(),
-                          ),
-                          for (var i = 0; i < DrawerFolder.markTints; i++)
+                ],
+              ),
+              SheetGroup(
+                title: l10n.shellFolderMark,
+                margin: _groupMargin,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Column(
+                      children: [
+                        _MarkRow(
+                          children: [
                             _MarkKey(
-                              label: l10n.shellFolderColor(i + 1),
-                              selected: _emoji == null && _tint == i,
+                              label: l10n.commonDefault,
+                              selected: _tint == null && _emoji == null,
                               onTap: () => setState(() {
-                                _tint = i;
+                                _tint = null;
                                 _emoji = null;
                               }),
-                              child: FolderMarkGlyph(tint: i),
+                              child: const FolderMarkGlyph(),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      _MarkRow(
-                        children: [
-                          for (final e in folderEmoji)
-                            _MarkKey(
-                              label: e,
-                              selected: _emoji == e,
-                              onTap: () => setState(() => _emoji = e),
-                              child: FolderMarkGlyph(emoji: e),
-                            ),
-                        ],
-                      ),
-                    ],
+                            for (var i = 0; i < DrawerFolder.markTints; i++)
+                              _MarkKey(
+                                label: l10n.shellFolderColor(i + 1),
+                                selected: _emoji == null && _tint == i,
+                                onTap: () => setState(() {
+                                  _tint = i;
+                                  _emoji = null;
+                                }),
+                                child: FolderMarkGlyph(tint: i),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        _MarkRow(
+                          children: [
+                            for (final e in folderEmoji)
+                              _MarkKey(
+                                label: e,
+                                selected: _emoji == e,
+                                onTap: () => setState(() => _emoji = e),
+                                child: FolderMarkGlyph(emoji: e),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 4, SheetTitleBar.inset, 12),
+                child: ListenableBuilder(
+                  listenable: _name,
+                  builder: (context, _) => FilledButton(
+                    onPressed: _name.text.trim().isEmpty ? null : _submit,
+                    child: Text(editing ? l10n.commonSave : l10n.commonCreate),
                   ),
                 ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 4, SheetTitleBar.inset, 12),
-              child: ListenableBuilder(
-                listenable: _name,
-                builder: (context, _) => FilledButton(
-                  onPressed: _name.text.trim().isEmpty ? null : _submit,
-                  child: Text(editing ? l10n.commonSave : l10n.commonCreate),
-                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

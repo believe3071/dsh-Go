@@ -66,7 +66,7 @@ void main() {
         expect(find.text(hint), findsOneWidget);
         expect(switchOf(tester, unlock).value, isFalse);
       }
-      expect(find.text('开启后的后果由你承担。建议只在需要时开启，用完关闭。'), findsOneWidget);
+      expect(find.text('建议只在需要时开启，用完关闭。'), findsOneWidget);
       await tester.tap(find.text('银行、支付类 App'));
       await tester.pumpAndSettle();
       expect(find.byType(PhoneAppRulesPage), findsOneWidget);

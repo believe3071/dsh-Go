@@ -84,7 +84,7 @@ Put away what you won't use: **Companion room**, **Tavern**, **Pet**, **Whale Is
 
 - **Help**: starts a new chat asking what the app can do so the AI answers from this guide (hidden in Web mode).
 - **Community** ([Open](dshgo://open/community)): user groups and the forum.
-- **Diagnostics** ([Open](dshgo://open/diagnostics)): inspect the environment, export a bundle, **Let the AI read diagnostics**, or turn on **Automatic failure analysis** (off by default); when the keyboard covers the input, **This app's keyboard geometry** exports the last two minutes of keyboard positions without typed text. See [Troubleshooting](11-faq.md).
+- **Diagnostics** ([Open](dshgo://open/diagnostics)): inspect the environment, export a bundle, **Let the AI read diagnostics**, or turn on **Automatic failure analysis** (off by default); when the keyboard covers the input, **Keyboard diagnostics** reads the last two minutes of keyboard positions without typed text. See [Troubleshooting](11-faq.md).
 - **About DSH Go** ([Open](dshgo://open/about)):
   - **Whale Island · 3D Diorama** and Stargazer nameplate: the top card opens the offline 360° 3D diorama, where you can verify a GitHub star to claim a unique global serial number and export a six-palette **Whale Island card**; see [Companion room, Porch and Whale Island](19-companion.md).
   - **Version**: current version and build number in parentheses, e.g. `1.8.1 (10251234)`. Shows **Update available** on the Settings hub when a release is ready.

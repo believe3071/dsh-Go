@@ -286,7 +286,7 @@
   "viewShareAsFile": "파일",
   "viewShareAsText": "텍스트",
   "viewShareRecap": "요약",
-  "viewShareRecapHint": "현재 불러온 메시지만 반영해요. 공유하기 전에 발췌문에 개인 정보가 있는지 확인하세요.",
+  "viewShareRecapHint": "불러온 메시지에서 발췌했어요. 공유 전에 개인 정보를 확인하세요.",
   "viewShareRecapSpan": "메시지 시간 범위",
   "viewShareRecapCommands": "셸 도구 호출",
   "viewShareRecapWrites": "성공한 쓰기 및 편집 호출",

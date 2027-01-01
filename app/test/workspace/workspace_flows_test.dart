@@ -669,7 +669,7 @@ void main() {
       await tester.tap(find.text('输入路径'));
       await _settle(tester);
       expect(tester.widget<TextField>(find.byType(TextField)).decoration?.hintText, 'D:/work');
-      expect(find.textContaining('D:/ 后点「前往」'), findsOneWidget);
+      expect(find.textContaining('输入 D:/'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'D:/private');
       await _pump(tester, sheet, workspaceOverrides(second, connection: workspaceHost(second, local: false)));
       await tester.tap(find.text('前往'));

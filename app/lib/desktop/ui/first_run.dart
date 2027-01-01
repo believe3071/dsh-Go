@@ -204,8 +204,7 @@ class _AmbientGlow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final reduced = AppMotion.reduced(context);
-    final duration = reduced ? Duration.zero : const Duration(milliseconds: 520);
+    final duration = AppMotion.of(context, AppMotion.slow);
     final x = -0.35 + step * 0.24;
 
     return Stack(

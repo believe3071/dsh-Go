@@ -312,8 +312,8 @@ final class IOSPetOverlay: NSObject {
     }
     let title = AppLocalizer.string(always ? "Always show the pet?" : "Enable the picture-in-picture pet?")
     let message = AppLocalizer.string(always
-      ? "The pet may keep its video and audio session active after phone control ends, allowing the local engine to continue while Picture in Picture is playing. iOS may interrupt it. This uses more battery; you can turn it off at any time."
-      : "While a phone-control task is running, a visible pet video can continue in Picture in Picture when you leave DSH Go. iOS may interrupt it. This uses an audio session and may affect other audio. It stops when the task ends unless you separately choose Always show.")
+      ? "The pet stays in Picture in Picture after phone control ends, keeping the local engine running. This uses more battery."
+      : "During phone control, the pet stays in Picture in Picture when you leave DSH Go, until the task ends. Other audio may be affected.")
     let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
     prompt = alert
     var answered = false
@@ -503,7 +503,7 @@ final class IOSPetOverlay: NSObject {
       prompt == nil, let presenter = presenter(), presenter.presentedViewController == nil else { return }
     let id = task.id
     let alert = UIAlertController(title: AppLocalizer.string("Phone control paused"),
-      message: AppLocalizer.string("Choose whether to continue this task or stop it. Returning to DSH Go is not approval for another action."), preferredStyle: .alert)
+      message: AppLocalizer.string("Continue this task or stop it?"), preferredStyle: .alert)
     prompt = alert
     stopPromptTaskID = id
     let finish: () -> Bool = { [weak self, weak alert] in

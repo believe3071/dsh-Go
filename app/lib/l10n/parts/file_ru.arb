@@ -3,7 +3,7 @@
   "fileSharedText": "Отправленный текст.txt",
   "fileChatFallback": "чат",
   "fileUploadToHost": "Отправить файлы на компьютер",
-  "fileUploadToHostHint": "В корневую папку рабочей области этого чата на компьютере, без сжатия",
+  "fileUploadToHostHint": "Исходный файл попадёт в рабочую папку чата",
   "fileUploadProgress": "Отправка {done}/{total}: {name}",
   "fileUploadDone": "Отправлено на компьютер: {names}",
   "fileUploadFailed": "Не удалось отправить на компьютер",

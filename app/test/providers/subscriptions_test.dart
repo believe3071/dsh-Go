@@ -15,6 +15,7 @@ import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/providers/providers_page.dart';
 import 'package:dsh_app/ui/providers/subscription_page.dart';
 import 'package:dsh_app/ui/providers/subscription_sheet.dart';
+import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -365,11 +366,12 @@ void main() {
         final openAi = find.widgetWithText(ListPageRow, 'OpenAI');
         await tester.tap(find.descendant(of: openAi, matching: find.byType(LoginCapsule)));
         await settle(tester);
-        expect(find.widgetWithText(AlertDialog, '登录 ChatGPT'), findsOneWidget);
-        expect(find.widgetWithText(FilledButton, '登录原账号'), findsOneWidget);
-        expect(find.widgetWithText(TextButton, '使用其他账号'), findsOneWidget);
+        expect(find.text('登录 ChatGPT'), findsOneWidget);
+        expect(find.widgetWithText(SettingsTile, '登录原账号'), findsOneWidget);
+        expect(find.widgetWithText(SettingsTile, '使用其他账号'), findsOneWidget);
         expect(bridge.calls.where((call) => call.startsWith('begin:')), isEmpty);
-        await tester.tap(find.text(button));
+        // 点旁边就是取消。
+        await (button == '取消' ? tester.tapAt(const Offset(195, 60)) : tester.tap(find.text(button)));
         await settle(tester);
         expect(bridge.calls.where((call) => call.startsWith('begin:')), [?expected]);
         expect(find.byType(SubscriptionLoginSheet), expected == null ? findsNothing : findsOneWidget);

@@ -122,7 +122,7 @@
   "skydiveHandshake": "ハンドシェイク {time} ms",
   "skydiveReady": "準備完了 {time} ms",
   "skydiveUnknownError": "不明なエラー",
-  "skydiveHintForbidden": "サーバーが接続を拒否しました（403）。アプリのバージョン、アカウントの権限、地域が影響している可能性があります。",
+  "skydiveHintForbidden": "サーバーが接続を拒否しました（403）。アカウントの権限、地域、アプリのバージョンを確認してください。",
   "skydiveHintAuth": "ログインの有効期限が切れました。ブラウザーで再ログインしてください。",
   "skydiveHintRtc": "リアルタイム接続に失敗しました。プロキシを使っている場合は UDP 転送を確認してください。",
   "skydiveFrames": "{count} フレーム",
@@ -134,12 +134,14 @@
   "skydiveEndpoint": "HTTPS セッション URL",
   "skydiveModelSlug": "モデル ID（任意）",
   "skydiveSavedKey": "URL が同じ場合、空欄で保存済みのキーを使用",
-  "skydiveInvalidGateway": "HTTPS URL、専用 API キー、モデル ID を確認してください。URL に認証情報やクエリは使えません。ID は英小文字、数字、ハイフン、下線です。",
-  "skydiveGatewayConsent": "選択した画面、タスク、オンにしたマイクの音声をこのサービスと共有し、スマホの操作要求を受け取ります。Skydive を優先するタスクにも使用します。信頼できるサービスのみ有効にしてください。",
+  "skydiveInvalidGateway": "アドレス、API キー、モデル ID を確認してください。アドレスは https:// で始め、アカウントやパラメータは付けません。ID は小文字、数字、-、_ のみです。",
+  "skydiveGatewayConsent": "選択した画面、タスクの内容、マイクの音声を受け取り、スマホを操作できます。Skydive を優先するタスクも送られます。信頼できるサービスだけを使ってください。",
   "skydiveGatewayTrust": "信頼して有効にする",
   "skydiveLocalCheck": "形式のみ確認し、保存時には接続しません",
   "skydiveProbeCost": "テストで WebRTC セッションを開始します。料金が発生する場合があります",
   "skydiveGatewayError": "サービス設定を読み取れません。再設定してください",
-  "skydiveGatewayProtocol": "Skydive 互換 WebRTC セッションが返されませんでした。URL と H.264 対応を確認してください。",
-  "skydiveGatewayAuth": "API キーが拒否されました。キーと権限を確認してください。"
+  "skydiveGatewayProtocol": "このアドレスは Skydive 互換サービスではありません。確認してください。",
+  "skydiveGatewayAuth": "API キーが拒否されました。キーと権限を確認してください。",
+  "skydiveEntryHint": "ChatGPT が画面をリアルタイムで見て操作",
+  "skydiveExperimental": "試験中"
 }

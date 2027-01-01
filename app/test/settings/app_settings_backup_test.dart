@@ -6,6 +6,7 @@ import 'package:dsh_app/state/artifacts.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/settings/app_settings_backup_dialog.dart';
 import 'package:dsh_app/ui/share_code/share_out.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -272,10 +273,20 @@ void main() {
     expect(out.fileMime, 'application/json');
     expect(AppSettingsBackup.parse(out.content!).hosts, isEmpty);
     await tap(tester, find.text('Open'));
-    await tap(tester, find.byType(CheckboxListTile));
+    await tap(tester, find.text(l.hubBackupSsh));
     await tap(tester, find.text(l.hubBackupSave));
     expect(AppSettingsBackup.parse(out.content!).hosts.single.address, _host.address);
     expect(out.content, isNot(contains('private-')));
+  });
+
+  testWidgets('a tap beside the sheet saves nothing', (tester) async {
+    final out = _Out();
+    await pump(tester, out, FakePicker());
+    await tap(tester, find.text('Open'));
+    await tester.tapAt(const Offset(200, 10));
+    await tester.pumpAndSettle();
+    expect(find.text(l.hubBackupSave), findsNothing);
+    expect(out.savedName, isNull);
   });
 
   testWidgets('a refused preference write reports failure and retry saves the value already on screen', (tester) async {
@@ -321,7 +332,7 @@ void main() {
     }
 
     await open(null);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(ConfirmDialog), findsNothing);
     await open('private-invalid-input');
     expect(find.text(l.hubBackupInvalid), findsOneWidget);
     expect(find.textContaining('private-invalid-input'), findsNothing);

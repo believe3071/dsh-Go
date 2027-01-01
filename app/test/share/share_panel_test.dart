@@ -19,6 +19,7 @@ import 'package:dsh_app/state/artifacts.dart' show FilesChannel;
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/segmented_pill.dart';
 import 'package:dsh_app/ui/replay/conversation_out.dart';
@@ -302,6 +303,8 @@ ChatState _undoFixture() {
   );
 }
 
+final _stopConfirm = find.descendant(of: find.byType(ConfirmDialog), matching: find.text('停止分享'));
+
 Future<void> _tapAndPump(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -546,7 +549,7 @@ void main() {
     await _key(tester, 'share-link-stop');
     expect(find.text('停止分享？'), findsOneWidget);
     expect(find.text('「修复登录重复提交」的链接会立即失效'), findsOneWidget);
-    await _key(tester, 'share-link-stop-confirm');
+    await _tapAndPump(tester, _stopConfirm);
     expect(panel.links.revoked, ['a1B2c3D4e5']);
     expect(find.text('已停止分享'), findsOneWidget);
     expect(find.byKey(const ValueKey('share-link-make')), findsOneWidget);
@@ -556,7 +559,7 @@ void main() {
 
     // Stopped again, the undo goes once the window has passed.
     await _key(tester, 'share-link-stop');
-    await _key(tester, 'share-link-stop-confirm');
+    await _tapAndPump(tester, _stopConfirm);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(find.text('已停止分享'), findsNothing);
@@ -664,7 +667,7 @@ void main() {
     await _key(tester, 'share-to-link');
     await _key(tester, 'share-link-make');
     expect(find.byKey(const ValueKey('share-link-copy')), findsOneWidget);
-    expect(find.textContaining('链接已生成可用'), findsOneWidget);
+    expect(find.textContaining('链接已生成，但没存到本机'), findsOneWidget);
   });
   testWidgets('session-only undo restores the link and displays restart warning', (tester) async {
     final panel = await _open(tester, state: _fixture(), reply: 'a6', operatingSystem: 'ohos');
@@ -705,7 +708,7 @@ void main() {
       expect(panel.links.uploads, hasLength(1));
       expect(find.byKey(const ValueKey('share-link-copy')), findsOneWidget);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-stop')));
-      await _tapAndPump(tester, find.byKey(const ValueKey('share-link-stop-confirm')));
+      await _tapAndPump(tester, _stopConfirm);
       expect(panel.links.revoked, ['a1B2c3D4e5']);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-restore')));
       expect(panel.links.restored, ['a1B2c3D4e5']);
@@ -726,7 +729,7 @@ void main() {
       final uploaded = decodeConversationFile(utf8.decode(panel.links.uploads.single.$1));
       expect(uploaded.share.entries.where((entry) => entry.type == 'tool'), isNotEmpty);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-stop')));
-      await _tapAndPump(tester, find.byKey(const ValueKey('share-link-stop-confirm')));
+      await _tapAndPump(tester, _stopConfirm);
       await _back(tester);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-toggle-工具调用')));
       await _tapAndPump(tester, find.byKey(const ValueKey('share-to-link')));
@@ -761,7 +764,7 @@ void main() {
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-make')));
       expect(panel.links.uploads.single.$2, LinkExpiry.month);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-stop')));
-      await _tapAndPump(tester, find.byKey(const ValueKey('share-link-stop-confirm')));
+      await _tapAndPump(tester, _stopConfirm);
       await _tapAndPump(tester, find.text(LinkExpiry.forever.label));
       expect(
         tester.widget<SegmentedPill<LinkExpiry>>(find.byType(SegmentedPill<LinkExpiry>)).selected,

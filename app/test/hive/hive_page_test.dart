@@ -267,7 +267,7 @@ void main() {
     expect(find.text('待复核'), findsOneWidget);
     await tester.tap(find.text(task.title));
     await tester.pumpAndSettle();
-    expect(find.textContaining('修改时间早于接手任务'), findsOneWidget);
+    expect(find.textContaining('这些文件比任务更早'), findsOneWidget);
     expect(find.text('notes/duplicate-submit.md'), findsOneWidget);
     expect(find.text('通过 · 编译'), findsOneWidget);
   });
@@ -299,7 +299,7 @@ void main() {
     );
     await tester.tap(find.text(build.title));
     await tester.pumpAndSettle();
-    expect(find.textContaining('其他任务报告修改了以下文件'), findsOneWidget);
+    expect(find.textContaining('完成后又被其他任务改过'), findsOneWidget);
     expect(find.text('lib/auth/login.dart'), findsOneWidget);
     expect(find.textContaining('other.dart'), findsNothing);
   });
@@ -618,7 +618,7 @@ void main() {
     await tester.ensureVisible(starts('Codex'));
     await tester.tap(starts('Codex'));
     await run(tester, 400);
-    expect(find.textContaining('Claude 先看怎么分，Codex 同时开始熟悉情况'), findsOneWidget);
+    expect(find.textContaining('Claude 先看怎么分，Codex 同时熟悉情况'), findsOneWidget);
     await tester.tap(starts('Claude'));
     await run(tester, 300);
     expect(find.textContaining('Codex 先看怎么分，别的来认领'), findsOneWidget);

@@ -122,7 +122,7 @@
   "skydiveHandshake": "Handshake {time} ms",
   "skydiveReady": "Ready {time} ms",
   "skydiveUnknownError": "Unknown error",
-  "skydiveHintForbidden": "The server denied the connection (403). This may be related to your app version, account permissions, or region.",
+  "skydiveHintForbidden": "The server refused the connection (403). Check your account access, region and app version.",
   "skydiveHintAuth": "Your session expired. Sign in again in a browser.",
   "skydiveHintRtc": "Could not establish WebRTC. If you use a proxy, check UDP forwarding.",
   "skydiveFrames": "{count} frames",
@@ -134,12 +134,14 @@
   "skydiveEndpoint": "HTTPS session URL",
   "skydiveModelSlug": "Model ID (optional)",
   "skydiveSavedKey": "Leave blank to reuse the key for this URL",
-  "skydiveInvalidGateway": "Check the HTTPS URL, separate API key and model ID. Omit credentials and query parameters from the URL. Use lowercase letters, digits, hyphens or underscores in the ID.",
-  "skydiveGatewayConsent": "This service receives your selected screen, tasks and microphone audio when enabled. It can request phone actions. Phone tasks that prefer Skydive also use it. Only enable services you trust.",
+  "skydiveInvalidGateway": "Check the address, API key and model ID. The address must start with https:// and have no account or parameters. IDs use lowercase letters, digits, - and _.",
+  "skydiveGatewayConsent": "It receives the chosen screen, your tasks and microphone audio, and can control the phone. Tasks that prefer Skydive go to it too. Use only services you trust.",
   "skydiveGatewayTrust": "Trust and enable",
   "skydiveLocalCheck": "Only the format is checked. Saving does not connect.",
   "skydiveProbeCost": "This test starts a WebRTC session. Charges may apply.",
   "skydiveGatewayError": "Cannot read realtime service settings. Set up the service again.",
-  "skydiveGatewayProtocol": "Expected a Skydive WebRTC session. Check the URL and H.264 support.",
-  "skydiveGatewayAuth": "The service rejected the API key. Check the key and permissions."
+  "skydiveGatewayProtocol": "This address isn’t a Skydive-compatible service. Check it.",
+  "skydiveGatewayAuth": "The service rejected the API key. Check the key and permissions.",
+  "skydiveEntryHint": "ChatGPT watches the screen live and acts",
+  "skydiveExperimental": "Beta"
 }

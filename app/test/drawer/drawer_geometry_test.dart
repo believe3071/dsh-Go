@@ -347,7 +347,7 @@ void main() {
         view: const DrawerView(loaded: true),
         storageIssues: const {RuntimeStorageIssue.unreadableSession},
       );
-      expect(find.textContaining('无法读取的对话文件'), findsOneWidget);
+      expect(find.textContaining('有些对话文件读不出来'), findsOneWidget);
       expect(find.text('重试'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

@@ -286,7 +286,7 @@
   "viewShareAsFile": "Файл",
   "viewShareAsText": "Текст",
   "viewShareRecap": "Обзор",
-  "viewShareRecapHint": "Учитываются только загруженные сообщения. Перед отправкой проверьте, нет ли в отрывках личных данных.",
+  "viewShareRecapHint": "Отрывки из загруженных сообщений. Перед отправкой проверьте личные данные.",
   "viewShareRecapSpan": "Интервал между сообщениями",
   "viewShareRecapCommands": "Вызовы командной оболочки",
   "viewShareRecapWrites": "Успешные вызовы записи и правки",

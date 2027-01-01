@@ -359,7 +359,7 @@ void main() {
     // 1st check returns 404 (not starred yet) -> honest prompt, no island claimed.
     await tester.tap(find.byKey(const ValueKey('stargazer-verify-primary')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('还没在仓库看到你的星星'), findsOneWidget);
+    expect(find.textContaining('还没点 Star'), findsOneWidget);
     expect(find.byKey(const ValueKey('stargazer-certificate-plate')), findsNothing);
 
     // User stars the repo, then taps "点好啦，再验一次" -> 204 verifies & claims NO. 00042!

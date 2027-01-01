@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -126,7 +127,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('丢弃'));
     await pumpFrames(tester, 4);
-    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.tap(find.widgetWithText(FilledButton, '取消'));
     await pumpFrames(tester, 4);
     expect(find.text('unsent'), findsOneWidget);
     await tester.tap(find.text('丢弃'));
@@ -155,18 +156,29 @@ void main() {
     expect(find.text('发送中'), findsNothing);
     await tester.tap(find.text('编辑后重发'));
     await pumpFrames(tester, 4);
-    expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'edited original');
-    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    final field = find.byWidgetPredicate((w) => w is TextField && w.controller?.text == 'retained original');
+    await tester.enterText(field, 'edited original');
+    await pumpFrames(tester, 2);
+    // A tap beside the sheet asks before dropping what was typed.
+    await tester.tapAt(const Offset(200, 20));
     await pumpFrames(tester, 4);
+    expect(find.text(appL10n.botsDiscardTitle), findsOneWidget);
+    await tester.tap(find.text(appL10n.botsKeepEditing));
+    await pumpFrames(tester, 4);
+    expect(find.text('edited original'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 20));
+    await pumpFrames(tester, 4);
+    await tester.tap(find.text(appL10n.botsDiscard));
+    await pumpFrames(tester, 8);
     expect(find.text('retained original'), findsOneWidget);
     expect(harness.controllers['s1']!.sent, isEmpty);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'newer draft');
     await tester.tap(find.text('编辑后重发'));
     await pumpFrames(tester, 4);
-    await tester.enterText(find.byType(TextFormField), 'edited original');
-    await tester.tap(find.widgetWithText(TextButton, '发送'));
-    await pumpFrames(tester, 4);
+    await tester.enterText(field, 'edited original');
+    await pumpFrames(tester, 2);
+    await tester.tap(find.widgetWithText(FilledButton, '发送'));
+    await pumpFrames(tester, 8);
     expect(harness.controllers['s1']!.sent, ['edited original']);
     expect(harness.controllers['s1']!.sentAttachments.single, [image]);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'newer draft');
@@ -207,7 +219,7 @@ void main() {
         pending: [PendingPrompt(requestId: 'failed', text: 'retained', time: DateTime(2026), failureSeq: 10)],
       ),
     );
-    expect(find.text('当前模型不支持此推理档位，请调整档位或换模型'), findsOneWidget);
+    expect(find.text('当前模型不支持这个思考深度，请换一档或换模型'), findsOneWidget);
     expect(find.widgetWithText(TextButton, '重试'), findsNothing);
     expect(harness.controllers['s1']!.models, isEmpty);
     await tester.tap(find.widgetWithText(TextButton, '换模型'));

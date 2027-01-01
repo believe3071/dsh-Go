@@ -221,7 +221,7 @@ void main() {
     await tester.tap(delete);
     await tester.pumpAndSettle();
     expect(find.text('删除条目「码头」？'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '删除'));
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
     await tester.pumpAndSettle();
     expect(await _entries(tavern, 'sample-innkeeper'), hasLength(2));
     expect(find.text('2 条'), findsOneWidget);

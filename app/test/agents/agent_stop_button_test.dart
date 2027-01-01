@@ -1350,7 +1350,7 @@ void main() {
       expect(container.read(agentChatProvider).model, 'large');
       host.onControl = (req, socket) => socket.send({'id': req['id'], 'ok': true, 'result': {}});
       await reload();
-      expect(find.text('当前会话没有返回可选模型'), findsOneWidget);
+      expect(find.text('当前对话没有返回可选模型'), findsOneWidget);
       expect(find.text('Brand new'), findsOneWidget);
       host.onControl = (req, socket) => socket.send({
         'id': req['id'],
@@ -1390,7 +1390,7 @@ void main() {
       expect(restored.models.map((m) => (m.group, m.groupName)), [('one', 'Primary'), ('two', 'Backup'), (null, null)]);
       unawaited(showAgentModelSheet(tester.element(find.byType(AgentChatScreen))));
       await pumpFrames(tester);
-      expect(find.textContaining('DSH acp 配置方案'), findsOneWidget);
+      expect(find.textContaining('DSH acp 配置'), findsOneWidget);
       expect(find.text('Primary'), findsOneWidget);
       expect(find.text('Backup'), findsOneWidget);
       expect(find.text('Plain'), findsOneWidget);
@@ -1481,7 +1481,7 @@ void main() {
           await pumpFrames(tester);
           unawaited(showAgentModelSheet(tester.element(find.byType(AgentChatScreen))));
           await pumpFrames(tester);
-          expect(find.textContaining('Antigravity 的 ACP'), transport == 'gateway' ? findsOneWidget : findsNothing);
+          expect(find.textContaining('模型由 Antigravity 提供'), transport == 'gateway' ? findsOneWidget : findsNothing);
           expect(find.textContaining('mapped/model'), transport == 'gateway' ? findsOneWidget : findsNothing);
           expect(find.text('Small'), findsOneWidget);
           expect(host.requests.where((req) => req['op'] == 'model' || req['op'] == 'channel-use'), isEmpty);
@@ -1516,7 +1516,7 @@ void main() {
       await pumpFrames(tester);
       unawaited(showAgentModelSheet(tester.element(find.byType(AgentChatScreen))));
       await pumpFrames(tester);
-      expect(find.textContaining('Pi 原生模型'), findsOneWidget);
+      expect(find.textContaining('要用 Pi 自己的'), findsOneWidget);
       expect(find.textContaining('models.json'), findsOneWidget);
       expect(find.byType(SegmentedPill<String?>), findsNothing);
     }, backend: 'acp:pi');
@@ -1559,7 +1559,7 @@ void main() {
         expect(container.read(agentChatProvider).effort, 'high');
         unawaited(showAgentModelSheet(tester.element(find.byType(AgentChatScreen))));
         await pumpFrames(tester);
-        expect(find.textContaining('Pi 原生模型'), channel && !mixed ? findsOneWidget : findsNothing);
+        expect(find.textContaining('要用 Pi 自己的'), channel && !mixed ? findsOneWidget : findsNothing);
         expect(find.textContaining('models.json'), findsNothing);
         final pill = find.byType(SegmentedPill<String?>);
         if (channel) {
@@ -2056,7 +2056,7 @@ void main() {
       expect(view().asleep, isTrue);
       expect(host.requests.where((r) => r['op'] == 'preview'), hasLength(1));
       expect(host.requests.where((r) => r['op'] == 'open'), isEmpty);
-      await tester.tap(find.text('唤醒会话'));
+      await tester.tap(find.text('唤醒对话'));
       await pumpFrames(tester);
       expect(host.requests.singleWhere((r) => r['op'] == 'open')['target'], {
         'kind': 'resume',
@@ -2065,7 +2065,7 @@ void main() {
       });
       expect(view().transcript.title, 'Recovered log');
       expect(host.requests.where((r) => r['op'] == 'submit'), isEmpty);
-      expect(find.text('唤醒会话'), findsNothing);
+      expect(find.text('唤醒对话'), findsNothing);
     });
   });
 
@@ -2090,7 +2090,7 @@ void main() {
         'ok': true,
         'result': {...host.attachView(feed: false), 'capabilities': selectable},
       });
-      const read = '启动空会话并读取模型';
+      const read = '启动空对话并读取模型';
       await tester.tap(find.text(read));
       await pumpFrames(tester);
       expect(host.requests.singleWhere((r) => r['op'] == 'open')['target'], {'kind': 'create'});
@@ -2161,7 +2161,7 @@ void main() {
     await withSleepingChat(tester, 'pc-models', (host, container) async {
       final controller = container.read(agentChatProvider.notifier);
       final chat = tester.element(find.byType(AgentChatScreen));
-      const start = '启动空会话并读取模型';
+      const start = '启动空对话并读取模型';
       unawaited(showAgentModelSheet(chat));
       await pumpFrames(tester);
       expect(find.text(start), findsNothing); // sleeping conversation
@@ -2259,7 +2259,7 @@ void main() {
         'ok': false,
         'error': {'code': 'too-many-sessions', 'message': 'full'},
       });
-      const start = '启动空会话并读取模型';
+      const start = '启动空对话并读取模型';
       await tester.tap(find.text(start));
       await pumpFrames(tester);
       final failed = container.read(agentChatProvider);

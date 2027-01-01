@@ -351,7 +351,7 @@ void main() {
       final check = find.text('检查更新');
       expect(check, checkable ? findsOneWidget : findsNothing);
       if (checkable) {
-        expect(find.textContaining('本机 DSH 随应用更新'), findsOneWidget);
+        expect(find.textContaining('随 App 一起更新'), findsOneWidget);
         await tester.ensureVisible(check);
         await tester.pumpAndSettle();
         await tester.tap(check);
@@ -417,10 +417,10 @@ void main() {
         'delaySeconds': 15,
       },
     );
-    await tester.scrollUntilVisible(find.textContaining('上次安排自动重启'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.textContaining('上次自动重启'), 300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(find.textContaining('14:35:16'), findsOneWidget);
-    expect(find.textContaining('退出码 137，10 分钟内第 2 次，计划等待 15 秒'), findsOneWidget);
+    expect(find.textContaining('退出码 137，10 分钟内第 2 次，等待 15 秒'), findsOneWidget);
     expect(runtime.starts, isEmpty);
     expect(runtime.stops, 0);
   });
@@ -430,7 +430,7 @@ void main() {
     await pump(tester, RuntimePhase.installed, logs: logs);
     await tester.scrollUntilVisible(find.byType(TerminalCard), 300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('上次安排自动重启'), findsNothing);
+    expect(find.textContaining('上次自动重启'), findsNothing);
     final page = tester.widget<AppPage>(find.byType(AppPage));
     for (var i = 0; i < 4; i++) {
       logs.show('line $i');
@@ -480,7 +480,7 @@ void main() {
   testWidgets('reset requires confirmation and keeps ui config and skills by default', (tester) async {
     final runtime = await pump(tester, RuntimePhase.running);
     await openReset(tester);
-    expect(find.text('会删除对话、工作区、插件和设置，然后重新安装运行环境。'), findsOneWidget);
+    expect(find.textContaining('会删除对话、工作区、插件和设置，然后重新安装运行环境。'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(runtime.resets, isEmpty);
@@ -500,10 +500,10 @@ void main() {
 
     await tester.tap(find.text('保留已装插件和设置'));
     await tester.pump();
-    expect(find.text('会删除对话和工作区，然后重新安装运行环境。'), findsOneWidget);
+    expect(find.textContaining('会删除对话和工作区，然后重新安装运行环境。'), findsOneWidget);
     await tester.tap(find.text('保留界面配置和技能'));
     await tester.pump();
-    expect(find.text('会删除对话、工作区、界面配置和技能，然后重新安装运行环境。'), findsOneWidget);
+    expect(find.textContaining('会删除对话、工作区、界面配置和技能，然后重新安装运行环境。'), findsOneWidget);
     // The box itself toggles too.
     await tester.tap(find.byType(Checkbox).last);
     await tester.pump();

@@ -259,8 +259,8 @@ void main() {
       await pumpPage(tester, onContinue: () => continued++);
 
       expect(find.text('认准官方下载渠道'), findsOneWidget);
-      expect(find.textContaining('建议从下方官方渠道下载'), findsOneWidget);
-      expect(find.textContaining('按 AGPL-3.0 的条件再分发'), findsOneWidget);
+      expect(find.textContaining('建议从下面的官方渠道下载'), findsOneWidget);
+      expect(find.textContaining('按 AGPL-3.0 再分发'), findsOneWidget);
       expect(find.textContaining('冒名网站'), findsOneWidget);
       expect(find.text('github.com/$updateRepo'), findsOneWidget);
       expect(find.text('go.chimneys.ai'), findsOneWidget);

@@ -9,6 +9,8 @@ import '../../../state/hosts_state.dart';
 import '../../../state/read_list_identity.dart';
 import '../../../state/sessions_state.dart';
 import '../../common/app_dialog.dart';
+import '../../common/confirm_dialog.dart';
+import '../plugin_widgets.dart' show CodeWell;
 import '../../common/brief_notice.dart';
 
 /// A Features panel has no conversation of its own. Show the exact command
@@ -40,22 +42,11 @@ Future<void> runNewChatCommand(
       conn.client.mux.generation == generation;
   final confirmed = await showAppDialog<bool>(
     context: context,
-    builder: (dialog) => AlertDialog(
-      scrollable: true,
-      title: Text(l.plugslotsNewCommandTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('${plugin.package} · ${conn.label}', style: Theme.of(dialog).textTheme.bodySmall),
-          const SizedBox(height: 12),
-          Text(line, textDirection: TextDirection.ltr),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l.commonCancel)),
-        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l.plugslotsNewCommandRun)),
-      ],
+    builder: (_) => ConfirmDialog(
+      title: l.plugslotsNewCommandTitle,
+      body: '${plugin.package} · ${conn.label}',
+      content: CodeWell(line),
+      action: l.plugslotsNewCommandRun,
     ),
   );
   if (confirmed != true || !current()) return;

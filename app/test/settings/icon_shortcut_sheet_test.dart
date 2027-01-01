@@ -291,13 +291,21 @@ void main() {
       expect(tester.widget<FilledButton>(find.byKey(const ValueKey('shortcut-add'))).onPressed, isNull);
     });
 
+    testWidgets('a picked picture is not thrown away without asking', (tester) async {
+      await open(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('放弃修改？'), findsOneWidget);
+      expect(find.byType(IconShortcutSheet), findsOneWidget);
+    });
+
     testWidgets('nothing to add before a picture', (tester) async {
       await open(tester, pick: false);
       final add = tester.widget<FilledButton>(find.byKey(const ValueKey('shortcut-add')));
       expect(add.onPressed, isNull);
       expect(find.text('选择图片'), findsOneWidget);
-      // The honest note is always there.
-      expect(find.textContaining('部分桌面会在它的角上加一个小标'), findsOneWidget);
+      // What it does to the home screen is always said.
+      expect(find.textContaining('应用图标不变'), findsOneWidget);
     });
 
     testWidgets('a named launcher shortcut keeps the current Ink icon without opening a picture picker', (

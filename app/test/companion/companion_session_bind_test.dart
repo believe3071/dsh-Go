@@ -879,12 +879,12 @@ void main() {
           ),
         );
         final watch = Stopwatch()..start();
-        while (find.text('这台主机上没有其他可绑定的伙伴小屋会话。').evaluate().isEmpty &&
+        while (find.text('没有其他可以绑定的对话').evaluate().isEmpty &&
             watch.elapsed < const Duration(seconds: 5)) {
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
           await tester.pump(const Duration(milliseconds: 16));
         }
-        expect(find.text('这台主机上没有其他可绑定的伙伴小屋会话。'), findsOneWidget);
+        expect(find.text('没有其他可以绑定的对话'), findsOneWidget);
       } finally {
         await tester.runAsync(peer.close);
         await tester.pumpWidget(const SizedBox());

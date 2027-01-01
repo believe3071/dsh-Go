@@ -6,6 +6,6 @@
   "seamsSettingsPage": "플러그인 설정 페이지",
   "seamsDetailPage": "플러그인 상세 확장",
   "seamsChatPages": "대화에 웹 플러그인 표시",
-  "seamsChatPagesNote": "끄면 채팅 및 대화 세부정보에서 웹 항목이 숨겨집니다. 다른 화면에서는 플러그인을 계속 사용할 수 있습니다.",
+  "seamsChatPagesNote": "끄면 대화에 플러그인 페이지가 보이지 않아요",
   "seamsOpenPluginPages": "플러그인 페이지 보기"
 }

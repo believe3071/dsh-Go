@@ -189,18 +189,18 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       if (!statusAvailable) runtime.emit(installed);
       await tester.pump();
-      expect(find.textContaining('正在读取本机设置'), findsNothing);
+      expect(find.textContaining('正在读取设置'), findsNothing);
       launch.motionDone();
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       expect(LaunchController.active.value, isNull);
-      expect(find.textContaining('正在读取本机设置'), findsOneWidget);
+      expect(find.textContaining('正在读取设置'), findsOneWidget);
       expect(find.byKey(const ValueKey('launch-refresh-status')), findsNothing);
       expect(find.text('home'), findsNothing);
       settings.finish();
       await tester.pumpAndSettle();
       expect(find.text('home'), findsOneWidget);
-      expect(find.textContaining('正在读取本机设置'), findsNothing);
+      expect(find.textContaining('正在读取设置'), findsNothing);
       expect(runtime.starts, isEmpty);
     });
   }
@@ -224,7 +224,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     expect(find.byKey(const ValueKey('launch-refresh-status')), findsNothing);
     expect(find.text('正在完成重置'), findsOneWidget);
-    expect(find.textContaining('正在读取本机设置'), findsNothing);
+    expect(find.textContaining('正在读取设置'), findsNothing);
     expect(find.text('home'), findsNothing);
     expect(runtime.starts, isEmpty);
   });
@@ -250,15 +250,15 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 1));
-    expect(find.textContaining('正在读取本机设置'), findsNothing);
+    expect(find.textContaining('正在读取设置'), findsNothing);
     await tester.pump(const Duration(seconds: 4));
-    expect(find.textContaining('正在读取本机设置'), findsOneWidget);
+    expect(find.textContaining('正在读取设置'), findsOneWidget);
     expect(find.byKey(const ValueKey('launch-refresh-status')), findsNothing);
     expect(find.text('home'), findsNothing);
     settings.finish();
     await tester.pumpAndSettle();
     expect(find.text('home'), findsOneWidget);
-    expect(find.textContaining('正在读取本机设置'), findsNothing);
+    expect(find.textContaining('正在读取设置'), findsNothing);
     expect(runtime.starts, isEmpty);
   });
 

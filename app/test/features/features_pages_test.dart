@@ -14,6 +14,7 @@ import 'package:dsh_app/state/schedule_editor_state.dart' show deviceTimeZonePro
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/settings/search/settings_search_page.dart';
@@ -537,7 +538,7 @@ void main() {
       final delete = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '删除'));
       expect(
         delete.style?.foregroundColor?.resolve({}),
-        DshColors.of(tester.element(find.byType(AlertDialog))).onDanger,
+        DshColors.of(tester.element(find.byType(ConfirmDialog))).onDanger,
       );
       expect(find.text('sch-1'), findsNothing);
       await tester.tap(find.widgetWithText(FilledButton, '删除'));

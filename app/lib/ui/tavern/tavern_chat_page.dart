@@ -803,7 +803,12 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
       if (_jumpKey.currentContext case final row? when row.mounted) {
-        await Scrollable.ensureVisible(row, alignment: 0.5, duration: const Duration(milliseconds: 280));
+        await Scrollable.ensureVisible(
+          row,
+          alignment: 0.5,
+          duration: AppMotion.of(context, AppMotion.collapse),
+          curve: AppMotion.std,
+        );
         break;
       }
       if (_calls?.deliver != null) break; // The canvas positions its own row after drawing.

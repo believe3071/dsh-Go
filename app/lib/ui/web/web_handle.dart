@@ -18,8 +18,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
-import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
+import '../common/confirm_dialog.dart';
 import '../common/sheet_title_bar.dart';
 import '../remote/host_status.dart';
 import '../remote/host_switcher.dart';
@@ -117,19 +117,8 @@ Future<void> showWebHandleSheet(
   );
   if (reopen != true || !context.mounted || onReopen == null) return;
   final l = context.l10n;
-  final confirmed = await showAppDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      scrollable: true,
-      title: Text(l.webReopenPage),
-      content: Text(l.webReopenConfirm),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l.commonCancel)),
-        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l.webReopen)),
-      ],
-    ),
-  );
-  if (confirmed == true && context.mounted) onReopen();
+  final confirmed = await showConfirm(context, title: l.webReopenTitle, body: l.webReopenConfirm, action: l.webReopen);
+  if (confirmed && context.mounted) onReopen();
 }
 
 class _HandleSheet extends ConsumerWidget {

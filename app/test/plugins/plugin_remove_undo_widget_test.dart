@@ -68,8 +68,8 @@ void main() {
       expect(find.byType(MarketPluginSheet), findsNothing);
       expect(container.read(installedPluginsProvider).value, isEmpty);
       expect(find.widgetWithText(SnackBarAction, '撤销'), findsOneWidget);
-      final content = tester.widget<SnackBar>(find.byType(SnackBar)).content as Text;
-      expect(snackBarOnTop(tester, content.data!), isTrue);
+      final content = noticeText(tester);
+      expect(snackBarOnTop(tester, content), isTrue);
       if (undo) {
         await tester.tap(find.widgetWithText(SnackBarAction, '撤销'));
         await tester.pumpAndSettle();
@@ -83,14 +83,14 @@ void main() {
         expect(find.widgetWithText(SnackBarAction, '撤销'), findsNothing);
         expect(container.read(installedPluginsProvider).value, installed ? hasLength(1) : isEmpty);
         if (outcome == 'failure' || outcome == 'needs-stop') {
-          final content = tester.widget<SnackBar>(find.byType(SnackBar)).content as Text;
-          expect(content.data, startsWith('没能卸载'));
+          final content = noticeText(tester);
+          expect(content, startsWith('没能卸载'));
           if (outcome == 'needs-stop') {
-            expect(content.data, contains('停用插件'));
-            expect(content.data, contains('重启'));
+            expect(content, contains('停用插件'));
+            expect(content, contains('重启'));
             expect(carrier.argsOf('pluginManager/setBundleEnabled'), isEmpty);
           }
-          expect(snackBarOnTop(tester, content.data!), isTrue);
+          expect(snackBarOnTop(tester, content), isTrue);
         } else {
           expect(find.byType(SnackBar), findsNothing, reason: 'the undo notice already said 已卸载');
         }
@@ -155,7 +155,7 @@ void main() {
         // The first lost its notice, so it went to the Host at once.
         expect(removed(), ['first']);
         expect(names(), isEmpty);
-        final text = (tester.widget<SnackBar>(find.byType(SnackBar)).content as Text).data!;
+        final text = noticeText(tester);
         expect(text, '已卸载「second」');
         oldUndo(); // The first was sent: its old 撤销 does nothing.
         await tester.pump();
@@ -210,7 +210,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, '卸载'));
       await tester.pumpAndSettle();
-      final waitingText = (tester.widget<SnackBar>(find.byType(SnackBar)).content as Text).data!;
+      final waitingText = noticeText(tester);
       expect(waitingText, contains('second'));
       if (outcome == 'throws') {
         reply.completeError(const DshRemoteException('DENIED', 'controlled failure'));
@@ -303,7 +303,7 @@ void main() {
       if (next == 'third') {
         final oldUndo = tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed;
         await request('third');
-        final text = (tester.widget<SnackBar>(find.byType(SnackBar)).content as Text).data!;
+        final text = noticeText(tester);
         expect(text, '已卸载「third」');
         expect(snackBarOnTop(tester, text), isTrue);
         oldUndo(); // second was sent when third took the window.

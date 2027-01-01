@@ -77,7 +77,7 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.byType(A11yRestoreSheet), findsOneWidget);
-    expect(find.textContaining('要关闭手机操控'), findsOneWidget);
+    expect(find.textContaining('补回自己的无障碍服务'), findsOneWidget);
     expect(n.callsOf('grantSecureSettings'), isEmpty);
     await tester.tap(find.byKey(const Key('a11y-restore-grant')));
     await tester.pumpAndSettle();
@@ -145,7 +145,7 @@ void main() {
     expect(n.callsOf('setAccessibilityPaused'), isEmpty);
     await tester.tap(pause);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认'));
+    await tester.tap(find.text('停用'));
     await settlePhone(tester);
     expect(n.callsOf('setAccessibilityPaused'), hasLength(1));
     expect(find.text('已暂停自动恢复'), findsOneWidget);
@@ -161,8 +161,8 @@ void main() {
     final n = native(granted: true);
     n.status['a11yKeeper'] = {'granted': true, 'userId': 666};
     await pumpPhone(tester, sheet, native: n);
-    expect(find.textContaining('当前 Android 用户为 666'), findsOneWidget);
-    expect(find.textContaining('系统尚未启用'), findsOneWidget);
+    expect(find.textContaining('当前是用户 666 的空间'), findsOneWidget);
+    expect(find.textContaining('系统还没启用'), findsOneWidget);
     expect(find.text('已开启'), findsNothing);
     expect(find.byKey(const Key('a11y-restore-grant')), findsNothing);
     await tester.tap(find.byKey(const Key('a11y-restore-open-settings')));
@@ -180,7 +180,7 @@ void main() {
     await tester.ensureVisible(open);
     await tester.tap(open);
     await tester.pumpAndSettle();
-    expect(find.textContaining('自动恢复权限已撤销'), findsOneWidget);
+    expect(find.textContaining('自动恢复的权限没有了'), findsOneWidget);
     expect(n.callsOf('openAccessibilitySettings'), isEmpty);
     await tester.tap(find.byKey(const Key('a11y-resume')));
     await settlePhone(tester);
@@ -224,7 +224,7 @@ void main() {
       final setup = find.byType(hasDisplay ? PhoneDndPage : AndroidShellPage);
       expect(setup, findsOneWidget);
       if (!hasDisplay) {
-        expect(find.textContaining('无需打开 Android Shell'), findsOneWidget);
+        expect(find.textContaining('不用开启 Android Shell'), findsOneWidget);
         expect(tester.widget<Switch>(find.byKey(const ValueKey('android-shell-enable'))).value, isFalse);
         final pair = find.byKey(const ValueKey('android-shell-start-pairing'));
         expect(tester.widget<ListPageRow>(pair).onTap, isNotNull);
@@ -267,7 +267,6 @@ void main() {
     final n = modern(grantPath: 'root', rootSelected: true);
     await pumpPhone(tester, sheet, native: n);
     expect(find.widgetWithText(FilledButton, '通过 root 授予'), findsOneWidget);
-    expect(find.text('通过已授权的 root 连接，只授予这一项权限。'), findsOneWidget);
     expect(n.callsOf('grantSecureSettings'), isEmpty);
     await tester.tap(find.byKey(const Key('a11y-restore-grant')));
     await tester.pumpAndSettle();

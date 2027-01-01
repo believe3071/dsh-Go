@@ -51,7 +51,7 @@ void main() {
     String describe(int status, String? code, String message) =>
         computerDshFailure(l10n, DshHttpException(status, message, code: code));
 
-    expect(describe(409, 'not-installed', 'not found'), contains('dsh --version'));
+    expect(describe(409, 'not-installed', 'not found'), l10n.desktopDshNotFound);
     expect(describe(409, 'stopped', 'cancelled'), l10n.desktopDshStartCancelled);
     expect(
       describe(502, 'start-failed', 'Managed DSH is still running but did not respond'),

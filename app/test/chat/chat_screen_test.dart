@@ -556,12 +556,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
     // Give the entrance animation and the timeout separate frames.
-    await pumpFrames(tester, 32);
+    await pumpFrames(tester, 40);
     expect(find.text(appL10n.chatAttachmentLimit(maxAttachments)), findsNothing);
     editable.insertContent(content);
     await pumpFrames(tester);
     await tester.tap(find.text(appL10n.chatAttachmentLimit(maxAttachments)));
-    await pumpFrames(tester, 2);
+    await pumpFrames(tester, 4);
     expect(find.text(appL10n.chatAttachmentLimit(maxAttachments)), findsNothing);
   });
 
@@ -822,7 +822,7 @@ void main() {
       await tester.tap(find.text('沙箱不可用，命令未执行'));
       await pumpFrames(tester, 6);
       expect(find.text('沙箱不可用，命令未执行'), findsOneWidget);
-      expect(find.textContaining('审批也无法替代隔离'), findsOneWidget);
+      expect(find.textContaining('批准也不行'), findsOneWidget);
       expect(find.textContaining('no sandbox backend'), findsNothing);
     });
 

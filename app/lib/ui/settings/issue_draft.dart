@@ -6,10 +6,12 @@ import '../../diagnostics/redact.dart';
 import '../../l10n/l10n.dart';
 import '../../state/app_info.dart';
 import '../../state/star_prompt.dart' show starLinkOpenerProvider;
-import '../common/app_dialog.dart';
+import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
+import '../common/discard_guard.dart';
 import '../common/list_page_row.dart';
 import '../theme/app_icons.dart';
+import '../theme/theme.dart';
 
 /// A local, editable template. No diagnostic logs, account or host details
 /// are attached, and no GitHub credentials are needed.
@@ -26,51 +28,10 @@ class IssueDraftRow extends ConsumerWidget {
       title: l10n.diagnosticsIssueDraft,
       subtitle: l10n.diagnosticsIssueDraftHint,
       onTap: () async {
-        var draft = '${l10n.diagnosticsIssueDraftTemplate}\n${AppInfo.name} ${AppInfo.version} · $platform';
-        var failed = false;
-        final open = await showAppDialog<bool>(
-          context: context,
-          builder: (dialog) => StatefulBuilder(
-            builder: (context, refresh) {
-              Future<void> copy({required bool open}) async {
-                final submitted = draft;
-                final text = redactDiagnostics(submitted, truncateLongLines: false);
-                try {
-                  await Clipboard.setData(ClipboardData(text: text));
-                } on PlatformException {
-                  if (context.mounted) refresh(() => failed = true);
-                  return;
-                }
-                if (dialog.mounted && draft == submitted && ModalRoute.of(dialog)?.isCurrent == true) {
-                  Navigator.of(dialog).pop(open);
-                }
-              }
-
-              return AlertDialog(
-                scrollable: true,
-                title: Text(l10n.diagnosticsIssueDraft),
-                content: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(AppInfo.officialRepo),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      initialValue: draft,
-                      minLines: 4,
-                      maxLines: 12,
-                      decoration: InputDecoration(errorText: failed ? l10n.commonFailedTryAgain : null),
-                      onChanged: (value) => draft = value,
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(l10n.commonCancel)),
-                  TextButton(onPressed: () => copy(open: true), child: Text(l10n.diagnosticsIssueCopyAndOpen)),
-                  FilledButton(onPressed: () => copy(open: false), child: Text(l10n.commonCopy)),
-                ],
-              );
-            },
-          ),
+        final open = await showAppSheet<bool>(
+          context,
+          isScrollControlled: true,
+          builder: (_) => _IssueDraftSheet(platform: platform),
         );
         if (open == null || !context.mounted) return;
         // The draft stays on the clipboard. No title, body or other user
@@ -84,6 +45,115 @@ class IssueDraftRow extends ConsumerWidget {
           );
         }
       },
+    );
+  }
+}
+
+/// Pops true to open GitHub after copying, false for a copy alone.
+class _IssueDraftSheet extends StatefulWidget {
+  const _IssueDraftSheet({required this.platform});
+
+  final String platform;
+
+  @override
+  State<_IssueDraftSheet> createState() => _IssueDraftSheetState();
+}
+
+class _IssueDraftSheetState extends State<_IssueDraftSheet> {
+  late final _initial =
+      '${appL10n.diagnosticsIssueDraftTemplate}\n${AppInfo.name} ${AppInfo.version} · ${widget.platform}';
+  late final _draft = TextEditingController(text: _initial);
+  bool _failed = false;
+
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
+
+  Future<void> _copy({required bool open}) async {
+    final submitted = _draft.text;
+    try {
+      await Clipboard.setData(ClipboardData(text: redactDiagnostics(submitted, truncateLongLines: false)));
+    } on PlatformException {
+      if (mounted) setState(() => _failed = true);
+      return;
+    }
+    if (mounted && _draft.text == submitted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop(open);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final ink = theme.colorScheme.onSurface;
+    const size = Size.fromHeight(48), padding = EdgeInsets.symmetric(horizontal: 12);
+    return DiscardGuard(
+      listenable: _draft,
+      isDirty: () => _draft.text != _initial,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(0, 0, 0, MediaQuery.viewInsetsOf(context).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SheetHeader(l10n.diagnosticsIssueDraft),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: kSheetGutter),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      Text(
+                        AppInfo.officialRepo,
+                        style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
+                      ),
+                      TextField(
+                        controller: _draft,
+                        minLines: 8,
+                        maxLines: 14,
+                        decoration: InputDecoration(errorText: _failed ? l10n.commonFailedTryAgain : null),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(kSheetGutter, 16, kSheetGutter, 12),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: size,
+                          padding: padding,
+                          foregroundColor: ink,
+                          backgroundColor: ink.withValues(alpha: 0.06),
+                        ),
+                        onPressed: () => _copy(open: false),
+                        child: Text(l10n.commonCopy, textAlign: TextAlign.center),
+                      ),
+                    ),
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(minimumSize: size, padding: padding),
+                        onPressed: () => _copy(open: true),
+                        child: Text(l10n.diagnosticsIssueCopyAndOpen, textAlign: TextAlign.center),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

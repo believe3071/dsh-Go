@@ -3,24 +3,22 @@
   "searchKwA11yRestore": "accesibilidad,restaurar,reconectar,recuperación automática,permiso,autorización,ADB,Shizuku,Sui,root",
   "a11yRestoreNeedsGrant": "Autorización necesaria",
   "a11yRestoreNotice": "Si el servicio de accesibilidad de DSH Go desaparece de la lista de servicios activos, la app intenta añadirlo de nuevo sin cambiar el interruptor general del sistema. Para detener el control del teléfono, desactívalo en DSH Go.",
-  "a11yRestoreForceStop": "Tras una detención forzada, vuelve a abrir DSH Go para restaurar el servicio.",
   "a11yRestoreGrant": "Autorizar y activar",
   "a11yRestoreGrantShizuku": "Conceder con Shizuku",
   "a11yRestoreGrantShizukuPermission": "Autoriza Shizuku y luego concede el permiso",
   "a11yRestoreGrantAdb": "Conceder con ADB directo",
-  "a11yRestoreRootNote": "Usa la conexión root autorizada para conceder solo este permiso.",
   "a11yRestoreSetup": "Configurar Shizuku o depuración inalámbrica",
   "a11yRestoreWaiting": "Permite la solicitud en Shizuku",
   "a11yRestoreWaitingSui": "Permite la solicitud en Sui",
   "a11yRestoreComputer": "O conéctalo a un equipo y ejecuta una vez:",
   "a11yRestoreCopy": "Copiar comando",
   "a11yRestoreCopied": "Comando copiado",
-  "a11yRestoreIndependentSetup": "Configura Shizuku o vincula ADB local aquí. Puedes dejar Android Shell desactivado. Después vuelve a la restauración automática de accesibilidad y pulsa para autorizar.",
-  "a11yRestorePause": "Desactivar la accesibilidad de DSH y pausar la restauración",
+  "a11yRestoreIndependentSetup": "Configura Shizuku o ADB y vuelve a Restaurar accesibilidad para autorizar. No hace falta Android Shell.",
+  "a11yRestorePause": "Pausar y desactivar",
   "a11yRestorePaused": "Restauración automática en pausa",
   "a11yRestoreResume": "Restaurar la accesibilidad de DSH",
-  "a11yRestorePauseHint": "Se detendrán las tareas que usan este servicio. Los demás servicios de accesibilidad seguirán activos. Vuelve aquí para restaurarlo.",
-  "a11yRestoreProfile": "El ID de usuario de Android actual es {userId}. El permiso solo se aplica a este usuario. Si el control del teléfono de DSH no aparece en la lista, comprueba si este perfil permite los servicios de accesibilidad.",
+  "a11yRestorePauseHint": "Las tareas del teléfono en curso se detendrán. Vuelve aquí para reactivarla.",
+  "a11yRestoreProfile": "Estás en el espacio del usuario {userId}; el permiso solo vale aquí. Si DSH no aparece, comprueba que este espacio admita accesibilidad.",
   "@a11yRestoreProfile": {
     "placeholders": {
       "userId": {
@@ -28,6 +26,8 @@
       }
     }
   },
-  "a11yRestoreUnlisted": "La restauración automática tiene permiso. Android aún no ha activado el servicio de accesibilidad de DSH.",
-  "a11yRestoreManualResume": "Se ha revocado el permiso de restauración automática. Al reanudar, activa el servicio de accesibilidad de DSH en los ajustes del sistema."
+  "a11yRestoreUnlisted": "Permiso concedido, pero el sistema aún no activó el servicio de DSH.",
+  "a11yRestoreManualResume": "La restauración automática perdió el permiso. Activa la accesibilidad a mano en los ajustes.",
+  "a11yRestorePauseTitle": "¿Desactivar la accesibilidad de DSH?",
+  "a11yRestorePauseAction": "Desactivar"
 }

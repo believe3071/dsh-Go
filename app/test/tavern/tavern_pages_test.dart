@@ -251,29 +251,29 @@ void main() {
     await tester.tap(trash);
     await tester.pumpAndSettle();
     expect(find.textContaining('bad-card.png'), findsWidgets);
-    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.tap(find.widgetWithText(FilledButton, '取消'));
     await tester.pumpAndSettle();
     expect(broken.deleted, isEmpty);
 
     broken.missingSource = true;
     await tester.tap(trash);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, '删除'));
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('若文件损坏或缺失，请先从备份恢复'), findsOneWidget);
+    expect(find.textContaining('文件损坏就从备份恢复'), findsOneWidget);
     expect(broken.deleted, isEmpty);
     expect(trash, findsOneWidget);
     expect(find.text('备份整个酒馆'), findsOneWidget);
     await tester.tap(find.text('从备份恢复'));
     await tester.pumpAndSettle();
     expect(find.text('用这份备份替换现在的酒馆？'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.tap(find.widgetWithText(FilledButton, '取消'));
     await tester.pumpAndSettle();
 
     broken.missingSource = false;
     await tester.tap(trash);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, '删除'));
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
     await tester.pumpAndSettle();
     expect(broken.deleted, ['damaged']);
     expect(trash, findsNothing);

@@ -1,7 +1,7 @@
 {
   "launchScreenTitle": "Launch screen",
   "launchPlayOnStartup": "Play on startup",
-  "launchPlaybackOff": "The app will open directly next time. Your chosen launch screen is kept.",
+  "launchPlaybackOff": "The app opens directly. Your screen is kept",
   "launchDefault": "Default",
   "launchCustom": "Custom",
   "launchFit": "Fit",
@@ -17,9 +17,9 @@
   "launchSoundHint": "The video's own sound; quiet when your phone is on silent or vibrate",
   "launchReplace": "Replace picture or video",
   "launchPreview": "Preview",
-  "launchFooterPictures": "Pictures and animations up to 8 MB. Plays once at startup. Click to skip.",
+  "launchFooterPictures": "Pictures up to 8 MB. Plays once at startup; click to skip",
   "launchPickerUnavailable": "Couldn’t open the file picker",
-  "launchFooter": "Pictures and animations up to 8 MB, videos up to 30 MB. Plays through once on a cold start; tap to skip.",
+  "launchFooter": "Pictures up to 8 MB, videos up to 30 MB. Plays once at startup; tap to skip",
   "launchChanged": "Launch screen changed",
   "launchChangedSize": "Launch screen changed · {size}",
   "launchTooLarge": "The picture is over 8 MB",
@@ -36,10 +36,10 @@
   "iconShortcutName": "Name",
   "iconShortcutAdd": "Add to home screen",
   "iconShortcutChatAdd": "Add a picture shortcut to the home screen",
-  "iconShortcutChatNote": "Tap the shortcut to open this conversation. Adding it again updates its picture shortcut. Some launchers add a small badge.",
+  "iconShortcutChatNote": "Tap it to open this chat. Adding it again updates the picture.",
   "iconShortcutChatUnavailable": "This conversation is unavailable. Try again from the conversation list.",
   "iconShortcutChatUpdated": "Home screen shortcut updated",
-  "iconShortcutNote": "Android doesn’t let an app use any picture as its icon, so this adds a separate shortcut that opens DSH Go. Some home screens put a small badge on its corner.",
+  "iconShortcutNote": "Adds a separate shortcut. The app icon stays the same",
   "iconShortcutAdded": "Added to your home screen",
   "iconShortcutConfirm": "Confirm in the dialog that appears",
   "iconShortcutNoDialog": "No dialog? Allow DSH Go to create home screen shortcuts in system settings.",
@@ -50,5 +50,5 @@
   "searchKwIconShortcut": "shortcut,custom icon,home screen picture",
   "iconShortcutUseCurrent": "Use current app icon",
   "launchRefreshStatus": "Check engine status again",
-  "launchWaitingSettings": "Reading your settings. If this takes too long, close the app and reopen it."
+  "launchWaitingSettings": "Reading settings. If this takes too long, reopen the app."
 }

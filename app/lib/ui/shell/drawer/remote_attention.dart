@@ -4,14 +4,18 @@ import 'package:dsh_remote/dsh_remote.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart';
 import '../../../state/agent_live_state.dart';
 import '../../../state/remote_attention_state.dart';
 import '../../../state/remote_web_state.dart';
 import '../../../state/sessions_state.dart';
+import '../../common/app_sheet.dart' show SheetGroup;
 import '../../common/brief_notice.dart';
+import '../../common/empty_view.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/theme.dart';
 import '../page_frame.dart';
 import 'drawer_actions.dart' show copySessionId;
 
@@ -33,37 +37,64 @@ class RemoteAttentionRow extends ConsumerWidget {
     final data = ref.watch(remoteAttentionItemsProvider(session));
     final items = data.asData?.value;
     final waiting = items?.where((item) => item.waiting).length ?? 0;
-    return ListTile(
-      dense: true,
-      leading: const Icon(AppIcons.mail, size: 20),
-      title: Text(l.remoteAttentionTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: waiting > 0
-          ? Badge(label: Text('${l.remoteAttentionPending} $waiting'))
-          : data.hasError
-          ? const Icon(AppIcons.warning)
-          : Text(items == null ? '…' : '${items.length}'),
-      onTap: () async {
-        final target = await Navigator.of(context).push<_InboxTarget>(MaterialPageRoute(builder: (_) => _Inbox(session)));
-        if (target == null || !context.mounted || !_current(ref, session)) return;
-        if (target.agent case final agent?) {
-          unawaited(ref.read(agentBackendChoiceProvider.notifier).select(agent.backendId));
-          final summary = AgentSessionSummary(
-            id: agent.sessionId,
-            cwd: agent.cwd,
-            title: agent.title ?? target.item.title,
-            model: agent.model,
-          );
-          unawaited(ref.read(agentChatProvider.notifier).resume(summary, attachOnly: true));
-        } else {
-          // Selecting the focused DSH chat won't fire the shell's usual
-          // on-change listener when an external engine is open.
-          if (ref.read(activeAgentBackendProvider) != null) {
-            unawaited(ref.read(agentBackendChoiceProvider.notifier).select(null));
-          }
-          ref.read(currentSessionProvider.notifier).select(target.item.sessionId);
+    final theme = Theme.of(context);
+    final quiet = AppType.tabular(theme.textTheme.bodySmall!.copyWith(color: DshColors.of(context).textTertiary));
+    Future<void> open() async {
+      final target = await Navigator.of(context).push<_InboxTarget>(MaterialPageRoute(builder: (_) => _Inbox(session)));
+      if (target == null || !context.mounted || !_current(ref, session)) return;
+      if (target.agent case final agent?) {
+        unawaited(ref.read(agentBackendChoiceProvider.notifier).select(agent.backendId));
+        final summary = AgentSessionSummary(
+          id: agent.sessionId,
+          cwd: agent.cwd,
+          title: agent.title ?? target.item.title,
+          model: agent.model,
+        );
+        unawaited(ref.read(agentChatProvider.notifier).resume(summary, attachOnly: true));
+      } else {
+        // Selecting the focused DSH chat won't fire the shell's usual
+        // on-change listener when an external engine is open.
+        if (ref.read(activeAgentBackendProvider) != null) {
+          unawaited(ref.read(agentBackendChoiceProvider.notifier).select(null));
         }
-        onClose();
-      },
+        ref.read(currentSessionProvider.notifier).select(target.item.sessionId);
+      }
+      onClose();
+    }
+
+    return Semantics(
+      button: true,
+      child: InkWell(
+        customBorder: Squircle.border(AppShape.md),
+        splashFactory: rowSplash(context),
+        onTap: feelTap(() => unawaited(open())),
+        child: SizedBox(
+          height: 44,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              spacing: 10,
+              children: [
+                Icon(AppIcons.mail, size: 20, color: theme.colorScheme.onSurfaceVariant),
+                Expanded(
+                  child: Text(
+                    l.remoteAttentionTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500),
+                  ),
+                ),
+                if (waiting > 0)
+                  Badge(label: Text('${l.remoteAttentionPending} $waiting'))
+                else if (data.hasError)
+                  Icon(AppIcons.warning, size: 18, color: DshColors.of(context).warning)
+                else if (items != null && items.isNotEmpty)
+                  Text('${items.length}', style: quiet),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -77,7 +108,10 @@ class _Inbox extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     if (ref.watch(remoteAttentionSessionProvider) != session) {
-      return AppPage.list(title: l.remoteAttentionTitle, children: [Text(l.remoteAttentionChanged)]);
+      return AppPage.list(
+        title: l.remoteAttentionTitle,
+        children: [EmptyView(icon: AppIcons.offline, title: l.remoteAttentionChanged)],
+      );
     }
     final provider = remoteAttentionItemsProvider(session);
     final data = ref.watch(provider);
@@ -93,14 +127,25 @@ class _Inbox extends ConsumerWidget {
           ),
       ],
       children: data.when(
-        loading: () => [const Center(child: CircularProgressIndicator())],
+        loading: () => [
+          const Padding(
+            padding: EdgeInsets.only(top: 48),
+            child: Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+          ),
+        ],
         error: (_, _) => [
-          Text(l.commonFailedTryAgain),
-          TextButton(onPressed: () => ref.invalidate(provider), child: Text(l.commonRetry)),
+          EmptyView(
+            icon: AppIcons.offline,
+            title: l.commonFailedTryAgain,
+            actionLabel: l.commonRetry,
+            onAction: () => ref.invalidate(provider),
+          ),
         ],
         data: (items) => [
-          if (items.isEmpty) Text(l.remoteAttentionEmpty),
-          for (final item in items) _tile(context, ref, item),
+          if (items.isEmpty)
+            EmptyView(icon: AppIcons.mail, title: l.remoteAttentionEmpty)
+          else
+            SheetGroup(children: [for (final item in items) _tile(context, ref, item)]),
         ],
       ),
     );
@@ -151,8 +196,10 @@ class _Inbox extends ConsumerWidget {
     final info = [status, backend, if (item.workspace?.isNotEmpty ?? false) item.workspace].join(' · ');
     return ListTile(
       key: ValueKey(item.id),
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon),
+      contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+      horizontalTitleGap: 12,
+      minLeadingWidth: 20,
+      leading: Icon(icon, size: 20),
       title: Text(item.title.isEmpty ? l.commonUntitledChat : item.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

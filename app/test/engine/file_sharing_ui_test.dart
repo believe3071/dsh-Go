@@ -21,7 +21,7 @@ const _channel = MethodChannel('dsh/runtime');
 const _workspaceSwitch = ValueKey('saf-workspace-share');
 const _rootSwitch = ValueKey('saf-root-maintenance');
 const _openFilesTile = ValueKey('saf-open-documents-ui');
-const _confirmRoot = ValueKey('root-maintenance-confirm');
+final _confirmRoot = find.widgetWithText(FilledButton, appL10n.fileSharingEnableRootConfirm);
 const _banner = ValueKey('root-maintenance-banner');
 const _bannerExit = ValueKey('root-maintenance-banner-exit');
 const _mountGuide = ValueKey('file-sharing-mount-guide');
@@ -207,9 +207,9 @@ void main() {
 
     await tester.tap(find.byKey(_rootSwitch));
     await tester.pumpAndSettle();
-    expect(find.byKey(_confirmRoot), findsOneWidget);
+    expect(_confirmRoot, findsOneWidget);
 
-    await tester.tap(find.byKey(_confirmRoot));
+    await tester.tap(_confirmRoot);
     await tester.pumpAndSettle();
 
     expect(fixture.runtime.calls, ['stop', 'setRootMaintenance:true']);
@@ -236,7 +236,7 @@ void main() {
   });
 
   const backup = ValueKey('saf-backup-home');
-  const confirmBackup = ValueKey('saf-backup-confirm');
+  final confirmBackup = find.widgetWithText(FilledButton, appL10n.fileSharingBackupConfirm);
 
   testWidgets('workspace sharing alone does not expose home backup', (tester) async {
     await pumpWidget(tester, const FileSharingSettings(), runtime: _TestRuntime(workspaceShareEnabled: true));
@@ -259,7 +259,7 @@ void main() {
     Future<void> confirm() async {
       await tester.tap(find.byKey(backup));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(confirmBackup));
+      await tester.tap(confirmBackup);
       await tester.pumpAndSettle();
     }
 
@@ -292,14 +292,14 @@ void main() {
     await tester.tap(find.byKey(scope));
     await tester.pumpAndSettle();
     expect(fixture.runtime.calls, isEmpty);
-    await tester.tap(find.byKey(confirmBackup));
+    await tester.tap(confirmBackup);
     await tester.pumpAndSettle();
     expect(fixture.calls.last.$1, 'backupHome');
     expect(fixture.calls.last.$2, {'dshOnly': true});
     expect(fixture.runtime.wire['phase'], 'error');
     await tester.tap(find.byKey(backup));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(confirmBackup));
+    await tester.tap(confirmBackup);
     await tester.pumpAndSettle();
     expect(fixture.calls.last, ('backupHome', null));
     expect(fixture.runtime.calls, ['backupHome', 'backupHome']);
@@ -339,9 +339,9 @@ void main() {
 
     await tester.tap(action);
     await tester.pumpAndSettle();
-    expect(find.byKey(_confirmRoot), findsOneWidget);
+    expect(_confirmRoot, findsOneWidget);
 
-    await tester.tap(find.byKey(_confirmRoot));
+    await tester.tap(_confirmRoot);
     await tester.pumpAndSettle();
     expect(fixture.runtime.calls, ['setRootMaintenance:true']);
     expect(fixture.runtime.wire['rootMaintenanceEnabled'], isTrue);

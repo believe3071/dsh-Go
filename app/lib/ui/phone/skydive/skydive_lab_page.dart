@@ -15,6 +15,7 @@ import '../../../state/skydive_state.dart';
 import '../../common/app_sheet.dart';
 import '../../common/brief_notice.dart';
 import '../../common/capsule_chip.dart';
+import '../../common/discard_guard.dart';
 import '../../common/edge_fade.dart';
 import '../../common/expand_reveal.dart';
 import '../../common/fade_in.dart';

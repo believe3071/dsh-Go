@@ -2,7 +2,10 @@
 // sidebar folding and resizing, a right click standing in for a long press, and a phone
 // taking the pairing code.
 
+import 'dart:async';
+
 import 'package:dsh_app/desktop/this_computer.dart';
+import 'package:dsh_app/desktop/ui/desktop_frame.dart' show DesktopFrame;
 import 'package:dsh_app/desktop/ui/desktop_layout_state.dart';
 import 'package:dsh_app/desktop/ui/desktop_sidebar.dart';
 import 'package:dsh_app/desktop/ui/first_run.dart';
@@ -249,9 +252,7 @@ void main() {
     });
     useDesktop(tester, const Size(1280, 800));
     mockClipboard(tester);
-    await tester.pumpWidget(
-      desktopApp(overrides: desktopOverrides(persistLayout: true)),
-    );
+    await tester.pumpWidget(desktopApp(overrides: desktopOverrides(persistLayout: true)));
     await _settle(tester);
 
     final foldDrag = await tester.startGesture(Offset(_sidebarWidth(tester) - 3, 400), kind: PointerDeviceKind.mouse);
@@ -315,6 +316,40 @@ void main() {
     expect(find.byType(SelectionActionBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Esc closes what is over the whole window first, then goes back a page', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const ValueKey('desktop-sidebar-features')));
+    await _settle(tester);
+    final page = tester.element(find.byType(AllFeaturesPage));
+    unawaited(
+      showDialog<void>(
+        context: page,
+        builder: (_) => const Dialog(child: TextField(autofocus: true)),
+      ),
+    );
+    await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byType(AllFeaturesPage), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.byType(AllFeaturesPage), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS, TargetPlatform.windows, TargetPlatform.linux}));
+
+  testWidgets('Esc on a full window page goes back once', (tester) async {
+    await _pump(tester);
+    final root = Navigator.of(tester.element(find.byType(DesktopFrame)), rootNavigator: true);
+    for (final name in ['first', 'second']) {
+      unawaited(root.push(MaterialPageRoute<void>(builder: (_) => Scaffold(body: Text(name)))));
+      await _settle(tester);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text('second'), findsNothing);
+    expect(find.text('first'), findsOneWidget);
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS, TargetPlatform.windows}));
 
   testWidgets('a right click on a conversation does what a long press does', (tester) async {
     await _pump(tester);

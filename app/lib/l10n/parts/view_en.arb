@@ -286,7 +286,7 @@
   "viewShareAsFile": "File",
   "viewShareAsText": "Text",
   "viewShareRecap": "Recap",
-  "viewShareRecapHint": "Based only on messages loaded so far. Review excerpts for private information before sharing.",
+  "viewShareRecapHint": "Taken from the loaded messages. Check for private details before sharing.",
   "viewShareRecapSpan": "Message time span",
   "viewShareRecapCommands": "Shell tool calls",
   "viewShareRecapWrites": "Successful write and edit calls",

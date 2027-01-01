@@ -76,14 +76,14 @@ void main() {
     tester.widget<GptMarkdown>(text).onLinkTap!('example.org', '');
     await tester.pumpAndSettle();
     expect(launcher.calls, isEmpty);
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton).last);
     await tester.pumpAndSettle();
     expect(launcher.calls, [('https://example.org', appOperatingSystem == 'ohos' ? external : tab)]);
 
     final opened = openConfirmedLink(tester.element(text), link);
     await tester.pumpAndSettle();
     expect(launcher.calls, hasLength(1));
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton).last);
     await tester.pumpAndSettle();
     await opened;
     expect(launcher.calls.last, (link.toString(), external));

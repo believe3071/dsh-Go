@@ -452,6 +452,9 @@ void main() {
     expect(c.pack.shapes.cornerScale, ThemePack.terminalNoir.shapes.cornerScale);
     expect(c.pack.surfaces.preset, ThemeSurfacePreset.outlined);
 
+    // Applying closed it; open it again.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(ThemeStudioJsonSheet(controller: c)));
     await tester.enterText(
       field,
       jsonEncode({

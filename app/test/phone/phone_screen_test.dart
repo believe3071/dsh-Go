@@ -8,6 +8,7 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/phone_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/overview_card.dart';
 import 'package:dsh_app/ui/phone/action_log_page.dart';
@@ -161,7 +162,7 @@ void main() {
       await tester.tap(find.text('同意并开启'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('phone-background-guide')), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, '知道了'));
+      await tester.tap(find.widgetWithText(FilledButton, '知道了'));
       await tester.pumpAndSettle();
       expect(h.native!.callsOf('setEnabled').single.arguments, {'enabled': true});
       expect(masterSwitch(tester).value, isTrue);
@@ -926,7 +927,7 @@ void main() {
         native.push({...common, 'parkedBackgroundDisplays': []});
         await settlePhone(tester);
       }
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(action)));
+      await tester.tap(find.descendant(of: find.byType(ConfirmDialog), matching: find.text(action)));
       await tester.pumpAndSettle();
     }
 

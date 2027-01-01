@@ -5,8 +5,11 @@ import '../../l10n/l10n.dart';
 import '../../state/update_state.dart';
 import '../../update/update_config.dart';
 import '../common/app_sheet.dart';
-import '../common/sheet_title_bar.dart';
-import '../theme/app_icons.dart';
+import '../common/discard_guard.dart';
+import '../common/expand_reveal.dart';
+import '../common/row_marks.dart';
+import '../settings/settings_widgets.dart';
+import '../theme/theme.dart';
 
 String updateSourceLabel(BuildContext context, UpdateSources sources, UpdateSourcePreference preference) {
   final l10n = context.l10n;
@@ -68,64 +71,84 @@ class _UpdateSourceSheetState extends ConsumerState<_UpdateSourceSheet> {
       for (final mirror in ref.watch(updateSourcesProvider).accelerators) mirror.id: mirror.label,
       'custom': l10n.updateSourceCustom,
     };
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetTitleBar(l10n.updateSourceTitle, maxLines: null),
-              for (final item in options.entries)
-                Semantics(
-                  checked: item.key == _id,
-                  inMutuallyExclusiveGroup: true,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                    leading: Icon(item.key == _id ? AppIcons.radioOn : AppIcons.radioOff),
-                    title: Text(item.value),
-                    selected: item.key == _id,
-                    onTap: _saving
-                        ? null
-                        : () => setState(() {
-                            _id = item.key;
-                            _error = null;
-                          }),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    final custom = _id == 'custom';
+    return DiscardGuard(
+      listenable: _address,
+      isDirty: () => _id == 'custom' && _address.text.trim() != (_initial.customPrefix ?? ''),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetHeader(l10n.updateSourceTitle, maxLines: null),
+                SheetGroup(
                   children: [
-                    if (_id == 'custom') ...[
-                      TextField(
-                        controller: _address,
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        enabled: !_saving,
-                        decoration: InputDecoration(
-                          labelText: l10n.updateSourceAddress,
-                          hintText: 'https://proxy.example/',
+                    for (final item in options.entries)
+                      Semantics(
+                        checked: item.key == _id,
+                        inMutuallyExclusiveGroup: true,
+                        child: SettingsTile(
+                          title: item.value,
+                          trailing: Padding(
+                            padding: const EdgeInsets.only(right: SettingsMetrics.inset - SettingsMetrics.trailingPad),
+                            child: RowCheck(visible: item.key == _id),
+                          ),
+                          onTap: _saving
+                              ? null
+                              : () => setState(() {
+                                  _id = item.key;
+                                  _error = null;
+                                }),
                         ),
-                        onChanged: (_) {
-                          if (_error != null) setState(() => _error = null);
-                        },
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                    if (_error case final message?)
-                      Text(message, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
-                    if (_id != 'auto' && _id != 'official')
-                      Text(l10n.updateSourceHint, style: theme.textTheme.bodySmall),
-                    const SizedBox(height: 12),
-                    FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.commonDone)),
                   ],
                 ),
-              ),
-            ],
+                ExpandReveal(
+                  open: custom,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(kSheetGutter, 10, kSheetGutter, 0),
+                    child: TextField(
+                      controller: _address,
+                      keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      enabled: !_saving,
+                      decoration: InputDecoration(
+                        labelText: l10n.updateSourceAddress,
+                        hintText: 'https://proxy.example/',
+                        errorText: custom ? _error : null,
+                        errorMaxLines: 3,
+                      ),
+                      onChanged: (_) {
+                        if (_error != null) setState(() => _error = null);
+                      },
+                    ),
+                  ),
+                ),
+                if (_error case final message? when !custom)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(kSheetGutter + 8, 8, kSheetGutter + 8, 0),
+                    child: Text(message, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+                  ),
+                ExpandReveal(
+                  open: _id != 'auto' && _id != 'official',
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(kSheetGutter + 8, 8, kSheetGutter + 8, 0),
+                    child: Text(
+                      l10n.updateSourceHint,
+                      style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(kSheetGutter, 16, kSheetGutter, 12),
+                  child: FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.commonDone)),
+                ),
+              ],
+            ),
           ),
         ),
       ),

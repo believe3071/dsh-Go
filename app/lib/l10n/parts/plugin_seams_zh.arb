@@ -6,6 +6,6 @@
   "seamsSettingsPage": "插件设置页",
   "seamsDetailPage": "插件详情扩展",
   "seamsChatPages": "在对话中显示网页插件",
-  "seamsChatPagesNote": "关闭后隐藏聊天页和对话详情中的网页入口，插件仍可在其他页面使用",
+  "seamsChatPagesNote": "关闭后，聊天页不再显示插件的网页入口",
   "seamsOpenPluginPages": "查看插件页面"
 }

@@ -13,8 +13,10 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../common/app_dialog.dart';
 import '../../common/pressable.dart';
+import '../../common/smooth_size.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
+import '../widgets/action_dialog.dart';
 import 'dsh_ui_model.dart';
 import 'dsh_ui_plugin_controls.dart' show PluginControlsScope;
 import 'dsh_ui_rolling.dart';
@@ -120,12 +122,12 @@ class _LiveSliderState extends State<_LiveSlider> {
             if (input.next case final amount?) Navigator.pop(context, amount);
           }
 
-          return AlertDialog(
-            scrollable: true,
-            title: Text(node.label),
+          return ActionDialog(
+            title: node.label,
             content: TextFormField(
               initialValue: initial,
               autofocus: true,
+              textAlign: TextAlign.center,
               keyboardType: TextInputType.numberWithOptions(decimal: true, signed: node.min < 0),
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
@@ -137,10 +139,8 @@ class _LiveSliderState extends State<_LiveSlider> {
               onChanged: (value) => update(() => input = check(value)),
               onFieldSubmitted: (_) => finish(),
             ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
-              FilledButton(onPressed: next == null ? null : finish, child: Text(l10n.commonDone)),
-            ],
+            action: l10n.commonDone,
+            onAction: next == null ? null : finish,
           );
         },
       ),
@@ -595,7 +595,7 @@ class _LiveChips extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             // The check grows in beside the label; nothing jumps.
-                            AnimatedSize(
+                            SmoothSize(
                               duration: duration,
                               curve: AppMotion.std,
                               child: on

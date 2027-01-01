@@ -531,7 +531,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                               // No drawer to pull while the sidebar shows.
                               behavior: HitTestBehavior.translucent,
                               gestures: {if (!sidebar) ..._drawerGestures, if (quickPanelOn) ..._quickPanelGestures},
-                              child: chat,
+                              child: SidewaysFirst(child: chat),
                             ),
                             sidebar: SessionsDrawer(
                               key: const ValueKey('persistent-sidebar'),

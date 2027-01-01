@@ -309,7 +309,7 @@ void main() {
 
     Finder sheetButton(String label) => find.widgetWithText(FilledButton, label).last;
 
-    Finder inDialog(String text) => find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
+    Finder inDialog(String text) => find.descendant(of: find.byType(BottomSheet).last, matching: find.text(text));
 
     // The page's own vertical scroll (the category chips scroll sideways).
     final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
@@ -401,17 +401,17 @@ void main() {
       await tester.scrollUntilVisible(find.text('自动检查'), 200, scrollable: sheetList);
       // The detail: every flag in plain words, and the note.
       expect(find.text('自动检查'), findsOneWidget);
-      expect(find.text('自动检查发现疑似调用系统命令的代码，可能误报。安装前请核对源码。'), findsOneWidget);
-      expect(find.textContaining('自动检查发现的特征，不代表插件有恶意'), findsOneWidget);
+      expect(find.text('代码里疑似会调用系统命令'), findsOneWidget);
+      expect(find.textContaining('自动检查结果，可能误报'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('锁定版本'), 200, scrollable: sheetList);
 
       await tester.tap(sheetButton('安装到本机'));
       await tester.pumpAndSettle();
-      expect(find.text('「天气」有风险特征'), findsOneWidget);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('疑似执行系统命令')), findsOneWidget);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('联网')), findsOneWidget);
-      expect(inDialog('自动检查发现的特征，不代表插件有恶意'), findsOneWidget);
-      await tester.tap(inDialog('取消'));
+      expect(find.text('仍要安装「天气」？'), findsOneWidget);
+      expect(find.text('仍要安装「天气」？'), findsOneWidget);
+      expect(inDialog('代码里会发起网络请求'), findsOneWidget);
+      expect(inDialog('自动检查结果，可能误报'), findsOneWidget);
+      await tester.tapAt(const Offset(195, 40));
       await tester.pumpAndSettle();
       expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
 
@@ -428,9 +428,9 @@ void main() {
       await openSheet(tester, '原生助手');
       await tester.tap(sheetButton('安装到本机'));
       await tester.pumpAndSettle();
-      expect(find.text('「原生助手」有风险特征'), findsOneWidget);
+      expect(find.text('仍要安装「原生助手」？'), findsOneWidget);
       final confirm = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '仍然安装'));
-      final colors = DshColors.of(tester.element(find.byType(AlertDialog)));
+      final colors = DshColors.of(tester.element(find.text('仍然安装')));
       expect(confirm.style?.backgroundColor?.resolve({}), colors.danger);
     });
 
@@ -443,7 +443,7 @@ void main() {
       await tester.tap(sheetButton('安装到本机'));
       await tester.pump();
       await tester.pump();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('仍然安装'), findsNothing);
       expect(find.text('正在核对版本…'), findsOneWidget);
       expect(carrier.argsOf('pluginManager/installBundle'), isEmpty, reason: 'nothing runs before the check');
 
@@ -460,7 +460,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
       expect(find.text('版本校验不一致'), findsWidgets);
-      expect(find.textContaining('npm 上的 0.2.0 和插件市场检查过的不是同一个包'), findsOneWidget);
+      expect(find.textContaining('npm 上的 0.2.0 和市场检查过的不一致'), findsOneWidget);
     });
 
     testWidgets('npm not answering: installation stops with a retryable explanation', (tester) async {
@@ -578,7 +578,7 @@ void main() {
         await tester.tap(tile('dsh-approval-gate'));
         await tester.pumpAndSettle();
         expect(find.text('这个版本已下架'), findsOneWidget);
-        expect(find.text('已安装的 0.3.0 已从插件市场下架，建议卸载'), findsOneWidget);
+        expect(find.text('已安装的 0.3.0 已从市场下架，建议卸载'), findsOneWidget);
         expect(find.widgetWithText(OutlinedButton, '卸载'), findsOneWidget);
         await tester.tap(
           find.descendant(of: find.byType(BundleSheet), matching: find.widgetWithText(ListPageRow, '有更新')),

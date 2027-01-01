@@ -8,6 +8,7 @@ import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/app_messenger.dart';
 import 'package:dsh_app/ui/common/side_insets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -228,7 +229,7 @@ Widget goldenApp({
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: !animations),
         // As the app's root does (lib/app.dart).
-        child: MirroredSideInsets(child: child!),
+        child: AppMessenger(child: MirroredSideInsets(child: child!)),
       ),
       home: home,
     ),

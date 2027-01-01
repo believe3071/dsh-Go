@@ -276,10 +276,7 @@ class _BackdropChooserState extends ConsumerState<_BackdropChooser> {
           ),
           const SizedBox(height: 12),
           Text(
-            _error ??
-                (her
-                    ? (hasImage ? l10n.speechBackdropHintChange : l10n.speechBackdropHint)
-                    : l10n.speechBackdropNoCompanion),
+            _error ?? (her ? l10n.speechBackdropHint : l10n.speechBackdropNoCompanion),
             style: theme.textTheme.bodySmall?.copyWith(
               color: _error != null ? theme.colorScheme.error : DshColors.of(context).textTertiary,
             ),

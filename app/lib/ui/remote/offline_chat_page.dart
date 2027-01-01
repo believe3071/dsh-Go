@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import '../../remote/session_backup/backup_store.dart';
+import '../common/empty_view.dart';
+import '../common/search_capsule.dart';
+import '../features/feature_kit.dart' show QuietSpinner;
+import '../settings/settings_widgets.dart' show SettingsLineIcon, SettingsMetrics, settingsTitleStyle;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
+import '../theme/theme.dart';
 
 String _when(BuildContext context, DateTime time) {
   final local = time.toLocal();
@@ -28,31 +33,94 @@ class OfflineChatRow extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    title: Text(chat.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-    subtitle: Text('${chat.hostName} · ${_when(context, chat.savedAt)} · ${context.l10n.viewShareMessageCount(chat.count)}'),
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return BackupRow(
+      icon: AppIcons.offline,
+      title: chat.title,
+      subtitle: '${chat.hostName} · ${_when(context, chat.savedAt)} · ${l10n.viewShareMessageCount(chat.count)}',
+      onTap: busy
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => _OfflineChatPage(chat: chat, store: store),
+              ),
+            ),
+      trailing: [
         if (onUpdate != null)
           IconButton(
-            tooltip: context.l10n.commonUpdate,
-            icon: const Icon(AppIcons.refresh),
+            tooltip: l10n.commonUpdate,
+            icon: const Icon(AppIcons.refresh, size: 20),
             onPressed: busy ? null : onUpdate,
           ),
         IconButton(
-          tooltip: context.l10n.commonDelete,
-          icon: const Icon(AppIcons.delete),
+          tooltip: l10n.commonDelete,
+          icon: const Icon(AppIcons.delete, size: 20),
           onPressed: busy ? null : onDelete,
         ),
       ],
-    ),
-    onTap: busy
-        ? null
-        : () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => _OfflineChatPage(chat: chat, store: store)),
+    );
+  }
+}
+
+/// A saved chat: what it is, where it came from (selectable: it may hold a chat ID to look
+/// up on the host), and its own keys at the right.
+class BackupRow extends StatelessWidget {
+  const BackupRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<Widget> trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), colors = DshColors.of(context);
+    return InkWell(
+      onTap: onTap,
+      splashFactory: rowSplash(context),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: SettingsMetrics.rowHeightTwoLine),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 8, 4, 8),
+          child: Row(
+            children: [
+              SettingsLineIcon(icon),
+              const SizedBox(width: SettingsMetrics.iconGap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: settingsTitleStyle(context)),
+                    const SizedBox(height: 1),
+                    SelectableText(
+                      subtitle,
+                      onTap: onTap,
+                      style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButtonTheme(
+                data: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: colors.textTertiary)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: trailing),
+              ),
+            ],
           ),
-  );
+        ),
+      ),
+    );
+  }
 }
 
 class _OfflineChatPage extends StatefulWidget {
@@ -66,7 +134,14 @@ class _OfflineChatPage extends StatefulWidget {
 
 class _OfflineChatPageState extends State<_OfflineChatPage> {
   late final _messages = widget.store.readOffline(widget.chat);
+  final _search = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,20 +160,38 @@ class _OfflineChatPageState extends State<_OfflineChatPage> {
           subtitle: Text('${l10n.backupOfflineTitle} · ${chat.hostName} · ${_when(context, chat.savedAt)}'),
           slivers: [
             if (snapshot.connectionState != ConnectionState.done)
-              const SliverToBoxAdapter(child: LinearProgressIndicator())
+              const SliverToBoxAdapter(child: QuietSpinner())
             else if (matches == null)
-              SliverToBoxAdapter(child: ListTile(title: Text(l10n.backupOfflineFailed)))
+              SliverToBoxAdapter(
+                child: EmptyView(
+                  icon: AppIcons.error,
+                  title: l10n.backupOfflineFailed,
+                  padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
+                ),
+              )
             else ...[
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: TextField(
-                    decoration: InputDecoration(hintText: l10n.backupOfflineSearch, prefixIcon: const Icon(AppIcons.search)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SearchCapsule(
+                    controller: _search,
+                    hint: l10n.backupOfflineSearch,
                     onChanged: (text) => setState(() => _query = text.trim().toLowerCase()),
+                    onClear: () => setState(() {
+                      _search.clear();
+                      _query = '';
+                    }),
                   ),
                 ),
               ),
-              if (matches.isEmpty) SliverToBoxAdapter(child: ListTile(title: Text(l10n.backupOfflineNoMatch))),
+              if (matches.isEmpty)
+                SliverToBoxAdapter(
+                  child: EmptyView(
+                    icon: AppIcons.noResults,
+                    title: l10n.backupOfflineNoMatch,
+                    padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
+                  ),
+                ),
               SliverList.builder(
                 itemCount: matches.length,
                 itemBuilder: (context, i) {

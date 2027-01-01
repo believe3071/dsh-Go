@@ -250,7 +250,7 @@ void main() {
     await tester.ensureVisible(cellular);
     await tester.tap(find.text('蜂窝网络仅用 Relay'));
     await frames(tester);
-    expect(find.textContaining('下次用蜂窝网络连接时'), findsOneWidget);
+    expect(find.textContaining('蜂窝网络下跳过直连'), findsOneWidget);
     await tester.tap(find.text('跳过 TURN'));
     await frames(tester);
     bool cellularEnabled() => tester.widget<Switch>(find.descendant(of: cellular, matching: find.byType(Switch))).value;
@@ -376,7 +376,7 @@ void main() {
       expect(sheet, findsOneWidget);
       expect(find.descendant(of: sheet, matching: find.text('Workstation')), findsOneWidget);
       expect(find.descendant(of: sheet, matching: find.text('DSH Remote')), findsOneWidget);
-      expect(find.descendant(of: sheet, matching: find.textContaining('主机插件的原生按钮')), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.textContaining('聊天里看不到插件按钮')), findsOneWidget);
       expect(find.text(path.label), findsWidgets);
       expect(find.text('未测量'), findsNWidgets(2));
       expect(link.inspections, 0, reason: 'opening details does not continuously probe the connection');
@@ -402,7 +402,7 @@ void main() {
     await pump(tester, link);
     expect(find.text('315 毫秒'), findsOneWidget);
     expect(find.text('未测量'), findsOneWidget);
-    await tester.tap(find.text('刷新网络信息 / 测量延迟'));
+    await tester.tap(find.text('测量延迟'));
     await frames(tester);
     expect(find.text('正在测量…'), findsOneWidget);
     expect(link.inspections, 1);
@@ -512,9 +512,9 @@ void main() {
     await pump(tester, link);
     expect(find.text('回落原因'), findsOneWidget);
     expect(find.textContaining('token='), findsNothing);
-    await tester.tap(find.text('刷新网络信息 / 测量延迟'));
+    await tester.tap(find.text('测量延迟'));
     await frames(tester);
-    expect(find.text('暂时无法测量，可以稍后重试'), findsOneWidget);
+    expect(find.text('没能测量，稍后再试'), findsOneWidget);
     expect(find.textContaining('192.168'), findsNothing);
     expect(find.textContaining('SDP'), findsNothing);
     expect(link.status.isConnected, isTrue);
@@ -580,7 +580,7 @@ void main() {
     final link = _InspectableLink(const HostLinkStatus(HostLinkPhase.connected, path: RelayPath.lan));
     link.inspect = () => pending.future;
     await pump(tester, link);
-    await tester.tap(find.text('刷新网络信息 / 测量延迟'));
+    await tester.tap(find.text('测量延迟'));
     await frames(tester);
     link.emit(const HostLinkStatus(HostLinkPhase.reconnecting));
     await frames(tester);

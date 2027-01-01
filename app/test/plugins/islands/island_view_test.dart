@@ -112,10 +112,10 @@ void main() {
     await _settle(tester);
     expect(_page.requestMedia(WebViewPermissionResourceType.microphone), [false]);
     await _ready(tester);
-    expect(find.textContaining('直接使用麦克风'), findsNothing);
+    expect(find.textContaining('不能使用麦克风'), findsNothing);
     expect(_page.requestMedia(WebViewPermissionResourceType.microphone), [false]);
     await _settle(tester);
-    expect(find.textContaining('直接使用麦克风'), findsOneWidget);
+    expect(find.textContaining('不能使用麦克风'), findsOneWidget);
   });
 
   _testIsland('page: hidden behind a skeleton until ready, then shown', (tester) async {

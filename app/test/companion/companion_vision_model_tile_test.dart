@@ -127,17 +127,17 @@ void main() {
       await tester.pumpAndSettle();
       if (result == 'unsupported') {
         expect(saved, isEmpty);
-        expect(find.textContaining('未更改设置'), findsOneWidget);
+        expect(find.textContaining('这个模型看不了图'), findsOneWidget);
         expect(find.textContaining('Original'), findsOneWidget);
         host.change();
         await tester.pumpAndSettle();
-        expect(find.textContaining('未更改设置'), findsNothing);
+        expect(find.textContaining('这个模型看不了图'), findsNothing);
       } else if (result == 'switch host') {
         expect(saved, isEmpty);
         expect(find.textContaining('Original'), findsNothing);
       } else {
         expect(saved, [('candidate', companionHostKey(HostRef.local))]);
-        expect(find.textContaining('未更改设置'), findsNothing);
+        expect(find.textContaining('这个模型看不了图'), findsNothing);
       }
     });
   }

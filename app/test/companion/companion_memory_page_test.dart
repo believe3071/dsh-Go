@@ -6,7 +6,9 @@ import 'package:dsh_app/companion/companion_memory.dart';
 import 'package:dsh_app/companion/companion_memory_id.dart';
 import 'package:dsh_app/companion/companion_widget.dart';
 import 'package:dsh_app/l10n/gen/app_localizations.dart';
+import 'package:dsh_app/ui/companion/companion_form_sheet.dart';
 import 'package:dsh_app/ui/companion/companion_memory_page.dart';
+import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
 import 'package:dsh_app/ui/theme/app_theme.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -102,12 +104,12 @@ void main() {
       );
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(ListTile)), findsNWidgets(2));
+      expect(find.descendant(of: find.byType(BottomSheet), matching: find.byType(SettingsTile)), findsNWidgets(2));
       expect(find.text('忽略'), findsOneWidget);
       await tester.tap(find.text('她喜欢咖啡'));
       await tester.pumpAndSettle();
       expect(store.memoryPageCards(characterId: null), hasLength(3));
-      await tester.enterText(find.byType(TextFormField), '她喜欢茶');
+      await tester.enterText(find.byType(TextField), '她喜欢茶');
       await tester.tap(find.widgetWithText(FilledButton, '保存'));
       await tester.pumpAndSettle();
       final cards = store.memoryPageCards(characterId: null);
@@ -178,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(original));
       await tester.pumpAndSettle();
-      final field = find.byType(TextFormField);
+      final field = find.byType(TextField);
       String draft() => tester.widget<EditableText>(find.byType(EditableText)).controller.text;
       expect(draft(), original);
 
@@ -190,7 +192,7 @@ void main() {
 
       await tester.tap(find.widgetWithText(FilledButton, '保存'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(CompanionFormSheet), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).decoration?.errorText, isNotEmpty);
       expect(draft(), edited);
       expect(card()['text'], original);
@@ -200,7 +202,7 @@ void main() {
       await tester.enterText(field, shortened);
       await tester.tap(find.widgetWithText(FilledButton, '保存'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(CompanionFormSheet), findsNothing);
       expect(card()['text'], shortened);
       expect(card()['row_rev'], revision + 1);
     } finally {

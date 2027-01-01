@@ -7,8 +7,7 @@ import '../../remote/relay/relay_backend.dart';
 import '../../state/computers_state.dart';
 import '../../state/hosts_state.dart';
 import '../bots/bot_sheets.dart' show confirmDelete;
-import '../common/app_dialog.dart';
-import '../theme/theme.dart';
+import '../common/confirm_dialog.dart';
 
 /// Null on cancellation, false when the updated host list could not be saved.
 Future<bool?> removeSshHost(BuildContext context, WidgetRef ref, SshHostConfig host) async {
@@ -27,18 +26,14 @@ Future<void> removePairedComputer(BuildContext context, WidgetRef ref, PairedCom
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final computers = ref.read(computersProvider.notifier);
-  final sure = await showAppDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(l10n.computerRemoveTitle(computer.name)),
-      content: Text(l10n.computerRemoveBody),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.computerRemove)),
-      ],
-    ),
+  final sure = await showConfirm(
+    context,
+    title: l10n.computerRemoveTitle(computer.name),
+    body: l10n.computerRemoveBody,
+    action: l10n.computerRemove,
+    danger: true,
   );
-  if (sure == true && context.mounted) {
+  if (sure && context.mounted) {
     try {
       await computers.remove(computer.id);
     } on Object {
@@ -77,25 +72,14 @@ Future<void> removeOfflineRelayHost(
   if (owner == null || !canRemoveRelayHost(ref, host)) return;
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final sure = await showAppDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(l10n.remoteRemoveHostTitle(host.name)),
-      content: Text(l10n.remoteRemoveHostBody),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: DshColors.of(dialog).danger,
-            foregroundColor: Theme.of(dialog).colorScheme.onError,
-          ),
-          onPressed: () => Navigator.pop(dialog, true),
-          child: Text(l10n.desktopRemove),
-        ),
-      ],
-    ),
+  final sure = await showConfirm(
+    context,
+    title: l10n.remoteRemoveHostTitle(host.name),
+    body: l10n.remoteRemoveHostBody,
+    action: l10n.desktopRemove,
+    danger: true,
   );
-  if (sure != true || !context.mounted || relayRemovalOwner(ref) != owner || !canRemoveRelayHost(ref, host)) return;
+  if (!sure || !context.mounted || relayRemovalOwner(ref) != owner || !canRemoveRelayHost(ref, host)) return;
   try {
     await ref.read(relayAccountProvider.notifier).removeHost(host);
     if (!context.mounted || relayRemovalOwner(ref) != owner) return;

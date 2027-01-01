@@ -10,9 +10,9 @@ import '../../remote/ssh/ssh_link.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/ssh_retention.dart';
-import '../common/app_dialog.dart';
+import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
-import '../theme/theme.dart';
+import '../common/confirm_dialog.dart';
 
 typedef _ManagedTarget = ({HostRef host, SshHostLink link, RemoteDshEndpoint endpoint, DshClient client});
 
@@ -56,12 +56,23 @@ class RemoteDshRestart {
     final l10n = _navigator.context.l10n;
     final target = _target;
     if (target == null) {
-      await showAppDialog<void>(
-        context: _navigator.context,
-        builder: (dialog) => AlertDialog(
-          title: Text(l10n.pluginsRestartHelp),
-          content: SingleChildScrollView(child: SelectableText(l10n.pluginsRemoteRestartHelp)),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonClose))],
+      await showAppSheet<void>(
+        _navigator.context,
+        isScrollControlled: true,
+        builder: (_) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetHeader(l10n.pluginsRestartHelp),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(kSheetGutter, 0, kSheetGutter, 20),
+                  child: SelectableText(l10n.pluginsRemoteRestartHelp),
+                ),
+              ],
+            ),
+          ),
         ),
       );
       return;
@@ -70,27 +81,15 @@ class RemoteDshRestart {
     bool current() => _capture(target.client) == target;
     final changed = stopOnly ? l10n.pluginsOperationHostChanged : l10n.remoteManagedRestartChanged;
     if (!current()) return _notice(changed);
-    final title = stopOnly ? l10n.remoteStopManaged : l10n.remoteRestartManaged;
-    final warning = stopOnly ? l10n.remoteStopManagedWarning : l10n.remoteManagedRestartConfirm;
-    final confirmed = await showAppDialog<bool>(
-      context: _navigator.context,
-      builder: (dialog) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(child: Text('${target.link.config.name}\n\n$warning')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(stopOnly ? title : l10n.pluginsRestartNow),
-          ),
-        ],
-      ),
+    final name = target.link.config.name;
+    final confirmed = await showConfirm(
+      _navigator.context,
+      title: stopOnly ? l10n.remoteStopManagedTitle(name) : l10n.remoteRestartManagedTitle(name),
+      body: stopOnly ? l10n.remoteStopManagedWarning : l10n.remoteManagedRestartConfirm,
+      action: stopOnly ? l10n.commonStop : l10n.pluginsRestartNow,
+      danger: true,
     );
-    if (confirmed != true || !_navigator.mounted) return;
+    if (!confirmed || !_navigator.mounted) return;
     if (!current()) return _notice(changed);
 
     final controller = _container.read(sshStoppedProvider(target.host.id).notifier);

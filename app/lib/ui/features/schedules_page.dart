@@ -21,7 +21,7 @@ import '../../state/hosts_state.dart';
 import '../../state/notify_state.dart' show notifyPrefsProvider, resultMuteKey;
 import '../../state/schedule_editor_state.dart';
 import '../../state/sessions_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/feature_tile.dart';
 import '../common/list_page_row.dart';
 import '../common/page_hero.dart';
@@ -310,25 +310,14 @@ class _ScheduleDetailPageState extends ConsumerState<ScheduleDetailPage> {
     // open must not supply a newer expectedUpdatedAt for this deletion.
     final client = ref.read(activeConnectionProvider).value?.client;
     if (client == null) return _toast(context.l10n.commonEngineUnreachable);
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(context.l10n.featuresScheduleDeleteTitle),
-        content: Text(context.l10n.featuresScheduleDeleteHint),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(context.l10n.commonDelete),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: context.l10n.featuresScheduleDeleteTitle,
+      body: context.l10n.featuresScheduleDeleteHint,
+      action: context.l10n.commonDelete,
+      danger: true,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     if (!identical(client, ref.read(activeConnectionProvider).value?.client)) {
       return _toast(context.l10n.pluginsOperationHostChanged);
     }

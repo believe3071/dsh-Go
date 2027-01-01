@@ -123,3 +123,48 @@ jobs:
       - name: Compile and link the Flutter runner with WebView2
         working-directory: app
         run: flutter build windows --debug --no-pub
+
+  # The setup and the zip a release ships, by hand on the release commit. GitHub's image has Inno Setup.
+  package:
+    name: Windows x64 release packages
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        env:
+          FLUTTER_VERSION: 3.47.7
+          FLUTTER_SHA256: c2c875da25a1a1448d18ee4e8f398b2f6fce888b4775d8f9130538e16d826cb4
+        run: |
+          $archive = "flutter_windows_$($env:FLUTTER_VERSION)-stable.zip"
+          $zip = Join-Path $env:RUNNER_TEMP $archive
+          curl.exe -fsSL --retry 3 -o $zip "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/$archive"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:FLUTTER_SHA256) { throw 'Flutter SDK checksum mismatch' }
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $env:RUNNER_TEMP)
+          Remove-Item -LiteralPath $zip
+          "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
+      - name: Build the setup and the portable zip
+        run: |
+          tooling/build-desktop.ps1 -Out dist
+          if (!(Test-Path dist/*-setup.exe)) { throw 'No setup: Inno Setup is missing on this image' }
+      - name: Install it silently and check the files
+        run: |
+          $setup = (Get-Item dist/*-setup.exe).FullName
+          $target = Join-Path $env:RUNNER_TEMP 'installed'
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target" -PassThru
+          if (!$p.WaitForExit(180000)) { throw 'The setup did not finish' }
+          if ($p.ExitCode) { throw "The setup failed: $($p.ExitCode)" }
+          foreach ($file in 'dsh_go.exe', 'data/app.so', 'data/node/node.exe') {
+            if (!(Test-Path (Join-Path $target $file))) { throw "Missing after install: $file" }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-go-windows-x64
+          path: dist/dsh-go-windows-x64-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

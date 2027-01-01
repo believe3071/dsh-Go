@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="self_update_confirm_title">この DSH Go アップデートをインストールしますか？</string>
-    <string name="self_update_confirm">チャネル：%1$s（UID %2$d）\nバージョン：%3$s（%4$d）\nSHA-256：%5$s\n\n検証済みのこの DSH Go アップデートのみを許可します。アプリは終了し、実行中のタスクは中断される場合があります。既存のアプリデータは保持されます。システムの署名検証とセキュリティポリシーは引き続き適用され、システムがインストールを拒否する場合があります。</string>
-    <string name="self_update_allow_once">このアップデートをインストール</string>
-    <string name="self_update_wait_title">インストールの待機を終了しますか？</string>
-    <string name="self_update_wait_confirm">以前のリクエストがシステムインストーラーで実行中の可能性があります。このローカル記録を消去してもインストールはキャンセルされません。進行中のインストールがないことを確認してください。記録の消去によってインストールや再試行は行われません。</string>
-    <string name="self_update_wait_end">待機記録を消去</string>
-    <string name="phone_shell_confirm">Android システムコマンド（%1$s、UID %2$s）を実行します。システム設定やアプリデータが変更される可能性があります。画面操作の確認免除は適用されません。このコマンドのみ許可：\n\n%3$s</string>
+    <string name="self_update_confirm_title">この更新をインストールしますか？</string>
+    <string name="self_update_confirm">DSH Go は終了し、実行中のタスクは中断されることがあります。チャットと設定は残ります。</string>
+    <string name="self_update_confirm_detail">%3$s（%4$d）· %1$s · UID %2$d\nSHA-256 %5$s</string>
+    <string name="self_update_allow_once">インストール</string>
+    <string name="self_update_wait_title">インストール結果の待機を終了しますか？</string>
+    <string name="self_update_wait_confirm">システムがインストール中でないことを確認してください。待機の記録だけを消し、インストールは取り消しません。</string>
+    <string name="self_update_wait_end">待機を終了</string>
+    <string name="phone_shell_confirm">Android システムコマンド（%1$s、UID %2$s）を実行しますか？システム設定やアプリデータが変わることがあります。\n\n%3$s</string>
     <string name="background_shizuku_missing">利用可能な Shizuku / Sui インターフェースが検出されませんでした</string>
     <string name="background_sui_stopped">Sui インターフェースは現在利用できません</string>
     <string name="background_sui_permission">Sui の権限が許可されていません</string>
@@ -59,7 +60,7 @@
     <string name="overlay_continue">続行</string>
     <string name="overlay_public_approval">DSH が承認を待っています</string>
     <string name="overlay_channel">スマホ操作の承認</string>
-    <string name="overlay_channel_description">DSH のスマホ操作を今回のみ許可・このターンで許可・キャンセルする通知</string>
+    <string name="overlay_channel_description">DSH がスマホを操作する前の確認</string>
     <string name="overlay_stopped">停止済み</string>
     <string name="overlay_paused">一時停止中・続行をタップして再開</string>
     <string name="overlay_pause">一時停止</string>

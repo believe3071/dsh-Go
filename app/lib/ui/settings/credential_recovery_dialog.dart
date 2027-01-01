@@ -7,34 +7,22 @@ import '../../l10n/l10n.dart';
 import '../../secrets/secure_storage.dart';
 import '../../state/android_features.dart';
 import '../../state/credential_recovery.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/brief_notice.dart';
-import '../theme/theme.dart';
 
 /// Says what clearing the saved credentials takes away and, on the person's
 /// word, clears them.
 Future<void> confirmCredentialRecovery(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final recovery = ref.read(credentialRecoveryProvider);
-  final ok = await showAppDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(l10n.harmonyCredentialsUnreadable),
-      content: Text(l10n.harmonyCredentialsClearBody),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: DshColors.of(dialog).danger,
-            foregroundColor: DshColors.of(dialog).onDanger,
-          ),
-          onPressed: () => Navigator.pop(dialog, true),
-          child: Text(l10n.harmonyCredentialsClearAction),
-        ),
-      ],
-    ),
+  final ok = await showConfirm(
+    context,
+    title: l10n.harmonyCredentialsUnreadable,
+    body: l10n.harmonyCredentialsClearBody,
+    action: l10n.harmonyCredentialsClearAction,
+    danger: true,
   );
-  if (ok != true || !context.mounted) return;
+  if (!ok || !context.mounted) return;
   Feel.thud();
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {

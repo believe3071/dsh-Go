@@ -1045,7 +1045,7 @@ class AgentTrajectoryTab extends StatelessWidget {
         if (index == turns.length) {
           return Center(
             child: loadingEarlier
-                ? const CircularProgressIndicator()
+                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 1.8))
                 : TextButton(onPressed: loadEarlier, child: Text(context.l10n.hubSessionLoadEarlier)),
           );
         }

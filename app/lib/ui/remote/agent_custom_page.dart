@@ -21,6 +21,8 @@ import '../bots/bot_sheets.dart' show confirmDelete;
 import '../chat/agent/agent_mark.dart';
 import '../common/app_sheet.dart';
 import '../common/capsule_chip.dart';
+import '../common/discard_guard.dart';
+import '../common/empty_view.dart';
 import '../common/list_page_row.dart';
 import '../common/sheet_title_bar.dart';
 import '../features/feature_widgets.dart';
@@ -129,7 +131,6 @@ class _AgentCustomAgentsPageState extends ConsumerState<AgentCustomAgentsPage> {
     if (connection == null || settings == null) return;
     final added = await showAppSheet<AgentCustomAgent>(
       context,
-      dismissal: SheetDismissal.button,
       isScrollControlled: true,
       builder: (_) => _AddAgentSheet(connection: connection, canDisableHostMcp: settings.canDisableHostMcp),
     );
@@ -207,32 +208,17 @@ class _AgentCustomAgentsPageState extends ConsumerState<AgentCustomAgentsPage> {
   Widget build(BuildContext context) {
     ref.listen(agentBackendsConnectionProvider.select((c) => c?.client), (_, _) => _busy.clear());
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     return AppPage.list(
       title: l10n.agentCustomTitle,
       subtitle: Text(l10n.agentCustomIntro),
       children: [
         switch (ref.watch(_customAgentsProvider)) {
-          AsyncData(value: final settings?) when settings.agents.isEmpty => Padding(
+          AsyncData(value: final settings?) when settings.agents.isEmpty => EmptyView(
+            icon: AppIcons.terminal,
+            title: l10n.agentCustomEmpty,
+            actionLabel: l10n.agentCustomAdd,
+            onAction: _add,
             padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
-            child: Column(
-              children: [
-                Text(
-                  l10n.agentCustomEmpty,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: DshColors.of(context).textTertiary),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  onPressed: _add,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                  ),
-                  child: Text(l10n.agentCustomAdd),
-                ),
-              ],
-            ),
           ),
           AsyncData(value: final settings?) => ListPageCard(
             children: [
@@ -419,91 +405,95 @@ class _AddAgentSheetState extends ConsumerState<_AddAgentSheet> {
     final client = ref.watch(agentBackendsConnectionProvider.select((connection) => connection?.client));
     final ready =
         identical(client, widget.connection.client) && !_saving && _name.text.trim().isNotEmpty && words.isNotEmpty;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTitleBar(l10n.agentCustomAdd),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: SheetTitleBar.inset),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FormFieldBlock(
-                      label: l10n.agentCustomPresets,
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final preset in _presets)
-                            if (!hasMiniMax || preset.$2 != 'mcode acp')
-                              CapsuleChoiceChip(
-                                label: preset.$1,
-                                selected: _name.text == preset.$1 && _command.text == preset.$2,
-                                onSelected: () {
-                                  if (!_saving) _fill(preset);
-                                },
-                              ),
-                        ],
-                      ),
-                    ),
-                    FormFieldBlock(
-                      label: l10n.commonName,
-                      child: TextField(
-                        controller: _name,
-                        enabled: !_saving,
-                        textInputAction: TextInputAction.next,
-                        onChanged: (_) => _edited(),
-                      ),
-                    ),
-                    FormFieldBlock(
-                      label: l10n.agentCustomCommand,
-                      helper: l10n.agentCustomCommandHelper,
-                      below: words.isEmpty ? null : _Preview(words),
-                      child: TextField(
-                        controller: _command,
-                        enabled: !_saving,
-                        style: AppType.mono(size: 15, color: scheme.onSurface, height: 1.4),
-                        autocorrect: false,
-                        // iOS would turn `--flag` into `—flag` and quotes into curly ones.
-                        smartDashesType: SmartDashesType.disabled,
-                        smartQuotesType: SmartQuotesType.disabled,
-                        decoration: const InputDecoration(hintText: 'my-agent acp'),
-                        onChanged: (_) => _edited(),
-                      ),
-                    ),
-                    if (widget.canDisableHostMcp)
-                      SettingsSwitchTile(
-                        title: l10n.agentCustomHostMcp,
-                        subtitle: l10n.agentCustomHostMcpHint,
-                        value: _hostMcp,
-                        onChanged: _saving ? null : (value) => setState(() => _hostMcp = value),
-                      ),
-                    if (_error case final error?)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: FormFieldLabel.indent),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(error, style: theme.textTheme.bodySmall?.copyWith(color: colors.danger)),
+    return DiscardGuard(
+      listenable: Listenable.merge([_name, _command]),
+      isDirty: () => _name.text.isNotEmpty || _command.text.isNotEmpty || !_hostMcp,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SheetTitleBar(l10n.agentCustomAdd),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: SheetTitleBar.inset),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FormFieldBlock(
+                        label: l10n.agentCustomPresets,
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final preset in _presets)
+                              if (!hasMiniMax || preset.$2 != 'mcode acp')
+                                CapsuleChoiceChip(
+                                  label: preset.$1,
+                                  selected: _name.text == preset.$1 && _command.text == preset.$2,
+                                  onSelected: () {
+                                    if (!_saving) _fill(preset);
+                                  },
+                                ),
+                          ],
                         ),
                       ),
-                  ],
+                      FormFieldBlock(
+                        label: l10n.commonName,
+                        child: TextField(
+                          controller: _name,
+                          enabled: !_saving,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) => _edited(),
+                        ),
+                      ),
+                      FormFieldBlock(
+                        label: l10n.agentCustomCommand,
+                        helper: l10n.agentCustomCommandHelper,
+                        below: words.isEmpty ? null : _Preview(words),
+                        child: TextField(
+                          controller: _command,
+                          enabled: !_saving,
+                          style: AppType.mono(size: 15, color: scheme.onSurface, height: 1.4),
+                          autocorrect: false,
+                          // iOS would turn `--flag` into `—flag` and quotes into curly ones.
+                          smartDashesType: SmartDashesType.disabled,
+                          smartQuotesType: SmartQuotesType.disabled,
+                          decoration: const InputDecoration(hintText: 'my-agent acp'),
+                          onChanged: (_) => _edited(),
+                        ),
+                      ),
+                      if (widget.canDisableHostMcp)
+                        SettingsSwitchTile(
+                          title: l10n.agentCustomHostMcp,
+                          subtitle: l10n.agentCustomHostMcpHint,
+                          value: _hostMcp,
+                          onChanged: _saving ? null : (value) => setState(() => _hostMcp = value),
+                        ),
+                      if (_error case final error?)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: FormFieldLabel.indent),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(error, style: theme.textTheme.bodySmall?.copyWith(color: colors.danger)),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 12, SheetTitleBar.inset, 16),
-              child: FilledButton(
-                onPressed: ready ? () => _save(words) : null,
-                child: Text(_saving ? l10n.agentCustomAdding : l10n.commonAdd),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 12, SheetTitleBar.inset, 16),
+                child: FilledButton(
+                  onPressed: ready ? () => _save(words) : null,
+                  child: Text(_saving ? l10n.agentCustomAdding : l10n.commonAdd),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

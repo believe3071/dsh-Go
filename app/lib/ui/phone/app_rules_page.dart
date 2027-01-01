@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone_state.dart';
-import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
+import '../common/capsule_chip.dart';
 import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
 import '../common/segmented_pill.dart';
@@ -12,6 +12,7 @@ import '../features/feature_kit.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'phone_form_sheet.dart';
 import 'phone_widgets.dart';
 
 extension AppRuleText on AppRule {
@@ -113,7 +114,11 @@ class PhoneAppRulesPage extends ConsumerWidget {
   }
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final added = await showAppDialog<(String, AppRule)>(context: context, builder: (_) => const _AddAppDialog());
+    final added = await showAppSheet<(String, AppRule)>(
+      context,
+      isScrollControlled: true,
+      builder: (_) => const _AddAppSheet(),
+    );
     if (added == null || !context.mounted) return;
     await _applyRule(context, ref, added.$1, added.$2);
   }
@@ -205,14 +210,14 @@ Future<void> _applyRule(BuildContext context, WidgetRef ref, String package, App
 Future<bool> confirmLoosening(BuildContext context, {required String label, required AppRule from}) =>
     confirmRisk(context, RiskNotices.appRule(label, fromDeny: from == AppRule.deny));
 
-class _AddAppDialog extends StatefulWidget {
-  const _AddAppDialog();
+class _AddAppSheet extends StatefulWidget {
+  const _AddAppSheet();
 
   @override
-  State<_AddAppDialog> createState() => _AddAppDialogState();
+  State<_AddAppSheet> createState() => _AddAppSheetState();
 }
 
-class _AddAppDialogState extends State<_AddAppDialog> {
+class _AddAppSheetState extends State<_AddAppSheet> {
   final _package = TextEditingController();
   AppRule _rule = AppRule.deny;
 
@@ -229,64 +234,55 @@ class _AddAppDialogState extends State<_AddAppDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.phoneAppRulesAdd),
-      scrollable: true,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _package,
-            autofocus: true,
-            autocorrect: false,
-            decoration: InputDecoration(
-              labelText: l10n.phoneAppRulesPackage,
-              hintText: 'com.taobao.taobao',
-              helperText: l10n.phoneAppRulesPackageHint,
-            ),
-            onChanged: (_) => setState(() {}),
+    return PhoneFormSheet(
+      title: l10n.phoneAppRulesAdd,
+      fields: [_package],
+      action: l10n.commonAdd,
+      onSubmit: _valid ? () => Navigator.pop(context, (_package.text.trim(), _rule)) : null,
+      children: [
+        TextField(
+          controller: _package,
+          autofocus: true,
+          autocorrect: false,
+          decoration: InputDecoration(
+            labelText: l10n.phoneAppRulesPackage,
+            hintText: 'com.taobao.taobao',
+            helperText: l10n.phoneAppRulesPackageHint,
+            helperMaxLines: 2,
           ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: PopupMenuButton<String>(
-              tooltip: l10n.phoneAppRulesMessaging,
-              itemBuilder: (_) => [
-                for (final app in messagingAppLabels.entries) PopupMenuItem(value: app.key, child: Text(app.value)),
+          onChanged: (_) => setState(() {}),
+        ),
+        Semantics(
+          container: true,
+          label: l10n.phoneAppRulesMessaging,
+          // The chip's own canvas would hide its light fill on the sheet's glass.
+          child: Theme(
+            data: Theme.of(context).copyWith(canvasColor: Colors.transparent),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final app in messagingAppLabels.entries)
+                  CapsuleChoiceChip(
+                    label: app.value,
+                    selected: _package.text.trim() == app.key,
+                    onSelected: () => setState(() {
+                      _package.text = app.key;
+                      _rule = AppRule.confirmEachStep;
+                    }),
+                  ),
               ],
-              onSelected: (package) => setState(() {
-                _package.text = package;
-                _rule = AppRule.confirmEachStep;
-              }),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  l10n.phoneAppRulesMessaging,
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary),
-                ),
-              ),
             ),
           ),
-          // Natural width: the dialog sizes itself by intrinsics, which a
-          // full-width (LayoutBuilder) pill can't report.
-          Center(
-            child: SegmentedPill<AppRule>(
-              expand: false,
-              segments: [
-                PillSegment(AppRule.deny, l10n.phoneAppRuleDeny),
-                PillSegment(AppRule.confirmEachStep, l10n.phoneAppRuleConfirm),
-              ],
-              selected: _rule,
-              onChanged: (rule) => setState(() => _rule = rule),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
-        FilledButton(
-          onPressed: _valid ? () => Navigator.pop(context, (_package.text.trim(), _rule)) : null,
-          child: Text(l10n.commonAdd),
+        ),
+        SegmentedPill<AppRule>(
+          expand: true,
+          segments: [
+            PillSegment(AppRule.deny, l10n.phoneAppRuleDeny),
+            PillSegment(AppRule.confirmEachStep, l10n.phoneAppRuleConfirm),
+          ],
+          selected: _rule,
+          onChanged: (rule) => setState(() => _rule = rule),
         ),
       ],
     );

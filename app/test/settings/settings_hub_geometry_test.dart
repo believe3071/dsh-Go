@@ -82,7 +82,7 @@ void main() {
 
   testWidgets('#789 reasoning visibility has its own toggle independent of folding', (tester) async {
     await showHub(tester, hiddenByHost: true);
-    expect(find.textContaining('ui.json'), findsOneWidget);
+    expect(find.textContaining('主机已隐藏思考气泡'), findsOneWidget);
     final title = find.text('隐藏行内思考');
     final tile = find.ancestor(of: title, matching: find.byType(SettingsSwitchTile));
     expect(tester.widget<SettingsSwitchTile>(tile).value, isFalse);
@@ -99,8 +99,9 @@ void main() {
     expect(find.descendant(of: tile, matching: find.text('7')), findsOneWidget);
     await tester.tap(title);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), '0');
-    await tester.tap(find.text('保存'));
+    expect(find.textContaining('0 为只看进行中'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('number-input')), '0');
+    await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
     expect(find.descendant(of: tile, matching: find.text('0')), findsOneWidget);
     await tester.tap(find.text('完成后收起过程'));

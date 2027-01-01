@@ -3,7 +3,7 @@
   "fileSharedText": "Texto compartido.txt",
   "fileChatFallback": "chat",
   "fileUploadToHost": "Enviar archivos a la computadora",
-  "fileUploadToHostHint": "Guarda los archivos sin comprimir en la raíz del espacio de trabajo de este chat en la computadora",
+  "fileUploadToHostHint": "El original va al espacio de trabajo del chat",
   "fileUploadProgress": "Enviando {done}/{total}: {name}",
   "fileUploadDone": "Enviado a la computadora: {names}",
   "fileUploadFailed": "No se pudo enviar a la computadora",

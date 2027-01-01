@@ -38,13 +38,13 @@ void main() {
     final paste = find.byTooltip('粘贴启动链接');
     await tester.tap(paste);
     await tester.pumpAndSettle();
-    expect(find.textContaining('输入 HTTPS 地址'), findsOneWidget);
+    expect(find.textContaining('填 HTTPS 地址'), findsOneWidget);
     expect(tester.widget<TextField>(address).controller!.text, isEmpty);
     expect(tester.widget<TextField>(token).controller!.text, isEmpty);
     clipboard = 'dsh web: https://example.test:3443/web/?token=demo%2Bsession';
     await tester.tap(paste);
     await tester.pumpAndSettle();
-    expect(find.textContaining('输入 HTTPS 地址'), findsNothing);
+    expect(find.textContaining('填 HTTPS 地址'), findsNothing);
     expect(tester.widget<TextField>(address).controller!.text, 'https://example.test:3443/web');
     final credential = tester.widget<TextField>(token);
     expect(credential.obscureText, isTrue);

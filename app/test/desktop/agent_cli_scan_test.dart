@@ -644,8 +644,8 @@ void main() {
       'diagnostic': missingPlatform,
     };
     final repair = find.byKey(const ValueKey('agent-codex-reinstall'));
-    final confirm = find.widgetWithText(FilledButton, '重新安装 Codex');
-    final guidance = find.textContaining('Codex 缺少当前平台的程序包');
+    final confirm = find.widgetWithText(FilledButton, '安装');
+    final guidance = find.textContaining('Codex 缺少这个平台的程序包');
 
     testWidgets('#3872 remove a managed Claude SDK only after confirmation and a fresh scan', (tester) async {
       usePhoneView(tester);
@@ -676,13 +676,13 @@ void main() {
       await tester.ensureVisible(remove);
       await tester.tap(remove);
       await tester.pumpAndSettle();
-      expect(find.textContaining('历史会话'), findsOneWidget);
+      expect(find.textContaining('历史对话'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
       expect(removals, isEmpty);
       await tester.tap(remove);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, '卸载组件'));
+      await tester.tap(find.widgetWithText(FilledButton, '卸载'));
       await tester.pumpAndSettle();
       expect(removals.single.$2, {'op': 'remove-component', 'backend': 'claude'});
       expect(remove, findsNothing);
@@ -716,9 +716,9 @@ void main() {
       await tester.scrollUntilVisible(remove, 220, scrollable: find.byType(Scrollable).first);
       await tester.tap(remove);
       await tester.pumpAndSettle();
-      expect(find.textContaining('agy 程序'), findsOneWidget);
+      expect(find.textContaining('agy 会删除'), findsOneWidget);
       expect(installed, isTrue);
-      await tester.tap(find.widgetWithText(FilledButton, '卸载组件'));
+      await tester.tap(find.widgetWithText(FilledButton, '卸载'));
       await tester.pumpAndSettle();
       final removals = carrier.calls.where((c) => c.$2['op'] == 'remove-component');
       expect(removals.single.$2, {'op': 'remove-component', 'backend': 'acp:agy'});
@@ -776,7 +776,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('全局 npm 包'), findsOneWidget);
       expect(managed, isTrue);
-      await tester.tap(find.widgetWithText(FilledButton, '卸载组件'));
+      await tester.tap(find.widgetWithText(FilledButton, '卸载'));
       await tester.pumpAndSettle();
       final removals = carrier.calls.where((c) => c.$2['op'] == 'remove-component');
       expect(removals.single.$2, {'op': 'remove-component', 'backend': 'codex'});
@@ -861,7 +861,7 @@ void main() {
       expect(find.text('重试'), findsOneWidget);
       await tester.tap(repair);
       await tester.pumpAndSettle();
-      expect(find.textContaining('npm 全局安装 @openai/codex@0.177.4'), findsOneWidget);
+      expect(find.textContaining('npm 会全局安装 @openai/codex@0.177.4'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
       expect(installs, isEmpty);
@@ -1129,7 +1129,7 @@ void main() {
       final wslCard = find.byKey(const ValueKey('agents-wsl-card'));
       await tester.scrollUntilVisible(wslCard, 200);
       expect(find.text('WSL 环境'), findsOneWidget);
-      expect(find.textContaining('不会自动唤醒'), findsOneWidget);
+      expect(find.textContaining('休眠的显示上次结果'), findsOneWidget);
       expect(find.text('Ubuntu-24.04'), findsOneWidget);
       expect(find.text('运行中'), findsOneWidget);
       expect(find.text('Debian'), findsOneWidget);

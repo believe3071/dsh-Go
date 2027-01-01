@@ -18,6 +18,7 @@ import '../../tavern/tavern_settings.dart';
 import '../bots/bot_sheets.dart' show confirmDelete;
 import '../common/app_sheet.dart';
 import '../common/discard_guard.dart';
+import '../common/empty_view.dart';
 import '../common/sheet_title_bar.dart';
 import '../providers/provider_widgets.dart';
 import '../settings/settings_widgets.dart';
@@ -585,15 +586,19 @@ class _ModelPickerState extends State<_ModelPicker> {
           ),
         ),
         Expanded(
-          child: ListView.builder(
-            itemCount: shown.length,
-            itemBuilder: (context, i) => ListTile(
-              key: ValueKey('tavern-channel-model-${shown[i]}'),
-              title: Text(shown[i], style: AppType.mono(size: 14)),
-              trailing: shown[i] == widget.current ? const Icon(AppIcons.selected, size: 18) : null,
-              onTap: () => Navigator.of(context).pop(shown[i]),
-            ),
-          ),
+          child: shown.isEmpty
+              ? EmptyView(icon: AppIcons.search, title: l10n.tavernStateNoMatch, compact: true)
+              : ListView.builder(
+                  // The rows' own insets end their text and tick at the sheet's gutter.
+                  padding: const EdgeInsets.only(left: 4, right: 8, bottom: 12),
+                  itemCount: shown.length,
+                  itemBuilder: (context, i) => SettingsTile(
+                    key: ValueKey('tavern-channel-model-${shown[i]}'),
+                    title: shown[i],
+                    trailing: SelectionTick(checked: shown[i] == widget.current),
+                    onTap: () => Navigator.of(context).pop(shown[i]),
+                  ),
+                ),
         ),
       ],
     );

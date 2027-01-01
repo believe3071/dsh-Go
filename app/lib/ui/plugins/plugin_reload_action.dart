@@ -7,7 +7,7 @@ import '../../runtime/runtime_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/plugin_reload.dart';
 import '../../state/plugins_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/brief_notice.dart';
 import '../common/list_page_row.dart';
 import '../theme/app_icons.dart';
@@ -63,21 +63,12 @@ class PluginReloadAction extends ConsumerWidget {
         bundle,
         confirm: () async =>
             context.mounted &&
-            await showAppDialog<bool>(
-                  context: context,
-                  builder: (dialog) => AlertDialog(
-                    title: Text(l10n.pluginsReloadConfirm(title)),
-                    content: Text(l10n.pluginsReloadExplanation),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(dialog, true),
-                        child: Text(l10n.pluginsReloadProceed),
-                      ),
-                    ],
-                  ),
-                ) ==
-                true,
+            await showConfirm(
+              context,
+              title: l10n.pluginsReloadConfirm(title),
+              body: l10n.pluginsReloadExplanation,
+              action: l10n.pluginsReloadProceed,
+            ),
       );
       if (!(messenger?.mounted ?? false)) return;
       switch (result) {

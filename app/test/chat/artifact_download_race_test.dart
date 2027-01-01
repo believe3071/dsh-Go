@@ -163,7 +163,7 @@ void main() {
     const denied = DshRemoteException('WORKSPACE_PATH_DENIED', 'private path');
     const forbidden = DshRemoteException('workspace-file/not-allowed', 'private path');
     for (final describe in [artifactErrorText, imageErrorText]) {
-      expect(describe(outside), '文件在会话工作区外，无法读取');
+      expect(describe(outside), '文件在对话工作区外，无法读取');
       expect(describe(denied), '主机不允许读取这个文件');
       expect(describe(forbidden), describe(denied));
     }

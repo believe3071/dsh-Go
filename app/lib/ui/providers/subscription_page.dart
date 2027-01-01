@@ -12,7 +12,7 @@ import '../../state/models_state.dart';
 import '../../state/providers_state.dart' show formatTokens, isSubscriptionRoute;
 import '../../state/read_list_cache.dart' show ReadListStatus;
 import '../../state/subscriptions_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/list_page_row.dart';
 import '../common/page_hero.dart';
 import '../common/read_list_status.dart';
@@ -45,25 +45,14 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   Future<void> _signOut() async {
     final backend = ref.read(subscriptionBackendProvider);
     if (backend == null) return;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(context.l10n.engineSubscriptionSignOutTitle(_label)),
-        content: Text(context.l10n.engineSubscriptionSignOutBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(context.l10n.commonSignOut),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: context.l10n.engineSubscriptionSignOutTitle(_label),
+      body: context.l10n.engineSubscriptionSignOutBody,
+      action: context.l10n.commonSignOut,
+      danger: true,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     if (_official) {
       final current = ref.read(officialChatGptStatusProvider);
       if (current == null || (!current.signedIn && !current.signOutPending)) return;

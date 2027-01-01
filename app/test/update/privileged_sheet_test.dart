@@ -110,7 +110,7 @@ void main() {
 
   testWidgets('the complete APK defaults to normal install and selecting Shizuku does not authorize or install', (tester) async {
     final update = await pump(tester, _ready());
-    expect(find.text('正常安装（默认）'), findsOneWidget);
+    expect(find.text('默认'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('update-route-system')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Shizuku').last);
@@ -121,7 +121,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('update-authorize-shizuku')));
     await tester.pump();
     expect(update.calls, ['status', 'permission']);
-    expect(find.textContaining('授权 Shizuku 不等于直接安装'), findsOneWidget);
+    expect(find.textContaining('再弹窗确认'), findsOneWidget);
   });
 
   testWidgets('#1106 an explicit system block points to the release, not permission settings', (tester) async {
@@ -129,9 +129,9 @@ void main() {
       task: UpdateTaskPhase.failed,
       problem: () => UpdateProblem.blocked,
     ));
-    expect(find.textContaining('风险警告'), findsOneWidget);
+    expect(find.textContaining('提示有风险'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '打开发布页'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, '重试'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '重试'), findsOneWidget);
     expect(find.byKey(const ValueKey('update-system-installer')), findsNothing);
     expect(find.text('去开启'), findsNothing);
     expect(update.calls, isEmpty);
@@ -140,7 +140,7 @@ void main() {
   testWidgets('#1106 missing install permission still opens the normal settings flow', (tester) async {
     await pump(tester, _ready().copyWith(task: UpdateTaskPhase.needsPermission));
     expect(find.widgetWithText(FilledButton, '去开启'), findsOneWidget);
-    expect(find.textContaining('风险警告'), findsNothing);
+    expect(find.textContaining('提示有风险'), findsNothing);
   });
 
   const file = 'dsh-go-1.2.0-arm64.apk';
@@ -180,7 +180,7 @@ void main() {
     const code = 'INSTALL_FAILED_INVALID_APK';
     final offer = blockedOffer(digest: 'a' * 64).copyWith(problem: () => UpdateProblem.invalid, installErrorCode: code);
     await pump(tester, offer);
-    expect(find.text('系统无法识别此安装包'), findsOneWidget);
+    expect(find.text('安装包打不开'), findsOneWidget);
     expect(find.textContaining(code), findsOneWidget);
   });
 
@@ -203,7 +203,7 @@ void main() {
       );
       final update = await pump(tester, state);
       expect(state.downloadSize, 125);
-      expect(find.text('复制安装包核对信息'), findsOneWidget);
+      expect(find.text('复制核对信息'), findsOneWidget);
       expect(state.apkReference, 'DSH Go 1.2.0+2\n$file\n12345678 B\nSHA-256 ${'a' * 64}\n$official');
       expect(update.calls, isEmpty);
     });
@@ -218,7 +218,7 @@ void main() {
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    final button = find.text('复制安装包核对信息');
+    final button = find.text('复制核对信息');
     expect(button, findsOneWidget);
     await tester.ensureVisible(button);
     await tester.tap(button);
@@ -233,8 +233,8 @@ void main() {
         task: UpdateTaskPhase.ready,
         problem: () => problem,
       ));
-      expect(find.text('复制安装包核对信息'), findsOneWidget);
-      expect(find.textContaining('风险警告'), findsNothing);
+      expect(find.text('复制核对信息'), findsOneWidget);
+      expect(find.textContaining('提示有风险'), findsNothing);
       expect(update.calls, isEmpty);
     });
   }
@@ -248,7 +248,7 @@ void main() {
   }.entries) {
     testWidgets('#812 no APK details for ${offer.key}', (tester) async {
       await pump(tester, offer.value);
-      expect(find.text('复制安装包核对信息'), findsNothing);
+      expect(find.text('复制核对信息'), findsNothing);
     });
   }
 
@@ -279,13 +279,12 @@ void main() {
     final update = await pump(tester, _ready(pending: const SelfUpdatePending(
       state: SelfUpdatePendingState.unknown, backend: UpdateInstallRoute.adb, versionCode: 2, canAcknowledge: true,
     )));
-    expect(find.text('安装结果未知'), findsOneWidget);
+    expect(find.text('还不知道装好没有'), findsOneWidget);
     expect(find.text('重试'), findsNothing);
     expect(find.byKey(const ValueKey('update-system-installer')), findsNothing);
     expect(find.byKey(const ValueKey('update-route-system')), findsNothing);
-    expect(find.textContaining('不会取消系统安装'), findsOneWidget);
-    await tester.ensureVisible(find.text('读取实际安装状态'));
-    await tester.tap(find.text('读取实际安装状态'));
+    await tester.ensureVisible(find.text('查看安装结果'));
+    await tester.tap(find.text('查看安装结果'));
     await tester.pump();
     await tester.ensureVisible(find.byKey(const ValueKey('update-end-waiting')));
     await tester.tap(find.byKey(const ValueKey('update-end-waiting')));
@@ -298,24 +297,22 @@ void main() {
       state: SelfUpdatePendingState.pending, backend: UpdateInstallRoute.adb, versionCode: 2, canAcknowledge: true,
     )));
     expect(find.byKey(const ValueKey('update-end-waiting')), findsNothing);
-    expect(find.text('读取实际安装状态'), findsOneWidget);
+    expect(find.text('查看安装结果'), findsOneWidget);
   });
 
   testWidgets('startup recovery without a cached offer still shows actual current version and read controls in English', (tester) async {
     await pump(tester, _ready(offer: false, pending: const SelfUpdatePending(
       state: SelfUpdatePendingState.unknown, backend: UpdateInstallRoute.adb, versionCode: 2,
     )), english: true);
-    expect(find.text('Installation outcome unknown'), findsOneWidget);
-    expect(find.text('Read actual installed state'), findsOneWidget);
-    expect(find.textContaining('doesn’t mean it failed'), findsOneWidget);
+    expect(find.text('Install result unknown'), findsOneWidget);
+    expect(find.text('Check result'), findsOneWidget);
     expect(find.textContaining('1.0.0'), findsOneWidget);
     expect(find.byKey(const ValueKey('update-end-waiting')), findsNothing);
   });
 
   group('root route', () {
-    testWidgets('locked: no Root item and the original security note', (tester) async {
+    testWidgets('locked: no Root item', (tester) async {
       await pump(tester, _ready(), overrides: rooted(unlocked: false));
-      expect(find.text(appL10n.selfUpdateSecurityNote), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('update-route-system')));
       await tester.pumpAndSettle();
       expect(find.text(appL10n.selfUpdateRoot), findsNothing);
@@ -325,15 +322,14 @@ void main() {
     testWidgets('a Root route left by a removed plugin reads as the normal installer', (tester) async {
       await pump(tester, _ready(route: UpdateInstallRoute.root), overrides: rooted(unlocked: false));
       expect(find.byKey(const ValueKey('update-route-system')), findsOneWidget);
-      expect(find.text(appL10n.selfUpdateRootHint), findsNothing);
+      expect(find.textContaining(appL10n.selfUpdateRootHint), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('unlocked: Root is offered and installing with it is confirmed first', (tester) async {
       final update = await pump(tester, _ready(route: UpdateInstallRoute.root), overrides: rooted(unlocked: true));
       expect(find.byKey(const ValueKey('update-route-root')), findsOneWidget);
-      expect(find.text(appL10n.selfUpdateSecurityNoteRoot), findsOneWidget);
-      expect(find.text(appL10n.selfUpdateRootHint), findsOneWidget);
+      expect(find.textContaining(appL10n.selfUpdateRootHint), findsOneWidget);
       expect(find.byKey(const ValueKey('update-authorize-shizuku')), findsNothing);
       expect(find.byKey(const ValueKey('update-adb-port')), findsNothing);
       await tester.ensureVisible(find.text(appL10n.commonInstall));

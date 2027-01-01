@@ -7,9 +7,13 @@ import '../../state/hive_state.dart';
 import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/sessions_state.dart' show sessionsProvider;
 import '../common/app_sheet.dart';
+import '../common/empty_view.dart';
 import '../common/search_capsule.dart';
 import '../common/sheet_title_bar.dart';
+import '../providers/provider_widgets.dart' show SelectionTick;
+import '../settings/settings_widgets.dart';
 import '../shell/sessions_drawer.dart' show sessionTitle;
+import '../theme/app_icons.dart';
 
 /// A replacement watch can resume a selection only for the same room owner.
 /// Without an account identity, keep it on the original live watch.
@@ -140,7 +144,15 @@ class _ExistingSessionsState extends ConsumerState<_ExistingSessions> {
                               child: Text(l10n.commonRetry),
                             ),
                           ] else if (history.isLoading)
-                            const Center(child: CircularProgressIndicator())
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 48),
+                              child: Center(
+                                child: SizedBox.square(
+                                  dimension: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2.2),
+                                ),
+                              ),
+                            )
                           else ...[
                             SearchCapsule(
                               key: const ValueKey('hive-existing-search'),
@@ -159,8 +171,12 @@ class _ExistingSessionsState extends ConsumerState<_ExistingSessions> {
                               Text(l10n.hiveRoomSeatLimitReached(hiveMaxRoomSeats)),
                             if (visible.isEmpty)
                               Padding(
-                                padding: const EdgeInsets.only(top: 20),
-                                child: Text(rows.isEmpty ? l10n.shellNoChatsYet : l10n.shellNoMatchingChats),
+                                padding: const EdgeInsets.symmetric(vertical: 48),
+                                child: EmptyView(
+                                  compact: true,
+                                  icon: AppIcons.search,
+                                  title: rows.isEmpty ? l10n.shellNoChatsYet : l10n.shellNoMatchingChats,
+                                ),
                               ),
                           ],
                         ],
@@ -178,28 +194,30 @@ class _ExistingSessionsState extends ConsumerState<_ExistingSessions> {
                         dates.formatShortDate(updated),
                         dates.formatTimeOfDay(TimeOfDay.fromDateTime(updated)),
                       ];
-                      return CheckboxListTile(
-                        key: ValueKey('hive-existing-${row.sessionId}'),
-                        value: selected,
-                        title: Text(sessionTitle(row), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (inRoom) Text(l10n.hiveExistingOccupied),
-                            Text(details.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
-                            if (row.cwd case final cwd? when cwd.isNotEmpty)
-                              Text(cwd, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ],
+                      final onTap = inRoom || (!selected && full)
+                          ? null
+                          : () => setState(() => selected ? _selected.remove(key) : _selected.add(key));
+                      return Semantics(
+                        checked: selected,
+                        enabled: onTap != null,
+                        child: Opacity(
+                          opacity: onTap == null ? 0.5 : 1,
+                          child: SettingsTile(
+                            key: ValueKey('hive-existing-${row.sessionId}'),
+                            title: sessionTitle(row),
+                            titleMaxLines: 1,
+                            subtitle: [
+                              if (inRoom) l10n.hiveExistingOccupied,
+                              details.join(' · '),
+                              if (row.cwd case final cwd? when cwd.isNotEmpty) cwd,
+                            ].join('\n'),
+                            trailing: Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: SelectionTick(checked: selected),
+                            ),
+                            onTap: onTap,
+                          ),
                         ),
-                        onChanged: inRoom || (!selected && full)
-                            ? null
-                            : (_) => setState(() {
-                                if (selected) {
-                                  _selected.remove(key);
-                                } else {
-                                  _selected.add(key);
-                                }
-                              }),
                       );
                     },
                   ),

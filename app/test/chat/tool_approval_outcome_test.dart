@@ -39,7 +39,7 @@ void main() {
         await pumpFrames(tester);
       }
 
-      final hint = find.textContaining('电脑端的 DSH');
+      final hint = find.textContaining('在电脑上确认');
       await show('run_code', ToolStatus.running);
       expect(hint, findsNothing);
       await show('cua_run_code', ToolStatus.running);
@@ -138,7 +138,7 @@ void main() {
           expect(find.textContaining('拒绝'), findsNothing);
         }
         final show = child && outcome == ApprovalOutcome.unavailable;
-        expect(find.textContaining('回到主对话'), show ? findsOneWidget : findsNothing);
+        expect(find.textContaining('请在主对话重新发起'), show ? findsOneWidget : findsNothing);
       });
     }
   }

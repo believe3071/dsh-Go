@@ -7,6 +7,7 @@
 //
 //   flutter test test/landscape/landscape_geometry_test.dart
 
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/session_search.dart';
@@ -51,8 +52,8 @@ Future<void> _home(WidgetTester tester, Win win, {ChatState Function(String id)?
   await pumpFrames(tester, 8);
 }
 
-/// The dialog's card (the AlertDialog widget itself spans the window).
-Finder _dialog() => find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first;
+/// The dialog's card (the ConfirmDialog widget itself spans the window).
+Finder _dialog() => find.descendant(of: find.byType(ConfirmDialog), matching: find.byType(GlassSurface)).first;
 
 ChatState _approval(String id) => id == 's1' ? conversationState() : const ChatState(loading: false);
 

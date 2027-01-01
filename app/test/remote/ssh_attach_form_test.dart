@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/remote/ssh_host_form.dart';
 import 'package:dsh_app/ui/remote/link_progress.dart';
+import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +57,7 @@ void main() {
 
   testWidgets('managed startup explains how to attach to a detached tmux process', (tester) async {
     await pump(tester, sampleSsh, FakeSshServer());
-    final help = find.textContaining('请先在远端用 tmux 启动');
+    final help = find.textContaining('用 tmux 的话');
     expect(help, findsNothing);
     final command = find.widgetWithText(TextField, 'dsh web');
     await tester.ensureVisible(command);
@@ -328,12 +330,12 @@ void main() {
     final server = FakeSshServer();
     server.remote.dshInstalled = false;
     await pump(tester, sampleSsh, server);
-    final restart = find.widgetWithText(TextButton, '重启托管 DSH');
+    final restart = find.widgetWithText(SettingsTile, '重启托管 DSH');
     await tester.ensureVisible(restart);
     await tester.pumpAndSettle();
     await tester.tap(restart);
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(ConfirmDialog), findsOneWidget);
     expect(server.connects, isEmpty);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
@@ -358,7 +360,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(restart);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, '重启托管 DSH'));
+    await tester.tap(find.widgetWithText(FilledButton, '立即重启'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
     expect(server.last.scripts.single, contains(r'kill "$P"'));

@@ -1215,18 +1215,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('skydive-start-button')));
     await settlePhone(tester);
     expect(voice.requestCount, 0);
-    expect(find.textContaining('服务器拒绝了连接（403）'), findsOneWidget);
+    expect(find.textContaining('服务器拒绝连接（403）'), findsOneWidget);
     await _openMore(tester);
     await tester.tap(find.text('自检'));
     await settlePhone(tester);
     expect(find.textContaining('forbidden · invalid_request_error'), findsOneWidget);
-    expect(find.textContaining('客户端版本、账号权限或所在地区'), findsOneWidget);
+    expect(find.textContaining('账号权限、所在地区和 App 版本'), findsOneWidget);
     expect(find.textContaining('请检查套餐'), findsNothing);
     channel.probeResult = const SkydiveProbeResult(ok: false, errorCode: 'unauthorized');
     await tester.tap(find.text('自检'));
     await settlePhone(tester);
     expect(find.textContaining('登录已失效'), findsOneWidget);
-    expect(find.textContaining('服务器拒绝了连接（403）'), findsNothing);
+    expect(find.textContaining('服务器拒绝连接（403）'), findsNothing);
     expect(voice.requestCount, 0);
   });
 

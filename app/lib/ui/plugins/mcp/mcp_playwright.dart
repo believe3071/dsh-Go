@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n.dart';
-import '../../common/app_dialog.dart';
+import '../../common/capsule_chip.dart';
+import '../../common/discard_guard.dart';
+import '../../engine_settings/field_sheets.dart' show FieldSheetFrame, SheetActions, showFieldSheet;
+import '../../providers/provider_widgets.dart' show FormFieldBlock;
 import '../../settings/settings_widgets.dart';
 import '../../theme/app_icons.dart';
 
@@ -31,64 +34,93 @@ class PlaywrightTemplate extends StatelessWidget {
   }
 
   Future<void> _configure(BuildContext context, ValueChanged<List<String>> fill) async {
+    final args = await showFieldSheet<List<String>>(context, (_) => const _PlaywrightOptionsSheet());
+    if (args != null && context.mounted) fill(args);
+  }
+}
+
+/// The browser and the folders the command gets; pops its arguments.
+class _PlaywrightOptionsSheet extends StatefulWidget {
+  const _PlaywrightOptionsSheet();
+
+  @override
+  State<_PlaywrightOptionsSheet> createState() => _PlaywrightOptionsSheetState();
+}
+
+class _PlaywrightOptionsSheetState extends State<_PlaywrightOptionsSheet> {
+  static const _browsers = [('chrome', 'Chrome'), ('firefox', 'Firefox'), ('webkit', 'WebKit'), ('msedge', 'Edge')];
+
+  final _profile = TextEditingController();
+  final _output = TextEditingController();
+  var _browser = '';
+
+  @override
+  void dispose() {
+    _profile.dispose();
+    _output.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final profile = _profile.text.trim();
+    final output = _output.text.trim();
+    Navigator.pop(context, [
+      '--headless',
+      if (_browser.isNotEmpty) ...['--browser', _browser],
+      if (profile.isEmpty) '--isolated' else ...['--user-data-dir', profile],
+      if (output.isNotEmpty) ...['--output-dir', output],
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    var browser = '';
-    var profile = '';
-    var output = '';
-    final args = await showAppDialog<List<String>>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        scrollable: true,
-        title: const Text('Playwright MCP'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<String>(
-              initialValue: browser,
-              decoration: InputDecoration(labelText: l10n.agentCmdBrowser),
-              items: [
-                DropdownMenuItem(value: '', child: Text(l10n.commonDefault)),
-                const DropdownMenuItem(value: 'chrome', child: Text('Chrome')),
-                const DropdownMenuItem(value: 'firefox', child: Text('Firefox')),
-                const DropdownMenuItem(value: 'webkit', child: Text('WebKit')),
-                const DropdownMenuItem(value: 'msedge', child: Text('Edge')),
-              ],
-              onChanged: (v) => browser = v!,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const ValueKey('mcp-playwright-profile'),
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(labelText: l10n.mcpPlaywrightProfile),
-              onChanged: (value) => profile = value.trim(),
-            ),
-            const SizedBox(height: 6),
-            Text(l10n.mcpPlaywrightProfileHint, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 16),
-            TextField(
-              key: const ValueKey('mcp-playwright-output'),
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(labelText: l10n.mcpPlaywrightOutput, hintText: './browser-output'),
-              onChanged: (value) => output = value.trim(),
-            ),
-          ],
+    return DiscardGuard(
+      listenable: Listenable.merge([_profile, _output]),
+      isDirty: () => _browser.isNotEmpty || _profile.text.trim().isNotEmpty || _output.text.trim().isNotEmpty,
+      child: FieldSheetFrame(
+        title: 'Playwright MCP',
+        actions: SheetActions(
+          primary: FilledButton(onPressed: _done, child: Text(l10n.commonDone)),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, [
-              '--headless',
-              if (browser.isNotEmpty) ...['--browser', browser],
-              if (profile.isEmpty) '--isolated' else ...['--user-data-dir', profile],
-              if (output.isNotEmpty) ...['--output-dir', output],
-            ]),
-            child: Text(l10n.commonConfirm),
+        children: [
+          FormFieldBlock(
+            label: l10n.agentCmdBrowser,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (value, label) in [('', l10n.commonDefault), ..._browsers])
+                  CapsuleChoiceChip(
+                    label: label,
+                    selected: _browser == value,
+                    onSelected: () => setState(() => _browser = value),
+                  ),
+              ],
+            ),
+          ),
+          FormFieldBlock(
+            label: l10n.mcpPlaywrightProfile,
+            helper: l10n.mcpPlaywrightProfileHint,
+            child: TextField(
+              key: const ValueKey('mcp-playwright-profile'),
+              controller: _profile,
+              autocorrect: false,
+              enableSuggestions: false,
+            ),
+          ),
+          FormFieldBlock(
+            label: l10n.mcpPlaywrightOutput,
+            child: TextField(
+              key: const ValueKey('mcp-playwright-output'),
+              controller: _output,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(hintText: './browser-output'),
+            ),
           ),
         ],
       ),
     );
-    if (args != null && context.mounted) fill(args);
   }
 }

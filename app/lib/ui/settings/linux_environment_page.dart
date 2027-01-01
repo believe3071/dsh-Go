@@ -8,12 +8,11 @@ import '../../l10n/l10n.dart';
 import '../../runtime/ohos_linux_runtime.dart';
 import '../../runtime/runtime_state.dart' show runtimeBridgeProvider;
 import '../../state/ohos_linux_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/status_chip.dart';
 import '../remote/remote_screen.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
-import '../theme/theme.dart';
 import '../workspace/text_prompt.dart';
 import 'settings_widgets.dart';
 
@@ -40,28 +39,15 @@ const _retainedRefusals = {
 };
 
 /// 「重新安装 Linux？」: what goes, what stays; the confirm key is red.
-Future<bool> confirmLinuxReinstall(BuildContext context) async {
+Future<bool> confirmLinuxReinstall(BuildContext context) {
   final l10n = context.l10n;
-  final ok = await showAppDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(l10n.linuxReinstallTitle),
-      content: Text(l10n.linuxReinstallBody),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-        FilledButton(
-          key: const ValueKey('linux-reinstall-confirm'),
-          style: FilledButton.styleFrom(
-            backgroundColor: DshColors.of(dialog).danger,
-            foregroundColor: DshColors.of(dialog).onDanger,
-          ),
-          onPressed: () => Navigator.pop(dialog, true),
-          child: Text(l10n.commonDelete),
-        ),
-      ],
-    ),
+  return showConfirm(
+    context,
+    title: l10n.linuxReinstallTitle,
+    body: l10n.linuxReinstallBody,
+    action: l10n.linuxReinstall,
+    danger: true,
   );
-  return ok == true;
 }
 
 /// The row in 设置 · 能力 that opens [LinuxEnvironmentPage] (HarmonyOS only).

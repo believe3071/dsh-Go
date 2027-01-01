@@ -16,7 +16,7 @@ import '../../state/drawer_view_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/workspaces_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/sheet_navigator.dart';
@@ -168,27 +168,15 @@ Future<String?> askWorkspaceTitle(BuildContext context, String initial) => showT
 );
 
 /// 「移除「name」？」 — the folder and its conversations stay.
-Future<bool> confirmRemoveWorkspace(BuildContext context, String name) async {
+Future<bool> confirmRemoveWorkspace(BuildContext context, String name) {
   final l10n = context.l10n;
-  final ok = await showAppDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(l10n.remoteWorkspaceRemoveTitle(name)),
-      content: Text(l10n.remoteWorkspaceRemoveBody),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: DshColors.of(dialog).danger,
-            foregroundColor: DshColors.of(dialog).onDanger,
-          ),
-          onPressed: () => Navigator.pop(dialog, true),
-          child: Text(l10n.remoteWorkspaceRemove),
-        ),
-      ],
-    ),
+  return showConfirm(
+    context,
+    title: l10n.remoteWorkspaceRemoveTitle(name),
+    body: l10n.remoteWorkspaceRemoveBody,
+    action: l10n.remoteWorkspaceRemove,
+    danger: true,
   );
-  return ok == true;
 }
 
 class _WorkspaceActions extends ConsumerWidget {

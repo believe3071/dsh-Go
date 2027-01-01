@@ -9,6 +9,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/model_channels_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/remote/agent_host_card.dart';
 import 'package:dsh_app/ui/remote/agent_live_card.dart';
 import 'package:dsh_app/ui/remote/channels/channel_switch_flow.dart';
@@ -297,7 +298,7 @@ void main() {
       for (final changeHost in [true, false]) {
         await tester.tap(entry);
         await frames();
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(ConfirmDialog), findsOneWidget);
         if (changeHost) {
           container.read(activeHostProvider.notifier).select(const HostRef.ssh('b'));
           await frames();
@@ -306,7 +307,7 @@ void main() {
           container.invalidate(agentLiveProvider);
           await frames();
         }
-        await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+        await tester.tap(find.descendant(of: find.byType(ConfirmDialog), matching: find.byType(FilledButton)).last);
         await frames();
         final expected = switch (action) {
           'close-waiting' => ['b:close'],
@@ -319,7 +320,7 @@ void main() {
       if (action == 'close') {
         await tester.tap(find.text(texts.agentLiveEnd).last);
         await frames();
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(ConfirmDialog), findsNothing);
         expect(actions, ['b:close', 'b:close']);
       }
       await tester.pumpWidget(const SizedBox.shrink());

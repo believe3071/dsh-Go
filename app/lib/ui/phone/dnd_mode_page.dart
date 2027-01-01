@@ -10,7 +10,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../phone/adb_port.dart';
 import '../../state/phone_state.dart';
-import '../common/app_dialog.dart';
+import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
 import '../common/expand_reveal.dart';
 import '../common/list_page_row.dart';
@@ -19,6 +19,7 @@ import '../common/row_marks.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'phone_form_sheet.dart';
 import 'phone_widgets.dart';
 import 'background_preview.dart';
 import 'restricted_settings_guide.dart' show RomFamily;
@@ -237,14 +238,18 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> with WidgetsBinding
 
   Future<void> _manualPair() async {
     final l10n = context.l10n;
-    final entered = await showAppDialog<(String, int?)>(context: context, builder: (_) => const _PairDialog());
+    final entered = await showAppSheet<(String, int?)>(
+      context,
+      isScrollControlled: true,
+      builder: (_) => const _PairSheet(),
+    );
     if (entered == null || !mounted || ref.read(phoneProvider).status.background.adb.connected) return;
     await _run(() => _phone.adbPair(entered.$1, port: entered.$2), done: l10n.phoneDndPairedConnect);
   }
 
   Future<void> _manualConnect() async {
     final l10n = context.l10n;
-    final port = await showAppDialog<int>(context: context, builder: (_) => const _ConnectDialog());
+    final port = await showAppSheet<int>(context, isScrollControlled: true, builder: (_) => const _ConnectSheet());
     if (port == null || !mounted) return;
     final adb = ref.read(phoneProvider).status.background.adb;
     if (!adb.paired || adb.connected) return;
@@ -429,7 +434,6 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> with WidgetsBinding
         ListPageCard(
           title: l10n.phoneViewportTitle,
           children: [
-            ListPageRow(leading: const SizedBox(), title: l10n.phoneViewportDescription, titleMaxLines: 10),
             for (final preset in [
               PhoneBackgroundViewport.portrait,
               PhoneBackgroundViewport.landscape,
@@ -457,6 +461,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> with WidgetsBinding
                       : () => unawaited(_run(() => _phone.setBackgroundViewport(preset))),
                 ),
               ),
+            _Fine(l10n.phoneViewportDescription),
           ],
         ),
       ListPageCard(
@@ -836,22 +841,22 @@ class _Fine extends StatelessWidget {
 }
 
 /// The in-app pairing fallback: six-digit code, optional port.
-class _PairDialog extends StatefulWidget {
-  const _PairDialog();
+class _PairSheet extends StatefulWidget {
+  const _PairSheet();
 
   @override
-  State<_PairDialog> createState() => _PairDialogState();
+  State<_PairSheet> createState() => _PairSheetState();
 }
 
 /// ROMs with broken mDNS can connect to the device's current adbd port directly.
-class _ConnectDialog extends StatefulWidget {
-  const _ConnectDialog();
+class _ConnectSheet extends StatefulWidget {
+  const _ConnectSheet();
 
   @override
-  State<_ConnectDialog> createState() => _ConnectDialogState();
+  State<_ConnectSheet> createState() => _ConnectSheetState();
 }
 
-class _ConnectDialogState extends State<_ConnectDialog> {
+class _ConnectSheetState extends State<_ConnectSheet> {
   final _port = TextEditingController();
 
   @override
@@ -863,40 +868,32 @@ class _ConnectDialogState extends State<_ConnectDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.phoneDndManualConnect),
-      scrollable: true,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(l10n.phoneDndConnectPortHint),
-          TextField(
-            key: const ValueKey('adb-connect-port'),
-            controller: _port,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: l10n.phoneDndConnectPortLabel, hintText: l10n.phoneAdbPortInputHint),
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
-        FilledButton(
-          onPressed: parseLocalAdbPort(_port.text) == null
-              ? null
-              : () {
-                  final port = parseLocalAdbPort(_port.text);
-                  if (port != null) Navigator.pop(context, port);
-                },
-          child: Text(l10n.phoneDndConnect),
+    return PhoneFormSheet(
+      title: l10n.phoneDndManualConnect,
+      hint: l10n.phoneDndConnectPortHint,
+      fields: [_port],
+      action: l10n.phoneDndConnect,
+      onSubmit: parseLocalAdbPort(_port.text) == null
+          ? null
+          : () {
+              final port = parseLocalAdbPort(_port.text);
+              if (port != null) Navigator.pop(context, port);
+            },
+      children: [
+        TextField(
+          key: const ValueKey('adb-connect-port'),
+          controller: _port,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: l10n.phoneDndConnectPortLabel, hintText: l10n.phoneAdbPortInputHint),
+          onChanged: (_) => setState(() {}),
         ),
       ],
     );
   }
 }
 
-class _PairDialogState extends State<_PairDialog> {
+class _PairSheetState extends State<_PairSheet> {
   final _code = TextEditingController();
   final _port = TextEditingController();
 
@@ -917,48 +914,41 @@ class _PairDialogState extends State<_PairDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.phoneDndEnterCodeTitle),
-      scrollable: true,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _code,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            enableIMEPersonalizedLearning: false,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(labelText: l10n.phoneDndCodeLabel),
-            onChanged: (_) => setState(() {}),
+    return PhoneFormSheet(
+      title: l10n.phoneDndEnterCodeTitle,
+      hint: l10n.phoneAdbMissingCodeHint,
+      fields: [_code, _port],
+      action: l10n.phoneDndPair,
+      onSubmit: _input == null
+          ? null
+          : () {
+              final input = _input;
+              if (input != null) Navigator.pop(context, input);
+            },
+      children: [
+        TextField(
+          controller: _code,
+          obscureText: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(labelText: l10n.phoneDndCodeLabel, counterText: ''),
+          onChanged: (_) => setState(() {}),
+        ),
+        TextField(
+          controller: _port,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: l10n.phoneDndPortLabel,
+            helperText: l10n.phoneDndPortHint,
+            helperMaxLines: 2,
+            hintText: l10n.phoneAdbPortInputHint,
           ),
-          TextField(
-            controller: _port,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: l10n.phoneDndPortLabel,
-              helperText: l10n.phoneDndPortHint,
-              hintText: l10n.phoneAdbPortInputHint,
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          Text(l10n.phoneAdbMissingCodeHint),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
-        FilledButton(
-          onPressed: _input == null
-              ? null
-              : () {
-                  final input = _input;
-                  if (input != null) Navigator.pop(context, input);
-                },
-          child: Text(l10n.phoneDndPair),
+          onChanged: (_) => setState(() {}),
         ),
       ],
     );

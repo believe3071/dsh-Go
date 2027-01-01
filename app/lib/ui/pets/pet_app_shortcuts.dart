@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,7 +6,10 @@ import '../../l10n/l10n.dart';
 import '../../pets/overlay_channel.dart';
 import '../../state/skydive_state.dart';
 import '../common/app_sheet.dart';
+import '../common/discard_guard.dart';
+import '../features/feature_kit.dart';
 import '../settings/settings_widgets.dart';
+import '../theme/app_icons.dart';
 
 const _slots = 2;
 
@@ -47,7 +51,7 @@ class _PickerState extends ConsumerState<_Picker> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return SafeArea(
+    final sheet = SafeArea(
       top: false,
       child: Column(
         children: [
@@ -70,8 +74,10 @@ class _PickerState extends ConsumerState<_Picker> {
             child: FutureBuilder<Map<String, String>>(
               future: _apps,
               builder: (context, result) {
-                if (result.hasError) return Center(child: Text(l10n.commonFailedTryAgain));
-                if (!result.hasData) return const Center(child: CircularProgressIndicator());
+                if (result.hasError) {
+                  return Center(child: EmptyView(icon: AppIcons.error, title: l10n.commonFailedTryAgain, compact: true));
+                }
+                if (!result.hasData) return const QuietSpinner();
                 final apps = result.requireData;
                 // Keep uninstalled choices removable. The order of taps is the order on the wheel.
                 final keys = {...widget.initial, ...apps.keys}
@@ -80,7 +86,9 @@ class _PickerState extends ConsumerState<_Picker> {
                           pkg.toLowerCase().contains(_query) || (apps[pkg]?.toLowerCase().contains(_query) ?? false),
                     )
                     .toList();
-                if (keys.isEmpty) return Center(child: Text(l10n.workshopNoMatchTitle));
+                if (keys.isEmpty) {
+                  return Center(child: EmptyView(icon: AppIcons.search, title: l10n.workshopNoMatchTitle, compact: true));
+                }
                 return ListView.builder(
                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                   itemCount: keys.length,
@@ -109,6 +117,12 @@ class _PickerState extends ConsumerState<_Picker> {
           ),
         ],
       ),
+    );
+    // The picks change with setState, which rebuilds the guard too.
+    return DiscardGuard(
+      listenable: Listenable.merge(const []),
+      isDirty: () => !listEquals(_selected, widget.initial),
+      child: sheet,
     );
   }
 }

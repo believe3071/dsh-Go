@@ -47,5 +47,5 @@
   "pluginConfigNameRalphWorkflow": "Motor de flujos de trabajo",
   "pluginConfigNameRalphTools": "Herramientas Ralph",
   "pluginConfigShortcut": "Ajustes de plugins",
-  "pluginConfigRelayHint": "Se abrirá la página de inicio del host. Elige este plugin en la lista."
+  "pluginConfigRelayHint": "Elígelo en la lista de plugins de la versión web"
 }

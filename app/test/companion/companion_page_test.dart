@@ -36,9 +36,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:dsh_app/l10n/gen/app_localizations.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/companion/companion_chrome.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart' show ComposerTray;
 import 'package:dsh_app/ui/companion/companion_composer.dart';
+import 'package:dsh_app/ui/companion/companion_form_sheet.dart';
 import 'package:dsh_app/ui/companion/companion_host_chat.dart';
 import 'package:dsh_app/ui/companion/companion_log.dart';
 import 'package:dsh_app/ui/companion/companion_log_rows.dart' show CompanionYourWords;
@@ -53,6 +55,7 @@ import 'package:dsh_app/ui/tavern/tavern_home_page.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
 import 'package:dsh_app/ui/workspace/directory_picker.dart';
+import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
 import 'package:dsh_client/dsh_client.dart'
     show
         CompanionAffinityStore,
@@ -1174,7 +1177,7 @@ void main() {
       await tester.tap(find.text('新对话'));
       await _settle(tester);
       expect(find.textContaining('当前对话会归档到主机'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, '新对话'));
+      await tester.tap(find.widgetWithText(FilledButton, '开始'));
       await settleMixed(tester, archiveEntered.future);
       expect(archiveRequests.single, {'sessionId': first.sessionId, 'stopActivity': false});
 
@@ -1863,7 +1866,7 @@ void main() {
       // Her memory editor also opens the keyboard over the stored cards.
       await tester.tap(find.byTooltip('添加'));
       await _settle(tester);
-      expect(find.byType(TextFormField), findsOneWidget);
+      expect(find.byType(CompanionFormSheet), findsOneWidget);
       final rebuilt = <Type>[];
       addTearDown(tester.view.resetViewInsets);
       addTearDown(() => debugOnRebuildDirtyWidget = null);
@@ -1876,14 +1879,18 @@ void main() {
       }
       debugOnRebuildDirtyWidget = null;
       expect(rebuilt, isEmpty);
-      await tester.enterText(find.byType(TextFormField), '周末喜欢去海边散步');
+      await tester.enterText(
+        find.descendant(of: find.byType(CompanionFormSheet), matching: find.byType(TextField)),
+        '周末喜欢去海边散步',
+      );
+      await tester.pump();
       await tester.tap(find.text('保存'));
       tester.view.resetViewInsets();
       await _until2(
         tester,
-        () => find.byType(AlertDialog).evaluate().isEmpty && find.text('周末喜欢去海边散步').evaluate().isNotEmpty,
+        () => find.byType(CompanionFormSheet).evaluate().isEmpty && find.text('周末喜欢去海边散步').evaluate().isNotEmpty,
       );
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(CompanionFormSheet), findsNothing);
       expect(find.text('还没有记下什么'), findsNothing);
       // The test has no home screen widget to clear: its notice goes first.
       await _until2(tester, () => find.byType(SnackBar).evaluate().isEmpty);
@@ -2609,7 +2616,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('新对话'));
       await _settle(tester);
-      final confirm = find.widgetWithText(FilledButton, '新对话');
+      final confirm = find.widgetWithText(FilledButton, '开始');
       expect(confirm, findsOneWidget);
 
       // Reset only the connection producer. The real Visit observes full→light
@@ -2770,7 +2777,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('新对话'));
           await _settle(tester);
-          await tester.tap(find.widgetWithText(FilledButton, '新对话'));
+          await tester.tap(find.widgetWithText(FilledButton, '开始'));
           if (failedCreate) {
             final error = L10n.of(tester.element(find.byType(CompanionPage))).companionSendFailed;
             await _until2(tester, () => find.text(error).evaluate().isNotEmpty);
@@ -2916,7 +2923,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('新对话'));
         await _settle(tester);
-        await tester.tap(find.widgetWithText(FilledButton, '新对话'));
+        await tester.tap(find.widgetWithText(FilledButton, '开始'));
         final error = L10n.of(tester.element(find.byType(CompanionPage))).companionSendFailed;
         await _until2(tester, () => refusedPhoneBinding
             ? commands.any((command) => command.$1 == 'say')
@@ -3053,7 +3060,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('新对话'));
       await _settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, '新对话'));
+      await tester.tap(find.widgetWithText(FilledButton, '开始'));
       final error = L10n.of(tester.element(find.byType(CompanionPage))).companionSendFailed;
       await _until2(tester, () => find.text(error).evaluate().isNotEmpty);
       await _settle(tester);
@@ -3177,7 +3184,7 @@ void main() {
         await _settle(tester);
         await tester.tap(find.text('QQ 原对话'));
         await _settle(tester);
-        expect(find.textContaining('小屋不会附加人设'), findsOneWidget);
+        expect(find.textContaining('小屋的设定和手机记忆不会带过去'), findsOneWidget);
         expect(host.prompts, isEmpty);
         await tester.tap(find.widgetWithText(FilledButton, '继续'));
         await _settle(tester);
@@ -3959,7 +3966,9 @@ void main() {
             return;
           }
           if (scenario == 'selected') {
-            await _notesVisible(tester, find.byType(SimpleDialog));
+            await _notesVisible(tester, find.text('用哪个地图打开？'));
+            // Let the sheet finish rising before tapping a row.
+            await tester.pump(const Duration(milliseconds: 500));
             expect(memory.store.tasks(), isEmpty);
             expect(peer.calls.where((call) => call.method == 'openScope'), isEmpty);
             await tester.tap(find.text('实际候选地图'));
@@ -4633,7 +4642,7 @@ void main() {
               model.expectTurn();
               expect(memory.store.hostTaskInputs(hostKey: hostKey), hasLength(4));
               expect(memory.store.tasks(sourceSessionId: sourceRoom), isEmpty);
-              expect(find.byType(SimpleDialog), findsNothing);
+              expect(find.byType(BottomSheet), findsNothing);
               expect(peer.calls, isEmpty);
               return;
             }
@@ -4658,7 +4667,9 @@ void main() {
               await tester.pump(const Duration(milliseconds: 500));
               await tester.tap(find.text(receiptInputs()[i]['displayName']! as String));
             }
-            await _notesVisible(tester, find.text('把新表放到之前选过的哪个文件夹？'));
+            await _notesVisible(tester, find.text('新表放到哪个文件夹？'));
+            await tester.pump(const Duration(milliseconds: 500));
+            // Let the sheet finish rising before tapping a row.
             await tester.pump(const Duration(milliseconds: 500));
             await tester.tap(find.text('/本人选的输出'));
             await settleMixed(tester, handled);
@@ -5224,9 +5235,13 @@ void main() {
           await _notesVisible(tester, find.text('选择之前选过的 A · 旧稿'));
           final handled = memory.lastReceipt;
           await tester.pump(const Duration(milliseconds: 500));
+          // Let the sheet finish rising before tapping a row.
+          await tester.pump(const Duration(milliseconds: 500));
           await tester.tap(find.text('A.md'));
           await _notesVisible(tester, find.text('选择之前选过的 B · 新稿'));
           // Let the A dialog finish closing and the B one land.
+          await tester.pump(const Duration(milliseconds: 500));
+          // Let the sheet finish rising before tapping a row.
           await tester.pump(const Duration(milliseconds: 500));
           await tester.tap(find.text('B.txt'));
           await settleMixed(tester, handled);
@@ -6113,6 +6128,8 @@ void main() {
             expect(memory.store.tasks(), isEmpty);
             // Only the read-only capability check comes before the question.
             expect(_taskCalls(peer).where((call) => !call.uri.path.endsWith('/capabilities')), isEmpty);
+            // Let the sheet finish rising before tapping a row.
+            await tester.pump(const Duration(milliseconds: 500));
             await tester.tap(find.text('晚上 19:00'));
           }
           await _notesVisible(tester, find.byType(DirectoryLocationsSheet));
@@ -6231,7 +6248,7 @@ void main() {
               await tester.pump(const Duration(milliseconds: 500));
               expect(find.byType(CompanionTasksPage), findsOneWidget);
               expect(find.text(findDraft ? '查找目录：/实际笔记' : '笔记在：/实际笔记'), findsOneWidget);
-              expect(find.textContaining('判断不了你离没离开'), findDraft ? findsNothing : findsOneWidget);
+              expect(find.textContaining('判断不了你在不在'), findDraft ? findsNothing : findsOneWidget);
               expect(find.text('让电脑接着做'), findsNothing);
             } else if (scenario == 'cancel-after-acceptance') {
               await tester.enterText(find.byType(TextField), '别找了');
@@ -6475,6 +6492,8 @@ void main() {
           await _notesVisible(tester, find.text('选一个之前用过的文件夹'));
           final handled = memory.lastReceipt;
           // Let the saved-directory choice finish sliding in.
+          await tester.pump(const Duration(milliseconds: 500));
+          // Let the sheet finish rising before tapping a row.
           await tester.pump(const Duration(milliseconds: 500));
           await tester.tap(find.text('/本人选的稿件'));
           await settleMixed(tester, handled);
@@ -7206,7 +7225,7 @@ void main() {
               expect(afterCancel[2], beforeDetail[2]);
               expect(calls.where((call) => call.method == 'wake').single.arguments, {'taskId': id});
               expect(calls.where((call) => call.method == 'resolve'), isEmpty);
-              expect(find.text('取消的要求已记下，还没确认这条提醒已撤下。'), findsOneWidget);
+              expect(find.text('已记下取消，还没确认撤下。'), findsOneWidget);
               expect(find.text('好，这条不提醒了。'), findsNothing);
             }
             expect(
@@ -7423,10 +7442,10 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(CompanionTasksPage), findsOneWidget);
             expect(find.text('2026-11-21 Asia/Shanghai'), findsOneWidget);
-            expect(find.text('2026-11-21临时闭馆一天。'), findsOneWidget);
-            final link = find.widgetWithText(TextButton, 'https://museum.example/notice');
-            expect(link, findsOneWidget);
-            expect(tester.widget<TextButton>(link).onPressed, isNotNull);
+            final link = find.widgetWithText(SettingsTile, '青桥美术馆公告');
+            expect(find.descendant(of: link, matching: find.textContaining('2026-11-21临时闭馆一天。')), findsOneWidget);
+            expect(find.descendant(of: link, matching: find.textContaining('https://museum.example/notice')), findsOneWidget);
+            expect(tester.widget<SettingsTile>(link).onTap, isNotNull);
             expect(find.byType(ExpansionTile), findsNothing);
             expect(find.textContaining('¥'), findsNothing);
             expect(
@@ -9039,7 +9058,6 @@ void main() {
 
         await open();
         expect(find.textContaining('手机记忆'), findsOneWidget);
-        expect(find.textContaining('默认设定'), findsOneWidget);
         expect(container.read(currentSessionProvider), previous);
         await tester.tap(find.text('取消'));
         await tester.pumpAndSettle();
@@ -9060,7 +9078,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(container.read(currentSessionProvider), previous);
         await open();
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(ConfirmDialog), findsNothing);
         expect(container.read(currentSessionProvider), _BoundSessions.id);
         await tester.pumpAndSettle();
         navigator.pop();
@@ -9385,7 +9403,7 @@ void main() {
           ],
         );
         await say(tester, '在吗？');
-        await _notesVisible(tester, find.textContaining('主机未能启用伙伴预设 dsh-go-companion-full'));
+        await _notesVisible(tester, find.textContaining('主机没能启用伙伴预设'));
         expect(host.prompts, isEmpty);
         expect(peer.hostModel.requests, isEmpty);
         await tester.pumpWidget(const SizedBox());
@@ -9463,14 +9481,14 @@ void main() {
           await _settle(tester);
         }
         expect(adapting, isEmpty);
-        expect(find.textContaining('新模型需要用你的模型适配一次'), findsOneWidget);
+        expect(find.textContaining('新模型要用你的模型适配一次'), findsOneWidget);
         await tester.tap(find.text('适配'));
         final file = File('${root.path}/pack/character/adapter.json');
         for (var i = 0; i < 40 && !commands.any((c) => c.$1 == 'adapter'); i++) {
           await _settle(tester);
         }
         expect(adapting, hasLength(1));
-        expect(find.textContaining('新模型需要用你的模型适配一次'), findsNothing);
+        expect(find.textContaining('新模型要用你的模型适配一次'), findsNothing);
         final asked = ((adapting.single['messages']! as List).single as Map)['content'] as String;
         final requestProbe = (jsonDecode(asked) as Map)['probe'] as Map;
         expect((requestProbe['params'] as List).first, {
@@ -9514,12 +9532,12 @@ void main() {
         for (var i = 0; i < 4; i++) {
           await _settle(tester);
         }
-        expect(find.textContaining('新模型需要用你的模型适配一次'), findsNothing);
+        expect(find.textContaining('新模型要用你的模型适配一次'), findsNothing);
         events.onProbe!(bareProbe);
         for (var i = 0; i < 4; i++) {
           await _settle(tester);
         }
-        expect(find.textContaining('新模型需要用你的模型适配一次'), findsNothing);
+        expect(find.textContaining('新模型要用你的模型适配一次'), findsNothing);
         expect(adapting, isEmpty);
 
         await tester.pumpWidget(const SizedBox());
@@ -10364,8 +10382,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('新对话'));
         await _settle(tester);
-        expect(find.textContaining('记忆和旧对话会保留在本机'), findsOneWidget);
-        await tester.tap(find.widgetWithText(FilledButton, '新对话'));
+        expect(find.textContaining('旧对话和记忆都留在本机'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, '开始'));
         await settleIo(tester);
         expect(memory.store.lightSessionId, isNot(old));
         await say(tester, '你好');
@@ -10403,7 +10421,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('新对话'));
         await settleIo(tester);
-        await tester.tap(find.widgetWithText(FilledButton, '新对话'));
+        await tester.tap(find.widgetWithText(FilledButton, '开始'));
         await settleIo(tester);
 
         final composer = tester.widget<CompanionComposer>(find.byType(CompanionComposer));

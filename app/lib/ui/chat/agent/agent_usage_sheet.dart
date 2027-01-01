@@ -28,8 +28,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart';
-import '../../common/app_dialog.dart';
 import '../../common/app_sheet.dart';
+import '../../common/confirm_dialog.dart';
 import '../../common/expand_reveal.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../common/smooth_size.dart';
@@ -142,18 +142,13 @@ class _AgentUsageBodyState extends ConsumerState<AgentUsageBody> {
 
   Future<void> _compact() async {
     final l10n = context.l10n;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.agentControlCompactTitle),
-        content: Text(l10n.agentControlCompactBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.agentControlCompactConfirm)),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: l10n.agentControlCompactTitle,
+      body: l10n.agentControlCompactBody,
+      action: l10n.agentControlCompactConfirm,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     Feel.tick();
     widget.onCompacting?.call();
     unawaited(_controller.compact());

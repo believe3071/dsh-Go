@@ -90,7 +90,7 @@ void main() {
       expect(text, contains('b 之后升级过'));
       expect(text, contains('重新启用：c'));
       expect(text, contains('设置恢复'));
-      expect(text, contains('无需联网'));
+      expect(text, contains('不会卸载插件'));
     });
   });
 
@@ -205,7 +205,7 @@ void main() {
       })!;
       final m = FailureCardModel.of(failure, lkgUseful: true);
       expect(m.title, '引擎已退出，原因未确认');
-      expect(m.body, contains('退出码为 0'));
+      expect(m.body, contains('退出码 0'));
       expect(m.primary, FailureAction.retry);
       expect(m.secondary, contains(FailureAction.showLog));
       expect(failureOneLiner(failure), m.title);
@@ -219,7 +219,7 @@ void main() {
       final f = RuntimeFailure.fromMap({'kind': 'killed', 'exitCode': 130, 'at': 1, 'upSeconds': 13})!;
       final card = FailureCardModel.of(f, lkgUseful: true);
       expect(card.title, '引擎已退出，原因未确认');
-      expect(card.body, contains('退出码为 130'));
+      expect(card.body, contains('退出码 130'));
       expect(card.primary, FailureAction.retry);
       expect(card.secondary, contains(FailureAction.showLog));
       expect(failureOneLiner(f), card.title);

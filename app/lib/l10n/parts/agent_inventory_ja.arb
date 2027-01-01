@@ -1,5 +1,5 @@
 {
-  "agentInventoryAcpNote": "DSH Go が提供した MCP サーバーのみ表示します。接続状態は不明です。CLI 自身の MCP、スキル、サブエージェント、指示の設定は読み取っていません。",
+  "agentInventoryAcpNote": "DSH Go が提供する MCP サーバーのみ表示。接続状態は確認できません",
   "agentInventoryUnread": "未取得",
   "agentMcpSupplied": "提供済み",
   "agentInventoryGroup": "拡張機能と指示",

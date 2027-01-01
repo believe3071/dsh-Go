@@ -15,7 +15,7 @@ import '../../state/direct_hosts_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/slim_mode_state.dart';
 import '../../state/unified_hosts.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../common/status_chip.dart';
@@ -122,17 +122,8 @@ class HostSheet extends ConsumerWidget {
       var saved = await removeSshHost(context, ref, host);
       while (saved == false) {
         if (!context.mounted) return;
-        final retry = await showAppDialog<bool>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-            title: Text(l10n.featuresDeleteFailed),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-              FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.commonRetry)),
-            ],
-          ),
-        );
-        if (retry != true || !context.mounted) return;
+        final retry = await showConfirm(context, title: l10n.featuresDeleteFailed, action: l10n.commonRetry);
+        if (!retry || !context.mounted) return;
         saved = await ref.read(hostsProvider.notifier).retrySshListSave();
       }
     }

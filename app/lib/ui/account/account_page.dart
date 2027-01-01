@@ -8,7 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../state/account_state.dart';
 import '../../state/settings_state.dart';
 import '../chat/balance_widgets.dart' show BalanceSettingsLine;
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/overview_card.dart';
 import '../onboarding/api_key_page.dart';
@@ -17,7 +17,7 @@ import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import 'account_appearance_dialog.dart';
+import 'account_appearance_sheet.dart';
 import 'account_widgets.dart';
 import '../common/brief_notice.dart';
 
@@ -89,27 +89,19 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final account = ref.read(accountProvider.notifier);
     final running = await account.hasRunningAccountTasks();
     if (!mounted) return;
-    final colors = DshColors.of(context);
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(context.l10n.engineAccountSignOutTitle),
-        content: Text(switch (running) {
-          true => context.l10n.engineAccountSignOutBusy,
-          false => context.l10n.engineAccountSignOutBody,
-          null => context.l10n.engineAccountSignOutUnknown,
-        }),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: colors.danger, foregroundColor: colors.onDanger),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(context.l10n.commonSignOut),
-          ),
-        ],
-      ),
+    final l10n = context.l10n;
+    final ok = await showConfirm(
+      context,
+      title: l10n.engineAccountSignOutTitle,
+      body: switch (running) {
+        true => l10n.engineAccountSignOutBusy,
+        false => l10n.engineAccountSignOutBody,
+        null => l10n.engineAccountSignOutUnknown,
+      },
+      action: l10n.commonSignOut,
+      danger: true,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     try {
       await account.signOut();
     } catch (_) {
@@ -511,25 +503,14 @@ Future<void> manageApiKey(BuildContext context, WidgetRef ref) async {
     case 'replace':
       push(const ApiKeyPage(onboarding: false));
     case 'clear':
-      final ok = await showAppDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(l10n.engineAccountClearKeyTitle),
-          content: Text(l10n.engineAccountClearKeyBody),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: DshColors.of(dialog).danger,
-                foregroundColor: DshColors.of(dialog).onDanger,
-              ),
-              onPressed: () => Navigator.pop(dialog, true),
-              child: Text(l10n.commonClear),
-            ),
-          ],
-        ),
+      final ok = await showConfirm(
+        context,
+        title: l10n.engineAccountClearKeyTitle,
+        body: l10n.engineAccountClearKeyBody,
+        action: l10n.commonClear,
+        danger: true,
       );
-      if (ok != true) return;
+      if (!ok) return;
       Feel.thud();
       try {
         await ref.read(settingsProvider.notifier).setApiKey('');

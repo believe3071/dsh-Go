@@ -33,6 +33,8 @@ import '../../../state/app_info.dart';
 import '../../../state/icon_shortcut_state.dart';
 import '../../common/app_sheet.dart';
 import '../../common/brief_notice.dart';
+import '../../common/discard_guard.dart';
+import '../../common/expand_reveal.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -113,12 +115,14 @@ class _IconShortcutSheetState extends ConsumerState<IconShortcutSheet> {
   bool _busy = false;
   bool _asked = false;
   StreamSubscription<void>? _pinned;
+  late final String _initialName;
 
   @override
   void initState() {
     super.initState();
     final chat = widget.chat;
-    _name = TextEditingController(text: chat?.title.characters.take(24).toString() ?? AppInfo.name);
+    _initialName = chat?.title.characters.take(24).toString() ?? AppInfo.name;
+    _name = TextEditingController(text: _initialName);
   }
 
   void _finish({bool updated = false}) {
@@ -266,97 +270,108 @@ class _IconShortcutSheetState extends ConsumerState<IconShortcutSheet> {
     final launcher = ref.watch(appIconProvider).value;
     final mask = launcher?.mask;
     final note = theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary, height: 1.55);
-    return SafeArea(
-      top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetTitleBar(l10n.iconShortcutRow),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(kSheetGutter, 8, kSheetGutter, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      _side = math.min(IconShortcutSheet.well, constraints.maxWidth);
-                      return Center(child: _well(context, mask));
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 40,
-                    child: _picture == null
-                        ? TextButton(
-                            key: const ValueKey('shortcut-current'),
-                            onPressed: _busy || launcher == null
-                                ? null
-                                : _launcherIcon != null
-                                ? () => unawaited(_pick())
-                                : () => setState(() => _launcherIcon = launcher.current),
-                            child: Text(_launcherIcon == null ? l10n.iconShortcutUseCurrent : l10n.iconShortcutPick),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(l10n.iconShortcutHint, style: note),
-                              const SizedBox(width: 4),
-                              TextButton(
-                                key: const ValueKey('shortcut-change'),
-                                onPressed: _busy ? null : () => unawaited(_pick()),
-                                child: Text(l10n.iconShortcutChange),
-                              ),
-                            ],
-                          ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const ValueKey('shortcut-name'),
-                    controller: _name,
-                    maxLength: 24,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(labelText: l10n.iconShortcutName, counterText: ''),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(widget.chat == null ? l10n.iconShortcutNote : l10n.iconShortcutChatNote, style: note),
-                  if (_asked) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.iconShortcutConfirm,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),
+    return DiscardGuard(
+      listenable: _name,
+      // Asked for: the launcher has it, nothing is lost by leaving.
+      isDirty: () => !_asked && (_picture != null || _launcherIcon != null || _name.text != _initialName),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetTitleBar(l10n.iconShortcutRow),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(kSheetGutter, 8, kSheetGutter, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        _side = math.min(IconShortcutSheet.well, constraints.maxWidth);
+                        return Center(child: _well(context, mask));
+                      },
                     ),
-                    // HarmonyOS asks before the request returns: nothing to allow afterwards.
-                    if (ref.watch(operatingSystemProvider) != 'ohos') ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 40,
+                      child: _picture == null
+                          ? TextButton(
+                              key: const ValueKey('shortcut-current'),
+                              onPressed: _busy || launcher == null
+                                  ? null
+                                  : _launcherIcon != null
+                                  ? () => unawaited(_pick())
+                                  : () => setState(() => _launcherIcon = launcher.current),
+                              child: Text(_launcherIcon == null ? l10n.iconShortcutUseCurrent : l10n.iconShortcutPick),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(l10n.iconShortcutHint, style: note),
+                                const SizedBox(width: 4),
+                                TextButton(
+                                  key: const ValueKey('shortcut-change'),
+                                  onPressed: _busy ? null : () => unawaited(_pick()),
+                                  child: Text(l10n.iconShortcutChange),
+                                ),
+                              ],
+                            ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const ValueKey('shortcut-name'),
+                      controller: _name,
+                      maxLength: 24,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(labelText: l10n.iconShortcutName, counterText: ''),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(widget.chat == null ? l10n.iconShortcutNote : l10n.iconShortcutChatNote, style: note),
+                    ExpandReveal(
+                      open: _asked,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: Text(l10n.iconShortcutNoDialog, style: note)),
-                          TextButton(
-                            key: const ValueKey('shortcut-settings'),
-                            onPressed: () => unawaited(ref.read(iconShortcutChannelProvider).openAppSettings()),
-                            child: Text(l10n.iconShortcutSettings),
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.iconShortcutConfirm,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),
                           ),
+                          // HarmonyOS asks before the request returns: nothing to allow afterwards.
+                          if (ref.watch(operatingSystemProvider) != 'ohos') ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(child: Text(l10n.iconShortcutNoDialog, style: note)),
+                                TextButton(
+                                  key: const ValueKey('shortcut-settings'),
+                                  onPressed: () => unawaited(ref.read(iconShortcutChannelProvider).openAppSettings()),
+                                  child: Text(l10n.iconShortcutSettings),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
-                    ],
+                    ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(kSheetGutter, 20, kSheetGutter, 12),
-            child: FilledButton(
-              key: const ValueKey('shortcut-add'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              onPressed: (_picture == null && _launcherIcon == null) || _busy ? null : () => unawaited(_add()),
-              child: Text(l10n.iconShortcutAdd),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(kSheetGutter, 20, kSheetGutter, 12),
+              child: FilledButton(
+                key: const ValueKey('shortcut-add'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: (_picture == null && _launcherIcon == null) || _busy ? null : () => unawaited(_add()),
+                child: Text(l10n.iconShortcutAdd),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

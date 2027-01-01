@@ -16,7 +16,7 @@ import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart' show hostNameProvider;
 import '../../state/device_hub_state.dart';
 import '../../state/hosts_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/empty_view.dart';
 import '../common/expand_reveal.dart';
 import '../common/fade_in.dart';
@@ -67,18 +67,13 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final name = deviceName(l10n, device);
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.devicesSignOutTitle(name)),
-        content: Text(l10n.devicesSignOutBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.devicesSignOut)),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: l10n.devicesSignOutTitle(name),
+      body: l10n.devicesSignOutBody,
+      action: l10n.devicesSignOut,
     );
-    if (ok != true || !current()) return;
+    if (!ok || !current()) return;
     // A poll can change the caller or retire the row while the dialog is open.
     final latest = ref.read(deviceHubProvider).asData?.value;
     if (latest == null ||

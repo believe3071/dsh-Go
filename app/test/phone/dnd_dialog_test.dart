@@ -1,5 +1,6 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/phone/dnd_mode_page.dart';
+import 'package:dsh_app/ui/phone/phone_form_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,7 +9,7 @@ import 'harness.dart';
 import 'support.dart';
 
 Finder _submit(bool pair) => find.descendant(
-  of: find.byType(AlertDialog),
+  of: find.byType(PhoneFormSheet),
   matching: find.widgetWithText(FilledButton, pair ? appL10n.phoneDndPair : appL10n.phoneDndConnect),
 );
 
@@ -31,7 +32,7 @@ void main() {
     await tester.pumpAndSettle();
     await openPhoneFold(tester, 'phone-adb-pairing-help');
     expect(find.text(appL10n.phoneAdbMissingCodeHint), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(PhoneFormSheet), findsNothing);
     expect(h.native!.callsOf('adbStartPairing'), isEmpty);
     expect(h.native!.callsOf('adbPair'), isEmpty);
   });
@@ -85,7 +86,7 @@ void main() {
       submit();
       await tester.pumpAndSettle();
       expect(native.callsOf(method), isEmpty);
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(PhoneFormSheet), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, '47123');
       await tester.pump();
       await tester.tap(_submit(pair));

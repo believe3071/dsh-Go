@@ -15,6 +15,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/engine_settings_state.dart';
 import 'package:dsh_app/state/hosts_state.dart'
     show HostKind, HostRef, HostsState, SshHostConfig, activeHostProvider, hostsProvider;
+import 'package:dsh_app/ui/engine_settings/field_row.dart' show EngineFieldRow;
 import 'package:dsh_app/ui/plugins/connectors_page.dart';
 import 'package:dsh_app/ui/plugins/mcp/mcp_advanced_fields.dart';
 import 'package:dsh_app/ui/plugins/mcp/mcp_server_advanced_page.dart';
@@ -267,14 +268,13 @@ void main() {
     await tapShown(tester, find.text('本地命令'));
     final options = find.byKey(const ValueKey('mcp-playwright-options'));
     await tapShown(tester, options);
-    await tapShown(tester, find.text('取消'));
+    await tapShown(tester, find.byTooltip('关闭'));
     expect(tester.widget<TextField>(find.byKey(const ValueKey('mcp-command'))).controller!.text, isEmpty);
     await tapShown(tester, options);
-    await tapShown(tester, find.text('默认').last);
     await tapShown(tester, find.text('Firefox').last);
     await tester.enterText(find.byKey(const ValueKey('mcp-playwright-profile')), '/home/me/Browser Profiles/Research');
     await tester.enterText(find.byKey(const ValueKey('mcp-playwright-output')), '/work/project assets/output');
-    await tapShown(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tapShown(tester, find.text('完成'));
     expect(host.argsOf('connectors/saveServer'), isEmpty);
     expect(host.argsOf('mcpManager/probe'), isEmpty);
     await tester.tap(find.text('保存'));
@@ -502,7 +502,7 @@ void main() {
     final input = find.byKey(const ValueKey('mcp-json'));
     await tester.enterText(input, '{"command":"ignored","args":[3]}');
     await tapShown(tester, find.text('继续'));
-    expect(find.textContaining('配置格式不匹配'), findsOneWidget);
+    expect(find.textContaining('格式不对'), findsOneWidget);
     await tester.enterText(input, """
       {"mcpServers":{
         "search":{"command":"tool","args":["two words","--list"],"env":{"API_KEY":"fixture"},"cwd":"/srv"},
@@ -555,7 +555,7 @@ void main() {
     """);
     await tapShown(tester, find.text('继续'));
     for (final name in ['legacy', 'off']) {
-      final row = tester.widget<ListTile>(find.widgetWithText(ListTile, name));
+      final row = tester.widget<EngineFieldRow>(find.widgetWithText(EngineFieldRow, name));
       expect(row.enabled, isFalse);
       expect(row.onTap, isNull);
     }

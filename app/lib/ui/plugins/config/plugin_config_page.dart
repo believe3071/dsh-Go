@@ -18,7 +18,7 @@ import '../../../state/engine_settings_state.dart';
 import '../../../state/hosts_state.dart';
 import '../../../state/plugin_config/plugin_config_state.dart';
 import '../../../state/plugins_state.dart';
-import '../../common/app_dialog.dart';
+import '../../common/confirm_dialog.dart';
 import '../../common/discard_guard.dart';
 import '../../common/search_capsule.dart';
 import '../../engine_settings/field_row.dart';
@@ -310,45 +310,23 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
   }
 
   /// 「放弃修改？」, as when leaving the page with held edits.
-  Future<bool> _confirmDiscard() async {
-    final l10n = context.l10n;
-    final colors = DshColors.of(context);
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.botsDiscardTitle),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.botsKeepEditing)),
-          FilledButton(
-            key: const ValueKey('plugin-config-web-discard'),
-            style: FilledButton.styleFrom(backgroundColor: colors.danger, foregroundColor: colors.onDanger),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.botsDiscard),
-          ),
-        ],
-      ),
-    );
-    return ok ?? false;
-  }
+  Future<bool> _confirmDiscard() => showConfirm(
+    context,
+    title: context.l10n.botsDiscardTitle,
+    action: context.l10n.botsDiscard,
+    cancel: context.l10n.botsKeepEditing,
+    danger: true,
+  );
 
   Future<void> _resetAll() async {
     final l10n = context.l10n;
-    final colors = DshColors.of(context);
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.pluginConfigResetAllTitle),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: colors.danger, foregroundColor: colors.onDanger),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.pluginConfigReset),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: l10n.pluginConfigResetAllTitle,
+      action: l10n.pluginConfigReset,
+      danger: true,
     );
-    if (ok == true) await _controller.resetAll(ns);
+    if (ok) await _controller.resetAll(ns);
   }
 
   /// The form's cards: built again only when [layout], the folding, the

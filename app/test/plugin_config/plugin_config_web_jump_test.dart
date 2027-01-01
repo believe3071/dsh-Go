@@ -7,6 +7,7 @@
 
 import 'dart:async';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/engine_settings_state.dart' show FieldRef;
 import 'package:dsh_app/state/hosts_state.dart' show HostRef, activeHostProvider;
 import 'package:dsh_app/state/plugin_config/plugin_config_state.dart';
@@ -108,14 +109,14 @@ void main() {
     await settle(tester);
     const city = FieldRef('weather', ['city']);
     expect(await controller.set(city, 'Harbor'), isTrue);
-    await tester.tap(find.byKey(const ValueKey('plugin-config-web-discard')));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.botsDiscard));
     await settle(tester);
     expect(opened, isEmpty);
     expect(_state(tester).settingsFor('weather').valueOf(city), 'Harbor');
     await tester.tap(find.text('在网页版设置'));
     await settle(tester);
     await controller.refresh();
-    await tester.tap(find.byKey(const ValueKey('plugin-config-web-discard')));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.botsDiscard));
     await settle(tester);
     expect(opened.single.pluginItem, _card);
     expect(_state(tester).hasDraft('weather'), isFalse);
@@ -133,7 +134,7 @@ void main() {
     await settle(tester);
     // Keep the previous form visible as another host becomes active.
     container.read(activeHostProvider.notifier).select(const HostRef.ssh('other'));
-    await tester.tap(find.byKey(const ValueKey('plugin-config-web-discard')));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.botsDiscard));
     await settle(tester);
     expect(opened, isEmpty);
     expect(_state(tester).hasDraft('weather'), isTrue);
@@ -149,7 +150,7 @@ void main() {
     access = const NoDshWeb('Host web unavailable');
     container.invalidate(dshWebAccessProvider);
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('plugin-config-web-discard')));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.botsDiscard));
     await settle(tester);
     expect(opened, isEmpty);
     expect(_state(tester).hasDraft('weather'), isTrue);
@@ -159,7 +160,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('在网页版设置'));
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('plugin-config-web-discard')));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.botsDiscard));
     await settle(tester);
     expect(opened.single.pluginItem, _card);
     expect(_state(tester).hasDraft('weather'), isFalse);
@@ -187,7 +188,7 @@ void main() {
 
     await tester.tap(find.text('在网页版设置'));
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('plugin-config-web-discard')));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.botsDiscard));
     await settle(tester);
     expect(opened.single.pluginItem, _card);
     expect(opened.single.pluginPackage, '@acme/dsh-weather');

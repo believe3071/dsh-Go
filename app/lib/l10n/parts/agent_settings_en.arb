@@ -15,7 +15,7 @@
   "agentSettingsDefaults": "New chat defaults",
   "agentSettingsDefaultsUnknown": "Model, thinking and permissions",
   "agentSettingsDefaultsLater": "Available after your first chat",
-  "agentSettingsDefaultsHint": "Only new chats start with these; “Default” leaves it to {name}.",
+  "agentSettingsDefaultsHint": "New chats only. “Default” leaves it to {name}",
   "@agentSettingsDefaultsHint": {
     "placeholders": {
       "name": {
@@ -35,9 +35,9 @@
   "agentSettingsUpdateHint": "This version is too old; update to the one DSH Go supports",
   "agentSettingsUpdating": "Updating…",
   "agentSettingsInstall": "Install",
-  "agentCodexPackageMissing": "Codex is missing the package for this platform. Check that your npm registry has the package, then rescan in Agent settings or set a custom CLI path to a working copy of Codex.",
+  "agentCodexPackageMissing": "Codex lacks the package for this platform. Check your npm registry and rescan, or set the path to a working Codex",
   "agentCodexReinstall": "Reinstall Codex",
-  "agentCodexReinstallConfirm": "npm will install @openai/codex@{version} globally on this device, replacing the current global version. Codex may still fail to start if the registry lacks the platform package.",
+  "agentCodexReinstallConfirm": "npm installs @openai/codex@{version} globally, replacing the current version.",
   "@agentCodexReinstallConfirm": {
     "placeholders": {
       "version": {
@@ -70,7 +70,7 @@
   "agentSignInSwitchAccount": "Switch account",
   "agentSignInSwitchCodex": "Signs out first, then in again in your browser",
   "agentSignInSwitchTitle": "Switch accounts?",
-  "agentSignInSwitchBody": "{name} signs out of the current account first; until the new one is in, it has no account on the host.",
+  "agentSignInSwitchBody": "{name} signs out first and can’t be used until the new account is in.",
   "@agentSignInSwitchBody": {
     "placeholders": {
       "name": {
@@ -82,7 +82,7 @@
   "agentSignInSwitchOnHost": "Run this command in a terminal on the host and sign in with the other account.",
   "agentSignInTerminal": "Sign in from a terminal on the host",
   "agentSignInTerminalOnce": "Once is enough for every chat after",
-  "agentSignInTerminalHint": "{name} signs in on the host only: run this command in a terminal there, follow its prompts, then start a chat.",
+  "agentSignInTerminalHint": "Run this in a terminal on the host to sign in to {name}, then start a chat",
   "@agentSignInTerminalHint": {
     "placeholders": {
       "name": {
@@ -125,7 +125,7 @@
   "agentsReady": "{count, plural, one{1 ready} other{{count} ready}}",
   "agentsInUse": "In use",
   "agentsUse": "Chat with it",
-  "agentsNote": "Coding agents run on this host, each on its own account or API key.",
+  "agentsNote": "Agents run on this host, each with its own account or API key",
   "agentsManage": "Manage agents",
   "agentsManageHint": "Install, sign in, API keys and defaults",
   "agentsInstallHint": "Install {name} on this host",
@@ -141,7 +141,7 @@
   "agentControlModeAgyDefault": "Edits files on its own; asks before running commands",
   "agentControlModeAgyAuto": "Does most things on its own; still asks before what can't be undone",
   "agentSettingsDefaultsUnknownModels": "Model and thinking depth",
-  "agentsAfterInstall": "Once installed: sign in, set up API keys, and choose the model and permissions new chats start with here.",
+  "agentsAfterInstall": "Once installed, sign in and choose the model and permissions here",
   "agentsPick": "Choose an agent",
   "agentLiveTitle": "Running now",
   "agentLiveWaiting": "Waiting for you",
@@ -151,9 +151,9 @@
   "agentLiveEndSession": "End session",
   "agentLiveEndTitle": "End this session?",
   "agentLiveEndAllTitle": "{count, plural, one{End this session?} other{End these {count} sessions?}}",
-  "agentLiveEndBody": "It is still working; ending it leaves this turn unfinished. The conversation stays, and a later message picks it up again.",
+  "agentLiveEndBody": "The turn in progress won’t finish. The chat history stays.",
   "agentLiveEndFailed": "Couldn't end it: {detail}",
-  "agentLiveNote": "An agent starts only when a chat needs it and ends itself after idling a while. Its conversation stays; a later message picks it up again.",
+  "agentLiveNote": "Ends itself after idling; send a message to pick it up again",
   "terminalOpenFailed": "The terminal can't be opened right now",
   "terminalRunThere": "Run in the terminal",
   "terminalCommandHint": "Open the terminal in this chat's folder",
@@ -163,21 +163,23 @@
   "agentLimitsIdleNow": "At once",
   "agentLimitsIdleMinutes": "{minutes, plural, one{1 minute} other{{minutes} minutes}}",
   "agentLimitsMax": "Running together, at most",
-  "agentLimitsNote": "Only a session that is idle and not open anywhere is ended; one that is working or waiting for you is not.",
+  "agentLimitsNote": "Chats that are working, waiting for you or open are never ended",
   "agentLimitsFailed": "Couldn't change it: {detail}",
-"agentUninstallTitle": "Uninstall Agent",
-"agentUninstallSubtitle": "Remove the program; tick below to also clean up its data",
-"agentUninstallRunning": "Uninstalling…",
-"agentUninstallOptSessions": "Also delete local chat history (cannot be undone)",
-"agentUninstallOptData": "Also unbind this channel and remove saved API keys (shared channels and other agents are kept)",
-"agentUninstallConfirm": "Uninstall",
-"agentUninstallDone": "Agent uninstalled",
-"agentUninstallFailed": "Uninstall did not finish:",
-"agentCodexServerCrash": "The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host. Include the crash time when reporting it.",
-"agentRemoveComponent": "Uninstall component",
-"agentRemoveSdk": "Uninstall Claude SDK",
-"agentRemoveSdkConfirm": "Remove only the Claude SDK and bundled runtime installed by DSH Go on this host. A separate CLI, sign-ins, channels and conversation history will stay. You can reinstall the SDK later.",
-"agentComponentBusy": "The component is in use. Close its active sessions and wait for sign-in or installation to finish.",
-"agentRemoveAgy": "Uninstall Antigravity CLI",
-"agentRemoveAgyConfirm": "Remove only the agy program downloaded to this host by DSH Go. Sign-in data and chat history stay on the host. Other devices will also need to wait until it is reinstalled."
+  "agentUninstallTitle": "Uninstall Agent",
+  "agentUninstallSubtitle": "Remove the program; tick below to also clean up its data",
+  "agentUninstallRunning": "Uninstalling…",
+  "agentUninstallOptSessions": "Also delete local chat history (cannot be undone)",
+  "agentUninstallOptData": "Also unbind this channel and remove saved API keys (shared channels and other agents are kept)",
+  "agentUninstallConfirm": "Uninstall",
+  "agentUninstallDone": "Agent uninstalled",
+  "agentUninstallFailed": "Uninstall did not finish:",
+  "agentCodexServerCrash": "The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host",
+  "agentRemoveComponent": "Uninstall",
+  "agentRemoveSdk": "Uninstall Claude SDK",
+  "agentRemoveSdkConfirm": "Deletes the Claude SDK DSH Go installed. Sign-ins and past chats stay, and you can reinstall it later.",
+  "agentComponentBusy": "It’s in use. End its chats and try again",
+  "agentRemoveAgy": "Uninstall Antigravity CLI",
+  "agentRemoveAgyConfirm": "Deletes the agy program DSH Go downloaded; other devices lose it too. Sign-ins and past chats stay.",
+  "agentCodexReinstallTitle": "Reinstall Codex?",
+  "agentRemoveTitle": "Uninstall {name}?"
 }

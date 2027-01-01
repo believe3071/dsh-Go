@@ -15,7 +15,7 @@ import '../../state/read_list_identity.dart';
 import '../../state/settings_state.dart';
 import '../../state/subscriptions_state.dart';
 import '../account/account_page.dart';
-import '../common/app_dialog.dart';
+import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/read_list_status.dart';
 import '../common/status_chip.dart';
@@ -23,6 +23,7 @@ import '../features/feature_kit.dart';
 import '../features/feature_widgets.dart';
 import '../onboarding/api_key_page.dart' show maskApiKey;
 import '../settings/index/spots.dart';
+import '../settings/settings_widgets.dart' show SettingsTile;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -286,21 +287,34 @@ class _SubscriptionRow extends ConsumerWidget {
     Future<void> signIn() async {
       var newAccount = false;
       if (official && status.reconnectAvailable) {
-        final choice = await showAppDialog<bool>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-            title: Text(l10n.engineSubscriptionSignIn(label)),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, true),
-                child: Text(l10n.engineSubscriptionUseAnotherAccount),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialog, false),
-                child: Text(l10n.engineSubscriptionReconnectAccount),
-              ),
-            ],
+        final choice = await showAppSheet<bool>(
+          context,
+          builder: (sheet) => SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetHeader(l10n.engineSubscriptionSignIn(label)),
+                SheetGroup(
+                  children: [
+                    SettingsTile(
+                      icon: AppIcons.account,
+                      tinted: false,
+                      title: l10n.engineSubscriptionReconnectAccount,
+                      onTap: () => Navigator.pop(sheet, false),
+                    ),
+                    SettingsTile(
+                      icon: AppIcons.add,
+                      tinted: false,
+                      title: l10n.engineSubscriptionUseAnotherAccount,
+                      onTap: () => Navigator.pop(sheet, true),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         );
         if (choice == null || !context.mounted) return;

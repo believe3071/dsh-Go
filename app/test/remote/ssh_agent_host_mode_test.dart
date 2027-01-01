@@ -690,7 +690,7 @@ void main() {
       await tester.tap(find.text('unpinned'));
       await tester.pumpAndSettle();
       expect(find.byType(HostKeyDialog), findsOneWidget);
-      await tester.tap(find.byType(FilledButton));
+      await tester.tap(find.widgetWithText(FilledButton, '信任并连接'));
       await tester.pumpAndSettle();
 
       expect(promptedResult, isTrue);

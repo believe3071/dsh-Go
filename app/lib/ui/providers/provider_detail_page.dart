@@ -9,7 +9,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/draft_store.dart' show chatDraftOwnerProvider;
 import '../../state/providers_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/expand_reveal.dart';
 import '../common/list_page_row.dart';
 import '../common/page_hero.dart';
@@ -96,25 +96,14 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
 
   Future<void> _delete(CustomProvider provider) async {
     final owner = ref.read(chatDraftOwnerProvider);
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(context.l10n.engineProviderDeleteTitle(provider.displayName)),
-        content: Text(context.l10n.engineProviderDeleteBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(context.l10n.commonDelete),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: context.l10n.engineProviderDeleteTitle(provider.displayName),
+      body: context.l10n.engineProviderDeleteBody,
+      action: context.l10n.commonDelete,
+      danger: true,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     if (ref.read(chatDraftOwnerProvider) != owner) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.engineSettingsHostChanged)));
       return;

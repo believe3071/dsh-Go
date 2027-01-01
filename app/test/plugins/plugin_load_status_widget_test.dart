@@ -163,7 +163,7 @@ void main() {
     expect(find.text('部分生效 · 1 / 2 个组件运行中'), findsOneWidget);
     expect(find.text('include:panel'), findsOneWidget);
     expect(find.text('加载失败'), findsOneWidget);
-    expect(find.text('主机未返回运行时错误详情，请查看引擎日志。'), findsOneWidget);
+    expect(find.text('没有错误详情，请查看引擎日志。'), findsOneWidget);
     expect(find.text('元数据诊断'), findsNothing);
     await tester.tap(find.text('引擎日志'));
     await tester.pumpAndSettle();

@@ -24,7 +24,7 @@ import '../../state/agent_live_state.dart';
 import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/session_search.dart' show folderLabel;
 import '../chat/agent/agent_mark.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/list_page_row.dart';
 import '../features/schedule_editor/schedule_pickers.dart';
 import '../common/status_chip.dart';
@@ -52,18 +52,13 @@ import '../theme/app_icons.dart';
 Future<bool> confirmEndAgentSessions(BuildContext context, {required int count, required bool working}) async {
   if (!working) return true;
   final l10n = context.l10n;
-  final ok = await showAppDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(count == 1 ? l10n.agentLiveEndTitle : l10n.agentLiveEndAllTitle(count)),
-      content: Text(l10n.agentLiveEndBody),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.agentLiveEnd)),
-      ],
-    ),
+  return showConfirm(
+    context,
+    title: count == 1 ? l10n.agentLiveEndTitle : l10n.agentLiveEndAllTitle(count),
+    body: l10n.agentLiveEndBody,
+    action: l10n.agentLiveEnd,
+    danger: true,
   );
-  return ok ?? false;
 }
 
 /// Ends [sessions], asking first when any is mid-turn, and says so if it failed.

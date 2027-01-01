@@ -93,7 +93,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await press(tester, '更新下载源');
-    await press(tester, '仅官方源');
+    await press(tester, '官方源');
     await press(tester, '完成');
     expect(updates.saved, isEmpty);
     navigator.pop();
@@ -137,7 +137,7 @@ void main() {
     expect(updates.saved.single.customPrefix, 'https://proxy.example/github/');
     expect(find.text('proxy.example'), findsOneWidget);
     await press(tester, '更新下载源');
-    await press(tester, '仅官方源');
+    await press(tester, '官方源');
     await press(tester, '完成');
     expect(updates.saved.last.stored, ['official', 'https://proxy.example/github/']);
     await press(tester, '更新下载源');

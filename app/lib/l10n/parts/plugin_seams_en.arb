@@ -6,6 +6,6 @@
   "seamsSettingsPage": "Plugin settings page",
   "seamsDetailPage": "Plugin detail extension",
   "seamsChatPages": "Show web plugin in conversations",
-  "seamsChatPagesNote": "Hide its web entries in chats and conversation details. The plugin stays available elsewhere.",
+  "seamsChatPagesNote": "When off, chats hide plugin page links",
   "seamsOpenPluginPages": "View plugin pages"
 }

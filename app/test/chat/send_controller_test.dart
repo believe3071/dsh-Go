@@ -1296,7 +1296,7 @@ void main() {
     expect(client.uploads, isEmpty);
     expect(client.prompts, hasLength(1));
     expect(state().pending, isEmpty);
-    expect(state().error, '模型未声明识图。请换模型，或将其输入设为「文本和图片」后再发');
+    expect(state().error, '模型未标明支持图片。请换模型，或把输入设为「文本和图片」');
   });
 
   test('P179 iOS same-named replacement image is a new request', () async {

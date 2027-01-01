@@ -19,6 +19,7 @@ import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_paste.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../common/app_messenger.dart' show NoticeClearance;
 import '../common/expand_reveal.dart';
 import '../common/fluid_bits.dart';
 import '../common/smooth_size.dart';
@@ -512,6 +513,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
+    NoticeClearance.add(context);
     widget.controller.addListener(_draftChanged);
     widget.voice?.onMessage = _voiceMessage;
     widget.focusNode?.addListener(_focusChanged);
@@ -563,6 +565,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
+    NoticeClearance.remove(context);
     widget.controller.removeListener(_draftChanged);
     _draftEmpty.dispose();
     _undo.dispose();

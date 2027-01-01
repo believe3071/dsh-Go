@@ -149,8 +149,7 @@ void main() {
     final f = await _openHost(tester);
     final backend = f.backend;
     await _openPasswordSheet(tester);
-    final close = find.descendant(of: find.byType(SelfHostedLoginSheet), matching: find.byTooltip('关闭'));
-    await tester.tap(close);
+    await tester.tapAt(const Offset(20, 20));
     await _frames(tester);
     expect(find.byType(SelfHostedLoginSheet), findsNothing);
     expect(backend.passwordLogins, isEmpty);

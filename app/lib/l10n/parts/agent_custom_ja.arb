@@ -1,6 +1,6 @@
 {
   "agentCustomTitle": "カスタムエージェント",
-  "agentCustomIntro": "ACP に対応したコマンドラインエージェントを追加して、このホスト上で実行できます。",
+  "agentCustomIntro": "ACP 対応のコマンドライン Agent を追加し、このホストで実行します。",
   "agentCustomEmpty": "カスタムエージェントはまだありません",
   "agentCustomAdd": "エージェントを追加",
   "agentCustomAdding": "追加中…",
@@ -8,7 +8,7 @@
   "agentCustomPresets": "定番",
   "agentCustomCommand": "コマンド",
   "agentCustomHostMcp": "ホストの MCP サーバーを使う",
-  "agentCustomHostMcpHint": "ホストから連携用のツールを利用できます。コマンドが ACP のみに対応している場合はオフにしてください。",
+  "agentCustomHostMcpHint": "連携ツールを提供。ACP のみ対応のコマンドではオフに",
   "agentCustomHostMcpOff": "ホストの MCP サーバーは無効です",
   "agentCustomCommandHelper": "ホスト上で実行されます。あらかじめホストにインストールしてください。",
   "agentCustomRuns": "実行コマンド",
@@ -17,7 +17,7 @@
   "agentCustomAvatarFailed": "アバターを更新できませんでした。もう一度お試しください。",
   "agentCustomCopyCommand": "コマンドをコピー",
   "agentCustomRemoveTitle": "「{name}」を削除しますか？",
-  "agentCustomRemoveBody": "このホストのエージェント一覧から外すだけで、プログラム自体はアンインストールされません。",
+  "agentCustomRemoveBody": "一覧から外すだけで、プログラムはホストに残ります。",
   "agentCustomRemoveFailed": "削除できませんでした：{detail}",
   "agentCustomEntryHint": "ACP に対応したコマンドラインエージェントを追加"
 }

@@ -154,14 +154,14 @@ void main() {
     await settlePhone(tester);
     await tester.pumpAndSettle();
     expect(_prefs(tester).overlayRenderer, PetOverlayRenderer.companion);
-    expect(find.text('点一下和她互动，连点两下打开对话。比像素宠物更耗电，熄屏和隐藏时会停下来'), findsOneWidget);
+    expect(find.text('点一下互动，连点两下打开对话。比像素宠物耗电。'), findsOneWidget);
     expect(_framing, findsOneWidget);
 
     await tester.tap(find.text('像素宠物'));
     await settlePhone(tester);
     await tester.pumpAndSettle();
     expect(_prefs(tester).overlayRenderer, PetOverlayRenderer.pixel);
-    expect(find.text('点一下和她互动，连点两下打开对话。比像素宠物更耗电，熄屏和隐藏时会停下来'), findsNothing);
+    expect(find.text('点一下互动，连点两下打开对话。比像素宠物耗电。'), findsNothing);
     expect(_framing, findsNothing);
   });
 
@@ -366,14 +366,14 @@ void main() {
     FakeOverlayNative(permission: 'granted', enabled: true).install();
     await _pump(tester, companionProblem: null, float: _QuietFloatController(const CompanionFloatState(loading: true)));
     expect(find.text('正在请她出来…'), findsOneWidget);
-    expect(find.text('点一下和她互动，连点两下打开对话。比像素宠物更耗电，熄屏和隐藏时会停下来'), findsNothing);
+    expect(find.text('点一下互动，连点两下打开对话。比像素宠物耗电。'), findsNothing);
   });
 
   for (final (code, reason, retry) in [
-    ('companion_power_save', '省电模式下暂时显示像素宠物', false),
+    ('companion_power_save', '省电模式下先用像素宠物', false),
     ('companion_start_timeout', '伙伴加载超时', true),
-    ('companion_context_lost', '伙伴画面渲染失败', true),
-    ('companion_renderer_gone', '伙伴画面渲染失败', true),
+    ('companion_context_lost', '画面渲染失败', true),
+    ('companion_renderer_gone', '画面渲染失败', true),
   ]) {
     testWidgets('#1163 the companion choice explains $code', (tester) async {
       _companionChosen();
@@ -426,7 +426,7 @@ void main() {
       companionProblem: null,
       float: _QuietFloatController(const CompanionFloatState(configured: true)),
     );
-    expect(find.text('点一下和她互动，连点两下打开对话。比像素宠物更耗电，熄屏和隐藏时会停下来'), findsOneWidget);
+    expect(find.text('点一下互动，连点两下打开对话。比像素宠物耗电。'), findsOneWidget);
     expect(find.descendant(of: _renderer, matching: find.byType(TextButton)), findsNothing);
   });
 

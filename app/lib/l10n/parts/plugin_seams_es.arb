@@ -6,6 +6,6 @@
   "seamsSettingsPage": "Página de ajustes del plugin",
   "seamsDetailPage": "Extensión de detalles del plugin",
   "seamsChatPages": "Mostrar el complemento web en las conversaciones",
-  "seamsChatPagesNote": "Oculta los accesos web en el chat y en sus detalles. El complemento sigue disponible en otras páginas.",
+  "seamsChatPagesNote": "Si se desactiva, los chats ocultan las páginas de plugins",
   "seamsOpenPluginPages": "Ver páginas de complementos"
 }

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/pets/pet_prefs.dart';
 import 'package:dsh_app/state/agent_backend_state.dart';
@@ -742,12 +743,12 @@ void main() {
   // The share has reached the dialog, and any read it started has had real
   // time to finish.
   Future<void> untilAsked(WidgetTester tester) async {
-    await _settle(tester, () => find.byType(AlertDialog).evaluate().isNotEmpty);
+    await _settle(tester, () => find.byType(ConfirmDialog).evaluate().isNotEmpty);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
   }
 
-  Finder dialogButton<T extends Widget>() => find.descendant(of: find.byType(AlertDialog), matching: find.byType(T));
+  final discardKey = find.text('放弃'), keepKey = find.text('继续编辑');
 
   Map<String, Object?> sharing(File file) => {
     'files': [
@@ -781,7 +782,7 @@ void main() {
       await untilAsked(tester);
       expect(file.existsSync(), isTrue);
 
-      await tester.tap(dialogButton<FilledButton>());
+      await tester.tap(discardKey);
       await _settle(tester, () => _tray(tester).isNotEmpty);
       expect(_tray(tester), ['a.pdf']);
       expect(file.existsSync(), isFalse);
@@ -798,7 +799,7 @@ void main() {
       await untilAsked(tester);
       expect(file.existsSync(), isTrue);
 
-      await tester.tap(dialogButton<TextButton>());
+      await tester.tap(keepKey);
       await _settle(tester, () => !file.existsSync());
       expect(find.byType(DiscardGuard), findsOneWidget);
       // The composer under the page has taken it, ready for when they're back.
@@ -814,7 +815,7 @@ void main() {
       await untilAsked(tester);
       expect(file.existsSync(), isTrue);
 
-      await tester.tap(dialogButton<FilledButton>());
+      await tester.tap(discardKey);
       await _settle(tester, () => container.read(webOpenProvider) != null);
       expect([for (final a in container.read(webOpenProvider)!.compose!.attachments) a.name], ['a.pdf']);
       expect(file.existsSync(), isFalse);
@@ -828,7 +829,7 @@ void main() {
       await untilAsked(tester);
       expect(file.existsSync(), isTrue);
 
-      await tester.tap(dialogButton<TextButton>());
+      await tester.tap(keepKey);
       await _settle(tester, () => !file.existsSync());
       expect(container.read(webOpenProvider), isNull);
       await _unmount(tester);
@@ -846,7 +847,7 @@ void main() {
       await untilAsked(tester);
       expect(file.existsSync(), isFalse, reason: 'read, so the next share\'s prune can\'t take it');
 
-      await tester.tap(dialogButton<FilledButton>());
+      await tester.tap(discardKey);
       await _settle(tester, () => _tray(tester).isNotEmpty);
       expect(_tray(tester), ['a.pdf']);
       await _unmount(tester);
@@ -865,7 +866,7 @@ void main() {
       }
       expect(files.where((f) => f.existsSync()), isEmpty);
       // One dialog answers for them all, and they land together.
-      await tester.tap(dialogButton<TextButton>());
+      await tester.tap(keepKey);
       await pumpFrames(tester);
       await _unmount(tester);
     });
@@ -877,7 +878,7 @@ void main() {
       await untilAsked(tester);
       expect(file.existsSync(), isFalse);
 
-      await tester.tap(dialogButton<TextButton>());
+      await tester.tap(keepKey);
       await pumpFrames(tester);
       expect(container.read(webOpenProvider), isNull);
       await _unmount(tester);
@@ -890,7 +891,7 @@ void main() {
       await untilAsked(tester);
       expect(file.existsSync(), isFalse);
 
-      await tester.tap(dialogButton<FilledButton>());
+      await tester.tap(discardKey);
       await _settle(tester, () => container.read(webOpenProvider) != null);
       expect([for (final a in container.read(webOpenProvider)!.compose!.attachments) a.name], ['a.pdf']);
       await _unmount(tester);
@@ -1045,7 +1046,7 @@ void main() {
       await _entries.push(voice ? {'kind': 'voice'} : {'kind': 'new', 'text': '留到返回聊天时'});
       await untilAsked(tester);
       expect(_voice.calls, isEmpty);
-      await tester.tap(discard ? dialogButton<FilledButton>() : dialogButton<TextButton>());
+      await tester.tap(discard ? discardKey : keepKey);
       await pumpFrames(tester);
       final composer = tester.widget<Composer>(find.byType(Composer, skipOffstage: false));
       final field = tester.widget<TextField>(

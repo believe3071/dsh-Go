@@ -13,7 +13,7 @@ import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart' show agentBackendsConnectionProvider;
 import '../../../state/agent_channel_switch.dart';
 import '../../../state/draft_store.dart' show chatDraftOwnerProvider;
-import '../../common/app_dialog.dart';
+import '../../common/confirm_dialog.dart';
 import '../agent_live_card.dart' show confirmEndAgentSessions;
 
 /// Switches [backend] to [channel] (null: its official sign-in) and says how
@@ -63,22 +63,15 @@ Future<bool> switchChannelWithNotice(
     say(hint);
     return true;
   }
-  final restart = await showAppDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(catalog ? l10n.channelCatalogRestartTitle : l10n.channelRestartTitle),
-      content: Text(catalog ? l10n.channelCatalogRestartBody(name) : l10n.channelRestartBody(agentLabel, name)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialog, false),
-          child: Text(catalog ? l10n.commonLater : l10n.channelRestartLater),
-        ),
-        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.channelRestartNow)),
-      ],
-    ),
+  final restart = await showConfirm(
+    context,
+    title: catalog ? l10n.channelCatalogRestartTitle : l10n.channelRestartTitle,
+    body: catalog ? l10n.channelCatalogRestartBody(name) : l10n.channelRestartBody(agentLabel, name),
+    action: l10n.channelRestartNow,
+    cancel: catalog ? l10n.commonLater : l10n.channelRestartLater,
   );
   if (!context.mounted || !sameHost()) return false;
-  if (restart != true) {
+  if (!restart) {
     say(hint);
     return true;
   }

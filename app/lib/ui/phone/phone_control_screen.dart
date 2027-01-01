@@ -20,7 +20,7 @@ import '../../state/phone_state.dart';
 import '../../state/phone_turn_end.dart';
 import '../../state/skydive_state.dart';
 import '../common/app_sheet.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/ask_ai.dart';
 import '../common/brief_notice.dart';
 import '../common/risk_notice.dart';
@@ -46,6 +46,7 @@ import 'dnd_mode_page.dart';
 import 'ios_pet_pip_section.dart';
 import 'ios_phone_link_section.dart';
 import 'phone_disclosure_sheet.dart';
+import 'phone_form_sheet.dart' show PhoneTextSheet;
 import 'phone_operator_model_picker.dart';
 import 'phone_background_guide.dart';
 import 'phone_unlock_page.dart';
@@ -356,18 +357,14 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
 
   Future<void> _closeParkedDisplay(int id) async {
     final l10n = context.l10n;
-    final close = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(_parkedTitle(id)),
-        content: Text(l10n.phoneParkedDisplayCloseHint),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.commonClose)),
-        ],
-      ),
+    final close = await showConfirm(
+      context,
+      title: l10n.phoneParkedDisplayCloseTitle,
+      body: l10n.phoneParkedDisplayCloseHint,
+      action: l10n.commonClose,
+      danger: true,
     );
-    if (!mounted || close != true) return;
+    if (!mounted || !close) return;
     final current = ref.read(phoneProvider).status;
     if (!current.ready || !current.idleBackgroundDisplays.contains(id)) return;
     if (!await _phone.stopTask(taskId: id) && mounted) _toast(l10n.commonFailedTryAgain);
@@ -651,6 +648,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             ].any((spot) => spot.id == targetSpot),
             children: [
               if (status.enabled) ...[
+                gap,
                 _floatingBar(status.device.sdkInt),
                 gap,
                 ListPageCard(
@@ -676,7 +674,8 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                   ],
                 ),
                 gap,
-              ],
+              ] else
+                const SizedBox(height: 12),
               ListPageCard(
                 children: [
                   if (ref.watch(operatingSystemProvider) == 'android') const PhoneOperatorModelPicker(),
@@ -1081,8 +1080,11 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     return ListPageCard(
       children: [
         ListPageRow(
+          icon: AppIcons.readText,
           title: l10n.phoneLocalOcrTitle,
           titleMaxLines: 2,
+          subtitle: enabled == null ? l10n.phoneLocalOcrUnknown : l10n.phoneLocalOcrSummary,
+          subtitleMaxLines: 3,
           trailing: enabled == null
               ? null
               : Switch(
@@ -1092,28 +1094,19 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 ),
           chevron: false,
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            enabled == null ? l10n.phoneLocalOcrUnknown : l10n.phoneLocalOcrSummary,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            key: const ValueKey('phone-local-ocr-privacy'),
-            onPressed: () => showAppDialog<void>(
-              context: context,
-              builder: (dialog) => AlertDialog(
-                title: Text(l10n.phoneLocalOcrPrivacyDetails),
-                content: SingleChildScrollView(
-                  child: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),
-                ),
-                actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonClose))],
+        ListPageRow(
+          key: const ValueKey('phone-local-ocr-privacy'),
+          leading: const SizedBox.shrink(),
+          title: l10n.phoneLocalOcrPrivacyDetails,
+          onTap: () => unawaited(
+            showAppSheet<void>(
+              context,
+              isScrollControlled: true,
+              builder: (_) => PhoneTextSheet(
+                title: l10n.phoneLocalOcrPrivacyDetails,
+                paragraphs: [l10n.phoneLocalOcrDisclosure, l10n.phoneLocalOcrDetails],
               ),
             ),
-            child: Text(l10n.phoneLocalOcrPrivacyDetails),
           ),
         ),
       ],
@@ -1412,34 +1405,27 @@ class _SkydiveEntryCard extends ConsumerWidget {
       ),
     );
     final showVoiceIcon = active ? activeVoice : voiceEnabled;
-    final subtitle = active
-        ? (activeVoice ? '实时语音控屏运行中 · 点击控制' : '实时会话运行中 · 点击查看与控制')
-        : unreadable
-        ? context.l10n.skydiveGatewayError
+    final l10n = context.l10n;
+    final subtitle = unreadable
+        ? l10n.skydiveGatewayError
         : gateway != null
-        ? '${context.l10n.skydiveService} · $gateway'
-        : enabled && creds != null
-        ? '${voiceEnabled ? '实时语音已就绪' : '已启用实验渠道'} · ${creds.email ?? creds.planLabel}'
+        ? '${l10n.skydiveService} · $gateway'
         : creds != null
-        ? '已登录（${creds.planLabel}）· 点击进入实验室'
-        : '未登录 ChatGPT · 点击进入实验室';
+        ? creds.email ?? creds.planLabel
+        : l10n.skydiveEntryHint;
     final (chipTone, chipLabel) = active
-        ? (StatusTone.ok, '运行中')
+        ? (StatusTone.ok, l10n.commonRunning)
         : unreadable
-        ? (StatusTone.error, context.l10n.skydiveService)
+        ? (StatusTone.error, l10n.skydiveService)
         : enabled && (creds != null || gateway != null)
-        ? (StatusTone.ok, voiceEnabled ? '语音已开' : '已启用')
-        : gateway != null
-        ? (StatusTone.idle, context.l10n.skydiveService)
-        : creds != null
-        ? (StatusTone.idle, creds.planLabel)
-        : (StatusTone.idle, '实验性');
+        ? (StatusTone.ok, voiceEnabled ? l10n.skydiveVoice : l10n.stateInventoryEnabled)
+        : (StatusTone.idle, l10n.skydiveExperimental);
     return ListPageCard(
       children: [
         ListPageRow(
           key: const ValueKey('phone-skydive-entry'),
           icon: showVoiceIcon ? AppIcons.voice : AppIcons.running,
-          title: 'Skydive 实时视觉渠道',
+          title: l10n.skydiveTitle,
           subtitle: subtitle,
           trailing: StatusChip(tone: chipTone, label: chipLabel),
           chevron: true,

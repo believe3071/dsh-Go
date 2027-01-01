@@ -252,7 +252,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(reader.calls, [('s1', 'C:/user/a.png')]);
-      expect(find.text('文件在会话工作区外，无法读取'), findsOneWidget);
+      expect(find.text('文件在对话工作区外，无法读取'), findsOneWidget);
       expect(find.textContaining('重试'), findsNothing);
       expect(workspaceImagePath('../a.png', baseDir: r'C:\docs\notes'), r'C:\docs\a.png');
       expect(workspaceImagePath(r'..\a.png', baseDir: 'C:/docs/notes'), 'C:/docs/a.png');

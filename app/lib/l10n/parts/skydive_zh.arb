@@ -175,7 +175,7 @@
     }
   },
   "skydiveUnknownError": "未知错误",
-  "skydiveHintForbidden": "服务器拒绝了连接（403）。可能与客户端版本、账号权限或所在地区有关。",
+  "skydiveHintForbidden": "服务器拒绝连接（403）。检查账号权限、所在地区和 App 版本。",
   "skydiveHintAuth": "登录已失效，请通过浏览器重新登录。",
   "skydiveHintRtc": "实时通道连接失败，如使用代理，请检查 UDP 转发。",
   "skydiveFrames": "{count} 帧",
@@ -201,12 +201,14 @@
   "skydiveEndpoint": "HTTPS 会话地址",
   "skydiveModelSlug": "模型 ID（可选）",
   "skydiveSavedKey": "地址不变时，留空沿用原密钥",
-  "skydiveInvalidGateway": "请检查 HTTPS 地址、独立 API Key 和模型 ID。地址不能带账号或查询参数，模型 ID 限小写字母、数字、短横线和下划线。",
-  "skydiveGatewayConsent": "此服务能接收所选屏幕、任务内容和启用的麦克风音频，并可请求操作手机。优先使用 Skydive 的手机任务也会连接它。请只启用可信的服务。",
+  "skydiveInvalidGateway": "检查地址、API Key 和模型 ID。地址要以 https:// 开头，不带账号或参数；模型 ID 只用小写字母、数字、- 和 _。",
+  "skydiveGatewayConsent": "它会收到所选屏幕、任务内容和麦克风声音，并能操作手机。优先使用 Skydive 的任务也会发给它，只启用你信任的服务。",
   "skydiveGatewayTrust": "信任并启用",
   "skydiveLocalCheck": "仅检查格式，保存时不会连接服务",
   "skydiveProbeCost": "自检会建立 WebRTC 会话，服务商可能收费",
   "skydiveGatewayError": "无法读取实时服务设置，请重新配置",
-  "skydiveGatewayProtocol": "此地址未返回兼容 Skydive 的 WebRTC 会话，请检查地址和 H.264 支持。",
-  "skydiveGatewayAuth": "服务拒绝了 API Key，请检查密钥和访问权限。"
+  "skydiveGatewayProtocol": "这个地址不是兼容 Skydive 的服务，检查一下地址。",
+  "skydiveGatewayAuth": "服务拒绝了 API Key，请检查密钥和访问权限。",
+  "skydiveEntryHint": "ChatGPT 实时看屏，帮你操作",
+  "skydiveExperimental": "实验"
 }

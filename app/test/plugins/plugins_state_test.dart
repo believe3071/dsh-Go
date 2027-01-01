@@ -120,7 +120,7 @@ void main() {
 
     for (final (code, hint) in [
       ('ERR_PNPM_UNSUPPORTED_ENGINE', 'Node.js'),
-      ('ERR_PNPM_UNSUPPORTED_PLATFORM', '处理器架构'),
+      ('ERR_PNPM_UNSUPPORTED_PLATFORM', '系统或处理器'),
       ('ERR_PNPM_PEER_DEP_ISSUES', '配套依赖'),
     ]) {
       test('unclassified pnpm output explains $code without promoting arbitrary log text', () {

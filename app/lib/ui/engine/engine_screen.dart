@@ -19,6 +19,7 @@ import '../../state/settings_state.dart';
 import '../../state/terminal_state.dart';
 import '../../state/update_state.dart';
 import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/page_hero.dart';
 import '../onboarding/local_install.dart';
 import '../safe_mode/engine_failure_card.dart';
@@ -345,25 +346,14 @@ class EngineActions extends ConsumerWidget {
   static const gap = 10.0;
 
   static Future<void> confirmStop(BuildContext context, WidgetRef ref, RuntimePhase phase) async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(context.l10n.phoneEngineStopTitle),
-        content: Text(context.l10n.phoneEngineStopBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(context.l10n.commonStop),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: context.l10n.phoneEngineStopTitle,
+      body: context.l10n.phoneEngineStopBody,
+      action: context.l10n.commonStop,
+      danger: true,
     );
-    if (ok != true || !context.mounted || ref.read(localRuntimeProvider).status.phase != phase) return;
+    if (!ok || !context.mounted || ref.read(localRuntimeProvider).status.phase != phase) return;
     await ref.read(localRuntimeProvider.notifier).stop();
   }
 
@@ -512,11 +502,12 @@ class _ResetRow extends ConsumerWidget {
   Future<void> _reset(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
     final harmony = ref.read(operatingSystemProvider) == 'ohos';
-    final keep = await showAppDialog<ResetKeep>(
+    var keep = ResetKeep.suggested;
+    final ok = await showAppDialog<bool>(
       context: context,
-      builder: (_) => _ResetDialog(harmony: harmony),
+      builder: (_) => _ResetDialog(harmony: harmony, onKeep: (next) => keep = next),
     );
-    if (keep == null || !context.mounted) return;
+    if (ok != true || !context.mounted) return;
     Feel.thud();
     if (harmony) return resetOnHarmony(context, ref, keep);
     final navigator = Navigator.of(context);
@@ -556,12 +547,13 @@ String resetDeletes(ResetKeep keep) {
   };
 }
 
-/// Pops the chosen [ResetKeep], or null on 取消.
+/// Pops true to reset; [onKeep] hears what the person chose to keep.
 class _ResetDialog extends StatefulWidget {
-  const _ResetDialog({required this.harmony});
+  const _ResetDialog({required this.harmony, required this.onKeep});
 
   /// Says what a reset leaves alone, and that the app reopens to do it.
   final bool harmony;
+  final ValueChanged<ResetKeep> onKeep;
 
   @override
   State<_ResetDialog> createState() => _ResetDialogState();
@@ -570,46 +562,41 @@ class _ResetDialog extends StatefulWidget {
 class _ResetDialogState extends State<_ResetDialog> {
   ResetKeep _keep = ResetKeep.suggested;
 
+  void _change(ResetKeep next) {
+    setState(() => _keep = next);
+    widget.onKeep(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = DshColors.of(context);
-    return AlertDialog(
-      title: Text(l10n.phoneEngineResetTitle),
+    final body = switch ((_keep.uiAndSkills, _keep.pluginsAndSettings)) {
+      (true, true) => l10n.phoneResetBodyChatsWorkspaces,
+      (true, false) => l10n.phoneResetBodyWithPlugins,
+      (false, true) => l10n.phoneResetBodyWithUi,
+      (false, false) => l10n.phoneResetBodyEverything,
+    };
+    return ConfirmDialog(
+      title: l10n.phoneEngineResetTitle,
+      body: [body, l10n.phoneResetAlsoDeletes, if (widget.harmony) l10n.harmonyResetKept].join('\n\n'),
+      action: l10n.phoneEngineDeleteReset,
+      danger: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(switch ((_keep.uiAndSkills, _keep.pluginsAndSettings)) {
-            (true, true) => l10n.phoneResetBodyChatsWorkspaces,
-            (true, false) => l10n.phoneResetBodyWithPlugins,
-            (false, true) => l10n.phoneResetBodyWithUi,
-            (false, false) => l10n.phoneResetBodyEverything,
-          }),
-          const SizedBox(height: 8),
-          Text(l10n.phoneResetAlsoDeletes),
-          if (widget.harmony) ...[const SizedBox(height: 8), Text(l10n.harmonyResetKept)],
-          const SizedBox(height: 12),
           _KeepOption(
             label: l10n.phoneEngineKeepUiSkills,
             value: _keep.uiAndSkills,
-            onChanged: (v) => setState(() => _keep = _keep.copyWith(uiAndSkills: v)),
+            onChanged: (v) => _change(_keep.copyWith(uiAndSkills: v)),
           ),
           _KeepOption(
             label: l10n.phoneEngineKeepPluginsSettings,
             value: _keep.pluginsAndSettings,
-            onChanged: (v) => setState(() => _keep = _keep.copyWith(pluginsAndSettings: v)),
+            onChanged: (v) => _change(_keep.copyWith(pluginsAndSettings: v)),
           ),
         ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: colors.danger, foregroundColor: colors.onDanger),
-          onPressed: () => Navigator.pop(context, _keep),
-          child: Text(l10n.phoneEngineDeleteReset),
-        ),
-      ],
     );
   }
 }

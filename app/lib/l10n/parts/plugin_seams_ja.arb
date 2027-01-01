@@ -6,6 +6,6 @@
   "seamsSettingsPage": "プラグイン設定ページ",
   "seamsDetailPage": "プラグイン詳細拡張",
   "seamsChatPages": "会話にウェブプラグインを表示",
-  "seamsChatPagesNote": "オフにすると、チャットと会話の詳細でウェブ項目を非表示にします。他のページでは引き続き利用できます。",
+  "seamsChatPagesNote": "オフにすると、チャットにプラグインのページを表示しません",
   "seamsOpenPluginPages": "プラグインページを見る"
 }

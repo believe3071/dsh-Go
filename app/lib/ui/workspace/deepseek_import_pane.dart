@@ -34,6 +34,7 @@ import '../common/expand_reveal.dart';
 import '../common/list_page_row.dart';
 import '../common/sheet_title_bar.dart';
 import '../common/sliding_number.dart';
+import '../common/smooth_size.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 
@@ -208,7 +209,7 @@ class _DeepSeekImportPaneState extends ConsumerState<DeepSeekImportPane> {
             children: [
               SheetTitleBar(l10n.dsImportTitle),
               // The sheet's height glides between the three views while they cross-fade.
-              AnimatedSize(
+              SmoothSize(
                 duration: AppMotion.of(context, AppMotion.emphasized),
                 curve: AppMotion.glide,
                 alignment: Alignment.topCenter,

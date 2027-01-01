@@ -13,7 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/draft_store.dart' show chatDraftOwnerProvider;
 import '../../state/providers_state.dart';
-import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/capsule_chip.dart';
 import '../common/discard_guard.dart';
@@ -21,6 +20,7 @@ import '../common/expand_reveal.dart';
 import '../common/field_paste.dart';
 import '../common/sheet_title_bar.dart';
 import '../common/smooth_size.dart';
+import '../engine_settings/field_sheets.dart' show FieldSheetFrame, SheetActions, SheetHelper, showFieldSheet;
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -380,10 +380,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
   }
 
   Future<void> _addByHand() async {
-    final id = await showAppDialog<String>(
-      context: context,
-      builder: (_) => _ManualModelDialog(taken: {for (final m in _models) m.id}),
-    );
+    final id = await showFieldSheet<String>(context, (_) => _ManualModelSheet(taken: {for (final m in _models) m.id}));
     if (id == null || !mounted) return;
     setState(() {
       _models = [..._models, _withModelDefaults(ProviderModelSpec(id: id))];
@@ -941,16 +938,16 @@ class _ModelRow extends StatelessWidget {
   }
 }
 
-class _ManualModelDialog extends StatefulWidget {
-  const _ManualModelDialog({required this.taken});
+class _ManualModelSheet extends StatefulWidget {
+  const _ManualModelSheet({required this.taken});
 
   final Set<String> taken;
 
   @override
-  State<_ManualModelDialog> createState() => _ManualModelDialogState();
+  State<_ManualModelSheet> createState() => _ManualModelSheetState();
 }
 
-class _ManualModelDialogState extends State<_ManualModelDialog> {
+class _ManualModelSheetState extends State<_ManualModelSheet> {
   final _controller = TextEditingController();
   String? _error;
 
@@ -972,23 +969,29 @@ class _ManualModelDialogState extends State<_ManualModelDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.engineProviderManualModel),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        autocorrect: false,
-        enableSuggestions: false,
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(hintText: l10n.engineProviderModelId, errorText: _error),
+    return DiscardGuard(
+      listenable: _controller,
+      isDirty: () => _controller.text.trim().isNotEmpty,
+      child: FieldSheetFrame(
+        title: l10n.engineProviderManualModel,
+        actions: SheetActions(
+          primary: FilledButton(onPressed: _submit, child: Text(l10n.commonAdd)),
+        ),
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(hintText: l10n.engineProviderModelId),
+          ),
+          SheetHelper(error: _error),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
-        FilledButton(onPressed: _submit, child: Text(l10n.commonAdd)),
-      ],
     );
   }
 }

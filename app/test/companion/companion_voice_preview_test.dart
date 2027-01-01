@@ -133,7 +133,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('voice-source-custom')));
     await tester.pumpAndSettle();
     expect(find.textContaining('HTTP 429'), findsOneWidget);
-    expect(find.textContaining('并发限制'), findsOneWidget);
+    expect(find.textContaining('请求太多了'), findsOneWidget);
     await tester.tap(find.text('试听'));
     await tester.pump();
     speaker.requests.last.complete();

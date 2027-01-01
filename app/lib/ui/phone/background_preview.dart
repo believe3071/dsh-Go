@@ -8,8 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../performance/performance_state.dart';
 import '../../state/phone_state.dart';
-import '../common/app_dialog.dart';
+import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
+import '../theme/theme.dart';
 
 /// Task-specific, opt-in previews shared by phone control and the channel settings.
 class PhoneBackgroundPreviewRows extends ConsumerStatefulWidget {
@@ -52,8 +53,9 @@ class _PhoneBackgroundPreviewRowsState extends ConsumerState<PhoneBackgroundPrev
     if (legacy && (!current.task.active || current.task.id != taskId)) return;
     _previewOpen = true;
     try {
-      await showAppDialog<void>(
-        context: context,
+      await showAppSheet<void>(
+        context,
+        isScrollControlled: true,
         builder: (_) => Consumer(
           builder: (_, ref, _) => PhoneBackgroundPreviewDialog(
             channel: ref.read(phoneChannelProvider),
@@ -273,32 +275,46 @@ class _PhoneBackgroundPreviewDialogState extends ConsumerState<PhoneBackgroundPr
   Widget build(BuildContext context) {
     if (_image != null) ref.watch(taskScreenProvider);
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.phonePreviewTitle),
-      content: SizedBox(
-        width: 320,
-        height: MediaQuery.sizeOf(context).height * 0.5,
-        child: _image != null
-            ? InteractiveViewer(
-                minScale: 1,
-                child: IgnorePointer(
-                  child: RawImage(image: _image, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-                ),
-              )
-            : Center(
-                child: Text(switch (widget.enabled ? _state : 'off') {
-                  'off' => l10n.phonePreviewOff,
-                  'inUse' => l10n.phonePreviewInUse,
-                  'protected' => l10n.phonePreviewProtected,
-                  'unavailable' => l10n.phonePreviewUnavailable,
-                  'blackFrame' => l10n.phonePreviewBlackFrame,
-                  'frameTooLarge' => l10n.phonePreviewFrameTooLarge,
-                  'captureFailed' => l10n.phonePreviewCaptureFailed,
-                  _ => l10n.phonePreviewWaiting,
-                }, textAlign: TextAlign.center),
-              ),
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetHeader(l10n.phonePreviewTitle),
+          SizedBox(
+            height: MediaQuery.sizeOf(context).height * 0.55,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(kSheetGutter, 0, kSheetGutter, 20),
+              child: _image != null
+                  ? InteractiveViewer(
+                      minScale: 1,
+                      child: IgnorePointer(
+                        child: RawImage(image: _image, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+                      ),
+                    )
+                  : Center(
+                      child: Text(
+                        switch (widget.enabled ? _state : 'off') {
+                          'off' => l10n.phonePreviewOff,
+                          'inUse' => l10n.phonePreviewInUse,
+                          'protected' => l10n.phonePreviewProtected,
+                          'unavailable' => l10n.phonePreviewUnavailable,
+                          'blackFrame' => l10n.phonePreviewBlackFrame,
+                          'frameTooLarge' => l10n.phonePreviewFrameTooLarge,
+                          'captureFailed' => l10n.phonePreviewCaptureFailed,
+                          _ => l10n.phonePreviewWaiting,
+                        },
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: DshColors.of(context).textTertiary,
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+        ],
       ),
-      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonClose))],
     );
   }
 }

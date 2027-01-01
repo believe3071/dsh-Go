@@ -150,7 +150,7 @@ Future<void> cleanupTavernPrompts(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final ok = await confirmTavernDelete(
     context,
-    title: l10n.tavernPromptCleanup,
+    title: l10n.tavernPromptCleanupTitle,
     message: l10n.tavernPromptCleanupConfirm,
     action: l10n.commonClear,
   );

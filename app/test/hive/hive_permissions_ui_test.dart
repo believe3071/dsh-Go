@@ -166,7 +166,7 @@ void main() {
     await tester.ensureVisible(codexBadge);
     await tester.tap(codexBadge);
     await pumpFrames(tester);
-    expect(find.textContaining('手机无沙箱'), findsNothing);
+    expect(find.textContaining('手机上没有沙箱'), findsNothing);
     await tester.tap(find.text('完全访问'));
     await pumpFrames(tester);
     expect(find.byKey(const ValueKey('risk-confirm')), findsOneWidget);
@@ -288,7 +288,7 @@ void main() {
     await tester.tap(find.text('open-phone'));
     await pumpFrames(tester);
     expect(find.text('只读'), findsNothing);
-    expect(find.textContaining('手机无沙箱'), findsOneWidget);
+    expect(find.textContaining('手机上没有沙箱'), findsOneWidget);
     expect(find.text('完全访问'), findsOneWidget);
   });
 

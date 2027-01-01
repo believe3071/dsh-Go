@@ -207,7 +207,7 @@ void main() {
           reason: title,
         );
       }
-      expect(find.text('语音模型（约 241 MB）会在引擎就绪后开始下载，进度在「设置 › 通用 › 语音输入」里查看'), findsOneWidget);
+      expect(find.text('引擎就绪后开始下载语音模型（约 241 MB），进度在「设置 › 通用 › 语音输入」'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('access-summary-done')));
       await _frames(tester);

@@ -57,7 +57,7 @@ class _GatewaySheetState extends ConsumerState<_GatewaySheet> {
     final l = context.l10n;
     final review = _review;
     final bad = ref.watch(skydiveStateProvider.select((s) => s.gatewayUnreadable));
-    return SafeArea(
+    final sheet = SafeArea(
       top: false,
       child: SingleChildScrollView(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom + 16),
@@ -150,6 +150,14 @@ class _GatewaySheetState extends ConsumerState<_GatewaySheet> {
           ],
         ),
       ),
+    );
+    return DiscardGuard(
+      listenable: Listenable.merge([_address, _key, _model]),
+      isDirty: () =>
+          _address.text != (_saved?.endpoint.toString() ?? '') ||
+          _model.text != (_saved?.model ?? '') ||
+          _key.text.isNotEmpty,
+      child: sheet,
     );
   }
 }

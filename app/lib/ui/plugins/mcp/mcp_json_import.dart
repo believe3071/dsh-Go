@@ -4,7 +4,12 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n.dart';
-import '../../common/app_dialog.dart';
+import '../../common/discard_guard.dart';
+import '../../common/expand_reveal.dart';
+import '../../engine_settings/field_row.dart' show EngineFieldRow;
+import '../../engine_settings/field_sheets.dart'
+    show FieldSheetFrame, SheetActions, SheetCard, SheetHelper, showFieldSheet;
+import '../../theme/theme.dart';
 
 typedef _Choice = ({String name, McpServerDraft? draft, bool disabled});
 
@@ -67,79 +72,108 @@ List<McpDraftRow> _values(Object? raw) {
   return [for (final e in raw.entries) McpDraftRow(key: e.key, value: e.value as String, secret: e.value != '')];
 }
 
-Future<McpServerDraft?> showMcpJsonImport(BuildContext context) {
-  final l10n = context.l10n;
-  var text = '';
-  var invalid = false;
-  var choices = const <_Choice>[];
-  return showAppDialog<McpServerDraft>(
-    context: context,
-    builder: (dialog) => StatefulBuilder(
-      builder: (context, setState) {
-        void parse() {
-          try {
-            final drafts = _parseMcpJson(text);
-            if (drafts.length == 1 && drafts.single.draft != null) {
-              Navigator.pop(dialog, drafts.single.draft);
-              return;
-            }
-            FocusScope.of(context).unfocus();
-            setState(() => choices = drafts);
-          } on FormatException {
-            setState(() => invalid = true);
-          }
-        }
+/// Reads a pasted configuration; a list of several servers asks which one.
+Future<McpServerDraft?> showMcpJsonImport(BuildContext context) =>
+    showFieldSheet<McpServerDraft>(context, (_) => const _McpJsonSheet());
 
-        return AlertDialog(
-          scrollable: true,
-          title: Text(l10n.mcpJsonImport),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.mcpJsonHint),
-              const SizedBox(height: 12),
-              TextField(
-                key: const ValueKey('mcp-json'),
-                autocorrect: false,
-                enableSuggestions: false,
-                enableIMEPersonalizedLearning: false,
-                minLines: 3,
-                maxLines: 6,
-                decoration: InputDecoration(
-                  hintText: '{"mcpServers": {"docs": {"url": "https://example.com/mcp"}}}',
-                  errorText: invalid ? l10n.mcpJsonInvalid : null,
-                  errorMaxLines: 4,
-                ),
-                onChanged: (value) {
-                  text = value;
-                  if (invalid || choices.isNotEmpty) {
-                    setState(() {
-                      invalid = false;
-                      choices = const [];
-                    });
-                  }
-                },
-              ),
-              for (final choice in choices)
-                ListTile(
-                  enabled: choice.draft != null,
-                  title: Text(choice.name),
-                  subtitle: Text(switch (choice.draft?.transport) {
-                    McpTransport.stdio => l10n.mcpTransportStdio,
-                    McpTransport.streamableHttp => l10n.mcpTransportHttp,
-                    null => choice.disabled ? l10n.mcpImportDisabled : l10n.mcpJsonInvalid,
-                  }),
-                  onTap: choice.draft == null ? null : () => Navigator.pop(dialog, choice.draft),
-                ),
-            ],
+class _McpJsonSheet extends StatefulWidget {
+  const _McpJsonSheet();
+
+  @override
+  State<_McpJsonSheet> createState() => _McpJsonSheetState();
+}
+
+class _McpJsonSheetState extends State<_McpJsonSheet> {
+  final _text = TextEditingController();
+  var _invalid = false;
+  var _choices = const <_Choice>[];
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _parse() {
+    try {
+      final drafts = _parseMcpJson(_text.text);
+      if (drafts.length == 1 && drafts.single.draft != null) {
+        Navigator.pop(context, drafts.single.draft);
+        return;
+      }
+      FocusScope.of(context).unfocus();
+      setState(() => _choices = drafts);
+    } on FormatException {
+      setState(() => _invalid = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return DiscardGuard(
+      listenable: _text,
+      isDirty: () => _text.text.trim().isNotEmpty,
+      child: FieldSheetFrame(
+        title: l10n.mcpJsonImport,
+        actions: _choices.isEmpty
+            ? SheetActions(
+                primary: FilledButton(onPressed: _parse, child: Text(l10n.commonContinue)),
+              )
+            : null,
+        children: [
+          TextField(
+            key: const ValueKey('mcp-json'),
+            controller: _text,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            minLines: 4,
+            maxLines: 8,
+            style: AppType.mono(size: 13, color: Theme.of(context).colorScheme.onSurface),
+            decoration: const InputDecoration(
+              hintText: '{"mcpServers": {"docs": {"url": "https://example.com/mcp"}}}',
+              hintMaxLines: 3,
+            ),
+            onChanged: (_) {
+              if (_invalid || _choices.isNotEmpty) {
+                setState(() {
+                  _invalid = false;
+                  _choices = const [];
+                });
+              }
+            },
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
-            if (choices.isEmpty) FilledButton(onPressed: parse, child: Text(l10n.commonContinue)),
-          ],
-        );
-      },
-    ),
-  );
+          SheetHelper(helper: l10n.mcpJsonHint, error: _invalid ? l10n.mcpJsonInvalid : null),
+          ExpandReveal(
+            open: _choices.isNotEmpty,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 16),
+              child: SheetCard(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
+                      for (final choice in _choices)
+                        EngineFieldRow(
+                          enabled: choice.draft != null,
+                          title: choice.name,
+                          subtitle: switch (choice.draft?.transport) {
+                            McpTransport.stdio => l10n.mcpTransportStdio,
+                            McpTransport.streamableHttp => l10n.mcpTransportHttp,
+                            null => choice.disabled ? l10n.mcpImportDisabled : l10n.mcpJsonUnsupported,
+                          },
+                          onTap: choice.draft == null ? null : () => Navigator.pop(context, choice.draft),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -11,6 +11,7 @@ import '../../state/hosts_state.dart';
 import '../../state/session_modes.dart';
 import '../../state/session_search.dart' show buildSearchSnippet, foldForSearch, searchTerms;
 import '../common/empty_view.dart';
+import '../common/list_page_row.dart';
 import '../common/search_capsule.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -169,13 +170,11 @@ class _TrajectorySearchState extends ConsumerState<TrajectorySearch> {
                 TimeOfDay.fromDateTime(time),
                 alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
               );
-              return ListTile(
-                title: Text(
-                  buildSearchSnippet(text, terms, maxChars: 100),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text('$role · ${material.formatShortDate(time)} $when'),
+              return ListPageRow(
+                title: buildSearchSnippet(text, terms, maxChars: 100),
+                titleMaxLines: 3,
+                subtitle: '$role · ${material.formatShortDate(time)} $when',
+                chevron: false,
                 onTap: () => Navigator.pop(context, item),
               );
             },

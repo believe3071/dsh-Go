@@ -1,5 +1,5 @@
 {
-  "agentInventoryAcpNote": "Показаны только серверы MCP, предоставленные DSH Go. Статус подключения неизвестен. Собственные серверы MCP, навыки, субагенты и инструкции CLI не считываются.",
+  "agentInventoryAcpNote": "Только MCP-серверы от DSH Go; их состояние неизвестно",
   "agentInventoryUnread": "Не считано",
   "agentMcpSupplied": "Предоставлен",
   "agentInventoryGroup": "Расширения и инструкции",

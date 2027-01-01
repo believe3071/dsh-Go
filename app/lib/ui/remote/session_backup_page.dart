@@ -26,10 +26,16 @@ import '../../state/read_list_identity.dart';
 import '../../state/sessions_state.dart';
 import '../../state/session_backup_state.dart';
 import '../../state/workspaces_state.dart';
-import '../common/app_dialog.dart';
+import '../common/app_sheet.dart';
+import '../common/confirm_dialog.dart';
+import '../common/empty_view.dart';
+import '../common/list_page_row.dart';
+import '../common/smooth_size.dart';
+import '../features/feature_kit.dart' show QuietSpinner;
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
+import '../theme/theme.dart';
 import 'offline_chat_page.dart';
 
 class SessionBackupPage extends ConsumerStatefulWidget {
@@ -105,19 +111,6 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
       }
     }
   }
-
-  Future<bool> _confirm(String text) async =>
-      await showAppDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: Text(text),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.commonCancel)),
-            TextButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.commonConfirm)),
-          ],
-        ),
-      ) ??
-      false;
 
   Future<void> _syncOffline(
     OfflineSource source,
@@ -222,7 +215,14 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
       _message = _resultText(context.l10n, unresolved);
       return;
     }
-    if (!await _confirm(context.l10n.backupRestoreConfirm(backup.title, workspace.title))) return;
+    final l10n = context.l10n;
+    final sure = await showConfirm(
+      context,
+      title: l10n.backupRestoreTitle(backup.title),
+      body: l10n.backupRestoreBody(workspace.title),
+      action: l10n.backupRestoreAction,
+    );
+    if (!sure) return;
     if (!mounted || _stopped(session)) throw const SessionTransferCancelledException();
     final data = await store.read(backup);
     final pending = BackupRestore(
@@ -341,115 +341,180 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
     final canExport = transfer?.canExport == true;
     final sessionId = canExport && _sessionId == '*' ? '*' : selectedChat?.sessionId;
     final pending = store?.restores.where((e) => e.pending).toList() ?? const <BackupRestore>[];
+    final connected = session != null || source != null;
+    final canRestore = transfer?.canImport == true && workspace != null;
+    Future<void> pickWorkspace() async {
+      final picked = await _pick(
+        title: l10n.shellPanelWorkspace,
+        options: [for (final w in workspaces) (w.workspaceId, w.title)],
+        selected: workspace?.workspaceId,
+      );
+      if (picked == null || !mounted || _busy) return;
+      setState(() {
+        if (picked != _workspaceId) _sessionId = '*';
+        _workspaceId = picked;
+      });
+    }
+
+    Future<void> pickChat() async {
+      final picked = await _pick(
+        title: l10n.shellSelectChats,
+        options: [
+          if (canExport) ('*', l10n.backupWorkspace),
+          for (final s in sessions) (s.sessionId, s.title ?? s.sessionId),
+        ],
+        selected: sessionId,
+      );
+      if (picked == null || !mounted || _busy) return;
+      setState(() => _sessionId = picked);
+    }
+
     return PopScope(
       canPop: !_busy,
       child: AppPage.list(
         title: l10n.backupTitle,
         subtitle: Text(l10n.backupHint),
         children: [
-          if (storeAsync.isLoading) const LinearProgressIndicator(),
           if (storeAsync.hasError)
-            ListTile(
-              title: Text(l10n.backupStorageFailed),
-              trailing: TextButton(
-                onPressed: () => ref.invalidate(sessionBackupStoreProvider),
-                child: Text(l10n.commonRetry),
-              ),
+            SettingsSection(
+              children: [
+                SettingsTile(
+                  icon: AppIcons.error,
+                  tinted: false,
+                  title: l10n.backupStorageFailed,
+                  trailing: TextButton(
+                    onPressed: () => ref.invalidate(sessionBackupStoreProvider),
+                    child: Text(l10n.commonRetry),
+                  ),
+                ),
+              ],
             ),
-          SettingsSection(
-            title: hostName,
-            children: [
-              if (session == null && source == null) ListTile(title: Text(l10n.backupConnectHost)),
-              if (workspaces.isEmpty && (session != null || source != null)) ListTile(title: Text(l10n.backupNoWorkspace)),
-              if (workspaces.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: DropdownButton<String>(
-                    isExpanded: true,
-                    value: workspace?.workspaceId,
-                    hint: Text(l10n.shellPanelWorkspace),
-                    items: [
-                      for (final w in workspaces)
-                        DropdownMenuItem(
-                          value: w.workspaceId,
-                          child: Text(w.title, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: _busy
+          if (!connected)
+            EmptyView(
+              icon: AppIcons.remoteHosts,
+              title: l10n.backupConnectHost,
+              padding: const EdgeInsets.fromLTRB(32, 24, 32, 40),
+            )
+          else if (registry.status == WorkspacesStatus.loading)
+            const QuietSpinner()
+          else if (workspaces.isEmpty)
+            EmptyView(
+              icon: AppIcons.workspace,
+              title: l10n.backupNoWorkspace,
+              padding: const EdgeInsets.fromLTRB(32, 24, 32, 40),
+            )
+          else
+            SettingsSection(
+              title: hostName,
+              footer: session != null && !canExport ? Text(l10n.backupExportUnsupported) : null,
+              children: [
+                _PickTile(
+                  key: const ValueKey('backup-workspace'),
+                  icon: AppIcons.workspace,
+                  title: l10n.shellPanelWorkspace,
+                  value: workspace?.title,
+                  onTap: _busy ? null : () => unawaited(pickWorkspace()),
+                ),
+                if ((canExport || source != null) && workspace != null) ...[
+                  _PickTile(
+                    key: const ValueKey('backup-chat'),
+                    icon: AppIcons.conversations,
+                    title: l10n.remoteChat,
+                    value: sessionId == '*' ? l10n.backupWorkspace : selectedChat?.title ?? selectedChat?.sessionId,
+                    onTap: _busy ? null : () => unawaited(pickChat()),
+                  ),
+                  if (canExport)
+                    SettingsSwitchTile(
+                      icon: AppIcons.history,
+                      tinted: false,
+                      title: l10n.backupOnlyNew,
+                      value: _onlyNew,
+                      onChanged: _busy ? null : (v) => setState(() => _onlyNew = v),
+                    ),
+                ],
+              ],
+            ),
+          if ((canExport || source != null) && workspace != null)
+            SettingsSection(
+              children: [
+                if (canExport)
+                  _ActionTile(
+                    icon: AppIcons.save,
+                    title: l10n.backupToPhone,
+                    onTap: _busy || store == null || sessionId == null
                         ? null
-                        : (value) => setState(() {
-                            if (value != _workspaceId) _sessionId = '*';
-                            _workspaceId = value;
-                          }),
+                        : () => unawaited(_backup(session!, workspace, summaries, sessionId, store)),
                   ),
-                ),
-              if ((canExport || source != null) && workspace != null) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: DropdownButton<String>(
-                    isExpanded: true,
-                    value: sessionId,
-                    hint: Text(l10n.shellSelectChats),
-                    items: [
-                      if (canExport) DropdownMenuItem(value: '*', child: Text(l10n.backupWorkspace)),
-                      for (final s in sessions)
-                        DropdownMenuItem(
-                          value: s.sessionId,
-                          child: Text(s.title ?? s.sessionId, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: _busy ? null : (value) => setState(() => _sessionId = value ?? '*'),
-                  ),
-                ),
                 if (source != null)
-                  SettingsTile(
+                  _ActionTile(
                     icon: AppIcons.offline,
                     title: l10n.backupOfflineSave,
                     subtitle: l10n.backupOfflineHint,
                     onTap: _busy || store == null || selectedChat == null
                         ? null
-                        : () => unawaited(_syncOffline(
-                            source,
-                            store,
-                            hostName: hostName,
-                            workspaceId: workspace.workspaceId,
-                            sessionId: selectedChat.sessionId,
-                            title: selectedChat.title ?? selectedChat.sessionId,
-                          )),
+                        : () => unawaited(
+                            _syncOffline(
+                              source,
+                              store,
+                              hostName: hostName,
+                              workspaceId: workspace.workspaceId,
+                              sessionId: selectedChat.sessionId,
+                              title: selectedChat.title ?? selectedChat.sessionId,
+                            ),
+                          ),
                   ),
               ],
-              if (canExport && workspace != null) ...[
-                SettingsSwitchTile(
-                  title: l10n.backupOnlyNew,
-                  value: _onlyNew,
-                  onChanged: _busy ? null : (v) => setState(() => _onlyNew = v),
-                ),
-                SettingsTile(
-                  icon: AppIcons.save,
-                  title: l10n.backupToPhone,
-                  onTap: _busy || store == null || sessionId == null
-                      ? null
-                      : () => unawaited(_backup(session!, workspace, summaries, sessionId, store)),
-                ),
-              ],
-              if (session != null && !canExport) ListTile(title: Text(l10n.backupExportUnsupported)),
-            ],
+            ),
+          SmoothSize(
+            duration: AppMotion.of(context, AppMotion.standard),
+            curve: AppMotion.std,
+            alignment: Alignment.topCenter,
+            child: !_busy && _message == null
+                ? const SizedBox(width: double.infinity)
+                : SettingsSection(
+                    children: [
+                      _Progress(
+                        busy: _busy,
+                        message: _message,
+                        onCancel: _committing ? null : () => setState(() => _cancelled = true),
+                      ),
+                    ],
+                  ),
           ),
-          if (_busy || _message != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_busy) const LinearProgressIndicator(),
-                  if (_message != null) SelectableText(_message!),
-                  if (_busy)
-                    TextButton(
-                      onPressed: _committing ? null : () => setState(() => _cancelled = true),
-                      child: Text(l10n.commonCancel),
-                    ),
-                ],
-              ),
+          if (pending.isNotEmpty)
+            SettingsSection(
+              title: l10n.backupPending,
+              children: [
+                for (final p in pending)
+                  BackupRow(
+                    icon: AppIcons.pending,
+                    title: p.target.hostName,
+                    subtitle: p.partialSessionId == null ? l10n.backupUnknown : _resultText(l10n, p),
+                    trailing: [
+                      TextButton(
+                        onPressed: _busy || session == null ? null : () => unawaited(_check(session, p, store!)),
+                        child: Text(l10n.backupCheck),
+                      ),
+                      IconButton(
+                        tooltip: l10n.backupAcknowledge,
+                        icon: const Icon(AppIcons.done, size: 20),
+                        onPressed: _busy
+                            ? null
+                            : () => unawaited(
+                                _run(() async {
+                                  final sure = await showConfirm(
+                                    context,
+                                    title: l10n.backupAcknowledgeTitle,
+                                    body: l10n.backupAcknowledgeBody,
+                                    action: l10n.commonClear,
+                                  );
+                                  if (sure) await store!.forgetRestore(p);
+                                }),
+                              ),
+                      ),
+                    ],
+                  ),
+              ],
             ),
           if (store != null && store.offlineChats.isNotEmpty)
             SettingsSection(
@@ -462,105 +527,213 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                     busy: _busy,
                     onUpdate: source == null || source.owner != chat.owner
                         ? null
-                        : () => unawaited(_syncOffline(
-                            source,
-                            store,
-                            hostName: hostName,
-                            workspaceId: chat.workspaceId,
-                            sessionId: chat.sessionId,
-                            title: chat.title,
-                          )),
+                        : () => unawaited(
+                            _syncOffline(
+                              source,
+                              store,
+                              hostName: hostName,
+                              workspaceId: chat.workspaceId,
+                              sessionId: chat.sessionId,
+                              title: chat.title,
+                            ),
+                          ),
                     onDelete: () async {
-                      if (await _confirm(l10n.backupOfflineDelete) && mounted) {
-                        await _run(() => store.deleteOffline(chat));
-                      }
+                      final sure = await showConfirm(
+                        context,
+                        title: l10n.backupOfflineDelete,
+                        body: l10n.backupOfflineDeleteBody,
+                        action: l10n.commonDelete,
+                        danger: true,
+                      );
+                      if (sure && mounted) await _run(() => store.deleteOffline(chat));
                     },
                   ),
               ],
             ),
-          if (pending.isNotEmpty)
+          if (store == null)
+            if (storeAsync.isLoading) const QuietSpinner() else const SizedBox.shrink()
+          else if (store.backups.isEmpty)
+            EmptyView(
+              icon: AppIcons.save,
+              title: l10n.backupEmptyTitle,
+              message: l10n.backupEmpty,
+              padding: const EdgeInsets.fromLTRB(32, 16, 32, 32),
+            )
+          else
             SettingsSection(
-              title: l10n.backupPending,
+              title: l10n.backupOnPhone,
+              footer: session != null && transfer?.canImport != true ? Text(l10n.backupImportUnsupported) : null,
               children: [
-                for (final p in pending)
-                  ListTile(
-                    title: Text(p.target.hostName),
-                    subtitle: p.partialSessionId == null
-                        ? Text(l10n.backupUnknown)
-                        : SelectableText(_resultText(l10n, p)),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        TextButton(
-                          onPressed: _busy || session == null ? null : () => unawaited(_check(session, p, store!)),
-                          child: Text(l10n.backupCheck),
-                        ),
-                        IconButton(
-                          tooltip: l10n.backupAcknowledge,
-                          icon: const Icon(AppIcons.done),
-                          onPressed: _busy
-                              ? null
-                              : () => unawaited(
-                                  _run(() async {
-                                    if (await _confirm(l10n.backupAcknowledgeConfirm)) await store!.forgetRestore(p);
-                                  }),
-                                ),
-                        ),
-                      ],
-                    ),
+                for (final b in store.backups)
+                  BackupRow(
+                    icon: AppIcons.chat,
+                    title: b.title,
+                    subtitle: [
+                      '${b.source.hostName} · ${MaterialLocalizations.of(context).formatShortDate(b.createdAt.toLocal())}',
+                      for (final r in store.restores.where((r) => r.backupId == b.id).take(1))
+                        if (!r.pending) _resultText(l10n, r),
+                    ].join('\n'),
+                    onTap: _busy || !canRestore ? null : () => unawaited(_restore(session!, workspace, b, store)),
+                    trailing: [
+                      PopupMenuButton<String>(
+                        enabled: !_busy,
+                        tooltip: l10n.commonMore,
+                        icon: const Icon(AppIcons.more, size: 20),
+                        onSelected: (value) {
+                          if (value == 'restore' && session != null && workspace != null) {
+                            unawaited(_restore(session, workspace, b, store));
+                          }
+                          if (value == 'delete') {
+                            unawaited(
+                              _run(() async {
+                                final sure = await showConfirm(
+                                  context,
+                                  title: l10n.backupDeleteTitle,
+                                  body: l10n.backupDeleteBody,
+                                  action: l10n.commonDelete,
+                                  danger: true,
+                                );
+                                if (!sure) return;
+                                Feel.thud();
+                                await store.delete(b);
+                              }),
+                            );
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'restore', enabled: canRestore, child: Text(l10n.backupRestore)),
+                          PopupMenuItem(value: 'delete', child: Text(l10n.commonDelete)),
+                        ],
+                      ),
+                    ],
                   ),
               ],
             ),
-          SettingsSection(
-            title: l10n.backupOnPhone,
-            children: [
-              if (store != null && store.backups.isEmpty) ListTile(title: Text(l10n.backupEmpty)),
-              if (store != null)
-                for (final b in store.backups)
-                  ListTile(
-                    title: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    subtitle: SelectableText(
-                      [
-                        '${b.source.hostName} · ${MaterialLocalizations.of(context).formatShortDate(b.createdAt.toLocal())}',
-                        for (final r in store.restores.where((r) => r.backupId == b.id).take(1))
-                          if (!r.pending) _resultText(l10n, r),
-                      ].join('\n'),
-                    ),
-                    trailing: PopupMenuButton<String>(
-                      enabled: !_busy,
-                      onSelected: (value) {
-                        if (value == 'restore' && session != null && workspace != null) {
-                          unawaited(_restore(session, workspace, b, store));
-                        }
-                        if (value == 'delete') {
-                          unawaited(
-                            _run(() async {
-                              if (!await _confirm(l10n.backupDeleteConfirm)) return;
-                              Feel.thud();
-                              await store.delete(b);
-                            }),
-                          );
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'restore',
-                          enabled: transfer?.canImport == true && workspace != null,
-                          child: Text(l10n.backupRestore),
-                        ),
-                        const PopupMenuDivider(),
-                        PopupMenuItem(value: 'delete', child: Text(l10n.commonDelete)),
-                      ],
-                    ),
-                    onTap: _busy || transfer?.canImport != true || workspace == null
-                        ? null
-                        : () => unawaited(_restore(session!, workspace, b, store)),
-                  ),
-            ],
-          ),
-          if (store != null && store.backups.isNotEmpty && session != null && transfer?.canImport != true)
-            Padding(padding: const EdgeInsets.all(16), child: Text(l10n.backupImportUnsupported)),
         ],
+      ),
+    );
+  }
+
+  /// One of [options] (id, label) from a sheet; null when it was closed.
+  Future<String?> _pick({required String title, required List<(String, String)> options, required String? selected}) =>
+      showAppSheet<String>(
+        context,
+        isScrollControlled: true,
+        builder: (sheet) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.7),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SheetHeader(title),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(kSheetGutter, 0, kSheetGutter, 16),
+                    child: GlassSurface(
+                      tier: GlassTier.card,
+                      borderRadius: AppShape.radiusLg,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        clipBehavior: Clip.antiAlias,
+                        shape: const RoundedSuperellipseBorder(borderRadius: AppShape.radiusLg),
+                        // A workspace can hold hundreds of chats: built as they scroll in.
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          itemCount: options.length,
+                          itemBuilder: (context, i) => Semantics(
+                            selected: options[i].$1 == selected,
+                            inMutuallyExclusiveGroup: true,
+                            child: ListPageRow(
+                              title: options[i].$2,
+                              trailing: options[i].$1 == selected
+                                  ? Icon(AppIcons.selected, size: 20, color: Theme.of(context).colorScheme.primary)
+                                  : const SizedBox.square(dimension: 20),
+                              onTap: () => Navigator.pop(sheet, options[i].$1),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// What to back up: the title, and the choice at the right.
+class _PickTile extends StatelessWidget {
+  const _PickTile({super.key, required this.icon, required this.title, required this.value, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String? value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListPageRow(icon: icon, title: title, value: value ?? context.l10n.commonNotSet, chevron: true, onTap: onTap);
+}
+
+/// Something to do with the choice above; faint until there is one.
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({required this.icon, required this.title, this.subtitle, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: onTap == null ? 0.45 : 1,
+    duration: AppMotion.of(context, AppMotion.quick),
+    child: SettingsTile(icon: icon, tinted: false, title: title, subtitle: subtitle, chevron: false, onTap: onTap),
+  );
+}
+
+/// How the copy is going, with the way to stop it; then how it ended.
+class _Progress extends StatelessWidget {
+  const _Progress({required this.busy, required this.message, required this.onCancel});
+
+  final bool busy;
+  final String? message;
+  final VoidCallback? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n, colors = DshColors.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: SettingsMetrics.rowHeight),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(SettingsMetrics.inset, 10, busy ? 4 : SettingsMetrics.inset, 10),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: SettingsMetrics.icon,
+              child: Center(
+                child: busy
+                    ? SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: colors.textTertiary),
+                      )
+                    : Icon(AppIcons.info, size: SettingsMetrics.lineGlyph, color: colors.textTertiary),
+              ),
+            ),
+            const SizedBox(width: SettingsMetrics.iconGap),
+            Expanded(
+              child: message == null
+                  ? Text(l10n.commonInProgress, style: settingsTitleStyle(context))
+                  : SelectableText(message!, style: Theme.of(context).textTheme.bodyMedium),
+            ),
+            if (busy) TextButton(onPressed: onCancel, child: Text(l10n.commonCancel)),
+          ],
+        ),
       ),
     );
   }

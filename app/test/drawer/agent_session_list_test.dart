@@ -9,6 +9,7 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
 import 'package:dsh_app/ui/features/feature_format.dart' show formatWhen;
 import 'package:dsh_app/ui/chat/agent/agent_history_sheet.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/shell/drawer/agent_session_list.dart';
 import 'package:dsh_app/ui/shell/drawer/session_tile.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -403,7 +404,7 @@ void main() {
       expect(find.text(appL10n.shellCodexArchiveConfirm), findsOneWidget);
       await tester.tap(find.text(appL10n.commonCancel));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ConfirmDialog), findsNothing);
       expect(carrier.archives, isEmpty);
     });
 
@@ -467,7 +468,9 @@ void main() {
       unawaited(
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) => Scaffold(body: AgentHistorySheet(label: 'Agent', onPick: (value) => selected = value)),
+            builder: (_) => Scaffold(
+              body: AgentHistorySheet(label: 'Agent', onPick: (value) => selected = value),
+            ),
           ),
         ),
       );
@@ -492,7 +495,7 @@ void main() {
       await tester.longPress(find.text('Mounted'));
       await tester.pumpAndSettle();
       expect(find.text(appL10n.commonRename), findsNothing);
-      await tester.tap(find.text(appL10n.commonCancel));
+      await tester.tapAt(const Offset(200, 20));
       await tester.pumpAndSettle();
 
       Future<void> edit() async {
@@ -526,7 +529,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(appL10n.shellArchive), findsNothing);
         expect(find.text(appL10n.commonRename), findsNothing);
-        await tester.tap(find.text(appL10n.commonCancel));
+        await tester.tapAt(const Offset(200, 20));
         await tester.pumpAndSettle();
       }
       carrier.reject = true;
@@ -615,7 +618,7 @@ void main() {
         await tester.longPress(find.text(title));
         await tester.pumpAndSettle();
         expect(find.text(appL10n.shellDeletePermanently), findsNothing);
-        await tester.tap(find.text(appL10n.commonCancel));
+        await tester.tapAt(const Offset(200, 20));
         await tester.pumpAndSettle();
       }
       Future<void> confirm() async {
@@ -626,12 +629,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(appL10n.shellAgentDeleteConfirm), findsOneWidget);
       }
+
       await confirm();
       await tester.tap(find.text(appL10n.commonCancel));
       await tester.pumpAndSettle();
       expect(carrier.archives, isEmpty);
       await confirm();
-      await tester.tap(find.text(appL10n.shellDeletePermanently));
+      await tester.tap(find.text(appL10n.commonDelete));
       await tester.pumpAndSettle();
       final action = carrier.archives.single;
       expect(action['op'], 'session-delete');
@@ -667,7 +671,7 @@ void main() {
       await tester.pumpAndSettle();
       app.read(activeHostProvider.notifier).select(const HostRef.computer('replacement'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(appL10n.shellDeletePermanently));
+      await tester.tap(find.text(appL10n.commonDelete));
       await tester.pumpAndSettle();
       expect(carrier.archives, isEmpty);
     });
@@ -715,7 +719,7 @@ void main() {
           find.text(title == 'Current' ? appL10n.shellAgentCurrentHint : appL10n.shellAgentInUseHint),
           findsOneWidget,
         );
-        await tester.tap(find.text(appL10n.commonCancel));
+        await tester.tapAt(const Offset(200, 20));
         await tester.pumpAndSettle();
       }
     });
@@ -746,7 +750,7 @@ void main() {
       expect(find.byType(ListTile), findsWidgets);
       expect(find.text(session.id), findsOneWidget);
       expect(copied, isNull);
-      await tester.tap(find.text('复制会话 ID'));
+      await tester.tap(find.text('复制对话 ID'));
       await tester.pumpAndSettle();
       expect(copied, session.id);
     });
@@ -845,9 +849,11 @@ void main() {
     });
 
     test('unrelated CLI probes do not rebuild history but live transitions do', () async {
-      final client = DshClient.withCarrier(_SessionsCarrier([
-        for (var i = 0; i < 300; i++) {'id': 's$i', 'title': 'Chat $i', 'cwd': '/work'},
-      ]));
+      final client = DshClient.withCarrier(
+        _SessionsCarrier([
+          for (var i = 0; i < 300; i++) {'id': 's$i', 'title': 'Chat $i', 'cwd': '/work'},
+        ]),
+      );
       addTearDown(client.close);
       const host = HostRef.computer('probes');
       final conn = HostConnection(client: client, isLocal: false, kind: host.kind, hostId: host.id);
@@ -858,17 +864,28 @@ void main() {
           activeHostProvider.overrideWith(() => _FixedHost(host)),
           agentBackendsConnectionProvider.overrideWithValue(conn),
           activeAgentBackendProvider.overrideWithValue('codex'),
-          agentBackendsProvider.overrideWith((ref) => AgentBackendsSnapshot(
-            backends: [AgentBackendInfo.fromJson({'id': 'other-$pass', 'label': 'Other'})],
-            live: [
-              AgentLiveSession(key: 'codex/s1', backendId: 'codex', sessionId: 's1', cwd: '/work', status: status),
-              AgentLiveSession(key: 'other/$pass', backendId: 'other', sessionId: '$pass', cwd: '/', status: 'running'),
-            ],
-          )),
-          agentChatProvider.overrideWith(() => _FixedAgentChat(AgentChatView(
-            backendId: 'codex',
-            saved: (sessionId: 's0', cwd: '/work', title: 'Current'),
-          ))),
+          agentBackendsProvider.overrideWith(
+            (ref) => AgentBackendsSnapshot(
+              backends: [
+                AgentBackendInfo.fromJson({'id': 'other-$pass', 'label': 'Other'}),
+              ],
+              live: [
+                AgentLiveSession(key: 'codex/s1', backendId: 'codex', sessionId: 's1', cwd: '/work', status: status),
+                AgentLiveSession(
+                  key: 'other/$pass',
+                  backendId: 'other',
+                  sessionId: '$pass',
+                  cwd: '/',
+                  status: 'running',
+                ),
+              ],
+            ),
+          ),
+          agentChatProvider.overrideWith(
+            () => _FixedAgentChat(
+              AgentChatView(backendId: 'codex', saved: (sessionId: 's0', cwd: '/work', title: 'Current')),
+            ),
+          ),
         ],
       );
       addTearDown(c.dispose);

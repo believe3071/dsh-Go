@@ -6,7 +6,10 @@ import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/engine_control.dart';
 import '../common/app_dialog.dart';
-import '../theme/theme.dart';
+import '../common/app_sheet.dart';
+import '../common/confirm_dialog.dart';
+import '../phone/phone_form_sheet.dart' show PhoneTextSheet;
+import '../settings/settings_widgets.dart';
 
 /// Shared dialogs and controller calls for Android SAF directory sharing and
 /// rootfs maintenance mode (settings, banners, and startup failure cards).
@@ -28,26 +31,14 @@ abstract final class FileSharingActions {
     final l10n = context.l10n;
     final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final confirmed = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.fileSharingEnableRootTitle),
-        content: SingleChildScrollView(child: Text(l10n.fileSharingEnableRootBody)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(
-            key: const ValueKey('root-maintenance-confirm'),
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.fileSharingEnableRootConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirm(
+      context,
+      title: l10n.fileSharingEnableRootTitle,
+      body: l10n.fileSharingEnableRootBody,
+      action: l10n.fileSharingEnableRootConfirm,
+      danger: true,
     );
-    if (confirmed != true) return false;
+    if (!confirmed) return false;
     try {
       await EngineControl.setRootMaintenance(container, enabled: true);
       return true;
@@ -86,34 +77,19 @@ abstract final class FileSharingActions {
     var dshOnly = false;
     final confirmed = await showAppDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.fileSharingBackupTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.fileSharingBackupBody),
-              StatefulBuilder(
-                builder: (_, update) => CheckboxListTile(
-                  key: const ValueKey('saf-backup-dsh-only'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.fileSharingBackupDshOnly),
-                  subtitle: Text(l10n.fileSharingBackupDshOnlyHint),
-                  value: dshOnly,
-                  onChanged: (value) => update(() => dshOnly = value!),
-                ),
-              ),
-            ],
+      builder: (_) => ConfirmDialog(
+        title: l10n.fileSharingBackupAsk,
+        body: l10n.fileSharingBackupBody,
+        action: l10n.fileSharingBackupConfirm,
+        content: StatefulBuilder(
+          builder: (_, update) => SettingsSwitchTile(
+            key: const ValueKey('saf-backup-dsh-only'),
+            title: l10n.fileSharingBackupDshOnly,
+            subtitle: l10n.fileSharingBackupDshOnlyHint,
+            value: dshOnly,
+            onChanged: (value) => update(() => dshOnly = value),
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
-          FilledButton(
-            key: const ValueKey('saf-backup-confirm'),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.commonContinue),
-          ),
-        ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
@@ -144,16 +120,13 @@ abstract final class FileSharingActions {
   /// Shows clear SAF mounting steps for MT Manager / Material Files.
   static Future<void> showMountGuide(BuildContext context, {bool needsSwitchFirst = false}) {
     final l10n = context.l10n;
-    final body = needsSwitchFirst
-        ? '${l10n.fileSharingMountGuideEnableFirst}\n\n${l10n.fileSharingMountGuideBody}'
-        : l10n.fileSharingMountGuideBody;
-    return showAppDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
+    return showAppSheet<void>(
+      context,
+      isScrollControlled: true,
+      builder: (_) => PhoneTextSheet(
         key: const ValueKey('file-sharing-mount-guide'),
-        title: Text(l10n.fileSharingMountGuideTitle),
-        content: SingleChildScrollView(child: Text(body)),
-        actions: [FilledButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonClose))],
+        title: l10n.fileSharingMountGuideTitle,
+        paragraphs: [if (needsSwitchFirst) l10n.fileSharingMountGuideEnableFirst, l10n.fileSharingMountGuideBody],
       ),
     );
   }

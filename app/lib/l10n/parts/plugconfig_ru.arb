@@ -47,5 +47,5 @@
   "pluginConfigNameRalphWorkflow": "Движок сценариев",
   "pluginConfigNameRalphTools": "Инструменты Ralph",
   "pluginConfigShortcut": "Настройки плагинов",
-  "pluginConfigRelayHint": "Откроется главная страница веб-версии хоста. Выберите этот плагин в списке."
+  "pluginConfigRelayHint": "Выберите его в списке плагинов веб-версии"
 }

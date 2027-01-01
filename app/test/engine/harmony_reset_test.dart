@@ -10,6 +10,7 @@ import 'package:dsh_app/state/engine_control.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/safe_mode_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/engine/engine_status.dart';
 import 'package:dsh_app/ui/engine/reset_outcome.dart';
@@ -241,7 +242,7 @@ void main() {
       await _pump(tester, const EngineScreen(), bridge);
       await tester.tap(find.text(_zh.phoneEngineReset));
       await tester.pumpAndSettle();
-      expect(find.text(_zh.harmonyResetKept), findsOneWidget);
+      expect(find.textContaining(_zh.harmonyResetKept), findsOneWidget);
       expect(find.text(_zh.phoneEngineKeepUiSkills), findsOneWidget);
       await tester.tap(find.text(_zh.phoneEngineDeleteReset));
       await tester.pumpAndSettle();
@@ -257,7 +258,7 @@ void main() {
       await _askReset(tester);
       expect(bridge.made, ['reinstall', 'reopen']);
       expect(find.text(_zh.harmonyResetReopening), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ConfirmDialog), findsNothing);
       expect(await _savedReceipt(), 'committed');
     });
 
@@ -307,7 +308,7 @@ void main() {
       final bridge = _Bridge()..resetCode = 'reset_busy';
       await _pump(tester, const EngineScreen(), bridge);
       await _askReset(tester);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ConfirmDialog), findsNothing);
       expect(find.text(_zh.harmonyResetInstalling), findsOneWidget);
       expect(bridge.made, ['reinstall']);
     });
@@ -317,7 +318,7 @@ void main() {
       await _pump(tester, const EngineScreen(), bridge, android: true);
       await tester.tap(find.text(_zh.phoneEngineReset));
       await tester.pumpAndSettle();
-      expect(find.text(_zh.harmonyResetKept), findsNothing);
+      expect(find.textContaining(_zh.harmonyResetKept), findsNothing);
       await tester.tap(find.text(_zh.phoneEngineDeleteReset));
       await tester.pumpAndSettle();
       expect(bridge.made, ['reset']);

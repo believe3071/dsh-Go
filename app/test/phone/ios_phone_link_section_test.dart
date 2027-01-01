@@ -205,7 +205,7 @@ void main() {
       _status(paired: true, enabled: true, lastCheckCode: 'OK', capabilities: {'screenshot': true, 'touch': false}),
     );
     await show(tester);
-    expect(find.text('上次连接检查通过，未测试应用列表查询。点按、滚动和输入需 XCTest 增强'), findsOneWidget);
+    expect(find.text('上次检查正常。点按、滚动和输入需要 XCTest 增强'), findsOneWidget);
   }, variant: ios);
 
   testWidgets('an older iOS says what it needs and offers nothing else', (tester) async {
@@ -263,10 +263,10 @@ void main() {
     link.nextCode = 'ERR_PHONE_TUNNEL';
     await tapAndSettle(tester, find.text('检查'));
     expect(link.calls.last, 'checkConnection');
-    expect(find.textContaining('若刚切换 Wi-Fi 或蜂窝网络'), findsOneWidget);
+    expect(find.textContaining('换过网络就重连 VPN'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('检查'));
-    expect(find.text('上次连接检查通过，未测试应用列表查询、读屏或打开应用'), findsOneWidget);
+    expect(find.text('上次检查正常'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('准备'));
     expect(link.calls.last, 'mountDDI');
@@ -279,7 +279,7 @@ void main() {
     link.nextCode = 'ERR_PHONE_DDI_REQUIRED';
     await tapAndSettle(tester, find.text('检查'));
     expect(link.calls, ['checkConnection']);
-    expect(find.text('请先挂载开发者镜像。检查连接不会自动下载或挂载。'), findsOneWidget);
+    expect(find.text('先挂载开发者镜像，再重新检查。'), findsOneWidget);
 
     link.next = _status(
       paired: true,
@@ -289,7 +289,7 @@ void main() {
     );
     await tapAndSettle(tester, find.text('检查'));
     expect(link.calls.last, 'checkConnection');
-    expect(find.text('上次连接检查通过，未测试应用列表查询、读屏或打开应用'), findsOneWidget);
+    expect(find.text('上次检查正常'), findsOneWidget);
     expect(find.text('已挂载'), findsOneWidget);
     expect(find.text('已检测到本机开发者镜像，无需重复下载。'), findsOneWidget);
     expect(find.text('准备'), findsNothing);
@@ -300,7 +300,7 @@ void main() {
     testWidgets('tunnel failures explain only confirmed checks (pairing verified: $paired)', (tester) async {
       link = _Link(_status(paired: true, enabled: true));
       await show(tester);
-      expect(find.textContaining('将 10.7.0.1 回送到这台 iPhone'), findsOneWidget);
+      expect(find.textContaining('把 10.7.0.1 回送到本机的 VPN'), findsOneWidget);
 
       link.nextCode = 'ERR_PHONE_TUNNEL';
       link.next = _status(
@@ -310,15 +310,15 @@ void main() {
         lastCheckChecks: {'vpnReachable': true, 'pairingVerified': paired},
       );
       await tapAndSettle(tester, find.text('检查'));
-      final message = paired ? '本次检查已验证配对' : '本次检查已连到本机服务';
+      final message = paired ? '配对正常' : '连上了本机服务';
       expect(find.textContaining(message), findsOneWidget);
-      expect(find.textContaining('若刚切换 Wi-Fi 或蜂窝网络'), findsNothing);
+      expect(find.textContaining('换过网络就重连 VPN'), findsNothing);
 
       // A failure before a new native snapshot cannot inherit the old progress.
       link.nextCode = 'ERR_PHONE_TUNNEL';
       await tapAndSettle(tester, find.text('检查'));
       expect(find.textContaining(message), findsNothing);
-      expect(find.textContaining('若刚切换 Wi-Fi 或蜂窝网络'), findsOneWidget);
+      expect(find.textContaining('换过网络就重连 VPN'), findsOneWidget);
     }, variant: ios);
   }
 
@@ -373,7 +373,7 @@ void main() {
     expect(link.calls.last, 'downloadDDI');
     expect(find.text('先下载镜像缓存'), findsNothing);
     expect(find.text('挂载'), findsOneWidget);
-    expect(find.textContaining('镜像已缓存在本机'), findsOneWidget);
+    expect(find.textContaining('已下载。接通本机回环 VPN'), findsOneWidget);
 
     for (final (code, message) in [
       ('ERR_PHONE_DDI_MOUNT', '开发者镜像挂载失败。'),
@@ -407,7 +407,7 @@ void main() {
     await show(tester);
     expect(find.text('上一次连接没能确认已经关掉'), findsOneWidget);
     expect(find.textContaining('从后台划掉 App'), findsOneWidget);
-    expect(find.text('上次连接检查通过，未测试应用列表查询、读屏或打开应用'), findsNothing);
+    expect(find.text('上次检查正常'), findsNothing);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '检查')).onPressed, isNull);
     expect(tester.widget<Switch>(find.byType(Switch).first).onChanged, isNotNull, reason: 'turning it off still works');
   }, variant: ios);

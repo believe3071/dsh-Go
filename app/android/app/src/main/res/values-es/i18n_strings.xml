@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="self_update_confirm_title">¿Instalar esta actualización de DSH Go?</string>
-    <string name="self_update_confirm">Canal: %1$s (UID %2$d)\nVersión: %3$s (%4$d)\nSHA-256: %5$s\n\nPermite solo esta actualización verificada de DSH Go. La app se cerrará y las tareas en curso pueden interrumpirse. Se conservan tus datos. Siguen aplicándose las políticas de firma y seguridad del sistema; el sistema aún puede rechazar la instalación.</string>
-    <string name="self_update_allow_once">Instalar actualización</string>
-    <string name="self_update_wait_title">¿Finalizar la espera de instalación?</string>
-    <string name="self_update_wait_confirm">La solicitud anterior podría seguir ejecutándose en el instalador del sistema. Borrar este registro local no la cancela. Verifica primero que no haya ninguna instalación en curso. Borrar este registro no instala ni reintenta nada.</string>
-    <string name="self_update_wait_end">Borrar registro de espera</string>
-    <string name="phone_shell_confirm">Ejecutar un comando del sistema Android (%1$s, UID %2$s). Puede modificar ajustes del sistema o datos de apps. No aplican las exenciones de confirmación de pantalla. Permitir solo este comando:\n\n%3$s</string>
+    <string name="self_update_confirm_title">¿Instalar esta actualización?</string>
+    <string name="self_update_confirm">DSH Go se cerrará y las tareas en curso podrían interrumpirse. Tus chats y ajustes se conservan.</string>
+    <string name="self_update_confirm_detail">%3$s (%4$d) · %1$s · UID %2$d\nSHA-256 %5$s</string>
+    <string name="self_update_allow_once">Instalar</string>
+    <string name="self_update_wait_title">¿Dejar de esperar el resultado?</string>
+    <string name="self_update_wait_confirm">Comprueba que el sistema no siga instalando. Solo se borra la espera, no se cancela la instalación.</string>
+    <string name="self_update_wait_end">Dejar de esperar</string>
+    <string name="phone_shell_confirm">¿Ejecutar este comando del sistema Android (%1$s, UID %2$s)? Puede cambiar ajustes del sistema o datos de apps.\n\n%3$s</string>
     <string name="background_shizuku_missing">No se detectó ninguna interfaz Shizuku / Sui disponible</string>
     <string name="background_sui_stopped">La interfaz Sui no está disponible en este momento</string>
     <string name="background_sui_permission">Permiso de Sui no concedido</string>
@@ -61,7 +62,7 @@
     <string name="overlay_continue">Continuar</string>
     <string name="overlay_public_approval">DSH necesita aprobación</string>
     <string name="overlay_channel">Aprobación de control del teléfono</string>
-    <string name="overlay_channel_description">Permitir una vez, este turno o cancelar las acciones de DSH en el teléfono</string>
+    <string name="overlay_channel_description">Pide permiso antes de que DSH actúe en el teléfono</string>
     <string name="overlay_stopped">Detenido</string>
     <string name="overlay_paused">En pausa · Toca Continuar para reanudar</string>
     <string name="overlay_pause">Pausar</string>

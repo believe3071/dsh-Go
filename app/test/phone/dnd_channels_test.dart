@@ -197,9 +197,7 @@ void main() {
         {'taskId': 7},
         {'taskId': 7},
       ]);
-      await tester.tap(
-        find.descendant(of: find.byType(PhoneBackgroundPreviewDialog), matching: find.text(appL10n.commonClose)),
-      );
+      await tester.tapAt(const Offset(20, 20));
       await tester.pumpAndSettle();
       expect(calls, ['listen', 'cancel', 'listen', 'cancel']);
     } finally {
@@ -237,7 +235,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.native!.callsOf('setBackgroundMode').single.arguments, {'mode': 'shizuku'});
     expect(find.text('已连接 Shizuku'), findsOneWidget);
-    expect(find.text('请明确指定后台屏，否则任务可能使用主屏。'), findsOneWidget);
+    expect(find.text(appL10n.phoneDndRouting), findsOneWidget);
     expect(find.text('Shizuku 已启动并授权，接下来连接后台屏。'), findsNothing);
     expect(find.text('自连 ADB'), findsNothing);
   });
@@ -253,7 +251,7 @@ void main() {
     await settlePhone(tester);
     await leaveAndResume(tester);
     await open(tester, 'Root');
-    expect(find.textContaining('仅在你主动选定后才会首次执行 root 命令'), findsOneWidget);
+    expect(find.textContaining('选用时会请求授权'), findsOneWidget);
     expect(acting(h.native!), isEmpty);
   });
 
@@ -265,7 +263,7 @@ void main() {
     await tester.tap(find.text('用 Root 开启'));
     await tester.pumpAndSettle();
     expect(find.byType(RiskNoticeSheet), findsOneWidget);
-    expect(find.textContaining('Magisk、KernelSU 或 APatch 将弹出授权'), findsOneWidget);
+    expect(find.textContaining('以 root 身份运行后台服务'), findsOneWidget);
     await tester.tap(find.descendant(of: find.byType(SheetHeader), matching: find.byType(SheetIconButton)));
     await tester.pumpAndSettle();
     expect(acting(h.native!), isEmpty);
@@ -554,7 +552,6 @@ void main() {
     expect(find.text('用 Shizuku 开启'), findsNothing);
 
     await open(tester, 'Sui');
-    expect(find.text('Sui 接口可用'), findsNothing);
     expect(find.text('授权给 DSH Go'), findsOneWidget);
     await tester.tap(find.text('授权给 DSH Go'));
     await tester.pumpAndSettle();
@@ -567,7 +564,7 @@ void main() {
     expect(find.text('Root'), findsNothing);
     expect(find.text('Sui'), findsNothing);
     await open(tester, 'Sui');
-    expect(find.textContaining('未检测到 Sui'), findsOneWidget);
+    expect(find.textContaining('没找到 Sui'), findsOneWidget);
     expect(find.text('授权给 DSH Go'), findsNothing);
     await open(tester, 'Shizuku');
     expect(find.text('打开 Shizuku 官网'), findsOneWidget);
@@ -623,7 +620,7 @@ void main() {
     expect(find.text('保持 root 通道'), findsNothing);
     await openPhoneFold(tester, 'phone-dnd-options');
     final keep = find.widgetWithText(ListPageRow, '保持 root 通道');
-    expect(find.descendant(of: keep, matching: find.textContaining('给不给仍由管理器决定')), findsOneWidget);
+    expect(find.descendant(of: keep, matching: find.textContaining('自动向 root 管理器重新申请')), findsOneWidget);
     expect(tester.widget<Switch>(find.descendant(of: keep, matching: find.byType(Switch))).value, isFalse);
     expect(native.callsOf('setBackgroundKeep'), isEmpty);
 

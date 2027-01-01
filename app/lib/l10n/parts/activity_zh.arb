@@ -273,14 +273,13 @@
   "activitySlashEnterArgs": "输入参数后发送",
   "activitySlashRunIntent": "命令 · 执行",
   "activitySlashInsertIntent": "命令 · 填入",
-  "activitySlashSkillsAfterCreate": "会话创建后会读取技能列表。也可直接输入 /技能名 和任务。",
+  "activitySlashSkillsAfterCreate": "对话开始后显示技能，也可直接输入 /技能名",
   "activitySlashSkillIntent": "技能 · 填入",
   "activityStepTitle": "步骤详情",
   "activityStepMissing": "这一步不在已加载的记录里",
   "activityStepQuestion": "提问",
   "activityStepSuccess": "成功",
   "activityStepIncomplete": "结果不全",
-  "activityStepNeedsPermission": "需要授权",
   "activityTools": "工具",
   "activityStepDispatched": "发出",
   "activityStepExecution": "执行",
@@ -293,7 +292,6 @@
   "activityStepError": "错误",
   "activityOutput": "输出",
   "activityStepResult": "结果",
-  "activityStepDeclined": "你拒绝了这次调用",
   "activityStepNoOutput": "没有输出",
   "activityStepStart": "开始",
   "activityDuration": "用时",
@@ -314,8 +312,6 @@
   "activityStepToolCalls": "本步调用的工具",
   "activityStepProcessing": "模型正在处理",
   "activityApprovalAllowed": "允许了",
-  "activityApprovalUnanswered": "无人确认",
-  "activityApprovalAnswered": "已答复",
   "activityToolRead": "读取",
   "activityToolWrite": "写入",
   "activityToolCall": "调用工具",
@@ -342,30 +338,6 @@
   "activityUsageContextFull": "上下文将满。可以继续发送，或新建对话。",
   "activitySpanZero": "0 秒",
   "activitySpanTiny": "<0.1 秒",
-  "activityTokensTenThousands": "{value} 万",
-  "@activityTokensTenThousands": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "activityTokensHundredMillions": "{value} 亿",
-  "@activityTokensHundredMillions": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "activityUsageContextSemantics": "上下文已用 {percent}，查看用量",
-  "@activityUsageContextSemantics": {
-    "placeholders": {
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
   "activityUsageSystemTokens": "系统 {tokens}",
   "@activityUsageSystemTokens": {
     "placeholders": {
@@ -868,11 +840,11 @@
   "activityTipOhosWidget": "加伙伴小屋桌面卡片，一键进小屋",
   "activityChannelQuotaUnsupported": "此渠道暂不支持查询余额",
   "activityTokenPricing": "设置估算单价",
-  "activityTokenPricingHint": "每百万 tokens 的固定单价，仅保存在本机。按当前单价估算历史用量，不含搜索等额外费用。实际费用以服务商账单为准。",
+  "activityTokenPricingHint": "每百万 tokens 的单价，用来估算费用，只存在本机。实际以账单为准。",
   "activityTokenPriceMiss": "未命中缓存的输入",
   "activityTokenPriceInvalid": "请输入非负数",
   "activityCacheCompare": "对比缓存用量",
-  "activityCacheCompareHint": "仅对比本对话已加载的同一模型请求，从本次起往前最多 5 次。用量无法说明未命中的原因。不会发起新请求。",
+  "activityCacheCompareHint": "本次及之前同一模型的请求，最多 5 次",
   "activityCacheUnreported": "未上报",
   "activityStepFirstText": "正文首字",
   "activityStepChunks": "输出分块",

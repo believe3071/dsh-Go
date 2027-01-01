@@ -28,43 +28,40 @@ class AppStorageSection extends ConsumerWidget {
     final sample = ref.watch(_storage);
     final usage = sample.value;
     final held = usage?.openDeletedBytes;
-    final title = l10n.diagnosticsStorageTitle;
     return SettingsSection(
-      title: usage == null ? title : '$title · ${_size(usage.appBytes + usage.dataBytes)}',
+      title: l10n.diagnosticsStorageTitle,
       footer: Text(
         [l10n.diagnosticsStorageHint, if (held != null) l10n.diagnosticsStorageOpenDeletedHint].join('\n'),
       ),
       children: [
+        SettingsTile(
+          title: usage != null
+              ? _size(usage.appBytes + usage.dataBytes)
+              : sample.isLoading
+              ? l10n.stateLoading
+              : l10n.remoteUnavailable,
+          // The glyph ends where the values below do.
+          trailing: Transform.translate(
+            offset: const Offset(9, 0),
+            child: IconButton(
+              tooltip: l10n.pluginsRefresh,
+              onPressed: sample.isLoading ? null : () => ref.invalidate(_storage),
+              icon: const Icon(AppIcons.refresh),
+            ),
+          ),
+        ),
         if (usage != null) ...[
           InfoRow(label: l10n.diagnosticsStorageApp, value: _size(usage.appBytes)),
           InfoRow(label: l10n.diagnosticsStorageData, value: _size(usage.dataBytes)),
           InfoRow(label: l10n.diagnosticsStorageCache, value: _size(usage.cacheBytes)),
           if (held != null) InfoRow(label: l10n.diagnosticsStorageOpenDeleted, value: _size(held)),
-        ] else
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(sample.isLoading ? l10n.stateLoading : l10n.remoteUnavailable),
-          ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextButton(
-                  onPressed: () async {
-                    final opened = await ref.read(phoneChannelProvider).openAppDetails();
-                    if (!opened && context.mounted) showBriefNotice(context, l10n.phoneOpenAppInfoFailed);
-                  },
-                  child: Text(l10n.phoneRestrictedOpenInfo),
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.pluginsRefresh,
-                onPressed: sample.isLoading ? null : () => ref.invalidate(_storage),
-                icon: const Icon(AppIcons.refresh),
-              ),
-            ],
-          ),
+        ],
+        SettingsTile(
+          title: l10n.phoneRestrictedOpenInfo,
+          onTap: () async {
+            final opened = await ref.read(phoneChannelProvider).openAppDetails();
+            if (!opened && context.mounted) showBriefNotice(context, l10n.phoneOpenAppInfoFailed);
+          },
         ),
       ],
     );

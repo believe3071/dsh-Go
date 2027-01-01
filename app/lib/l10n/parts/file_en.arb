@@ -3,7 +3,7 @@
   "fileSharedText": "Shared text.txt",
   "fileChatFallback": "chat",
   "fileUploadToHost": "Send files to the computer",
-  "fileUploadToHostHint": "Save the original files uncompressed at the root of this chat’s workspace on the computer",
+  "fileUploadToHostHint": "The original goes into the chat’s workspace",
   "fileUploadProgress": "Sending {done}/{total}: {name}",
   "fileUploadDone": "Sent to the computer: {names}",
   "fileUploadFailed": "Couldn’t send to the computer",

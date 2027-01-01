@@ -215,7 +215,7 @@ void main() {
       final pending = mode == 'late read' ? Completer<List<TavernTreeNode>>() : null;
       tavern.pending = pending;
       tavern.failRead = pending == null;
-      await tester.tap(find.widgetWithText(TextButton, '删除'));
+      await tester.tap(find.widgetWithText(FilledButton, '删除'));
       await tester.pumpAndSettle();
       if (pending == null) expect(find.text('重试'), findsOneWidget);
       expect(find.text('撤销'), findsOneWidget);
@@ -256,8 +256,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tavern-branch-delete')));
     await tester.pumpAndSettle();
     expect(find.text('删掉这条分支？'), findsOneWidget);
-    expect(find.textContaining('此分支及子分支共 1 条消息'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '删除'));
+    expect(find.textContaining('这个分支和子分支共 1 条消息'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
     await tester.pumpAndSettle();
     expect(_row(old.nodeId), findsNothing);
     expect((await tester.runAsync(() => tavern.tree(chat)))!.any((n) => n.nodeId == old.nodeId), isFalse);

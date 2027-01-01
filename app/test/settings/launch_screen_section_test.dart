@@ -79,7 +79,7 @@ Widget _page() => Scaffold(
         Builder(
           builder: (context) => SettingsSection(
             title: '启动画面',
-            footer: const Text('图片、动图 8 MB 以内，视频 30 MB 以内。冷启动时完整播放一遍，轻点可跳过'),
+            footer: const Text('图片 8 MB、视频 30 MB 以内。启动时播放一遍，轻点可跳过'),
             children: const [LaunchScreenSection()],
           ),
         ),

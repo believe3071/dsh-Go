@@ -169,7 +169,7 @@ void main() {
     expect(questionText(access), contains('设置'));
     expect(find.textContaining('授权后可查看', findRichText: true), findsOneWidget);
     expect(find.text('其他回答'), findsNothing);
-    expect(find.text('本会话允许'), findsOneWidget);
+    expect(find.text('本对话允许'), findsOneWidget);
     expect(find.text('拒绝'), findsOneWidget);
     expect(find.text('始终允许'), findsOneWidget);
     expect(find.text('始终拒绝'), findsOneWidget);

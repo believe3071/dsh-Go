@@ -441,7 +441,7 @@ void main() {
       for (final invalid in ['3', 'NaN', '']) {
         await tester.enterText(field, invalid);
         await tester.pump();
-        expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '完成')).onPressed, isNull);
       }
       await tester.enterText(field, '1.236');
       await tester.pump();
@@ -457,7 +457,7 @@ void main() {
       await tester.tap(rate);
       await pumpFrames(tester);
       await tester.enterText(field, '1');
-      await tester.tap(find.byType(TextButton));
+      await tester.tap(find.widgetWithText(FilledButton, '取消'));
       await pumpFrames(tester);
       expect(tester.widget<Slider>(find.byType(Slider)).value, 0.75);
       expect(sent, isEmpty);

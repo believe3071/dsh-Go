@@ -276,14 +276,19 @@ void main() {
       expect(widths.last, closeTo(rest, 0.01));
     });
 
-    testWidgets('stays a plain dialog on the standard tier', (tester) async {
+    testWidgets('grows without passing its size on the standard tier', (tester) async {
       await tester.pumpWidget(shell(opener(), fluid: false));
       await tester.tap(find.text('open'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 40));
-      final early = widthOfBody(tester);
+      final widths = <double>[];
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        widths.add(widthOfBody(tester));
+      }
       await tester.pumpAndSettle();
-      expect(early, widthOfBody(tester));
+      final rest = widthOfBody(tester);
+      expect(widths.first, lessThan(rest));
+      expect(widths.reduce(math.max), lessThanOrEqualTo(rest + 0.01));
     });
 
     testWidgets('barrierDismissible reaches the dialog on both tiers', (tester) async {

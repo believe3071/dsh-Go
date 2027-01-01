@@ -25,7 +25,9 @@ import '../../state/hosts_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/slim_mode_state.dart';
 import '../common/risk_notice.dart';
+import '../common/expand_reveal.dart';
 import '../common/list_page_row.dart';
+import '../common/smooth_size.dart';
 import '../engine/diagnostics_export_card.dart';
 import '../engine/engine_screen.dart' show engineVersions;
 import '../engine/engine_status.dart';
@@ -33,6 +35,7 @@ import '../shell/page_frame.dart';
 import '../phone/phone_control_screen.dart';
 import '../tavern/tavern_card_storage_page.dart';
 import '../theme/app_icons.dart';
+import '../theme/theme.dart';
 import 'app_storage_section.dart';
 import 'issue_draft.dart';
 import 'microphone_check.dart';
@@ -223,56 +226,34 @@ class _AppProcessMemorySectionState extends ConsumerState<AppProcessMemorySectio
         if (memory[entry.key] case final kb?) '${entry.value} ${(kb / 1024).toStringAsFixed(1)} MiB',
     ].join(' · ');
     final totals = measurements(const {'pssKb': 'PSS', 'rssKb': 'RSS'});
-    final runtime = measurements({
-      'engineRssKb': l10n.diagnosticsEngineRss,
-      'helpersRssKb': l10n.diagnosticsHelpersRss,
-    });
     final parts = measurements({
       'javaHeapKb': l10n.diagnosticsMemoryJava,
       'nativeHeapKb': l10n.diagnosticsMemoryNative,
       'graphicsKb': l10n.diagnosticsMemoryGraphics,
       'codeKb': l10n.diagnosticsMemoryCode,
     });
-    final app = SettingsSection(
+    String? size(String key) => switch (memory[key]) {
+      final kb? => '${(kb / 1024).toStringAsFixed(1)} MiB',
+      null => null,
+    };
+    return SettingsSection(
       title: l10n.diagnosticsMemoryTitle,
-      footer: Text(l10n.diagnosticsMemoryHint),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(totals.isNotEmpty ? totals : (sample.isLoading ? l10n.stateLoading : l10n.remoteUnavailable)),
-                    if (parts.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(parts, style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.pluginsRefresh,
-                onPressed: sample.isLoading ? null : () => ref.invalidate(_appProcessMemoryProvider),
-                icon: const Icon(AppIcons.refresh),
-              ),
-            ],
+        SettingsTile(
+          title: totals.isNotEmpty ? totals : (sample.isLoading ? l10n.stateLoading : l10n.remoteUnavailable),
+          subtitle: parts.isEmpty ? null : parts,
+          // The glyph ends where the values below do.
+          trailing: Transform.translate(
+            offset: const Offset(9, 0),
+            child: IconButton(
+              tooltip: l10n.pluginsRefresh,
+              onPressed: sample.isLoading ? null : () => ref.invalidate(_appProcessMemoryProvider),
+              icon: const Icon(AppIcons.refresh),
+            ),
           ),
         ),
-      ],
-    );
-    if (runtime.isEmpty) return app;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        app,
-        SettingsSection(
-          title: l10n.phoneEngineTitle,
-          footer: Text(l10n.diagnosticsRuntimeHint),
-          children: [Padding(padding: const EdgeInsets.all(16), child: Text(runtime))],
-        ),
+        if (size('engineRssKb') case final value?) InfoRow(label: l10n.diagnosticsEngineRss, value: value),
+        if (size('helpersRssKb') case final value?) InfoRow(label: l10n.diagnosticsHelpersRss, value: value),
       ],
     );
   }
@@ -380,7 +361,6 @@ class _AutomaticDiagnosticsSectionState extends ConsumerState<AutomaticDiagnosti
                 : automatic.failureCode == 'cancel_failed'
                 ? l10n.automaticDiagnosticsCancelFailed
                 : l10n.automaticDiagnosticsFailed,
-          _ when !settings.automaticDiagnostics => l10n.automaticDiagnosticsOff,
           _ when !automatic.eligible => l10n.automaticDiagnosticsWaiting,
           AutomaticDiagnosticsPhase.collecting => l10n.automaticDiagnosticsCollecting,
           AutomaticDiagnosticsPhase.analyzing => l10n.automaticDiagnosticsAnalyzing,
@@ -389,7 +369,6 @@ class _AutomaticDiagnosticsSectionState extends ConsumerState<AutomaticDiagnosti
           _ => l10n.automaticDiagnosticsReady,
         };
         return SettingsSection(
-          title: l10n.automaticDiagnosticsTitle,
           children: [
             SettingsSwitchTile(
               title: l10n.automaticDiagnosticsTitle,
@@ -397,7 +376,10 @@ class _AutomaticDiagnosticsSectionState extends ConsumerState<AutomaticDiagnosti
               value: settings.automaticDiagnostics,
               onChanged: _changing || !settings.loaded || (!local && !settings.automaticDiagnostics) ? null : _change,
             ),
-            InfoRow(label: l10n.commonStatus, value: status),
+            ExpandReveal(
+              open: settings.automaticDiagnostics || automatic.phase == AutomaticDiagnosticsPhase.failed,
+              child: InfoRow(label: l10n.commonStatus, value: status),
+            ),
             if (automatic.failureCode == 'store_failed')
               SettingsTile(
                 title: l10n.automaticDiagnosticsRecover,
@@ -407,7 +389,6 @@ class _AutomaticDiagnosticsSectionState extends ConsumerState<AutomaticDiagnosti
             if (automatic.reportSessionId case final id?)
               SettingsTile(
                 title: l10n.automaticDiagnosticsViewReport,
-                subtitle: l10n.automaticDiagnosticsReportHint,
                 onTap: !local
                     ? null
                     : () {
@@ -491,6 +472,7 @@ class _SystemImeDiagnosticsSectionState extends ConsumerState<SystemImeDiagnosti
             };
       return SettingsSection(
         title: ohos ? l10n.systemImeOhosTitle : l10n.systemImeTitle,
+        footer: evidence == null ? null : Text(l10n.systemImeMemory),
         children: [
           SettingsTile(
             icon: AppIcons.exportLog,
@@ -501,30 +483,42 @@ class _SystemImeDiagnosticsSectionState extends ConsumerState<SystemImeDiagnosti
                 : () => _diagnostics.collect(isCurrent: () => mounted && (_route?.isCurrent ?? true)),
             tinted: false,
           ),
-          SettingsTile(title: status, subtitle: l10n.systemImeEvidenceLimits),
-          InfoRow(label: l10n.systemImeEventCount, value: '${evidence?.events.length ?? 0} / 64'),
-          if (evidence != null)
-            InfoRow(
-              label: l10n.systemImeCapturedAt,
-              value: DateTime.fromMillisecondsSinceEpoch(evidence.capturedAt).toString().split('.').first,
+          SmoothSize(
+            duration: AppMotion.of(context, AppMotion.standard),
+            curve: AppMotion.std,
+            alignment: Alignment.topCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 2,
+              children: [
+                InfoRow(label: l10n.commonStatus, value: status),
+                if (evidence != null) ...[
+                  InfoRow(label: l10n.systemImeEventCount, value: '${evidence.events.length}'),
+                  InfoRow(
+                    label: l10n.systemImeCapturedAt,
+                    value: DateTime.fromMillisecondsSinceEpoch(evidence.capturedAt).toString().split('.').first,
+                  ),
+                ],
+                if (evidence?.code == 'unavailable' && !ohos)
+                  SettingsTile(
+                    icon: AppIcons.permissions,
+                    title: l10n.systemImePermissions,
+                    onTap: () {
+                      _diagnostics.cancelPending();
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhoneControlScreen()));
+                    },
+                    tinted: false,
+                  ),
+                if (evidence != null || _diagnostics.collecting)
+                  SettingsTile(
+                    icon: AppIcons.clearAll,
+                    title: _diagnostics.collecting ? l10n.commonCancel : l10n.systemImeClear,
+                    onTap: _diagnostics.clear,
+                    chevron: false,
+                    tinted: false,
+                  ),
+              ],
             ),
-          if (evidence?.code == 'unavailable' && !ohos)
-            SettingsTile(
-              icon: AppIcons.permissions,
-              title: l10n.systemImePermissions,
-              subtitle: l10n.systemImePermissionsHint,
-              onTap: () {
-                _diagnostics.cancelPending();
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhoneControlScreen()));
-              },
-              tinted: false,
-            ),
-          SettingsTile(
-            icon: AppIcons.clearAll,
-            title: l10n.systemImeClear,
-            subtitle: l10n.systemImeMemory,
-            onTap: evidence != null || _diagnostics.collecting ? _diagnostics.clear : null,
-            tinted: false,
           ),
         ],
       );

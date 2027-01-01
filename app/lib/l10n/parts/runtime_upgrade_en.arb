@@ -1,8 +1,8 @@
 {
-  "phoneRuntimeUpgradeBase": "Update paused because compatibility with the existing Linux environment could not be confirmed.\n\nMake a full backup, then contact the maintainer to check the environment and migration options. Avoid resetting or uninstalling the app.",
-  "phoneRuntimeUpgradeManifest": "Couldn’t verify the runtime update manifest. Update paused and your environment is intact. Check the APK and contact the maintainer—don’t reset.",
-  "phoneRuntimeArchiveExtract": "The bundled runtime could not be unpacked. Download a fresh installer from the official releases page and install it over this version. Keep the app and its environment in place.",
-  "phoneRuntimeUpgradeInterrupted": "Runtime upgrade was interrupted; your data and recovery files are safe. Try installing again—if it still fails, export diagnostics for the maintainer without resetting or deleting recovery folders.",
-  "phoneRuntimeUpgradeSymlink": "Update paused because a system path uses a custom symlink. Your environment is intact—back it up and contact the maintainer.",
-  "phoneRuntimeUpgradeRunning": "Engine or leftover processes are still stopping, so the update hasn’t started. Stop the local engine, wait for cleanup, and retry—no need to reset."
+  "phoneRuntimeUpgradeBase": "Your Linux environment may not work with the new engine, so the update is paused. Back up, then contact the maintainer. Don’t reset or uninstall.",
+  "phoneRuntimeUpgradeManifest": "The update failed verification and is paused; your environment is intact. Download the official package again. Don’t reset.",
+  "phoneRuntimeArchiveExtract": "Couldn’t unpack the runtime. Download the app again from the official page and install over it. No need to uninstall or reset.",
+  "phoneRuntimeUpgradeInterrupted": "The upgrade was interrupted; your data is safe. Try installing again. If that fails, export diagnostics and contact the maintainer. Don’t reset.",
+  "phoneRuntimeUpgradeSymlink": "A system folder was replaced with a symlink, so the update is paused; your environment is intact. Back up, then contact the maintainer.",
+  "phoneRuntimeUpgradeRunning": "The old engine is still running, so the update hasn’t started. Stop it and try again."
 }

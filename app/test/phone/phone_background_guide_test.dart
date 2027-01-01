@@ -94,8 +94,8 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.widgetWithText(TextButton, '知道了'));
-    await tester.tap(find.widgetWithText(TextButton, '知道了'));
+    await tester.ensureVisible(find.widgetWithText(FilledButton, '知道了'));
+    await tester.tap(find.widgetWithText(FilledButton, '知道了'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('phone-background-guide')), findsNothing);
     expect(tester.takeException(), isNull);

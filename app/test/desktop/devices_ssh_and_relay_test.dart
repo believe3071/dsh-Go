@@ -72,15 +72,14 @@ void main() {
     );
     await _settle(tester);
 
-    // Dual action strip under Paired devices.
+    // One way to add each: a computer under the list, an SSH host on its own card.
     expect(find.text('加入另一台电脑'), findsOneWidget);
-    expect(find.byKey(const ValueKey('devices-add-ssh')), findsOneWidget);
 
     // Compact empty SSH card (~72px calm row, not a giant empty box).
     final sshCard = find.byKey(const ValueKey('devices-ssh-card'));
     expect(sshCard, findsOneWidget);
     expect(find.text('SSH 主机'), findsOneWidget);
-    expect(find.text('直连自有服务器，无需中继，也可免装 DSH'), findsOneWidget);
+    expect(find.text('直连自己的服务器，不装 DSH 也行'), findsOneWidget);
     expect(find.byKey(const ValueKey('devices-ssh-add')), findsOneWidget);
     expect(tester.getSize(sshCard).height, lessThan(110));
 
@@ -89,14 +88,14 @@ void main() {
     expect(find.text('自建中继'), findsOneWidget);
     expect(find.byKey(const ValueKey('devices-relay-nologin-badge')), findsOneWidget);
     expect(find.text('免登录'), findsOneWidget);
-    expect(find.text('无需账号，填自己的中继地址即可跨网加密直连'), findsOneWidget);
+    expect(find.text('填自己的中继地址，在外也能连'), findsOneWidget);
 
     // Opening relay editor shows standalone deploy note above actions.
     await tester.ensureVisible(find.byKey(const ValueKey('devices-relay-configure')));
     await tester.tap(find.byKey(const ValueKey('devices-relay-configure')));
     await _settle(tester);
     expect(find.byKey(const ValueKey('devices-relay-deploy-note')), findsOneWidget);
-    expect(find.text('支持 Docker 或 Cloudflare Worker 独立部署，不依赖 DSH Remote'), findsOneWidget);
+    expect(find.text('可以用 Docker 或 Cloudflare Worker 部署'), findsOneWidget);
 
     // Optional DSH Remote card clarity.
     expect(find.byKey(const ValueKey('devices-remote-account-card')), findsOneWidget);
@@ -105,11 +104,11 @@ void main() {
     expect(find.text('dsh.r2049.cn'), findsOneWidget);
     expect(find.byKey(const ValueKey('devices-remote-optional-badge')), findsOneWidget);
     expect(find.text('可选'), findsOneWidget);
-    expect(find.text('用同一账号跨网连多台电脑，也支持自建服务端'), findsOneWidget);
+    expect(find.text('用同一账号跨网连多台电脑'), findsOneWidget);
 
     // Clicking "添加 SSH 主机" pushes SshHostFormPage defaulting to agentHost + joinHive on.
-    await tester.ensureVisible(find.byKey(const ValueKey('devices-add-ssh')));
-    await tester.tap(find.byKey(const ValueKey('devices-add-ssh')));
+    await tester.ensureVisible(find.byKey(const ValueKey('devices-ssh-add')));
+    await tester.tap(find.byKey(const ValueKey('devices-ssh-add')));
     await _settle(tester);
     expect(find.byType(SshHostFormPage), findsOneWidget);
     final joinSwitch = tester.widget<SettingsSwitchTile>(find.byKey(const ValueKey('ssh-form-join-hive')));

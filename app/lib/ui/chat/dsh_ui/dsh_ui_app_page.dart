@@ -11,6 +11,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../state/chat_state.dart' show ChatState, chatProvider;
+import '../../common/smooth_size.dart';
 import '../../shell/page_frame.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -217,7 +218,7 @@ class _DshAppPageState extends State<DshAppPage> {
                   ),
                 ),
               ),
-              AnimatedSize(
+              SmoothSize(
                 duration: duration,
                 curve: AppMotion.std,
                 alignment: Alignment.topCenter,

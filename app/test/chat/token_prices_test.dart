@@ -197,6 +197,16 @@ void main() {
     );
     await tester.tap(open);
     await pumpFrames(tester);
+    // A changed rate is asked about before the sheet closes; the saved one stays.
+    await tester.enterText(fields.first, '9');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester);
+    await tester.tap(find.text(appL10n.botsDiscard));
+    await pumpFrames(tester);
+    expect(estimate, findsOneWidget);
+    await tester.tap(open);
+    await pumpFrames(tester);
     await tester.tap(find.text(appL10n.commonClear));
     await pumpFrames(tester);
     expect(estimate, findsNothing);

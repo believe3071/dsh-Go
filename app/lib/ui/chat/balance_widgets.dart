@@ -16,6 +16,7 @@ import '../common/sheet_title_bar.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'usage_sheet.dart' show UsageFigure;
+import 'widgets/action_dialog.dart';
 
 /// `¥110.00`
 String formatMoney(DeepSeekBalance b, [double? amount]) => '${b.symbol}${(amount ?? b.total).toStringAsFixed(2)}';
@@ -37,9 +38,11 @@ Future<void> openTopUp(BuildContext context) async {
   // The balance card can be inside a modal sheet, above the page's SnackBars.
   await showAppDialog<void>(
     context: context,
-    builder: (dialog) => AlertDialog(
-      content: Text(dialog.l10n.engineAccountBrowserFailed),
-      actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(dialog.l10n.commonClose))],
+    builder: (dialog) => ActionDialog(
+      title: dialog.l10n.engineAccountBrowserFailed,
+      action: dialog.l10n.commonClose,
+      onAction: () => Navigator.pop(dialog),
+      cancel: false,
     ),
   );
 }

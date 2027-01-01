@@ -4,7 +4,6 @@ import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../companion/companion_memory.dart';
@@ -13,9 +12,9 @@ import '../../companion/companion_memory_worker.dart' show CompanionMemoryWork;
 import '../../companion/companion_widget.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
+import '../common/confirm_dialog.dart';
 import '../common/fade_in.dart';
 import '../common/pressable.dart';
 import '../settings/settings_widgets.dart';
@@ -191,45 +190,6 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
     }
   }
 
-  Future<String?> _editor(String title, String initial, {required int maxLength}) async {
-    var input = initial;
-    String? tooLong;
-    return showAppDialog<String>(
-      context: context,
-      builder: (dialog) => StatefulBuilder(
-        builder: (dialog, setDialog) => AlertDialog(
-          title: Text(title),
-          content: TextFormField(
-            initialValue: input,
-            onChanged: (value) {
-              input = value;
-              if (tooLong != null) setDialog(() => tooLong = null);
-            },
-            autofocus: true,
-            minLines: 2,
-            maxLines: 6,
-            maxLength: maxLength,
-            maxLengthEnforcement: MaxLengthEnforcement.none,
-            decoration: InputDecoration(hintText: context.l10n.companionMemoryHint, errorText: tooLong),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog), child: Text(dialog.l10n.commonCancel)),
-            FilledButton(
-              onPressed: () {
-                if (input.runes.length > maxLength) {
-                  setDialog(() => tooLong = dialog.l10n.engineFieldMaxCharacters(maxLength));
-                } else if (input.trim().isNotEmpty) {
-                  Navigator.pop(dialog, input);
-                }
-              },
-              child: Text(dialog.l10n.companionMemorySave),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _exchange() async {
     final memory = widget.memory;
     final character = widget.characterId;
@@ -245,7 +205,12 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
     final memory = widget.memory;
     final character = widget.characterId;
     final initial = row?['text'] as String? ?? '';
-    final text = await _editor(context.l10n.companionMemoryEdit, imported ?? initial, maxLength: _maxLength);
+    final text = await showCompanionMemoryEditor(
+      context,
+      title: row == null ? context.l10n.companionMemoryAdd : context.l10n.companionMemoryEdit,
+      initial: imported ?? initial,
+      maxLength: _maxLength,
+    );
     if (!mounted || !identical(memory, widget.memory) || character != widget.characterId) return;
     if (text == null || text == initial) return;
     final changedValue = normalizeMemoryText(text) != normalizeMemoryText(initial);
@@ -270,50 +235,28 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
 
   Future<void> _delete(MemoryRow row) async {
     final memory = widget.memory;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(dialog.l10n.companionMemoryForgetTitle),
-        content: Text(row['text']! as String),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(dialog.l10n.companionMemoryForget),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: context.l10n.companionMemoryForgetTitle,
+      body: row['text']! as String,
+      action: context.l10n.companionMemoryForget,
+      danger: true,
     );
-    if (!mounted || !identical(memory, widget.memory) || ok != true) return;
+    if (!mounted || !identical(memory, widget.memory) || !ok) return;
     Feel.thud();
     await _write((store) => store.deleteCard(id: row['id']! as String, expectedRowRev: row['row_rev']! as int));
   }
 
   Future<void> _clearNotices() async {
     final memory = widget.memory;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(dialog.l10n.companionMemoryNoticesClearTitle),
-        content: Text(dialog.l10n.companionMemoryNoticesClearBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(dialog.l10n.companionMemoryNoticesClear),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: context.l10n.companionMemoryNoticesClearTitle,
+      body: context.l10n.companionMemoryNoticesClearBody,
+      action: context.l10n.companionMemoryNoticesClear,
+      danger: true,
     );
-    if (!mounted || !identical(memory, widget.memory) || ok != true) return;
+    if (!mounted || !identical(memory, widget.memory) || !ok) return;
     Feel.thud();
     await _write((store) => store.clearNoticeMemories());
   }

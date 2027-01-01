@@ -23,6 +23,7 @@ import '../../../state/read_list_identity.dart';
 import '../../common/empty_view.dart';
 import '../../plugins/islands/island_platform.dart';
 import '../../shell/page_frame.dart';
+import '../../features/feature_kit.dart' show QuietSpinner;
 import '../../theme/app_icons.dart';
 import '../../theme/glass.dart';
 import '../../web/web_view_guard.dart';
@@ -409,16 +410,7 @@ class _RemoteWebViewState extends ConsumerState<_RemoteWebView> {
                           if (controller != null && _root != null)
                             WebViewWidget(controller: controller, gestureRecognizers: _gestures),
                           if (!_ready)
-                            Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const CircularProgressIndicator(),
-                                  const SizedBox(height: 16),
-                                  Text(l10n.remoteWebOpening),
-                                ],
-                              ),
-                            ),
+                            Center(child: QuietSpinner(label: l10n.remoteWebOpening)),
                         ],
                       ),
               ),

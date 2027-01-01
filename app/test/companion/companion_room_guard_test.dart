@@ -202,7 +202,7 @@ void main() {
     await settle(tester, until: () => find.text('重试').evaluate().isNotEmpty);
     expect(find.text('她没能出来'), findsOneWidget);
     // The stage's own reason stays out of what the person reads.
-    expect(find.text('她刚才没加载出来。先重试，还不行再重新导入素材包。'), findsOneWidget);
+    expect(find.text('她没加载出来。先重试，不行就重新导入素材包。'), findsOneWidget);
     expect(find.textContaining('renderer gone'), findsNothing);
     expect(find.text('导入素材包'), findsOneWidget);
     expect(find.byKey(fakeWebViewKey), findsNothing);
@@ -346,7 +346,7 @@ void main() {
     await tester.ensureVisible(find.text('移除素材'));
     await tester.tap(find.text('移除素材'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, '移除素材'));
+    await tester.tap(find.widgetWithText(FilledButton, '移除'));
     return stageEvents!;
   }
 
@@ -377,7 +377,7 @@ void main() {
     await tester.tap(recover);
     await tester.pumpAndSettle();
     expect(hidden(tester), isTrue);
-    await tester.tap(find.widgetWithText(FilledButton, '找回已移除伙伴的对话'));
+    await tester.tap(find.widgetWithText(FilledButton, '解除绑定'));
     await settle(tester, until: () => !hidden(tester));
     expect(hidden(tester), isFalse);
     expect(jsonDecode(prefs.getString('companion_sessions')!), isEmpty);

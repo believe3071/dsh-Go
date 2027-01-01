@@ -171,7 +171,7 @@ class _PasteCallbackSheetState extends State<_PasteCallbackSheet> {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final colors = DshColors.of(context);
-    return SafeArea(
+    final sheet = SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -247,5 +247,6 @@ class _PasteCallbackSheetState extends State<_PasteCallbackSheet> {
         ),
       ),
     );
+    return DiscardGuard(listenable: _link, isDirty: () => _link.text.trim().isNotEmpty, child: sheet);
   }
 }

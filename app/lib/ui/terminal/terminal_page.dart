@@ -15,8 +15,8 @@ import '../../root/root_terminal_backend.dart' show rootTerminalOwner;
 import '../../state/android_features.dart';
 import '../../state/terminal_state.dart';
 import '../chat/widgets/message_menu.dart' show showSelectTextSheet;
-import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
+import '../common/confirm_dialog.dart';
 import '../common/empty_view.dart';
 import '../common/feature_tile.dart';
 import '../common/list_page_row.dart';
@@ -206,25 +206,14 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
 
   Future<void> _close(TerminalTab tab) async {
     if (tab.phase == TerminalPhase.live && (tab.info?.running ?? false)) {
-      final ok = await showAppDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(appL10n.botsTerminalCloseNamed(tab.title.isEmpty ? appL10n.botsTerminal : tab.title)),
-          content: Text(appL10n.botsTerminalCloseBody),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(appL10n.commonCancel)),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: DshColors.of(dialog).danger,
-                foregroundColor: DshColors.of(dialog).onDanger,
-              ),
-              onPressed: () => Navigator.pop(dialog, true),
-              child: Text(appL10n.commonClose),
-            ),
-          ],
-        ),
+      final ok = await showConfirm(
+        context,
+        title: appL10n.botsTerminalCloseNamed(tab.title.isEmpty ? appL10n.botsTerminal : tab.title),
+        body: appL10n.botsTerminalCloseBody,
+        action: appL10n.commonClose,
+        danger: true,
       );
-      if (ok != true || !mounted) return;
+      if (!ok || !mounted) return;
     }
     ref.read(_provider.notifier).closeTab(tab.id);
   }

@@ -196,7 +196,7 @@ void main() {
     installer = _Installer(_status('installed', installed: true, suspended: true));
     await show(tester, engine: RuntimePhase.running);
     expect(find.text('已暂停'), findsOneWidget);
-    expect(find.textContaining('已先暂停 Linux'), findsOneWidget);
+    expect(find.textContaining('先暂停了 Linux'), findsOneWidget);
     await tester.tap(find.text('重新启用 Linux 环境'));
     await tester.pump();
     await tester.pump();

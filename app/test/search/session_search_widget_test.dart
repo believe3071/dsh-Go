@@ -242,7 +242,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(SearchResultTile), findsNWidgets(4));
-    expect(find.text('内容匹配仅列出最相关的 20 个对话'), findsOneWidget);
+    expect(find.text('显示最相关的 20 个对话'), findsOneWidget);
   });
 
   testWidgets('an archived result asks before restoring', (tester) async {

@@ -602,7 +602,7 @@ void main() {
     expect(rig.voice.phase, VoicePhase.listening);
     expect(note, findsOneWidget);
     await tester.tap(note);
-    await tester.pump();
+    await _settle(tester);
     expect(note, findsNothing);
     await rig.voice.cancel();
   });

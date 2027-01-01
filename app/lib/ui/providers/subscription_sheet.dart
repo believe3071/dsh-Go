@@ -14,6 +14,7 @@ import '../../state/app_foreground.dart';
 import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/subscriptions_state.dart';
 import '../common/app_sheet.dart';
+import '../common/discard_guard.dart';
 import '../common/field_paste.dart';
 import '../common/sheet_title_bar.dart';
 import '../common/smooth_size.dart';
@@ -267,7 +268,12 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
         // A pending poll can still request a browser launch during the exit animation.
         if (didPop) session?.close();
       },
-      child: sheet,
+      child: DiscardGuard(
+        listenable: _answer,
+        isDirty: () =>
+            step.phase == LoginPhase.prompt && !(session?.answering ?? false) && _answer.text.trim().isNotEmpty,
+        child: sheet,
+      ),
     );
   }
 }

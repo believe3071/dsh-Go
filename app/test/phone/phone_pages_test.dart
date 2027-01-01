@@ -9,6 +9,7 @@ import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/phone/app_rules_page.dart';
 import 'package:dsh_app/ui/phone/dnd_mode_page.dart';
+import 'package:dsh_app/ui/phone/phone_form_sheet.dart';
 import 'package:dsh_app/ui/phone/phone_widgets.dart';
 import 'package:dsh_app/ui/phone/restricted_settings_guide.dart';
 import 'package:flutter/material.dart';
@@ -225,7 +226,7 @@ void main() {
       expect(find.textContaining('连点「版本号」7 次'), findsNothing);
       await openPhoneFold(tester, 'phone-adb-pairing-help');
       expect(find.textContaining('使用配对码配对设备'), findsWidgets);
-      final missingCode = find.textContaining('系统未提供配对码');
+      final missingCode = find.textContaining('需要系统给出的 6 位配对码');
       expect(missingCode, findsOneWidget);
       expect(find.textContaining('连点「版本号」7 次'), findsOneWidget);
       // Unknown wireless-debugging state is not presented as a failed check.
@@ -255,7 +256,7 @@ void main() {
       final code = tester.widget<TextField>(fields.at(0));
       expect(code.obscureText, isTrue);
       expect(code.enableIMEPersonalizedLearning, isFalse);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: missingCode), findsOneWidget);
+      expect(find.descendant(of: find.byType(PhoneFormSheet), matching: missingCode), findsOneWidget);
       await tester.enterText(fields.at(1), '37123');
       await tester.pump();
       await tester.tap(find.text('配对'));
@@ -287,7 +288,7 @@ void main() {
       await openPhoneFold(tester, 'phone-adb-connect-help');
       await tester.tap(find.text('按端口连接'));
       await tester.pumpAndSettle();
-      final connect = find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(FilledButton, '连接'));
+      final connect = find.descendant(of: find.byType(PhoneFormSheet), matching: find.widgetWithText(FilledButton, '连接'));
       expect(tester.widget<FilledButton>(connect).onPressed, isNull);
       for (final invalid in ['0', '65536']) {
         await tester.enterText(find.byKey(const ValueKey('adb-connect-port')), invalid);
@@ -378,7 +379,7 @@ void main() {
 
       await pick('微信', '照常');
       expect(find.text('「微信」不再逐步确认？'), findsOneWidget);
-      expect(find.textContaining('强制下线'), findsOneWidget);
+      expect(find.textContaining('强制你下线'), findsOneWidget);
     });
 
     testWidgets('adds an app by package name', (tester) async {
@@ -401,7 +402,7 @@ void main() {
       await tester.tap(find.text('添加 App'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'com.eg.android.AlipayGphone');
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('每一步都确认')));
+      await tester.tap(find.descendant(of: find.byType(PhoneFormSheet), matching: find.text('每一步都确认')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('添加'));
       await tester.pumpAndSettle();
@@ -417,8 +418,6 @@ void main() {
     testWidgets('messaging shortcuts prefill an editable package and require an explicit add', (tester) async {
       final h = await pumpPhone(tester, const PhoneAppRulesPage());
       await tester.tap(find.text('添加 App'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('选择常用通讯应用'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Telegram'));
       await tester.pumpAndSettle();

@@ -297,7 +297,7 @@ void main() {
         container.invalidate(activeConnectionProvider);
         expect(container.read(activeConnectionProvider).value, same(fakeConnection));
       }
-      await tester.tap(action == 'cancel' ? find.text('取消') : find.byType(FilledButton));
+      await tester.tap(action == 'cancel' ? find.text('取消') : find.text('新建并执行'));
       await pumpFrames(tester);
       if (action == 'leave panel while creating') {
         tester

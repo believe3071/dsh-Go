@@ -712,7 +712,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('whale-island-card-verify-notice')), findsOneWidget);
-    expect(find.textContaining('还没在仓库看到你的星星'), findsOneWidget);
+    expect(find.textContaining('还没点 Star'), findsOneWidget);
     expect(find.byKey(const ValueKey('whale-island-card-verify-retry')), findsOneWidget);
 
     // 2) User stars, retries on card -> Star 204 succeeds while registry is 503 -> stage opens; closing returns to card
@@ -729,7 +729,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('whale-island-card-sync-claim')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('whale-island-card-sync-error')), findsOneWidget);
-    expect(find.textContaining('鲸屿发号服务暂时未连上'), findsOneWidget);
+    expect(find.textContaining('编号还没领到'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -82,9 +82,9 @@ import '../chat/dsh_ui/dsh_ui_scope.dart';
 import '../chat/model_sheet.dart';
 import '../chat/render/markdown_image.dart' show MarkdownImageScope;
 import '../chat/voice/voice_controller.dart';
-import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
+import '../common/confirm_dialog.dart';
 import '../common/discard_guard.dart';
 import '../common/empty_view.dart';
 import '../common/fade_in.dart';
@@ -102,6 +102,7 @@ import '../theme/surfaces.dart';
 import '../shell/page_frame.dart';
 import '../workshop/workshop_screen.dart';
 import '../workspace/directory_picker.dart';
+import '../workspace/text_prompt.dart';
 import 'companion_adapt_sheet.dart';
 import 'companion_appearance_sheet.dart';
 import 'companion_ask.dart';
@@ -110,6 +111,7 @@ import 'companion_chrome.dart';
 import 'companion_composer.dart';
 import 'companion_assistant_settings.dart';
 import 'companion_draft_inputs.dart';
+import 'companion_form_sheet.dart';
 import 'companion_hive_approval_card.dart';
 import 'companion_hive_dock.dart';
 import 'companion_hive_helpers.dart';
@@ -1844,11 +1846,13 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
               subtitle: move.label == move.raw ? null : move.raw,
               chevron: false,
               onTap: () async {
-                final label = await showAppDialog<String>(
-                  context: sheet,
-                  builder: (_) => CompanionLabelDialog(initial: move.label, hint: companionMoveLabel(move.raw)),
+                final label = await showTextPrompt(
+                  sheet,
+                  title: l10n.companionMovesRename,
+                  initial: move.label,
+                  hint: companionMoveLabel(move.raw),
                 );
-                if (label != null && label.trim().isNotEmpty) change(move.copyWith(label: label.trim()));
+                if (label != null && label.isNotEmpty) change(move.copyWith(label: label));
               },
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -2413,7 +2417,13 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   Future<void> _removeShelved(CompanionRosterEntry entry) async {
     final l10n = context.l10n;
     final name = entry.character.name ?? l10n.companionDefaultName;
-    final ok = await _confirm(l10n.companionRosterRemove, l10n.companionRosterRemoveConfirm(name));
+    final ok = await showConfirm(
+      context,
+      title: l10n.companionRosterRemoveConfirm(name),
+      body: l10n.companionRosterRemoveBody,
+      action: l10n.companionRosterRemoveAction,
+      danger: true,
+    );
     if (!ok || !mounted) return;
     Feel.thud();
     final bindings = ref.read(companionSessionsProvider.notifier);
@@ -3649,10 +3659,11 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     if (_confirmedMainChat != target) {
       final current = _currentRoom();
       final l10n = context.l10n;
-      final ok = await _confirm(
-        l10n.companionLogOpenChat,
-        l10n.companionLogOpenChatHint,
-        confirm: l10n.commonContinue,
+      final ok = await showConfirm(
+        context,
+        title: l10n.companionLogOpenChatTitle,
+        body: l10n.companionLogOpenChatHint,
+        action: l10n.commonContinue,
       );
       if (!ok || !mounted || !current() || binding() != target) return;
       _confirmedMainChat = target;
@@ -4744,22 +4755,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     ];
   }
 
-  Future<bool> _confirm(String action, String message, {String? confirm}) async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        scrollable: true,
-        title: Text(action),
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(confirm ?? action)),
-        ],
-      ),
-    );
-    return ok ?? false;
-  }
-
   Future<void> _openBindSession() async {
     final l10n = context.l10n;
     final current = _currentRoom();
@@ -4776,7 +4771,12 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
         _notice(l10n.companionHostChatChanged);
         return;
       }
-      final ok = await _confirm(picked.displayTitle(l10n), l10n.companionHostChatHint, confirm: l10n.commonContinue);
+      final ok = await showConfirm(
+        context,
+        title: picked.displayTitle(l10n),
+        body: l10n.companionHostChatHint,
+        action: l10n.commonContinue,
+      );
       if (!ok || !mounted || !current() || !sameHost()) return;
       final SessionProjections? projection;
       try {
@@ -4800,17 +4800,19 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
             isCurrent: current,
             moves: _moves,
             onOpenChat: () => unawaited(_openChat(picked.sessionId)),
-            stageBuilder: widget.stageBuilder ??
+            stageBuilder:
+                widget.stageBuilder ??
                 (controller, events) => CompanionStage(store: store, controller: controller, events: events),
           ),
         ),
       );
       return;
     }
-    final ok = await _confirm(
-      l10n.companionBindSessionConfirmTitle,
-      l10n.companionBindSessionConfirmBody(picked.displayTitle(l10n)),
-      confirm: l10n.companionBindSessionConfirmAction,
+    final ok = await showConfirm(
+      context,
+      title: l10n.companionBindSessionConfirmTitle,
+      body: l10n.companionBindSessionConfirmBody(picked.displayTitle(l10n)),
+      action: l10n.companionBindSessionConfirmAction,
     );
     if (!ok || !mounted || !current()) return;
     _hush();
@@ -4839,9 +4841,11 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   Future<void> _restart() async {
     final l10n = context.l10n;
     final current = _currentRoom();
-    final ok = await _confirm(
-      l10n.companionMenuRestart,
-      !_light && _sessionId != null ? l10n.companionMenuRestartConfirm : l10n.companionMenuRestartLightConfirm,
+    final ok = await showConfirm(
+      context,
+      title: l10n.companionMenuRestartTitle,
+      body: !_light && _sessionId != null ? l10n.companionMenuRestartConfirm : l10n.companionMenuRestartLightConfirm,
+      action: l10n.companionMenuRestartAction,
     );
     if (!ok || !mounted || !current()) return;
     _hush();
@@ -4869,7 +4873,13 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   // the person's choice, and never detach a character kept on the shelf.
   Future<void> _recoverChats() async {
     final l10n = context.l10n;
-    if (!await _confirm(l10n.companionRecoverChats, l10n.companionRecoverChatsHint) || !mounted) return;
+    final ok = await showConfirm(
+      context,
+      title: l10n.companionRecoverChatsTitle,
+      body: l10n.companionRecoverChatsHint,
+      action: l10n.companionRecoverChatsAction,
+    );
+    if (!ok || !mounted) return;
     try {
       if (!await _store!.hasNoPacks() || !mounted) return;
       await ref.read(companionSessionsProvider.notifier).forgetAll();
@@ -4880,9 +4890,12 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
 
   Future<void> _removePack() async {
     final l10n = context.l10n;
-    final ok = await _confirm(
-      l10n.companionMenuRemovePack,
-      _bundledHere ? l10n.companionMenuRemoveConfirmBundled : l10n.companionMenuRemoveConfirm,
+    final ok = await showConfirm(
+      context,
+      title: l10n.companionMenuRemoveTitle,
+      body: _bundledHere ? l10n.companionMenuRemoveConfirmBundled : l10n.companionMenuRemoveConfirm,
+      action: l10n.companionRosterRemoveAction,
+      danger: true,
     );
     if (!ok || !mounted) return;
     Feel.thud();
@@ -5689,26 +5702,20 @@ class _CompanionPageTaskUi implements CompanionAgentTaskUi {
     CompanionAgentSelectionRoute? onRouteChanged,
   }) async {
     if (!this.isCurrent || !isCurrent()) return null;
-    return showAppDialog<String>(
-      context: page.context,
+    return showCompanionPick<String>(
+      page.context,
       onRouteChanged: onRouteChanged,
-      builder: (dialog) => SimpleDialog(
-        title: choices.length == 2 && choices.contains('07:00') && choices.contains('19:00')
-            ? Text(strings.companionFindSeven)
-            : null,
-        children: [
-          for (final time in choices)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialog, time),
-              child: Text(switch (time) {
-                '07:00' => strings.companionFindMorningSeven,
-                '19:00' => strings.companionFindEveningSeven,
-                _ => time,
-              }),
-            ),
-          SimpleDialogOption(onPressed: () => Navigator.pop(dialog), child: Text(strings.commonCancel)),
-        ],
-      ),
+      title: choices.length == 2 && choices.contains('07:00') && choices.contains('19:00')
+          ? strings.companionFindSeven
+          : strings.companionNotesDeadlineField,
+      options: [
+        for (final time in choices)
+          CompanionPick(time, switch (time) {
+            '07:00' => strings.companionFindMorningSeven,
+            '19:00' => strings.companionFindEveningSeven,
+            _ => time,
+          }),
+      ],
     );
   }
 
@@ -5736,20 +5743,11 @@ class _CompanionPageTaskUi implements CompanionAgentTaskUi {
     CompanionAgentSelectionRoute? onRouteChanged,
   }) async {
     if (!this.isCurrent || !isCurrent()) return null;
-    return showAppDialog<MemoryRow>(
-      context: page.context,
+    return showCompanionPick<MemoryRow>(
+      page.context,
       onRouteChanged: onRouteChanged,
-      builder: (dialog) => SimpleDialog(
-        title: Text(strings.companionFindSavedDirectory),
-        children: [
-          for (final value in directories)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialog, value),
-              child: Text(value['displayPath']! as String),
-            ),
-          SimpleDialogOption(onPressed: () => Navigator.pop(dialog), child: Text(strings.commonCancel)),
-        ],
-      ),
+      title: strings.companionFindSavedDirectory,
+      options: [for (final value in directories) CompanionPick(value, value['displayPath']! as String)],
     );
   }
 

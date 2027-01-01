@@ -93,7 +93,7 @@ void main() {
     }
 
     expect(await render(fragment, streaming: true), fragment);
-    expect(await render(fragment), contains('不完整的工具调用'));
+    expect(await render(fragment), contains('工具调用不完整'));
     const prose = '以下是错误示例：\n$fragment';
     expect(await render(prose), prose);
     const fenced = '```xml\n$fragment\n```';

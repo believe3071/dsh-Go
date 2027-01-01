@@ -16,7 +16,7 @@ import '../../state/connection_state.dart';
 import '../../state/features_state.dart';
 import '../../state/new_chat_modes.dart';
 import '../../state/preset_editor_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/app_sheet.dart';
 import '../plugins/plugin_widgets.dart';
 import '../common/list_page_row.dart';
@@ -62,25 +62,14 @@ class AgentPresetsPage extends ConsumerWidget {
   Future<void> _delete(BuildContext context, WidgetRef ref, AgentPresetInfo preset, PluginBundle bundle) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.featuresPresetDeleteTitle(agentPresetName(preset))),
-        content: Text(l10n.featuresPresetDeleteHint),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: l10n.featuresPresetDeleteTitle(agentPresetName(preset)),
+      body: l10n.featuresPresetDeleteHint,
+      action: l10n.commonDelete,
+      danger: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     Feel.thud();
     try {
       final removed = await deletePresetBundle(ref, bundle);

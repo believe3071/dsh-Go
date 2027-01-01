@@ -14,6 +14,8 @@ import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/state/session_backup_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
+import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/remote/offline_chat_page.dart';
 import 'package:dsh_app/ui/remote/session_backup_page.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
@@ -240,6 +242,22 @@ class _Carrier implements remote.RemoteTunnelCarrier {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+final _workspacePicker = find.byKey(const ValueKey('backup-workspace'));
+final _chatPicker = find.byKey(const ValueKey('backup-chat'));
+final _options = find.descendant(of: find.byType(ListView), matching: find.byType(ListPageRow));
+Finder _option(String label) => find.descendant(of: _options, matching: find.text(label));
+
+/// What a picker row says is chosen.
+String _chosen(WidgetTester tester, Finder picker) =>
+    tester.widget<ListPageRow>(find.descendant(of: picker, matching: find.byType(ListPageRow))).value!;
+
+Future<void> _choose(WidgetTester tester, Finder picker, String label) async {
+  await tester.tap(picker);
+  await tester.pumpAndSettle();
+  await tester.tap(_option(label));
+  await tester.pumpAndSettle();
+}
+
 Finder _messageContaining(String text) =>
     find.byWidgetPredicate((widget) => widget is SelectableText && (widget.data?.contains(text) ?? false));
 
@@ -336,19 +354,19 @@ void main() {
       ),
     );
     await _until(tester, () {
-      final row = find.widgetWithText(ListTile, _backupTitle);
-      return row.evaluate().isNotEmpty && (offline || tester.widget<ListTile>(row).onTap != null);
+      final row = find.widgetWithText(BackupRow, _backupTitle);
+      return row.evaluate().isNotEmpty && (offline || tester.widget<BackupRow>(row).onTap != null);
     }, 'live import session and local backup');
   }
 
   Future<void> openRestore(WidgetTester tester) async {
     await tester.tap(find.text(_backupTitle));
-    await _until(tester, () => find.byType(AlertDialog).evaluate().isNotEmpty, 'restore confirmation');
+    await _until(tester, () => find.byType(ConfirmDialog).evaluate().isNotEmpty, 'restore confirmation');
   }
 
   Future<void> submit(WidgetTester tester) async {
     await openRestore(tester);
-    await tester.tap(find.widgetWithText(TextButton, appL10n.commonConfirm));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.backupRestoreAction));
   }
 
   Future<void> check(WidgetTester tester) => tester.tap(find.widgetWithText(TextButton, appL10n.backupCheck));
@@ -366,9 +384,10 @@ void main() {
     final save = find.widgetWithText(SettingsTile, appL10n.backupOfflineSave);
     expect(tester.widget<SettingsTile>(save).onTap, isNull);
     expect(carrier.reads, isEmpty);
-    final picker = tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).last;
-    expect(picker.items!.map((e) => e.value), ['selected-chat']);
-    picker.onChanged!('selected-chat');
+    await tester.tap(_chatPicker);
+    await tester.pumpAndSettle();
+    expect(_options, findsOneWidget, reason: 'the whole workspace needs export support');
+    await tester.tap(_option('selected-chat'));
     await tester.pumpAndSettle();
     await tester.tap(save);
     await _until(tester, () => find.byType(OfflineChatRow).evaluate().isNotEmpty, 'one local copy');
@@ -403,8 +422,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(appL10n.backupOfflineDelete), findsOneWidget);
     expect(store.offlineChats, hasLength(1));
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    await tester.tap(find.widgetWithText(TextButton, appL10n.commonConfirm));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.commonDelete));
     await _until(tester, () => find.byType(OfflineChatRow).evaluate().isEmpty, 'local removal');
     expect((await reopen(tester)).backups.single.id, backup.id);
     expect(carrier.reads, isEmpty);
@@ -419,9 +438,7 @@ void main() {
     ]);
     await tester.pumpAndSettle();
     final save = find.widgetWithText(SettingsTile, appL10n.backupOfflineSave);
-    final picker = tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).last;
-    picker.onChanged!('selected-chat');
-    await tester.pumpAndSettle();
+    await _choose(tester, _chatPicker, 'selected-chat');
     await tester.tap(save);
     await _until(tester, () => find.byType(OfflineChatRow).evaluate().isNotEmpty, 'first copy');
     final first = store.offlineChats.single;
@@ -506,25 +523,22 @@ void main() {
     final scope = ProviderScope.containerOf(tester.element(find.byType(SessionBackupPage)));
     final workspaces = scope.read(workspacesProvider.notifier) as _Workspaces;
     const other = Workspace(workspaceId: 'other', path: '/other', title: 'Other', sessionIds: []);
-    DropdownButton<String> picker() =>
-        tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).first;
-    final restore = find.widgetWithText(ListTile, _backupTitle);
+    final restore = find.widgetWithText(BackupRow, _backupTitle);
     final save = find.widgetWithText(SettingsTile, appL10n.backupToPhone);
-    expect(picker().value, _workspace.workspaceId);
+    expect(_chosen(tester, _workspacePicker), _workspace.title);
 
     workspaces.publish([other, _workspace]);
     await tester.pumpAndSettle();
-    expect(picker().value, _workspace.workspaceId);
+    expect(_chosen(tester, _workspacePicker), _workspace.title);
     workspaces.publish([other]);
     await tester.pumpAndSettle();
-    expect(picker().value, isNull);
+    expect(_chosen(tester, _workspacePicker), appL10n.commonNotSet);
     expect(save, findsNothing);
-    expect(tester.widget<ListTile>(restore).onTap, isNull);
+    expect(tester.widget<BackupRow>(restore).onTap, isNull);
     expect(rpc.calls, isEmpty);
 
-    picker().onChanged!(other.workspaceId);
-    await tester.pumpAndSettle();
-    expect(tester.widget<ListTile>(restore).onTap, isNotNull);
+    await _choose(tester, _workspacePicker, other.title);
+    expect(tester.widget<BackupRow>(restore).onTap, isNotNull);
     await tester.tap(save);
     await _until(tester, () => rpc.calls.length == 2, 'replacement workspace explicitly selected');
     expect(rpc.calls.first.$2['scope'], {'kind': 'workspace', 'workspaceId': other.workspaceId});
@@ -539,33 +553,28 @@ void main() {
     final scope = ProviderScope.containerOf(tester.element(find.byType(SessionBackupPage)));
     final sessions = scope.read(sessionsProvider.notifier) as _Sessions;
     final chat = SessionSummary.fromJson({'sessionId': 'selected-chat', 'updatedAt': 1});
-    DropdownButton<String> picker() =>
-        tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).last;
     final save = find.widgetWithText(SettingsTile, appL10n.backupToPhone);
 
     sessions.publish([chat]);
     await tester.pumpAndSettle();
-    picker().onChanged!(chat.sessionId);
-    await tester.pumpAndSettle();
-    expect(picker().value, chat.sessionId);
+    await _choose(tester, _chatPicker, chat.sessionId);
+    expect(_chosen(tester, _chatPicker), chat.sessionId);
     sessions.loading();
     await tester.pumpAndSettle();
     expect(scope.read(sessionsProvider).value?.single, chat);
-    expect(picker().value, isNull);
+    expect(_chosen(tester, _chatPicker), appL10n.commonNotSet);
     expect(tester.widget<SettingsTile>(find.widgetWithText(SettingsTile, appL10n.backupOfflineSave)).onTap, isNull);
     expect(tester.widget<SettingsTile>(save).onTap, isNull);
     sessions.publish([]);
     await tester.pumpAndSettle();
-    expect(picker().value, isNull);
+    expect(_chosen(tester, _chatPicker), appL10n.commonNotSet);
     expect(tester.widget<SettingsTile>(save).onTap, isNull);
     expect(rpc.calls, isEmpty);
 
     sessions.publish([chat]);
     await tester.pumpAndSettle();
-    final workspace = tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).first;
-    workspace.onChanged!(workspace.value);
-    await tester.pumpAndSettle();
-    expect(picker().value, chat.sessionId);
+    await _choose(tester, _workspacePicker, _workspace.title);
+    expect(_chosen(tester, _chatPicker), chat.sessionId);
     await tester.tap(save);
     await _until(tester, () => rpc.calls.length == 2, 'single session exported');
     expect(rpc.calls.first.$2['scope'], {'kind': 'session', 'sessionId': chat.sessionId});
@@ -573,8 +582,7 @@ void main() {
 
     sessions.publish([]);
     await tester.pumpAndSettle();
-    picker().onChanged!('*');
-    await tester.pumpAndSettle();
+    await _choose(tester, _chatPicker, appL10n.backupWorkspace);
     await tester.tap(save);
     await _until(tester, () => rpc.calls.length == 4, 'workspace explicitly selected');
     expect(rpc.calls[2].$2['scope'], {'kind': 'workspace', 'workspaceId': _workspace.workspaceId});
@@ -620,7 +628,7 @@ void main() {
       rpc.calls.clear();
       await tester.tap(find.text(_backupTitle));
       await tester.pump();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ConfirmDialog), findsNothing);
       expect(rpc.calls, isEmpty);
 
       rpc.beforeResult = null;
@@ -633,8 +641,8 @@ void main() {
       expect(_messageContaining(appL10n.backupUnknown), findsOneWidget);
       expect(partial, findsOneWidget);
       await tester.tap(find.byTooltip(appL10n.backupAcknowledge));
-      await _until(tester, () => find.byType(AlertDialog).evaluate().isNotEmpty, 'acknowledgement confirmation');
-      await tester.tap(find.widgetWithText(TextButton, appL10n.commonConfirm));
+      await _until(tester, () => find.byType(ConfirmDialog).evaluate().isNotEmpty, 'acknowledgement confirmation');
+      await tester.tap(find.widgetWithText(FilledButton, appL10n.commonClear));
       await _until(tester, () => store.restores.isEmpty, 'manual acknowledgement');
       expect((await reopen(tester)).restores, isEmpty);
       expect(rpc.methods, ['session.transfer.import.status']);
@@ -700,7 +708,7 @@ void main() {
     final unknown = _messageContaining(appL10n.backupUnknown);
     await _until(
       tester,
-      () => find.byType(AlertDialog).evaluate().isEmpty && unknown.evaluate().isNotEmpty,
+      () => find.byType(ConfirmDialog).evaluate().isEmpty && unknown.evaluate().isNotEmpty,
       'missing reply after confirmation closes',
     );
     final saved = (await reopen(tester)).restores.single;
@@ -754,7 +762,7 @@ void main() {
       'pending restore still blocks the same Host',
     );
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(ConfirmDialog), findsNothing);
     expect(rpc.calls, isEmpty);
     expect(store.restores.single.toJson(), pending.toJson());
     final disk = (await tester.runAsync(() => SessionBackupStore.open(root, secrets)))!;
@@ -768,7 +776,7 @@ void main() {
     await openRestore(tester);
     // Deliberately emit no stream event: _stopped must sample the carrier.
     carrier.session = null;
-    await tester.tap(find.widgetWithText(TextButton, appL10n.commonConfirm));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.backupRestoreAction));
     await _until(
       tester,
       () => _messageContaining(appL10n.backupCancelled).evaluate().isNotEmpty,

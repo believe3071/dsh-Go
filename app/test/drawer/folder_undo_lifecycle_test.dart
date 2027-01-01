@@ -232,11 +232,11 @@ void main() {
     final bar = tester.widget<SnackBar>(find.byType(SnackBar));
     // Start the window clock when the entrance actually completes, rather
     // than at its last interpolated frame (value 1 can still be forward).
-    for (var frame = 0; frame < 30 && bar.animation!.status != AnimationStatus.completed; frame++) {
+    for (var frame = 0; frame < 100 && bar.animation!.status != AnimationStatus.completed; frame++) {
       await tester.pump(const Duration(milliseconds: 10));
     }
     expect(bar.animation!.status, AnimationStatus.completed);
-    final undo = bar.action!.onPressed;
+    final undo = tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed;
     await tester.pump(const Duration(milliseconds: 3999));
     expect(find.text(appL10n.shellFolderDeleted(_folder.name)), findsOneWidget);
     expect(folder.completed, isFalse);

@@ -462,8 +462,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('room-seat-remove')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('room-seat-remove-confirm')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('room-seat-remove-confirm')));
+    expect(find.widgetWithText(FilledButton, '移出'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '移出'));
     await tester.pumpAndSettle();
     expect(s.watch.removed, [('r1', 'codex')]);
     expect(removedSeats, ['codex']);
@@ -487,7 +487,7 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(s.watch.archived, isEmpty);
-      await tester.tap(find.byKey(const ValueKey('room-archive-confirm')));
+      await tester.tap(find.widgetWithText(FilledButton, '归档'));
       await tester.pumpAndSettle();
       expect(s.watch.archived, ['r1']);
       expect(s.watch.deleted, isEmpty);
@@ -516,10 +516,10 @@ void main() {
     await tester.ensureVisible(deleteBtn);
     await tester.tap(deleteBtn);
     await tester.pumpAndSettle();
-    expect(find.textContaining('删除后无法恢复'), findsOneWidget);
-    expect(find.textContaining('各 Agent 各自的独立对话与工作区文件都会保留'), findsOneWidget);
+    expect(find.textContaining('无法恢复'), findsOneWidget);
+    expect(find.textContaining('独立对话与工作区文件都会保留'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('room-delete-confirm')));
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
     await tester.pumpAndSettle();
     expect(s.watch.deleted, ['r1']);
     expect(deletedCallback, isTrue);
@@ -560,7 +560,7 @@ void main() {
 
     await tester.tap(deleteBtn);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('room-delete-confirm')));
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
     await tester.pumpAndSettle();
 
     expect(s.watch.deleted, ['r1']);
@@ -776,7 +776,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('room-card-delete-r1')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('room-delete-confirm')));
+      await tester.tap(find.widgetWithText(FilledButton, '删除'));
       await tester.pumpAndSettle();
       expect(s.watch.deleted, ['r1'], reason: '$label overflow menu should delete room');
     }

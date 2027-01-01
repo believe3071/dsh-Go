@@ -567,8 +567,8 @@ void main() {
       expect(find.descendant(of: proSheet, matching: find.text('MCP')), findsOneWidget);
       expect(find.descendant(of: proSheet, matching: find.text('1000+ stars')), findsNothing);
       final sheetScroll = find.descendant(of: proSheet, matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(find.text('此插件来自 Git 仓库，安装时需要连接 GitHub。'), 200, scrollable: sheetScroll);
-      expect(find.descendant(of: proSheet, matching: find.text('此插件来自 Git 仓库，安装时需要连接 GitHub。')), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('从 Git 仓库安装，需要能连上 GitHub'), 200, scrollable: sheetScroll);
+      expect(find.descendant(of: proSheet, matching: find.text('从 Git 仓库安装，需要能连上 GitHub')), findsOneWidget);
     });
 
     testWidgets('CommunityPage resolves picks from both official and community catalogs with dynamic attribution', (

@@ -214,8 +214,7 @@ void main() {
 
   testWidgets('the lifecycle retry notice follows the app language, preserving the native diagnostic', (tester) async {
     const raw = '前后台状态尚未同步，本机任务可能仍在暂停或运行；正在重试。';
-    const expected =
-        'Foreground and background state are out of sync. Local tasks may still be paused or running. Retrying…';
+    const expected = 'Checking the tasks on this device…';
     final previous = AppLocale.current;
     addTearDown(() => AppLocale.use(previous));
     AppLocale.use(const Locale('en'));
@@ -237,7 +236,7 @@ void main() {
     expect(humanizeRuntimeError(raw), expected);
     expect(runtime.state.notice!.text, raw);
     AppLocale.use(const Locale('zh'));
-    expect(humanizeRuntimeError(raw), raw);
+    expect(humanizeRuntimeError(raw), '正在确认本机任务的状态…');
   });
 
   testWidgets('settings tiles switch automatic safe mode natively', (tester) async {

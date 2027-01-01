@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/hive_state.dart';
 import '../../common/expand_reveal.dart';
+import '../../common/smooth_size.dart';
 import '../../common/text_shimmer.dart';
 import '../../hive/hive_bits.dart' show HiveMark;
 import '../../hive/hive_map.dart' show HiveTint;
@@ -417,7 +418,7 @@ class _PeerBubbleState extends State<_PeerBubble> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: _long ? () => setState(() => _open = !_open) : null,
-        child: AnimatedSize(
+        child: SmoothSize(
           duration: AppMotion.of(context, AppMotion.standard),
           curve: AppMotion.std,
           alignment: Alignment.topLeft,

@@ -263,7 +263,7 @@ void main() {
     await _center(tester, delete);
     await tester.tap(delete);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, '删除'));
+    await tester.tap(find.widgetWithText(FilledButton, '删除'));
     await tester.pumpAndSettle();
     expect((await _raw(tester, tavern, id))['entries'], hasLength(1));
     expect(find.text('1 条'), findsOneWidget);

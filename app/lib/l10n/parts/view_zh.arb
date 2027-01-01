@@ -930,7 +930,7 @@
   "viewShareAsFile": "文件",
   "viewShareAsText": "文字",
   "viewShareRecap": "复盘",
-  "viewShareRecapHint": "仅基于当前已加载的消息。摘录可能含有私人信息，分享前请检查。",
+  "viewShareRecapHint": "摘录自已加载的消息，分享前请检查私人信息。",
   "viewShareRecapSpan": "消息时间跨度",
   "viewShareRecapCommands": "命令工具调用",
   "viewShareRecapWrites": "成功返回的写入和编辑调用",

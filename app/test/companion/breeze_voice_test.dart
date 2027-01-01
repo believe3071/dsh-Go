@@ -100,7 +100,7 @@ void main() {
     expect(find.textContaining('2027'), findsOneWidget);
     await tester.tap(find.text('OpenAI Realtime'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Realtime 价格'), findsOneWidget);
+    expect(find.textContaining('按 Realtime 计费'), findsOneWidget);
     await tester.tap(find.text('Breeze Blue'));
     await tester.pumpAndSettle();
     Finder field(String hint) => find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == hint);

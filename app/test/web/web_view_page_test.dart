@@ -342,10 +342,10 @@ void main() {
       final web = _platform.controller;
       expect(web.requestMedia(WebViewPermissionResourceType.camera), [false]);
       await tester.pump();
-      expect(find.textContaining('直接使用麦克风'), findsNothing);
+      expect(find.textContaining('不能使用麦克风'), findsNothing);
       expect(web.requestMedia(WebViewPermissionResourceType.microphone), [false]);
       await tester.pumpAndSettle();
-      expect(find.textContaining('直接使用麦克风'), findsOneWidget);
+      expect(find.textContaining('不能使用麦克风'), findsOneWidget);
       expect(find.textContaining(_url.toString()), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
@@ -446,7 +446,7 @@ void main() {
     for (final (signal, notice) in const [
       ('emptyRoot', '网页仍未显示内容'),
       ('pluginImportFailed', '网页插件加载失败'),
-      ('pluginBootSlow', '网页插件加载进度长时间没有变化'),
+      ('pluginBootSlow', '网页插件加载得有点久'),
     ]) {
       testWidgets('$signal offers an explicit retry without showing the URL', (tester) async {
         await _pump(tester, _phonePortrait);

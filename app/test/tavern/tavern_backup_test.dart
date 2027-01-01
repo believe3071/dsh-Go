@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dsh_app/tavern/tavern_archive.dart';
 import 'package:dsh_app/tavern/tavern_preview.dart';
 import 'package:dsh_app/tavern/tavern_provider.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/tavern/tavern_backup.dart';
 import 'package:dsh_app/ui/tavern/tavern_settings_page.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -263,12 +264,12 @@ void main() {
     );
     await _tap(tester, 'tavern-restore');
     expect(find.text('用这份备份替换现在的酒馆？'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.tap(find.widgetWithText(FilledButton, '取消'));
     await tester.pumpAndSettle();
     expect(restored, isEmpty);
 
     await _tap(tester, 'tavern-restore');
-    await tester.tap(find.widgetWithText(TextButton, '恢复'));
+    await tester.tap(find.widgetWithText(FilledButton, '恢复'));
     await tester.pumpAndSettle();
     expect(restored, ['/backups/dshgo-tavern.zip']);
     expect(find.text('恢复好了：30 个文件'), findsOneWidget);
@@ -281,11 +282,11 @@ void main() {
     await _tap(tester, 'tavern-prompt-limit');
     expect((await tavern.readSettings())['limitInspectionPrompts'], isTrue);
     await _tap(tester, 'tavern-prompt-cleanup');
-    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.tap(find.widgetWithText(FilledButton, '取消'));
     await tester.pumpAndSettle();
     expect(tavern.cleanups, 0);
     await _tap(tester, 'tavern-prompt-cleanup');
-    await tester.tap(find.widgetWithText(TextButton, '清除'));
+    await tester.tap(find.widgetWithText(FilledButton, '清除'));
     await tester.pumpAndSettle();
     expect(tavern.cleanups, 1);
     expect(find.text('已清理 6 条请求详情，释放 1.5 MB'), findsOneWidget);
@@ -295,21 +296,21 @@ void main() {
     final tavern = _Backed()..busy = true;
     await _open(tester, tavern);
     await _tap(tester, 'tavern-prompt-cleanup');
-    await tester.tap(find.widgetWithText(TextButton, '清除'));
+    await tester.tap(find.widgetWithText(FilledButton, '清除'));
     await tester.pumpAndSettle();
     expect(find.textContaining('酒馆正忙'), findsOneWidget);
     tavern.busy = false;
     tavern.compacted = false;
     await _tap(tester, 'tavern-prompt-cleanup');
-    await tester.tap(find.widgetWithText(TextButton, '清除'));
+    await tester.tap(find.widgetWithText(FilledButton, '清除'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('已清理 6 条请求详情。压缩未完成'), findsOneWidget);
+    expect(find.textContaining('已清理 6 条，但空间没能释放'), findsOneWidget);
   });
 
   testWidgets('nothing picked, nothing asked', (tester) async {
     await _open(tester, PreviewTavern(tick: Duration.zero));
     await _tap(tester, 'tavern-restore');
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(ConfirmDialog), findsNothing);
   });
 
   testWidgets('a restore that fails says the tavern is as it was', (tester) async {
@@ -320,7 +321,7 @@ void main() {
       restore: (path) async => throw const FormatException('not a tavern backup'),
     );
     await _tap(tester, 'tavern-restore');
-    await tester.tap(find.widgetWithText(TextButton, '恢复'));
+    await tester.tap(find.widgetWithText(FilledButton, '恢复'));
     await tester.pumpAndSettle();
     expect(find.textContaining('没能恢复，现在的数据没动'), findsOneWidget);
   });

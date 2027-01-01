@@ -286,7 +286,7 @@
   "viewShareAsFile": "ファイル",
   "viewShareAsText": "テキスト",
   "viewShareRecap": "振り返り",
-  "viewShareRecapHint": "現在読み込まれたメッセージのみが対象です。共有する前に抜粋に個人情報が含まれていないか確認してください。",
+  "viewShareRecapHint": "読み込み済みのメッセージから抜粋。共有前に個人情報を確認してください。",
   "viewShareRecapSpan": "メッセージの時間幅",
   "viewShareRecapCommands": "シェルの呼び出し",
   "viewShareRecapWrites": "成功した書き込み・編集の呼び出し",

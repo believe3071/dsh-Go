@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dsh_app/state/app_info.dart';
 import 'package:dsh_app/state/star_prompt.dart' show starLinkOpenerProvider;
+import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/settings/issue_draft.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,7 +36,7 @@ void main() {
     );
     await tester.tap(find.text('起草 GitHub 反馈'));
     await pumpFrames(tester);
-    await tester.enterText(find.byType(TextFormField), '网络切换问题\napiKey=sk-private-secret-123456789');
+    await tester.enterText(find.byType(TextField), '网络切换问题\napiKey=sk-private-secret-123456789');
     await tester.tap(find.text('复制并打开 GitHub'));
     await pumpFrames(tester);
     expect(find.text('没能完成，再试一次'), findsOneWidget);
@@ -48,10 +49,10 @@ void main() {
     expect(copied.single, isNot(contains('private-secret')));
     expect(links.single.toString(), '${AppInfo.officialRepoUrl}/issues/new');
     expect(find.text('已复制 · 没能打开浏览器'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(SheetHeader), findsNothing);
   });
 
-  testWidgets('a late clipboard reply never closes the diagnostics page behind the dialog', (tester) async {
+  testWidgets('a late clipboard reply never closes the diagnostics page behind the sheet', (tester) async {
     usePhoneView(tester);
     final done = Completer<void>();
     var requests = 0;
@@ -77,12 +78,14 @@ void main() {
     await tester.tap(find.text('复制'));
     await tester.pump();
     expect(requests, 1);
-    await tester.tap(find.text('取消'));
+    await tester.tapAt(const Offset(200, 20));
+    await pumpFrames(tester);
+    expect(find.byType(SheetHeader), findsNothing);
     done.complete();
     await tester.idle();
     await pumpFrames(tester);
     expect(find.byType(IssueDraftRow), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(SheetHeader), findsNothing);
   });
 
   testWidgets('a clipboard reply for older text keeps a newer draft open', (tester) async {
@@ -109,7 +112,7 @@ void main() {
     await tester.tap(find.text('复制'));
     await pumpFrames(tester);
     expect(copied, ['first draft', 'new draft']);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(SheetHeader), findsNothing);
   });
 
   testWidgets('feedback stays local until copied, with edits and credential redaction', (tester) async {
@@ -127,9 +130,25 @@ void main() {
     }
 
     await open();
-    await tester.tap(find.text('取消'));
+    await tester.tapAt(const Offset(200, 20));
     await pumpFrames(tester);
+    expect(find.byType(SheetHeader), findsNothing);
     expect(copied, isEmpty);
+
+    await open();
+    await tester.enterText(find.byType(TextField), 'half written');
+    await tester.pump();
+    await tester.tapAt(const Offset(200, 20));
+    await pumpFrames(tester);
+    expect(find.text('放弃修改？'), findsOneWidget, reason: 'an edited draft is not thrown away by a tap beside it');
+    await tester.tap(find.text('继续编辑'));
+    await pumpFrames(tester);
+    expect(find.text('half written'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 20));
+    await pumpFrames(tester);
+    await tester.tap(find.text('放弃'));
+    await pumpFrames(tester);
+    expect(find.byType(SheetHeader), findsNothing);
 
     await open();
     final editor = find.byType(TextField);
@@ -142,6 +161,6 @@ void main() {
     await pumpFrames(tester);
     expect(copied.single, contains('打开页面时失败'));
     expect(copied.single, isNot(contains('private-secret')));
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(SheetHeader), findsNothing);
   });
 }

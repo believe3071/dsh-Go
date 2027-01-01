@@ -16,6 +16,7 @@ import 'package:dsh_app/state/credential_recovery.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/provider_keys.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/confirm_dialog.dart';
 import 'package:dsh_app/ui/onboarding/api_key_page.dart';
 import 'package:dsh_app/ui/remote/ssh_host_form.dart';
 import 'package:dsh_app/ui/settings/privacy_page.dart';
@@ -201,11 +202,11 @@ void main() {
       vault.failure = 'secrets_unreadable';
       await pumpPrivacy(tester, 'ohos');
       await openDialog(tester);
-      for (final words in ['API Key', 'DSH Remote 登录', 'SSH 密码', '重填', '对话与主机列表保留']) {
+      for (final words in ['API Key', 'DSH Remote 登录', 'SSH 密码', '无法撤销', '对话和主机列表保留']) {
         expect(_zh.harmonyCredentialsClearBody, contains(words));
       }
       final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, _zh.harmonyCredentialsClearAction));
-      expect(button.style!.backgroundColor!.resolve({}), DshColors.of(tester.element(find.byType(AlertDialog))).danger);
+      expect(button.style!.backgroundColor!.resolve({}), DshColors.of(tester.element(find.byType(ConfirmDialog))).danger);
     });
 
     testWidgets('cancel leaves the vault alone', (tester) async {

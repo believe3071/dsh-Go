@@ -11,6 +11,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/attachments.dart';
 import '../../state/hive_state.dart';
+import '../common/app_messenger.dart' show NoticeClearance;
 import '../common/pressable.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -76,7 +77,14 @@ class RoomComposerState extends ConsumerState<RoomComposer> {
   HiveAttachmentLimits? get _limits => widget.watch == null ? null : widget.room.source.view.attachments;
 
   @override
+  void initState() {
+    super.initState();
+    NoticeClearance.add(context);
+  }
+
+  @override
   void dispose() {
+    NoticeClearance.remove(context);
     _line.dispose();
     super.dispose();
   }

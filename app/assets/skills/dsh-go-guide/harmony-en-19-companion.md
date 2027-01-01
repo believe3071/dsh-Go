@@ -11,7 +11,7 @@ Tap **Switch mode** at the top of the chat list and choose **Companion room** (o
 The bottom bar has five tabs:
 
 - **Room**: interactive stage, chat composer and conversation log drawer.
-- **Memories**: view, edit or delete **What she remembers**, and toggle **Remember things in full mode**.
+- **Memories**: view, edit or delete **What she remembers**, and toggle **Organize chats automatically**.
   - In **Import and export memories**, copy the text of current memories. Notification summaries and chats are excluded. Paste `{"memories":[{"text":"I enjoy walking"}]}` or an `items` array, select one item and review it before saving a new memory. Other apps do not sync automatically.
 - **Errands**: manage reminders and errands you leave with her. Open a finished errand, tap **Delete** and confirm to remove its record. Chats and memories are kept.
 - **Porch**: outfit card, neighbor pairing, visits and your postcard journal.

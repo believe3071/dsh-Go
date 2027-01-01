@@ -91,7 +91,7 @@ void main() {
       await tester.tap(settings);
       await settle(tester);
       expect(find.byType(WebSearchSettingsPage), findsOneWidget);
-      expect(find.textContaining('搜索仍可能产生费用'), findsOneWidget);
+      expect(find.textContaining('可能单独收费'), findsOneWidget);
       expect(find.textContaining('引擎设置是只读的'), writable ? findsNothing : findsOneWidget);
       expect(host.mutates(), isEmpty);
     });

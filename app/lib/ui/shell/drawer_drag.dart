@@ -7,7 +7,10 @@
 // code block's scroll, or the 快捷入口 panel's [QuickPanelDragRecognizer].
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+import '../common/edge_fade.dart';
 
 /// 抽屉拖动手势识别器:**同一根手指全程由抽屉持有,右滑拉开、左滑推回**。
 ///
@@ -193,4 +196,54 @@ class QuickPanelDragRecognizer extends DrawerDragRecognizer {
 
   @override
   String get debugDescription => 'quick panel drag';
+}
+
+/// 列表还在滚时,手指按在表格、代码块上横滑,也归那块内容。
+///
+/// 滚动中的 `Scrollable` 会用 `IgnorePointer` 挡住内容:按下那一刻的命中测试到不了
+/// 里面的横向滚动区,竞技场里只剩侧栏认横滑。轮到这里收到按下事件时,列表的识别器
+/// 已经先收到并让列表停住,内容重新可以命中;竞技场也还没关。此时再测一次,把横向
+/// 滚动区补进场,之后的胜负和静止时一样。
+///
+/// 只补横向滚动,不补里面的点按:按停列表的那一下不该点开链接。放在侧栏的
+/// `RawGestureDetector` 里面,横向滚动区才会先于侧栏入场,同时越线时由它赢。
+class SidewaysFirst extends SingleChildRenderObjectWidget {
+  const SidewaysFirst({super.key, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSidewaysFirst();
+}
+
+class _RenderSidewaysFirst extends RenderProxyBox {
+  HitTestResult? _hit;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    _hit = result;
+    return super.hitTest(result, position: position);
+  }
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is! PointerDownEvent) return;
+    final reached = {for (final e in _hit!.path) e.target};
+    final now = HitTestResult();
+    RendererBinding.instance.hitTestInView(now, event.position, event.viewId);
+    _hit = null;
+    final path = now.path.toList();
+    // 两端有淡出,就是横向放不下。
+    final wide = path.indexWhere(
+      (e) => switch (e.target) {
+        final RenderHorizontalEdgeFade fade => fade.axis == Axis.horizontal && fade.alwaysNeedsCompositing,
+        _ => false,
+      },
+    );
+    if (wide < 0 || reached.contains(path[wide].target)) return;
+    final down = event.original ?? event;
+    // 路径由内到外;滚动区自己的 `IgnorePointer` 以内是内容。
+    for (final e in path.take(wide).toList().reversed) {
+      if (e.target is RenderIgnorePointer) break;
+      if (e.target is RenderPointerListener) e.target.handleEvent(down.transformed(e.transform), e);
+    }
+  }
 }

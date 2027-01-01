@@ -21,6 +21,7 @@ import 'package:dsh_app/ui/hive/hive_menu.dart';
 import 'package:dsh_app/ui/hive/hive_recipient.dart' show HiveDial;
 import 'package:dsh_app/ui/hive/room_page.dart';
 import 'package:dsh_app/ui/hive/room_side.dart';
+import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData, ProviderScope;
@@ -533,7 +534,7 @@ void main() {
         final container = ProviderScope.containerOf(tester.element(find.byType(RoomPage)));
         await tapVisible(tester, find.byType(HiveDial));
         await tapVisible(tester, find.byKey(const ValueKey('room-invite-existing')));
-        expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('hive-existing-old-busy'))).onChanged, isNull);
+        expect(tester.widget<SettingsTile>(find.byKey(const ValueKey('hive-existing-old-busy'))).onTap, isNull);
         await tapVisible(tester, find.text('计划 b'));
         await tapVisible(tester, find.text('计划 a'));
         expect(find.text('添加到群 (2)'), findsOneWidget);
@@ -566,8 +567,8 @@ void main() {
 
     testWidgets('#3858 preserves order and settings when picking several DSH chats across searches', (tester) async {
       final s = await pickHistory(tester);
-      expect(find.text('已在群里'), findsOneWidget);
-      expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('hive-existing-old-busy'))).onChanged, isNull);
+      expect(find.textContaining('已在群里'), findsOneWidget);
+      expect(tester.widget<SettingsTile>(find.byKey(const ValueKey('hive-existing-old-busy'))).onTap, isNull);
       final search = find.descendant(
         of: find.byKey(const ValueKey('hive-existing-search')),
         matching: find.byType(TextField),
@@ -611,7 +612,7 @@ void main() {
       final add = find.byKey(const ValueKey('new-room-existing-dsh'));
       final done = find.byKey(const ValueKey('hive-existing-submit'));
       await tapVisible(tester, add);
-      expect(find.textContaining('替换自动预选'), findsNothing);
+      expect(find.textContaining('替换自动选'), findsNothing);
       await tapVisible(tester, find.text('计划 b'));
       await tapVisible(tester, done);
       await tapVisible(tester, add);
@@ -632,7 +633,7 @@ void main() {
       await pumpFrames(tester);
       await tapVisible(tester, find.text('开始'));
       expect(s.watch.opened, isEmpty);
-      expect(find.textContaining('所选对话已归档'), findsOneWidget);
+      expect(find.textContaining('所选对话已不可用'), findsOneWidget);
     });
 
     for (final owner in ['first', 'second']) {
@@ -928,7 +929,7 @@ void main() {
       expect(find.byKey(const ValueKey('member-config-model-remote-fast')), findsNothing);
       final added = find.byKey(const ValueKey('member-config-model-remote-new'));
       expect(added, findsOneWidget);
-      for (final note in ['当前会话没有返回可选模型', '未能刷新模型，已保留原列表']) {
+      for (final note in ['当前对话没有返回可选模型', '未能刷新模型，已保留原列表']) {
         await tester.ensureVisible(refresh);
         await tester.tap(refresh);
         await pumpFrames(tester);
@@ -1073,7 +1074,7 @@ void main() {
       await tester.ensureVisible(removeBtn);
       await tester.tap(removeBtn);
       await pumpFrames(tester);
-      await tester.tap(find.byKey(const ValueKey('room-seat-remove-confirm')));
+      await tester.tap(find.widgetWithText(FilledButton, '移出'));
       await pumpFrames(tester);
       expect(s.watch.removed, [('r1', 'codex')]);
       expect(removedSeats, ['codex']);

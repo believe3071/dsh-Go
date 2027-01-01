@@ -286,7 +286,7 @@
   "viewShareAsFile": "Archivo",
   "viewShareAsText": "Texto",
   "viewShareRecap": "Resumen",
-  "viewShareRecapHint": "Solo se incluyen los mensajes ya cargados. Comprueba si los extractos contienen información privada antes de compartirlos.",
+  "viewShareRecapHint": "Extraído de los mensajes cargados. Revisa los datos privados antes de compartir.",
   "viewShareRecapSpan": "Tiempo entre mensajes",
   "viewShareRecapCommands": "Llamadas al intérprete de comandos",
   "viewShareRecapWrites": "Llamadas de escritura y edición correctas",

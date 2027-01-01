@@ -96,7 +96,7 @@ Future<void> _choose(WidgetTester tester, {bool confirm = true}) async {
   await tester.pump(const Duration(milliseconds: 300));
   expect(find.text(appL10n.phoneFailureReinstallEngineBody), findsOneWidget);
   await tester.tap(
-    confirm ? find.widgetWithText(FilledButton, appL10n.phoneFailureReinstallEngine) : find.text(appL10n.commonCancel),
+    confirm ? find.widgetWithText(FilledButton, appL10n.phoneFailureReinstallEngineStart) : find.text(appL10n.commonCancel),
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
@@ -166,7 +166,7 @@ void main() {
     await tester.pump();
     bridge.emit(_launchError(maintenance: true));
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.widgetWithText(FilledButton, appL10n.phoneFailureReinstallEngine));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.phoneFailureReinstallEngineStart));
     await tester.pump();
     expect(bridge.calls, isEmpty);
   });

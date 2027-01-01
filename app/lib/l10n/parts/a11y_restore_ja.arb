@@ -3,24 +3,22 @@
   "searchKwA11yRestore": "ユーザー補助,アクセシビリティ,復元,再接続,自動復元,切断,権限,ADB,Shizuku,Sui,root",
   "a11yRestoreNeedsGrant": "権限が必要",
   "a11yRestoreNotice": "有効なサービスの一覧から消えた場合、DSH Go は自身のユーザー補助サービスだけを追加し直します。システムのメインスイッチは変更しません。スマホ操作を停止するには、DSH Go 内でオフにしてください。",
-  "a11yRestoreForceStop": "強制停止された場合は、DSH Go を開き直すと復元されます。",
   "a11yRestoreGrant": "許可して有効化",
   "a11yRestoreGrantShizuku": "Shizuku で付与",
   "a11yRestoreGrantShizukuPermission": "先に Shizuku を許可してから権限を付与",
   "a11yRestoreGrantAdb": "ダイレクトADB で付与",
-  "a11yRestoreRootNote": "許可済みの root 接続を使い、この権限のみを付与します。",
   "a11yRestoreSetup": "Shizuku またはワイヤレスデバッグを設定",
   "a11yRestoreWaiting": "Shizuku で許可してください",
   "a11yRestoreWaitingSui": "Sui で許可してください",
   "a11yRestoreComputer": "パソコンに接続して1回実行することもできます：",
   "a11yRestoreCopy": "コマンドをコピー",
   "a11yRestoreCopied": "コマンドをコピーしました",
-  "a11yRestoreIndependentSetup": "ここで Shizuku を設定するか、自己接続 ADB をペアリングします。Android Shell をオンにする必要はありません。設定後はユーザー補助の自動復元に戻り、タップして権限を付与してください。",
-  "a11yRestorePause": "DSH のユーザー補助を無効にして復元を一時停止",
+  "a11yRestoreIndependentSetup": "Shizuku または ADB を設定したら「ユーザー補助を自動復元」に戻って許可してください。Android Shell は不要です。",
+  "a11yRestorePause": "一時停止してオフ",
   "a11yRestorePaused": "自動復元は一時停止中です",
   "a11yRestoreResume": "DSH のユーザー補助を復元",
-  "a11yRestorePauseHint": "このサービスを使用するタスクを停止します。他のユーザー補助サービスには影響しません。再開するときはここで復元してください。",
-  "a11yRestoreProfile": "現在の Android ユーザー ID は {userId} です。権限はこのユーザーにのみ適用されます。一覧に DSH のスマホ操作がない場合は、このプロファイルでユーザー補助サービスが許可されているか確認してください。",
+  "a11yRestorePauseHint": "実行中のスマホ操作は停止します。再開するにはここに戻ってください。",
+  "a11yRestoreProfile": "ユーザー {userId} のスペースです。許可はここでのみ有効です。DSH が一覧にない場合は、このスペースでユーザー補助が許可されているか確認してください。",
   "@a11yRestoreProfile": {
     "placeholders": {
       "userId": {
@@ -28,6 +26,8 @@
       }
     }
   },
-  "a11yRestoreUnlisted": "自動復元の権限は付与されていますが、Android で DSH のユーザー補助サービスがまだ有効になっていません。",
-  "a11yRestoreManualResume": "自動復元の権限が取り消されました。再開後、システム設定で DSH のユーザー補助サービスを手動で有効にしてください。"
+  "a11yRestoreUnlisted": "許可済みですが、システムで DSH のサービスがまだ有効になっていません。",
+  "a11yRestoreManualResume": "自動復元の権限がありません。システム設定でユーザー補助を手動でオンにしてください。",
+  "a11yRestorePauseTitle": "DSH のユーザー補助をオフにしますか？",
+  "a11yRestorePauseAction": "オフにする"
 }

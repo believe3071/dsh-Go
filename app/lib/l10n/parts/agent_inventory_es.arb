@@ -1,5 +1,5 @@
 {
-  "agentInventoryAcpNote": "Solo se muestran los servidores MCP proporcionados por DSH Go. Se desconoce si están conectados. No se leen los servidores MCP, las habilidades, los subagentes ni las instrucciones de la CLI.",
+  "agentInventoryAcpNote": "Solo los servidores MCP que aporta DSH Go; no se conoce su estado",
   "agentInventoryUnread": "Sin leer",
   "agentMcpSupplied": "Proporcionado",
   "agentInventoryGroup": "Extensiones e instrucciones",

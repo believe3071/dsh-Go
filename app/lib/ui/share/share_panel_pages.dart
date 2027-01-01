@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../share_code/conversation_share.dart' show DecodedConversation;
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/segmented_pill.dart';
@@ -381,26 +381,14 @@ class _ShareLinkPageState extends State<ShareLinkPage> {
   Future<void> _stop(SharePanelModel model) async {
     final l10n = context.l10n;
     final title = model.built?.share.title ?? '';
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.viewShareStopTitle),
-        content: Text(l10n.remoteHostedDeleteBody(title)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(
-            key: const ValueKey('share-link-stop-confirm'),
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.viewShareStop),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: l10n.viewShareStopTitle,
+      body: l10n.remoteHostedDeleteBody(title),
+      action: l10n.viewShareStop,
+      danger: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     // The page is taken down, as a delete on 我的分享 does.
     Feel.thud();
     await model.stopLink();

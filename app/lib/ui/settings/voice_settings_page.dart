@@ -17,7 +17,7 @@ import '../../state/streaming_asr_state.dart' show SystemAsrReadiness, ohosStrea
 import '../../state/voice_model_state.dart';
 import '../../state/voice_settings.dart';
 import '../../state/voice_state.dart';
-import '../common/app_dialog.dart';
+import '../common/confirm_dialog.dart';
 import '../companion/companion_voice_page.dart';
 import '../providers/provider_widgets.dart';
 import '../speech/call/call_backdrop.dart';
@@ -76,22 +76,13 @@ Future<void> downloadVoiceModel(BuildContext context, WidgetRef ref, {bool again
     final model = ref.read(voiceModelProvider);
     final left = again ? model.totalBytes : (model.totalBytes - model.doneBytes).clamp(0, model.totalBytes);
     final l10n = context.l10n;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.voiceModelMeteredTitle),
-        content: Text(l10n.voiceModelMeteredBody(voiceModelMegabytes(left == 0 ? model.totalBytes : left))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(
-            key: const ValueKey('voice-model-metered-ok'),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.voiceModelDownload),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: l10n.voiceModelMeteredTitle,
+      body: l10n.voiceModelMeteredBody(voiceModelMegabytes(left == 0 ? model.totalBytes : left)),
+      action: l10n.voiceModelDownload,
     );
-    if (ok != true) return;
+    if (!ok) return;
   }
   await (again ? controller.redownload() : controller.download());
 }
@@ -584,26 +575,14 @@ class VoiceModelCard extends ConsumerWidget {
 
   static Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.voiceModelDeleteTitle),
-        content: Text(l10n.voiceModelDeleteBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(
-            key: const ValueKey('voice-model-delete-ok'),
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: l10n.voiceModelDeleteTitle,
+      body: l10n.voiceModelDeleteBody,
+      action: l10n.commonDelete,
+      danger: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     Feel.thud();
     final controller = ref.read(voiceModelProvider.notifier);
     final deleted = await controller.delete();
@@ -786,25 +765,14 @@ class StreamingAsrModelCard extends ConsumerWidget {
 
   static Future<void> _delete(BuildContext context, StreamingAsrModelController controller) async {
     final l10n = context.l10n;
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.speechLiveDeleteTitle),
-        content: Text(l10n.speechLiveDeleteBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
+    final ok = await showConfirm(
+      context,
+      title: l10n.speechLiveDeleteTitle,
+      body: l10n.speechLiveDeleteBody,
+      action: l10n.commonDelete,
+      danger: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     Feel.thud();
     await controller.delete();
   }

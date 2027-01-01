@@ -74,9 +74,10 @@ void main() {
   });
   tearDown(() => cache.deleteSync(recursive: true));
 
-  Future<void> tapAndRead(WidgetTester tester, String name) async {
+  Future<void> tapAndRead(WidgetTester tester, String name, String words) async {
     await tester.tap(find.text(name));
-    for (var i = 0; i < 20; i++) {
+    final shown = find.textContaining(words, findRichText: true);
+    for (var i = 0; i < 20 || (i < 300 && shown.evaluate().isEmpty); i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -97,7 +98,7 @@ void main() {
           overrides: ChatHarness(session: 's').overrides,
         ),
       );
-      await tapAndRead(tester, 'notes.txt');
+      await tapAndRead(tester, 'notes.txt', 'not sent yet');
       expect(find.byType(ArtifactPreviewPage), findsOneWidget);
       expect(find.textContaining('not sent yet', findRichText: true), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
@@ -142,7 +143,7 @@ void main() {
         ),
       ),
     );
-    await tapAndRead(tester, 'notes.txt');
+    await tapAndRead(tester, 'notes.txt', 'sent file');
     expect(find.textContaining('sent file', findRichText: true), findsOneWidget);
     expect(carrier.argsOf('workspaceFiles/read').single['path'], path);
   });
@@ -207,7 +208,7 @@ void main() {
         overrides: ChatHarness(session: 's').overrides,
       ),
     );
-    await tapAndRead(tester, 'plan.txt');
+    await tapAndRead(tester, 'plan.txt', 'said in the room');
     expect(find.textContaining('said in the room', findRichText: true), findsOneWidget);
     expect(watch.asked, [('r1', 'f1')]);
   });

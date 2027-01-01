@@ -20,6 +20,7 @@ import '../../state/usage_state.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../providers/subscription_quota.dart';
+import '../settings/settings_widgets.dart' show SettingsTile;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'balance_widgets.dart';
@@ -147,14 +148,20 @@ class UsageSheet extends ConsumerWidget {
             SubagentUsageSection(sessionId: sessionId, margin: _margin),
             const SizedBox(height: 16),
             if (compact != null)
-              TextButton.icon(
-                key: const ValueKey('usage-compact'),
-                icon: const Icon(AppIcons.compact),
-                label: Text('${l10n.stateCompactLabel} /$compact'),
-                onPressed: () {
-                  Navigator.pop(context);
-                  onCompact!('/$compact');
-                },
+              SheetGroup(
+                children: [
+                  SettingsTile(
+                    key: const ValueKey('usage-compact'),
+                    icon: AppIcons.compact,
+                    tinted: false,
+                    title: l10n.stateCompactLabel,
+                    value: Text('/$compact'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      onCompact!('/$compact');
+                    },
+                  ),
+                ],
               ),
             if (wallet != null)
               BalanceCard(title: l10n.activityUsageBalance, margin: _margin, source: wallet)
@@ -194,14 +201,13 @@ class SubagentUsageSection extends ConsumerWidget {
       for (final root in nodes)
         for (final node in root.flattened)
           if (node.totalTokens != null || node.lastUsedModel != null)
-            ListTile(
-              title: Text(node.label, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                [
-                  if (node.lastUsedModel case final used?) '${l10n.activityUsageLastRequest} · ${used.model}',
-                  if (node.totalTokens case final n?) l10n.shellPanelTokensUsed(formatTokens(n)),
-                ].join('\n'),
-              ),
+            SettingsTile(
+              title: node.label,
+              titleMaxLines: 2,
+              subtitle: [
+                if (node.lastUsedModel case final used?) '${l10n.activityUsageLastRequest} · ${used.model}',
+                if (node.totalTokens case final n?) l10n.shellPanelTokensUsed(formatTokens(n)),
+              ].join('\n'),
             ),
     ];
     if (model == null && rows.isEmpty) return const SizedBox.shrink();

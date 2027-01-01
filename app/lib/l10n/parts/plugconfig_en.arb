@@ -64,5 +64,5 @@
   "pluginConfigNameRalphWorkflow": "Workflow engine",
   "pluginConfigNameRalphTools": "Ralph tools",
   "pluginConfigShortcut": "Plugin settings",
-  "pluginConfigRelayHint": "The host’s web home page opens. Find this plugin in the plugin list."
+  "pluginConfigRelayHint": "Pick it from the plugin list in the web view"
 }

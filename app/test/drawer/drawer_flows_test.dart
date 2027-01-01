@@ -4,6 +4,7 @@
 //
 //   flutter test test/drawer/drawer_flows_test.dart
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -17,6 +18,7 @@ import 'package:dsh_app/ui/common/capsule_chip.dart';
 import 'package:dsh_app/ui/settings/appearance/icon_shortcut_sheet.dart';
 import 'package:dsh_app/ui/shell/drawer/drawer_filter_bar.dart';
 import 'package:dsh_app/ui/shell/drawer/folder_header.dart';
+import 'package:dsh_app/ui/shell/drawer/folder_sheets.dart';
 import 'package:dsh_app/ui/shell/drawer/selection_bars.dart';
 import 'package:dsh_app/ui/shell/drawer/session_tile.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
@@ -273,6 +275,37 @@ void main() {
     expect(tester.getSize(active).height, height);
   });
 
+  testWidgets('the folder editor asks before typed text or a picked mark is dropped', (tester) async {
+    await _start(tester);
+    Future<void> open() async {
+      await tester.tap(find.byType(DrawerViewButton));
+      await _settle(tester);
+      await tester.tap(find.text('新建文件夹'));
+      await _settle(tester);
+      expect(find.byType(FolderEditorSheet), findsOneWidget);
+    }
+
+    // Untouched: back just closes it.
+    await open();
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(find.byType(FolderEditorSheet), findsNothing);
+
+    await open();
+    await tester.enterText(find.byType(TextField), '工作');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    await tester.tap(find.text(appL10n.botsKeepEditing));
+    await _settle(tester);
+    expect(find.text('工作'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    await tester.tap(find.text(appL10n.botsDiscard));
+    await _settle(tester);
+    expect(find.byType(FolderEditorSheet), findsNothing);
+  });
+
   testWidgets('新建文件夹 from the options sheet, then file a conversation in it and undo', (tester) async {
     final (_, container) = await _start(tester);
     await tester.tap(find.byType(DrawerViewButton));
@@ -383,7 +416,7 @@ void main() {
     });
     await tester.longPress(_tile('proot 入门'));
     await _settle(tester);
-    await tester.tap(find.text('复制会话 ID'));
+    await tester.tap(find.text('复制对话 ID'));
     await _settle(tester);
     expect(copied, 's3');
     expect(container.read(currentSessionProvider), 's2');

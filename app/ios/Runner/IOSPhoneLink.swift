@@ -98,11 +98,11 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
           return ["ok": false, "code": "ERR_PHONE_CLIPBOARD_STALE"]
         }
         let prompt: String
-        if discard { prompt = "丢弃本 App 内存中保存的旧剪贴板副本，之后无法恢复它。现在的剪贴板保持原样。" }
-        else if overwrite { prompt = "请先核对目标应用已完成或取消粘贴。这会用保存的旧内容覆盖现在的剪贴板，即使剪贴板已被其他操作更改。恢复内容仅此设备可用。" }
-        else { prompt = "请先核对目标应用已完成或取消粘贴。只在剪贴板仍属于上次临时输入时恢复原内容；发现后续复制会停止恢复。恢复内容仅此设备可用。" }
+        if discard { prompt = "丢弃后无法找回，现在的剪贴板不变。" }
+        else if overwrite { prompt = "先确认目标应用已粘贴完。现在剪贴板里的内容会被覆盖。" }
+        else { prompt = "先确认目标应用已粘贴完。你之后复制过新内容的话，不会被覆盖。" }
         let selected = try await self.ask(title: discard ? "丢弃保存的剪贴板？" : "恢复原剪贴板？",
-          message: prompt, choices: [("confirm", discard ? "丢弃旧副本" : "已核对，恢复"), ("cancel", "取消")])
+          message: prompt, choices: [("confirm", discard ? "丢弃" : "恢复"), ("cancel", "取消")])
         guard selected == "confirm", self.current(id), self.foreground,
           IOSPhoneClipboard.shared.restorationID == saved else { return self.answer(false, code: "ERR_PHONE_CANCELLED") }
         do {
@@ -134,7 +134,7 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
       begin(reply) { [weak self] id in
         guard let self else { return ["ok": false, "code": "ERR_PHONE_CANCELLED"] }
         let allowed = try await self.ask(title: "启用这台手机的开发者连接？",
-          message: "配对凭据可以连接本机开发者服务，用于读屏、触摸和输入。每个手机任务首次需要批准，授权最多 30 分钟；可随时暂停、关闭连接或清除凭据。",
+          message: "DSH 将能读取屏幕、点击和输入。每个任务先问你一次，授权最多 30 分钟。",
           choices: [("enable", "启用"), ("cancel", "取消")])
         guard allowed == "enable", self.current(id), self.foreground else { return self.answer(false, code: "ERR_PHONE_CANCELLED") }
         guard self.pairing.hasRecord, !self.legacyPresent else { return self.answer(false, code: "ERR_PHONE_PAIRING_REQUIRED") }
@@ -150,8 +150,8 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
       begin(reply) { [weak self] id in
         guard let self else { return ["ok": false, "code": "ERR_PHONE_CANCELLED"] }
         let allowed = try await self.ask(title: "启用 XCTest 增强？",
-          message: "需要另外安装并签名 PhoneRunner。它能提供元素树；部分应用可能要求重新登录或拒绝使用。默认仍是 CoreDevice，可在应用规则中选择。",
-          choices: [("enable", "启用增强"), ("cancel", "取消")])
+          message: "能更准确地识别界面，需要先安装并签名 PhoneRunner。部分应用可能要求重新登录或拒绝使用。",
+          choices: [("enable", "启用"), ("cancel", "取消")])
         guard allowed == "enable", self.current(id), self.foreground else { return self.answer(false, code: "ERR_PHONE_CANCELLED") }
         self.invalidate(); self.defaults.set(true, forKey: "dsh.ios.phone.xctest.enabled")
         return self.answer(true)
@@ -171,8 +171,8 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
       begin(reply) { [weak self] id in
         guard let self else { return ["ok": false, "code": "ERR_PHONE_CANCELLED"] }
         let selected = try await self.ask(title: "怎样保存配对凭据？",
-          message: "记住：保存在本机钥匙串，不同步、不备份，需设置设备解锁密码；移除密码会使记录失效。仅本次：只放内存，退出 App 后清除。" + (migrate ? "迁移成功后会删除 App 文稿中的旧配对文件。" : "原始导入文件仍由你自行保管。"),
-          choices: [("device", "记住在这台手机上（推荐）"), ("session", "只用这一次"), ("cancel", "取消")])
+          message: "记住时存进本机钥匙串，需要已设锁屏密码；只用一次时退出 App 即清除。" + (migrate ? "迁移后会删除旧的配对文件。" : ""),
+          choices: [("device", "记住（推荐）"), ("session", "只用这一次"), ("cancel", "取消")])
         guard let selected, let storage = IOSPhonePairingStore.Storage(rawValue: selected), self.current(id), self.foreground else {
           return self.answer(false, code: "ERR_PHONE_CANCELLED")
         }
@@ -192,8 +192,8 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
         guard let self else { return ["ok": false, "code": "ERR_PHONE_CANCELLED"] }
         guard self.enabled, self.pairing.hasRecord, !self.legacyPresent else { return self.answer(false, code: "ERR_PHONE_LINK_DISABLED") }
         guard !IOSPhoneControl.shared.hasActivePhoneTask else { return self.answer(false, code: "ERR_PHONE_BUSY") }
-        let allowed = try await self.ask(title: "下载本机开发者镜像？",
-          message: "将从第三方 DeveloperDiskImage 镜像仓库下载约 17 MB 的固定校验镜像并缓存在本机。可先在能访问 GitHub 的网络下下载，再接通本机回环 VPN 挂载。",
+        let allowed = try await self.ask(title: "下载开发者镜像？",
+          message: "从第三方仓库 DeveloperDiskImage 下载约 17 MB，需要能访问 GitHub。",
           choices: [("download", "下载"), ("cancel", "取消")])
         guard allowed == "download", self.current(id), self.foreground else { return self.answer(false, code: "ERR_PHONE_CANCELLED") }
         let variant = self.neededDDIVariant ?? IOSPhoneDDICache.defaultVariant()
@@ -221,10 +221,10 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
           let cached = self.cache.hasCachedFiles(targetVariant)
           allowInlineDownload = !cached
           let allowed = try await self.ask(
-            title: cached ? "挂载本机开发者镜像？" : "准备本机开发者镜像？",
+            title: cached ? "挂载开发者镜像？" : "下载并挂载开发者镜像？",
             message: cached
-              ? "将校验本机已缓存的固定镜像，向 Apple 请求本机个性化，再经本机回环 VPN 挂载到这台手机。不会卸载或替换其他正在使用的镜像。"
-              : "需要时会下载约 17 MB 的固定校验镜像，并向 Apple 请求本机个性化，再挂载到这台手机。镜像来自 DeveloperDiskImage 镜像仓库；不会卸载或替换其他正在使用的镜像。",
+              ? "会向 Apple 请求这台手机的签名，再挂载已下载的镜像。"
+              : "从第三方仓库 DeveloperDiskImage 下载约 17 MB，再向 Apple 请求这台手机的签名后挂载。",
             choices: [("mount", cached ? "挂载" : "下载并挂载"), ("cancel", "取消")])
           guard allowed == "mount", self.current(id), self.foreground else { return self.answer(false, code: "ERR_PHONE_CANCELLED") }
         }

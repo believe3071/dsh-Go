@@ -628,7 +628,7 @@ void main() {
       await _frames(tester, 2);
       await tester.tap(find.text('卸载运行环境'));
       await _frames(tester, 4);
-      expect(find.text('本机的对话、工作区、插件、设置、界面配置和技能会一并删除。'), findsOneWidget);
+      expect(find.text('本机的对话、工作区、插件、设置和技能都会删除，无法恢复。'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, '卸载'));
       await _frames(tester, 6);
       expect(runtime.calls, ['reset:']);

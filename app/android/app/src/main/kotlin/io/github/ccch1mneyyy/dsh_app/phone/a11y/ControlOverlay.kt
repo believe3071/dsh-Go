@@ -65,6 +65,7 @@ import io.github.ccch1mneyyy.dsh_app.phone.UserGate
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneTasks
 import io.github.ccch1mneyyy.dsh_app.phone.PhonePromptPresenter
 import io.github.ccch1mneyyy.dsh_app.phone.PhonePromptUi
+import io.github.ccch1mneyyy.dsh_app.prompt.PromptDialog
 import io.github.ccch1mneyyy.dsh_app.phone.PromptPresentation
 import io.github.ccch1mneyyy.dsh_app.phone.MainThreadCall
 import io.github.ccch1mneyyy.dsh_app.pet.SafeArea
@@ -1312,17 +1313,20 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         val p = presentation
         if (Looper.myLooper() != Looper.getMainLooper() || !p.live || confirmCard != null || handoffCard != null) return null
         val layout = params(top = false, keepScreenOn = true)
-        val root = FrameLayout(service).apply { setPadding(dp(6), dp(6), dp(6), dp(6)) }
-        root.addView(PhonePromptUi.card(service, p) { top ->
+        val root = FrameLayout(service).apply { setPadding(dp(6), dp(6), dp(6), dp(6)); clipToPadding = false }
+        val card = PhonePromptUi.card(service, p) { top ->
             if (sharedPrompt === p) {
                 place(root, layout, top)
                 renderPill()
             }
-        }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
+        root.addView(card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         showWindow(root)
         place(root, layout, top = false)
         if (!p.live || !add(root, layout)) return null
         if (!p.markShown()) { remove(root); return null }
+        // In only: the approved step starts at once, so the card must be off the screen by then.
+        PromptDialog.enter(card)
         sharedPrompt = p
         confirmCard = Card(root, layout, null)
         root.addOnLayoutChangeListener(obstacleWatch)

@@ -249,22 +249,32 @@ void main() {
     testWidgets('#1226 a nickname is local, cancellable and removable', (tester) async {
       final (api, _) = await pumpPage(tester, FakeAccountApi(initial: signedInView()));
       final before = List.of(api.calls);
-      Future<void> edit(String name, String action) async {
+      Future<void> edit(String name, {bool save = true}) async {
         await tester.tap(find.byTooltip('本机头像与昵称'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('不会同步到 DeepSeek'), findsOneWidget);
-        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), name);
-        await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(action)));
+        expect(find.textContaining('只在这台设备上显示'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), name);
+        await tester.pump();
+        if (save) {
+          await tester.tap(find.widgetWithText(FilledButton, '保存'));
+        } else {
+          // Beside the sheet: it asks before what was typed is lost.
+          await tester.tapAt(const Offset(20, 20));
+          await tester.pumpAndSettle();
+          expect(find.byType(TextField), findsOneWidget);
+          await tester.tap(find.text('放弃'));
+        }
         await tester.pumpAndSettle();
+        expect(find.byType(TextField), findsNothing);
       }
 
-      await edit('只在本机', '取消');
+      await edit('只在本机', save: false);
       expect(find.text('雾蓝'), findsOneWidget);
-      await edit('  只在本机  ', '保存');
+      await edit('  只在本机  ');
       expect(find.text('只在本机'), findsOneWidget);
       expect(find.text('138****5678'), findsOneWidget);
       expect(_containerOf(tester, AccountPage).read(accountProvider).profile, same(sampleProfile));
-      await edit('', '保存');
+      await edit('');
       expect(find.text('雾蓝'), findsOneWidget);
       expect(api.calls, before);
     });
@@ -281,7 +291,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('恢复默认头像'));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('保存')));
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
       await tester.pumpAndSettle();
       expect(scope.read(key).requireValue.avatar, isNull);
       expect(find.text('晴天'), findsOneWidget);
@@ -294,9 +304,9 @@ void main() {
       await tester.tap(find.text('退出登录'));
       await _settle(tester);
       expect(find.text('退出 DeepSeek 账号？'), findsOneWidget);
-      expect(find.textContaining('API Key 均会保留'), findsOneWidget);
+      expect(find.textContaining('API Key 都保留'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(TextButton, '取消'));
+      await tester.tap(find.widgetWithText(FilledButton, '取消'));
       await _settle(tester);
       expect(api.calls, isNot(contains('signOut')));
 
@@ -333,7 +343,7 @@ void main() {
       await pumpPage(tester, FakeAccountApi(initial: signedInView())..runningTasks = true);
       await tester.tap(find.text('退出登录'));
       await _settle(tester);
-      expect(find.textContaining('退出会立即中断正在使用账号模型的任务'), findsOneWidget);
+      expect(find.textContaining('正在用账号模型的任务会立即中断'), findsOneWidget);
     });
 
     testWidgets('a wallet failure keeps the page usable', (tester) async {

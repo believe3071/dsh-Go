@@ -351,8 +351,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('channel-row-ds')));
       await _settle(tester);
       expect(host.switches, [('codex', 'ds')]);
-      expect(find.text('网关已切换，模型窗口待更新'), findsOneWidget);
-      expect(find.textContaining('网关上的新请求已走「DeepSeek」'), findsOneWidget);
+      expect(find.text('重启 Codex 对话？'), findsOneWidget);
+      expect(find.textContaining('已切到「DeepSeek」'), findsOneWidget);
       expect(find.text('仅新对话生效'), findsNothing);
       await tester.tap(find.text('稍后'));
       await _settle(tester);
@@ -384,9 +384,9 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('channel-row-ds')));
       await _settle(tester);
-      await tester.tap(find.text('立即重启当前会话'));
+      await tester.tap(find.text('立即重启'));
       await _settle(tester);
-      expect(find.text('结束这个会话？'), findsOneWidget);
+      expect(find.text('结束这个对话？'), findsOneWidget);
       expect(host.switches, [('codex', 'ds')]);
     });
 
@@ -408,8 +408,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('channel-official')));
       await _settle(tester);
       expect(host.switches, [('claude', null)]);
-      expect(find.text('正在进行的会话还走旧的路'), findsOneWidget);
-      expect(find.text('立即重启当前会话'), findsOneWidget);
+      expect(find.text('重启正在进行的对话？'), findsOneWidget);
+      expect(find.text('立即重启'), findsOneWidget);
       await tester.tap(find.text('仅新对话生效'));
       await _settle(tester);
       expect(find.text('已切到 官方登录，新对话生效'), findsOneWidget);
@@ -566,12 +566,12 @@ void main() {
       await tester.enterText(url, 'not-an-address');
       await tester.tap(save);
       await _settle(tester);
-      expect(find.textContaining('内网 IP 的 HTTP 地址'), findsOneWidget);
+      expect(find.textContaining('本机和内网可用 HTTP'), findsOneWidget);
       expect(host.saves, isEmpty);
       const endpoint = 'http://192.168.1.50:11434/v1';
       await tester.enterText(url, endpoint);
       await _settle(tester);
-      expect(find.textContaining('内网 IP 的 HTTP 地址'), findsNothing);
+      expect(find.textContaining('本机和内网可用 HTTP'), findsNothing);
       await tester.tap(save);
       await _settle(tester);
       expect((host.saves.single['endpoints'] as Map)['anthropic'], endpoint);

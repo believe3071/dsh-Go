@@ -47,5 +47,5 @@
   "pluginConfigNameRalphWorkflow": "ワークフローエンジン",
   "pluginConfigNameRalphTools": "Ralph ツール",
   "pluginConfigShortcut": "プラグインの設定",
-  "pluginConfigRelayHint": "ホストのウェブ版ホームが開きます。プラグイン一覧から選択してください。"
+  "pluginConfigRelayHint": "ウェブ版のプラグイン一覧で選んでください"
 }
