@@ -77,6 +77,10 @@ typedef HiveAttachmentLimits = ({int maxFiles, int maxFileBytes, int maxMessageB
 /// `changed` signals a difference, never proof of a particular build or test.
 typedef HiveMadePreview = ({Uint8List? bytes, int size, int? mtimeMs, bool changed});
 
+/// One window of a finished task's file, or of a file next to a page it made. `size` is the whole
+/// file's; `version` is opaque and differs once the file does.
+typedef HiveMadeWindow = ({Uint8List data, int offset, int size, int? mtimeMs, String version, bool changed});
+
 /// Specification for one member when opening a room ([HiveWatch.openRoom])
 /// or adding seats to an existing room ([HiveWatch.addSeat]).
 class RoomMemberSpec {
@@ -1142,6 +1146,47 @@ class HiveWatch {
     }
     final bytes = data == null ? null : base64Decode(data);
     return (bytes: bytes, size: bytes?.length ?? size!, mtimeMs: mtimeMs, changed: reply?['changed'] == true);
+  }
+
+  /// Up to [length] bytes (at most 1 MiB; 0 only describes the file) from [offset] of a file the finished
+  /// [task] made, of any size, or of [asset], a file in the folder of the page at [path]. Null when the
+  /// Host is too old to read in windows ([roomMadePreview] still works there).
+  Future<HiveMadeWindow?> readMade(
+    String room,
+    String task,
+    String path, {
+    String? asset,
+    int offset = 0,
+    required int length,
+  }) async {
+    final Object? result;
+    try {
+      result = await _channel.request('room-made-read', {
+        'room': room,
+        'task': task,
+        'path': path,
+        'asset': ?asset,
+        'offset': offset,
+        'length': length,
+      });
+    } on DshRemoteException catch (error) {
+      // Narrower than the link's check: a bad-request here is about this read, not an older Host.
+      if (error.code == 'agent-backends/unknown-op' || error.code == 'unknown-op') return null;
+      rethrow;
+    }
+    final reply = asMapOrEmpty(result);
+    final data = asString(reply['data']), size = asInt(reply['size']), version = asString(reply['version']);
+    if (data == null || size == null || version == null) {
+      throw const DshProtocolException('room-made-read: the reply has no window');
+    }
+    return (
+      data: base64Decode(data),
+      offset: asInt(reply['offset']) ?? offset,
+      size: size,
+      mtimeMs: asInt(reply['mtimeMs']),
+      version: version,
+      changed: reply['changed'] == true,
+    );
   }
 
   /// Archive the completed board while keeping its records and results.

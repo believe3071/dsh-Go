@@ -16819,15 +16819,9 @@ class L10nJa extends L10n {
   String get roomMadeRefresh => 'ファイルを更新';
 
   @override
-  String get roomMadeChanged => 'タスク完了時とファイルのサイズまたは更新日時が異なります。もう一度確認してください。';
-
-  @override
-  String roomMadeModified(String time) {
-    return '更新日時 $time';
+  String roomMadeChanged(String time) {
+    return '完了時と相違 · 更新 $time';
   }
-
-  @override
-  String get roomMadeDetailsOnly => 'ファイルが大きいため、ファイル情報のみ表示しています。';
 
   @override
   String get roomReportReview => '要確認';
@@ -16857,12 +16851,6 @@ class L10nJa extends L10n {
   String roomReportReviewTask(String task, String text) {
     return '$task を確認 · $text';
   }
-
-  @override
-  String get roomMadeGone => 'ファイルが存在しないか、サイズが大きすぎてここでは表示できません';
-
-  @override
-  String get roomMadeNoPreview => 'この種類のファイルはここではプレビューできません';
 
   @override
   String get hiveNowTitle => '進行中';

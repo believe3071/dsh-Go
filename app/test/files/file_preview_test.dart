@@ -10,11 +10,13 @@ import 'package:dsh_app/state/artifact_files.dart';
 import 'package:dsh_app/state/artifacts.dart';
 import 'package:dsh_app/ui/chat/artifact_preview.dart';
 import 'package:dsh_app/ui/chat/render/code_block.dart';
+import 'package:dsh_app/ui/common/edge_fade.dart';
 import 'package:dsh_app/ui/files/files_page.dart';
 import 'package:dsh_app/ui/files/table_view.dart';
 import 'package:dsh_app/ui/session/workspace_files.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -178,6 +180,45 @@ void main() {
     await pumpFrames(tester, 4);
     expect(find.text('A3'), findsOneWidget);
     expect(find.text('华南'), findsNWidgets(2));
+  });
+
+  testWidgets('a table ends with its rows, and fades where columns are out of sight', (tester) async {
+    final wide = [for (var c = 0; c < 9; c++) '第 $c 列的标题'].join(',');
+    final ws = sampleWorkspace()..write('wide.csv', '$wide\n$wide\n$wide\n');
+    await _open(tester, 'wide.csv', workspace: ws);
+    expect(tester.getSize(find.byType(SheetTable)).height, SheetTable.rowHeight * 3);
+    List<(double, double)> fades() => [
+      for (final mask in tester.widgetList<EdgeFadeMask>(
+        find.descendant(of: find.byType(SheetTable), matching: find.byType(EdgeFadeMask)),
+      ))
+        (mask.start, mask.end),
+    ];
+    expect(fades(), [(0, 1), (0, 1)], reason: 'header and rows alike');
+    await tester.drag(find.text('第 1 列的标题').last, const Offset(-3000, 0));
+    await pumpFrames(tester, 40);
+    expect(fades(), [(1, 0), (1, 0)]);
+  });
+
+  testWidgets('a header without rows can still be dragged to its last column', (tester) async {
+    final ws = sampleWorkspace()..write('head.csv', '${[for (var c = 0; c < 9; c++) '第 $c 列的标题'].join(',')}\n');
+    await _open(tester, 'head.csv', workspace: ws);
+    await tester.drag(find.text('第 1 列的标题'), const Offset(-3000, 0));
+    await pumpFrames(tester, 40);
+    expect(tester.getRect(find.text('第 8 列的标题')).right, lessThan(tester.getRect(find.byType(SheetTable)).right));
+  });
+
+  testWidgets('line numbers stay beside lines that mix in Chinese; HTML is called html', (tester) async {
+    final lines = [for (var i = 0; i < 12; i++) i.isEven ? '<p>plain</p>' : '<p>中文</p>'];
+    final ws = sampleWorkspace()..write('page.html', lines.join('\n'));
+    await _open(tester, 'page.html', workspace: ws);
+    await tester.tap(find.byKey(const ValueKey('preview-source')));
+    await pumpFrames(tester, 12);
+    final block = find.byType(CodeBlock);
+    expect(tester.widget<CodeBlock>(block).language, 'html');
+    final texts = tester.renderObjectList<RenderParagraph>(find.descendant(of: block, matching: find.byType(RichText)));
+    final code = texts.firstWhere((each) => each.text.toPlainText().contains('plain'));
+    final numbers = texts.firstWhere((each) => each.text.toPlainText().startsWith('1\n2\n'));
+    expect(code.size.height, numbers.size.height);
   });
 
   testWidgets('a CSV that is not a table is shown as text', (tester) async {

@@ -250,8 +250,7 @@ class ArtifactImageReader implements WorkspaceImageReader {
 
   @override
   Future<LoadedImage> read(String sessionId, String path) async {
-    if (files.connection == null) throw const ArtifactError('offline');
-    if (!files.canFetch) throw const ArtifactError('unsupported');
+    if (!files.canFetch) throw ArtifactError(files.connection == null ? 'offline' : 'unsupported');
     // materialize checks the size against the Host's current version itself.
     final file = await files
         .materialize(

@@ -44,6 +44,8 @@ class MediaVideoViewerPage extends StatefulWidget {
     required this.video,
     required this.gallery,
     this.actions = const [],
+    this.meta,
+    this.note,
   });
   final String sessionId;
   final MediaItem item;
@@ -53,6 +55,10 @@ class MediaVideoViewerPage extends StatefulWidget {
 
   /// After 保存到相册 (a file preview's 分享).
   final List<Widget> actions;
+
+  /// A second line in the bar, and what goes under it.
+  final Widget? meta;
+  final Widget? note;
 
   @override
   State<MediaVideoViewerPage> createState() => _MediaVideoViewerPageState();
@@ -353,7 +359,20 @@ class _MediaVideoViewerPageState extends State<MediaVideoViewerPage> with Widget
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
-          title: Text(widget.item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: widget.meta == null
+              ? Text(widget.item.name, maxLines: 1, overflow: TextOverflow.ellipsis)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(height: 1.25),
+                    ),
+                    widget.meta!,
+                  ],
+                ),
           actions: [
             IconButton(
               tooltip: l10n.chatSaveToPhotos,
@@ -368,6 +387,7 @@ class _MediaVideoViewerPageState extends State<MediaVideoViewerPage> with Widget
         body: SafeArea(
           child: Column(
             children: [
+              ?widget.note,
               Expanded(
                 child: Center(
                   child: _loading

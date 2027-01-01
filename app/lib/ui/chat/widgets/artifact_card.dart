@@ -574,13 +574,16 @@ class _MenuHead extends StatelessWidget {
 }
 
 /// 一个产物的操作菜单。[canFetch] = false(连接读不了文件)时只能复制路径;
-/// [officeToPdf]:Host 能把 Office 文件转成 PDF 预览。
+/// [officeToPdf]:Host 能把 Office 文件转成 PDF 预览。[preview] = false:已经在预览页里;
+/// [path]:给人看的路径,和 [Artifact.path] 不同时传。
 Future<ArtifactAction?> showArtifactMenu(
   BuildContext context, {
   required Artifact artifact,
   required bool canFetch,
   ArtifactFiles? source,
   bool officeToPdf = false,
+  bool preview = true,
+  String? path,
   WidgetBuilder? extraBuilder,
 }) {
   final l10n = context.l10n;
@@ -602,7 +605,7 @@ Future<ArtifactAction?> showArtifactMenu(
       final theme = Theme.of(sheet);
       final dsh = DshColors.of(sheet);
       final actions = [
-        if (canFetch && artifactPreviewable(artifact, officeToPdf: officeToPdf)) ArtifactAction.preview,
+        if (preview && canFetch && artifactPreviewable(artifact, officeToPdf: officeToPdf)) ArtifactAction.preview,
         if (canFetch) ...[
           ArtifactAction.open,
           reveal ? ArtifactAction.reveal : ArtifactAction.openWith,
@@ -632,7 +635,7 @@ Future<ArtifactAction?> showArtifactMenu(
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    artifact.path,
+                    path ?? artifact.path,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.mono(size: 12, height: 1.4, color: dsh.textTertiary),

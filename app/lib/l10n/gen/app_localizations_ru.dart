@@ -18276,16 +18276,9 @@ class L10nRu extends L10n {
   String get roomMadeRefresh => 'Обновить файл';
 
   @override
-  String get roomMadeChanged =>
-      'После завершения задачи изменились размер файла или время его изменения. Проверьте файл ещё раз.';
-
-  @override
-  String roomMadeModified(String time) {
-    return 'Изменён $time';
+  String roomMadeChanged(String time) {
+    return 'Отличается · изменён $time';
   }
-
-  @override
-  String get roomMadeDetailsOnly => 'Файл слишком велик для предпросмотра. Показаны только сведения о файле.';
 
   @override
   String get roomReportReview => 'Нужна проверка';
@@ -18315,12 +18308,6 @@ class L10nRu extends L10n {
   String roomReportReviewTask(String task, String text) {
     return 'Проверить $task · $text';
   }
-
-  @override
-  String get roomMadeGone => 'Файл удалён или слишком велик для показа здесь';
-
-  @override
-  String get roomMadeNoPreview => 'Этот тип файлов нельзя просмотреть здесь';
 
   @override
   String get hiveNowTitle => 'Сейчас';

@@ -38,44 +38,46 @@ class _OfficeTextPreviewState extends ConsumerState<_OfficeTextPreview> {
       final blocks = result.data;
       if (blocks == null) return const _Spinner();
       final text = Theme.of(context).textTheme;
-      return SelectionArea(
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          itemCount: blocks.length + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) {
+      return PreviewArrival(
+        child: SelectionArea(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            itemCount: blocks.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    context.l10n.fileWordTextNote,
+                    style: text.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
+                  ),
+                );
+              }
+              final block = blocks[index - 1];
               return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Text(
-                  context.l10n.fileWordTextNote,
-                  style: text.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
-                ),
+                padding: const EdgeInsets.only(bottom: 12),
+                child: switch (block) {
+                  SlideHeader(:final number) => Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(context.l10n.viewArtifactPage(number), style: text.labelLarge),
+                  ),
+                  WordParagraph(:final heading, :final listed, text: final value) => Text(
+                    listed ? '• $value' : value,
+                    style: switch (heading) {
+                      0 => text.bodyLarge?.copyWith(height: 1.6),
+                      1 => text.headlineSmall,
+                      2 => text.titleLarge,
+                      _ => text.titleMedium,
+                    },
+                  ),
+                  WordTable(:final grid) => SizedBox(
+                    height: SheetTable.rowHeight * grid.rows.length.clamp(2, 8) + 48,
+                    child: SheetTable(grid: grid),
+                  ),
+                },
               );
-            }
-            final block = blocks[index - 1];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: switch (block) {
-                SlideHeader(:final number) => Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(context.l10n.viewArtifactPage(number), style: text.labelLarge),
-                ),
-                WordParagraph(:final heading, :final listed, text: final value) => Text(
-                  listed ? '• $value' : value,
-                  style: switch (heading) {
-                    0 => text.bodyLarge?.copyWith(height: 1.6),
-                    1 => text.headlineSmall,
-                    2 => text.titleLarge,
-                    _ => text.titleMedium,
-                  },
-                ),
-                WordTable(:final grid) => SizedBox(
-                  height: SheetTable.rowHeight * grid.rows.length.clamp(2, 8) + 48,
-                  child: SheetTable(grid: grid),
-                ),
-              },
-            );
-          },
+            },
+          ),
         ),
       );
     },

@@ -214,6 +214,7 @@ App 在 Agent 通道上发 `{op:"link", node}`，主机回 `{node}`，之后同�
 | `room-say` | `room`、`text`、`to?`、`files?`：`[{name, mediaType, data}]`，`data` 是 base64 |
 | `room-file` | `room`、`file` → `{name, mediaType, size, data}`；这台主机没有它的字节得 `not-found` |
 | `room-made` | `room`、`task`、`path` → `{name, mediaType, size, data}`。仅限任务登记、本机持有且仍存在的普通文件。默认超过 2 MiB 返回 `not-found`。请求可带 `allowMetadata: true`，返回值增加 `mtimeMs`，属性变化时附 `changed: true`，超限文件省略 `data` 且不读内容 |
+| `room-made-read` | `room`、`task`、`path`、`asset?`、`offset`、`length`（0 到 1 MiB）→ `{name, mediaType, size, mtimeMs, version, offset, data, changed?}`。范围同 `room-made`，不限文件大小，`data` 只有这一段；`length: 0` 只取文件信息；各段的 `version` 不同说明文件中途变了；读的时候一直在被改写则回 `file-changing`。`asset` 是网页产出（`html`、`htm`）加载的同文件夹文件，用 `/` 分隔：只收常见网页资源类型，不收点开头的名字，符号链接按它指向的文件判断，不合格一律 `not-found`。旧主机回 `unknown-op`，客户端改用 `room-made` |
 | `room-earlier` | `room`、`epoch`、`before` → `{records,before}`，游标失效返回 `{reset:true}` |
 | `room-board-archive` | `room`，主机声明 `boardArchive: 1` 且当前任务全部完成时，按观察到的任务 ID 追加归档记录。历史交付物和并发新增任务保留。各自作答的首轮已汇总或归档后，新成员不会再收到开场题 |
 | `room-add` | `room`、`title`、`to?` |

@@ -98,11 +98,15 @@ class AppPageTransitionsBuilder extends PageTransitionsBuilder {
 /// origin; a tap that opens a sheet, or pushes after waiting for something, leaves
 /// it unused and gets the normal push. Only in the fluid tier.
 class CardOrigin {
-  CardOrigin._(this.rect, this.radius, this.source);
+  CardOrigin._(this.rect, this.radius, this.solid, this.source);
 
   /// In the navigator's coordinates.
   final Rect rect;
   final double radius;
+
+  /// The page comes on an opaque ground: it grows over other words at once, and both would
+  /// show through each other.
+  final bool solid;
 
   /// The page holding the card. It stays put while the card grows over it.
   final Route<dynamic>? source;
@@ -112,12 +116,17 @@ class CardOrigin {
   static final _covers = Expando<int>('CardOrigin.covers');
 
   /// [card]'s render box is the card's outline.
-  static void remember(BuildContext card, {double radius = AppShape.lg}) {
+  static void remember(BuildContext card, {double radius = AppShape.lg, bool solid = false}) {
     if (!AppMotion.fluid(card)) return;
     final box = card.findRenderObject();
     final frame = Navigator.maybeOf(card)?.context.findRenderObject();
     if (box is! RenderBox || !box.hasSize || frame is! RenderBox) return;
-    _pending = CardOrigin._(box.localToGlobal(Offset.zero, ancestor: frame) & box.size, radius, ModalRoute.of(card));
+    _pending = CardOrigin._(
+      box.localToGlobal(Offset.zero, ancestor: frame) & box.size,
+      radius,
+      solid,
+      ModalRoute.of(card),
+    );
     // Gone after the next frame, whether or not anything took it.
     SchedulerBinding.instance
       ..addPostFrameCallback((_) => _pending = null)
@@ -170,6 +179,9 @@ class _CardMorphState extends State<_CardMorph> {
   /// The page has faded in by this far along: the card is still small, so the
   /// page seems to be the card from early on.
   static const _fadeBy = 0.3;
+
+  /// A solid ground is there by this far along: the first frame or two.
+  static const _groundBy = 0.03;
 
   late CurvedAnimation _curved;
 
@@ -232,7 +244,16 @@ class _CardMorphState extends State<_CardMorph> {
                   child: ClipRRect(
                     clipBehavior: t < 1 ? Clip.antiAlias : Clip.none,
                     clipper: _PageCut(height: rect.height / scale, radius: origin.radius * (1 - t) / scale),
-                    child: Opacity(opacity: (t / _fadeBy).clamp(0.0, 1.0), alwaysIncludeSemantics: true, child: child),
+                    child: ColoredBox(
+                      color: origin.solid && t < _fadeBy
+                          ? Theme.of(context).colorScheme.surface.withValues(alpha: (t / _groundBy).clamp(0.0, 1.0))
+                          : Colors.transparent,
+                      child: Opacity(
+                        opacity: (t / _fadeBy).clamp(0.0, 1.0),
+                        alwaysIncludeSemantics: true,
+                        child: child,
+                      ),
+                    ),
                   ),
                 ),
               ],

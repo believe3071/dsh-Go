@@ -495,6 +495,10 @@ class _CodeBlockState extends State<CodeBlock> {
     final baseStyle = widget.dense ? AppType.monoSmall(color: dsh.codeWellFg) : AppType.mono(color: dsh.codeWellFg);
     final style = themeStyle.pack == null ? baseStyle : themeStyle.codeTextStyle(baseStyle);
 
+    // Beside line numbers every line is as tall as its number: a line with Chinese in it
+    // mixes two fonts and would be taller.
+    final strut = widget.showLineNumbers ? StrutStyle.fromTextStyle(style, forceStrutHeight: true) : null;
+
     final diff = !widget.showLineNumbers && normalizedLanguage(widget.language) == 'diff';
     final previous = _cachedCode;
     final sameLook =
@@ -559,7 +563,7 @@ class _CodeBlockState extends State<CodeBlock> {
           widget.dense ? 12 : 16,
           12,
         ),
-        child: Text.rich(_shown!),
+        child: Text.rich(_shown!, strutStyle: strut),
       );
       if (!_wrap) {
         body = HorizontalEdgeFade(
@@ -585,6 +589,7 @@ class _CodeBlockState extends State<CodeBlock> {
               child: Text(
                 gutter,
                 textAlign: TextAlign.right,
+                strutStyle: strut,
                 style: AppType.tabular(style.copyWith(color: dsh.lineNumberFg)),
               ),
             ),

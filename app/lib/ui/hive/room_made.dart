@@ -8,66 +8,23 @@
 // ```
 
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gpt_markdown/custom_widgets/svg_image.dart' show memorySvg;
-import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 
-import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/artifacts.dart' show artifactKindOf;
 import '../../state/hive_state.dart';
-import '../chat/artifact_preview.dart' show CachedPdfPreview;
-import '../chat/render/markdown_body.dart';
-import '../chat/render/markdown_image.dart' show MarkdownImageScope;
+import '../chat/artifact_preview.dart' show openPreview;
+import '../chat/widgets/artifact_card.dart' show artifactIcon;
 import '../common/app_sheet.dart';
 import '../common/smooth_size.dart';
-import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'hive_bits.dart';
-import 'hive_files.dart' show hiveFileSize;
-
-/// Share a read while the preview is open. A later visit must see the current file.
-final _madeProvider = FutureProvider.autoDispose.family<HiveMadePreview, (HiveWatch, String, String, String)>(
-  (ref, key) => key.$1.roomMadePreview(key.$2, key.$3, key.$4),
-  retry: (_, _) => null,
-);
-
-// PDF renderers need a path. Only cache the bytes returned by room-made,
-// never open the task's path on this phone or another connected host.
-final roomPdfFileProvider = FutureProvider.autoDispose.family<File, Uint8List>((ref, bytes) async {
-  final dir = await (await getTemporaryDirectory()).createTemp('hive-report-');
-  Future<void> remove() async {
-    try {
-      await dir.delete(recursive: true);
-    } on FileSystemException {
-      // A desktop PDF reader can still have the temporary copy open.
-    }
-  }
-
-  try {
-    final file = await File('${dir.path}/report.pdf').writeAsBytes(bytes);
-    if (ref.mounted) {
-      ref.onDispose(remove);
-    } else {
-      await remove();
-    }
-    return file;
-  } catch (_) {
-    await remove();
-    rethrow;
-  }
-}, retry: (_, _) => null);
+import 'room_made_page.dart';
 
 /// What a file is called, off its [path].
 String madeName(String path) => path.split(RegExp(r'[/\\]')).last;
-
-const _pictures = {'png', 'jpg', 'jpeg', 'gif', 'webp'};
 
 /// What [task] made, by name; [most] of them and how many more.
 class RoomMadeChips extends StatelessWidget {
@@ -89,13 +46,7 @@ class RoomMadeChips extends StatelessWidget {
       spacing: 6,
       runSpacing: 6,
       children: [
-        for (final each in shown)
-          HiveChip(
-            label: madeName(each.path),
-            faint: !each.here,
-            icon: AppIcons.file,
-            onTap: () => unawaited(showRoomMade(context, room, task, each)),
-          ),
+        for (final each in shown) _MadeChip(room: room, task: task, made: each),
         if (shown.length < made.length)
           HiveChip(
             label: '+${made.length - shown.length}',
@@ -125,130 +76,38 @@ class RoomMadeChips extends StatelessWidget {
   }
 }
 
-/// Shows one thing [task] made.
-Future<void> showRoomMade(BuildContext context, HiveRoom room, RoomTask task, RoomMade made) => showAppSheet<void>(
-  context,
-  isScrollControlled: true,
-  heightFactor: 0.86,
-  builder: (context) => _Made(room: room, task: task, made: made),
-);
-
-class _Made extends ConsumerWidget {
-  const _Made({required this.room, required this.task, required this.made});
+/// One file, by the kind it is and its name; a tap shows it. One out of reach says where it is.
+class _MadeChip extends StatelessWidget {
+  const _MadeChip({required this.room, required this.task, required this.made});
 
   final HiveRoom room;
   final RoomTask task;
   final RoomMade made;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n, theme = Theme.of(context), scheme = theme.colorScheme, watch = room.source.watch;
-    final quiet = theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
-    final kind = made.path.contains('.') ? made.path.split('.').last.toLowerCase() : '';
-    Widget note(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(24, 40, 24, 40),
-      child: Text(text, textAlign: TextAlign.center, style: quiet),
+  Widget build(BuildContext context) {
+    final watch = made.here ? room.source.watch : null;
+    final chip = HiveChip(
+      label: madeName(made.path),
+      faint: watch == null,
+      icon: artifactIcon(artifactKindOf(made.path)),
+      onTap: watch == null
+          ? null
+          : () {
+              CardOrigin.remember(context, radius: AppShape.sm, solid: true);
+              unawaited(showRoomMade(context, room, watch, task, made));
+            },
     );
-    final preview = made.here && watch != null ? _madeProvider((watch, room.id, task.id, made.path)) : null;
-    final file = preview == null ? null : ref.watch(preview);
-    final current = file?.asData?.value;
-    final Widget body;
-    if (file == null) {
-      // Known, but its bytes are on another device.
-      body = note(l10n.hiveFilesElsewhere);
-    } else {
-      body = switch (current?.bytes) {
-        final value? when kind == 'pdf' =>
-          ref
-              .watch(roomPdfFileProvider(value))
-              .when(
-                data: (file) => CachedPdfPreview(file: file),
-                error: (_, _) => note(l10n.viewArtifactPdfFailed),
-                loading: () => const Center(child: CircularProgressIndicator()),
-              ),
-        final value? when _pictures.contains(kind) || kind == 'svg' => InteractiveViewer(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: kind == 'svg'
-                ? memorySvg(value, fit: BoxFit.contain, error: (_) => note(l10n.roomMadeNoPreview))
-                : Image.memory(value, errorBuilder: (_, _, _) => note(l10n.roomMadeNoPreview)),
-          ),
-        ),
-        // Text reads as text whatever it is called; anything with a zero byte in it is not text.
-        final value? when !value.take(2048).contains(0) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-          child: kind == 'md' || kind == 'markdown'
-              ? MarkdownImageScope(sessionId: null, child: MarkdownBody(text: utf8.decode(value, allowMalformed: true)))
-              : SelectableText(
-                  utf8.decode(value, allowMalformed: true),
-                  style: AppType.mono(size: 12.5, height: 1.5, color: scheme.onSurface),
-                ),
-        ),
-        _? => note(l10n.roomMadeNoPreview),
-        null when current != null => note(l10n.roomMadeDetailsOnly),
-        null when file.hasError => note(l10n.roomMadeGone),
-        _ => const Padding(
-          padding: EdgeInsets.all(48),
-          child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))),
-        ),
-      };
-    }
-    return SafeArea(
-      top: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetHeader(
-            madeName(made.path),
-            actions: [
-              if (preview != null)
-                IconButton(
-                  tooltip: l10n.roomMadeRefresh,
-                  iconSize: 18,
-                  onPressed: file!.isLoading ? null : () => ref.invalidate(preview),
-                  icon: const Icon(AppIcons.refresh),
-                ),
-              IconButton(
-                tooltip: l10n.commonCopy,
-                iconSize: 18,
-                onPressed: () {
-                  Feel.tap();
-                  unawaited(Clipboard.setData(ClipboardData(text: made.path)));
-                },
-                icon: const Icon(AppIcons.copy),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Text(
-              '${made.path} · ${hiveFileSize(current?.size ?? made.size)}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.monoSmall(color: DshColors.of(context).textTertiary),
-            ),
-          ),
-          if (current?.mtimeMs case final ms?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                l10n.roomMadeModified(
-                  DateFormat.yMd(l10n.localeName).add_Hms().format(DateTime.fromMillisecondsSinceEpoch(ms)),
-                ),
-                style: quiet,
-              ),
-            ),
-          if (current != null && (current.changed || current.size != made.size))
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(l10n.roomMadeChanged, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.primary)),
-            ),
-          Expanded(child: body),
-        ],
-      ),
-    );
+    // Over the chip, not a notice at the page's foot: it may be in a sheet, which covers that.
+    return watch == null
+        ? Tooltip(message: context.l10n.hiveFilesElsewhere, triggerMode: TooltipTriggerMode.tap, child: chip)
+        : chip;
   }
 }
+
+/// Shows one thing [task] made, read through [watch].
+Future<void> showRoomMade(BuildContext context, HiveRoom room, HiveWatch watch, RoomTask task, RoomMade made) =>
+    openPreview(context, RoomMadePage(room: room, watch: watch, task: task, made: made));
 
 /// Every file the tasks of [room] made, the latest first; a few, and the rest when asked.
 class RoomMadeList extends StatefulWidget {
@@ -280,13 +139,7 @@ class _RoomMadeListState extends State<RoomMadeList> {
         spacing: 6,
         runSpacing: 6,
         children: [
-          for (final (task, each) in _all ? made : made.take(_few))
-            HiveChip(
-              label: madeName(each.path),
-              faint: !each.here,
-              icon: AppIcons.file,
-              onTap: () => unawaited(showRoomMade(context, room, task, each)),
-            ),
+          for (final (task, each) in _all ? made : made.take(_few)) _MadeChip(room: room, task: task, made: each),
           if (!_all && made.length > _few)
             HiveChip(label: '+${made.length - _few}', onTap: () => setState(() => _all = true)),
         ],

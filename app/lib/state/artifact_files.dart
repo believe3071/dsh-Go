@@ -180,7 +180,7 @@ class ArtifactFiles {
     final dir = Directory('${root.path}/artifacts/$key');
     // 纪要.docx → 纪要.pdf: swapping the extension keeps a name the phone could
     // already store within its 255-byte limit (appending .pdf might not).
-    final base = _safeName(artifact.name);
+    final base = safeArtifactName(artifact.name);
     final dot = base.lastIndexOf('.');
     final pdfName = '${dot > 0 ? base.substring(0, dot) : base}.pdf';
     final target = File('${dir.path}/$pdfName');
@@ -299,7 +299,7 @@ class ArtifactFiles {
     final root = await _cacheRoot();
     final key = _fnv('${conn.hostId ?? conn.label}\n$sessionId\n${artifact.path}');
     final dir = Directory('${root.path}/artifacts/$key');
-    final target = File('${dir.path}/${_safeName(artifact.name)}');
+    final target = File('${dir.path}/${safeArtifactName(artifact.name)}');
     final marker = File('${dir.path}/.version');
     if (await target.exists() && await marker.exists()) {
       String? cachedVersion;
@@ -317,7 +317,7 @@ class ArtifactFiles {
     // A thumbnail and its preview can download together. Each owns its
     // temporary directory, including cleanup after a failed read.
     final staging = await dir.createTemp('.part-');
-    final part = File('${staging.path}/${_safeName(artifact.name)}');
+    final part = File('${staging.path}/${safeArtifactName(artifact.name)}');
     var received = 0;
     try {
       final sink = await part.open(mode: FileMode.write);
@@ -368,7 +368,7 @@ class ArtifactFiles {
     await root.create(recursive: true);
     final directory = await root.createTemp('image-snapshot-export-');
     try {
-      final file = await source.copy('${directory.path}/${_safeName(artifact.name)}');
+      final file = await source.copy('${directory.path}/${safeArtifactName(artifact.name)}');
       return await action(file);
     } finally {
       await directory.delete(recursive: true);
@@ -400,7 +400,7 @@ class ArtifactFiles {
 
   /// Pick a destination on this computer before fetching a remote file.
   Future<String?> saveAs(String sessionId, Artifact artifact, {void Function(double?)? onProgress}) async {
-    final target = await desktopSaveLocation(_safeName(artifact.name));
+    final target = await desktopSaveLocation(safeArtifactName(artifact.name));
     if (target == null) return null;
 
     final host = _sourceFor(sessionId);
@@ -481,7 +481,8 @@ class _VersionedFileImage extends FileImage {
   String toString() => '_VersionedFileImage("${file.path}", scale: $scale, version: "$version")';
 }
 
-String _safeName(String name) {
+/// [name] as a file name this phone can store.
+String safeArtifactName(String name) {
   final cleaned = name.replaceAll(RegExp(r'[\x00-\x1f/\\:*?"<>|]'), '_').trim();
   // Keep downloaded content separate from the cache's version marker.
   if (cleaned == '.version') return 'file.version';

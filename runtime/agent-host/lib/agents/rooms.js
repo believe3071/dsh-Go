@@ -30,7 +30,7 @@ import { AgentError } from './errors.js';
 import { missingPeerSession, PeerError, STILL } from './peers.js';
 import { followRoom, RoomStreams } from './room-sync.js';
 import { renderBoard, taskReport } from './room-view.js';
-import { decodeAttachments, FILE_LIMITS, madeType, RoomFiles } from './room-files.js';
+import { decodeAttachments, FILE_LIMITS, madeType, notHere, readMade, RoomFiles } from './room-files.js';
 import { seatName } from './room-names.js';
 
 const WORK_NOTE = 'Use work to see the board, take a task before changing files, and ask when blocked. '
@@ -2353,25 +2353,41 @@ export class Rooms {
     return { kept, lost };
   }
 
-  /** One file a task listed as made, read from where the member works: nothing else on this host is reachable this way. */
-  async made({ room: id, task: taskId, path, allowMetadata }) {
+  /** One file a task listed as made, found where the member works: nothing else on this host is reachable this way. */
+  async #madeAt({ room: id, task: taskId, path }) {
     await this.#loaded;
     const room = this.#known(id), task = room.log.board({ withArchived: true }).get(taskId), seat = task?.state === 'done' ? room.seats.get(task.who) : undefined;
     const listed = Array.isArray(task?.made) && task.made.find(each => each?.path === path && each.host === this.#self);
     const folder = listed && seat ? await this.#folder(room, seat) : undefined, full = folder ? resolve(folder, path) : undefined;
     const info = full ? await stat(full).catch(() => undefined) : undefined;
-    if (!info?.isFile()) throw new AgentError('not-found', 'this file is not on this host');
-    const name = path.split(/[\\/]/).pop();
+    if (!info?.isFile()) throw notHere();
+    const changed = (size, { mtimeMs }) => listed.size !== size || (listed.mtimeMs != null && listed.mtimeMs !== mtimeMs);
+    return { full, info, changed };
+  }
+
+  async made({ path, allowMetadata, ...at }) {
+    const { full, info, changed } = await this.#madeAt({ ...at, path }), name = path.split(/[\\/]/).pop();
     // A build may be too large for a preview. Report its current file details only when requested.
     const describe = size => ({
       name, mediaType: madeType(name), size,
       ...(allowMetadata ? { mtimeMs: Math.trunc(info.mtimeMs) } : {}),
-      ...(allowMetadata && (listed.size !== size || (listed.mtimeMs != null && listed.mtimeMs !== info.mtimeMs)) ? { changed: true } : {}),
+      ...(allowMetadata && changed(size, info) ? { changed: true } : {}),
     });
     if (allowMetadata && info.size > FILE_LIMITS.maxFileBytes) return describe(info.size);
     const bytes = info.size <= FILE_LIMITS.maxFileBytes ? await readFile(full).catch(() => undefined) : undefined;
-    if (!bytes || bytes.length > FILE_LIMITS.maxFileBytes) throw new AgentError('not-found', 'this file is not on this host');
+    if (!bytes || bytes.length > FILE_LIMITS.maxFileBytes) throw notHere();
     return { ...describe(bytes.length), data: bytes.toString('base64') };
+  }
+
+  /** One window of such a file, or of `asset`, a file the page at `path` loads from its folder. */
+  async madeRead({ path, asset, offset, length, ...at }) {
+    const { full, changed } = await this.#madeAt({ ...at, path });
+    const { info, data } = await readMade(full, { asset, offset, length }), name = (asset ?? path).split(/[\\/]/).pop();
+    return {
+      name, mediaType: madeType(name), size: info.size, mtimeMs: Math.trunc(info.mtimeMs), version: `${info.size}-${info.mtimeMs}`,
+      offset, data: data.toString('base64'),
+      ...(asset === undefined && changed(info.size, info) ? { changed: true } : {}),
+    };
   }
 
   #where(room, file) {

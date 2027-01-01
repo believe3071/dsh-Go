@@ -17587,16 +17587,9 @@ class L10nEn extends L10n {
   String get roomMadeRefresh => 'Refresh file';
 
   @override
-  String get roomMadeChanged =>
-      'The size or modification time has changed since the task finished. Review the file again.';
-
-  @override
-  String roomMadeModified(String time) {
-    return 'Modified $time';
+  String roomMadeChanged(String time) {
+    return 'Changed · modified $time';
   }
-
-  @override
-  String get roomMadeDetailsOnly => 'This file is too large to preview. Only file details are shown.';
 
   @override
   String get roomReportReview => 'Needs review';
@@ -17626,12 +17619,6 @@ class L10nEn extends L10n {
   String roomReportReviewTask(String task, String text) {
     return 'Review $task · $text';
   }
-
-  @override
-  String get roomMadeGone => 'The file is gone, or too large to show here';
-
-  @override
-  String get roomMadeNoPreview => 'This kind of file cannot be shown here';
 
   @override
   String get hiveNowTitle => 'Now';

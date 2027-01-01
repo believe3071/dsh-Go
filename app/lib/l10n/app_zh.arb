@@ -10215,16 +10215,14 @@
   },
   "roomMade": "产出",
   "roomMadeRefresh": "刷新文件",
-  "roomMadeChanged": "文件大小或修改时间与任务完成时不同，请重新核对。",
-  "roomMadeModified": "修改时间为 {time}",
-  "@roomMadeModified": {
+  "roomMadeChanged": "与完成时不同 · 改于 {time}",
+  "@roomMadeChanged": {
     "placeholders": {
       "time": {
         "type": "String"
       }
     }
   },
-  "roomMadeDetailsOnly": "文件太大，仅显示文件信息。",
   "roomReportReview": "待复核",
   "roomReportMember": "成员自述",
   "roomReportChanged": "改动文件",
@@ -10244,8 +10242,6 @@
       }
     }
   },
-  "roomMadeGone": "文件不在了，或者太大，这里看不了",
-  "roomMadeNoPreview": "这种文件在这里看不了",
   "hiveNowTitle": "正在进行",
   "roomDigestProgress": "进展",
   "roomDigestStuck": "卡着",

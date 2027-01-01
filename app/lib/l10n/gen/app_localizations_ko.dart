@@ -16847,15 +16847,9 @@ class L10nKo extends L10n {
   String get roomMadeRefresh => '파일 새로고침';
 
   @override
-  String get roomMadeChanged => '작업 완료 시점과 파일 크기 또는 수정 시간이 달라요. 다시 확인해 주세요.';
-
-  @override
-  String roomMadeModified(String time) {
-    return '수정 시간 $time';
+  String roomMadeChanged(String time) {
+    return '완료 시점과 다름 · 수정 $time';
   }
-
-  @override
-  String get roomMadeDetailsOnly => '파일이 커서 파일 정보만 표시해요.';
 
   @override
   String get roomReportReview => '검토 필요';
@@ -16885,12 +16879,6 @@ class L10nKo extends L10n {
   String roomReportReviewTask(String task, String text) {
     return '$task 검토 · $text';
   }
-
-  @override
-  String get roomMadeGone => '파일이 사라졌거나 용량이 너무 커서 여기에서 볼 수 없어요';
-
-  @override
-  String get roomMadeNoPreview => '이 형식의 파일은 여기에서 미리 볼 수 없어요';
 
   @override
   String get hiveNowTitle => '진행 중';

@@ -16750,15 +16750,9 @@ class L10nZh extends L10n {
   String get roomMadeRefresh => '刷新文件';
 
   @override
-  String get roomMadeChanged => '文件大小或修改时间与任务完成时不同，请重新核对。';
-
-  @override
-  String roomMadeModified(String time) {
-    return '修改时间为 $time';
+  String roomMadeChanged(String time) {
+    return '与完成时不同 · 改于 $time';
   }
-
-  @override
-  String get roomMadeDetailsOnly => '文件太大，仅显示文件信息。';
 
   @override
   String get roomReportReview => '待复核';
@@ -16788,12 +16782,6 @@ class L10nZh extends L10n {
   String roomReportReviewTask(String task, String text) {
     return '复核 $task · $text';
   }
-
-  @override
-  String get roomMadeGone => '文件不在了，或者太大，这里看不了';
-
-  @override
-  String get roomMadeNoPreview => '这种文件在这里看不了';
 
   @override
   String get hiveNowTitle => '正在进行';

@@ -30,8 +30,11 @@ import '../../state/image_snapshots.dart';
 import '../../state/sheet_files.dart';
 import '../../state/workspace_state.dart';
 import '../common/breadcrumb_row.dart';
+import '../common/brief_notice.dart';
 import '../common/capsule_chip.dart';
 import '../common/list_page_row.dart';
+import '../common/scroll_edge_fade.dart';
+import '../common/side_insets.dart' show sideInsetFor;
 import '../../feel/feel.dart';
 import '../files/file_glyph.dart';
 import '../files/files_page.dart' show WorkspaceFilesPage;
@@ -43,6 +46,7 @@ import '../share/share_entry.dart' show shareArtifact;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'preview/preview_origin.dart';
 import 'render/code_block.dart';
 import 'render/markdown_body.dart';
 import 'render/markdown_image.dart' show MarkdownImageScope;
@@ -50,7 +54,6 @@ import 'widgets/artifact_card.dart' show ArtifactAction, showArtifactMenu;
 import 'widgets/change_card.dart' show copyPath;
 import 'widgets/image_actions.dart' show GallerySaveButton;
 import 'widgets/image_gallery.dart' show ImagePager, ViewerImage, ZoomableImage;
-import '../common/brief_notice.dart';
 import '../web/web_view_background.dart';
 import '../web/web_view_guard.dart';
 import '../web/web_view_page.dart' show RendererGone;
@@ -175,6 +178,14 @@ const _textNames = {
 };
 
 const _textExtensions = {'txt', 'log', 'text', 'rst', 'adoc', 'lock', 'svg'};
+
+/// [languageForPath] as the block's header says it: what shares another format's grammar
+/// keeps its own name.
+String? _languageName(String path) => switch (_extensionOf(path)) {
+  'html' || 'htm' => 'html',
+  final own && ('svg' || 'toml') => own,
+  _ => languageForPath(path),
+};
 
 /// Code, configuration and plain text, by name.
 bool isTextLikePath(String path) {
@@ -466,6 +477,9 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   Future<void> _act(ArtifactAction action) async {
     if (_busy) return;
     if (action == ArtifactAction.preview) return;
+    if (PreviewOrigin.maybeOf(context) case final origin? when action == ArtifactAction.copyPath) {
+      return copyPath(context, origin.hostPath(_artifact.path));
+    }
     setState(() => _busy = true);
     final epoch = _selectionEpoch;
     try {
@@ -479,13 +493,16 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     final epoch = _selectionEpoch;
     final files = ref.read(artifactFilesFor(widget.sessionId));
     final artifact = _artifact;
+    final origin = PreviewOrigin.maybeOf(context);
     final action = await showArtifactMenu(
       context,
       artifact: artifact,
       canFetch: files.canFetch,
       source: files,
       officeToPdf: files.canConvertOffice,
-      extraBuilder: isAgentWorkspace(widget.sessionId)
+      preview: origin == null,
+      path: origin?.hostPath(artifact.path),
+      extraBuilder: origin != null || isAgentWorkspace(widget.sessionId)
           ? null
           : (sheet) => NativeContextActionGroups(
               surface: NativeSurface.artifactsActions,
@@ -504,18 +521,23 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     if (action != null && mounted && epoch == _selectionEpoch) await _act(action);
   }
 
+  /// With an origin sharing and opening are in the menu: the bar keeps to what the page itself does.
   List<Widget> get _actions => [
-    if (isDesktop && ref.watch(artifactFilesFor(widget.sessionId).select((files) => files.canFetch)))
+    if (PreviewOrigin.maybeOf(context) case final origin?)
+      PreviewRefreshKey(origin)
+    else ...[
+      if (isDesktop && ref.watch(artifactFilesFor(widget.sessionId).select((files) => files.canFetch)))
+        GlassIconButton(
+          icon: ArtifactAction.open.icon,
+          tooltip: context.l10n.chatOpenInDefaultApp,
+          onPressed: _openElsewhere,
+        ),
       GlassIconButton(
-        icon: ArtifactAction.open.icon,
-        tooltip: context.l10n.chatOpenInDefaultApp,
-        onPressed: _openElsewhere,
+        icon: ArtifactAction.share.icon,
+        tooltip: context.l10n.commonShare,
+        onPressed: _busy ? null : () => _act(ArtifactAction.share),
       ),
-    GlassIconButton(
-      icon: ArtifactAction.share.icon,
-      tooltip: context.l10n.commonShare,
-      onPressed: _busy ? null : () => _act(ArtifactAction.share),
-    ),
+    ],
     GlassIconButton(icon: AppIcons.more, tooltip: context.l10n.viewArtifactMore, onPressed: _busy ? null : _menu),
   ];
 
@@ -544,6 +566,10 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   /// The folder the file is in: relative to the workspace when it is in it
   /// (「工作区」 at its top), else as the Host names it.
   String _where() {
+    if (PreviewOrigin.maybeOf(context) case final origin?) {
+      final path = origin.hostPath(_artifact.path);
+      return _folderOf(path) ?? path;
+    }
     final root = ref.watch(workspaceRootProvider(widget.sessionId));
     final path = _artifact.path;
     if (root != null && path.startsWith('$root/')) {
@@ -551,6 +577,15 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     }
     if (!path.startsWith('/')) return _folderOf(path) ?? context.l10n.viewWorkspace;
     return _folderOf(path) ?? path;
+  }
+
+  /// The line under the title; with an origin the size stands by itself ([PreviewMeta]).
+  ({String text, String? size}) _meta() {
+    final about = _artifact.description ?? _where();
+    final size = _artifact.bytes == null ? null : formatBytes(_artifact.bytes!);
+    return PreviewOrigin.maybeOf(context) == null
+        ? (text: [about, ?size].join(' · '), size: null)
+        : (text: about, size: size);
   }
 
   @override
@@ -598,6 +633,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
             );
       return _ImageViewerFrame(
         title: artifact.name,
+        meta: PreviewOrigin.maybeOf(context) == null ? null : _meta(),
         page: _index,
         itemCount: _images.length,
         actions: [
@@ -645,7 +681,9 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
         ),
       ..._actions,
     ];
-    if (mode == PreviewMode.text || mode == PreviewMode.markdown || rendered && _source) {
+    final asText = mode == PreviewMode.text || mode == PreviewMode.markdown || rendered && _source;
+    final origin = PreviewOrigin.maybeOf(context);
+    if (asText && origin == null) {
       return _TextPreview(
         sessionId: widget.sessionId,
         artifact: _artifact,
@@ -661,7 +699,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     Widget frame(Widget body) => _FramePage(
       title: _artifact.name,
       metaIsPath: _artifact.description == null,
-      meta: [_artifact.description ?? _where(), if (_artifact.bytes != null) formatBytes(_artifact.bytes!)].join(' · '),
+      meta: _meta(),
       actions: actions,
       child: body,
     );
@@ -671,13 +709,22 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
         key: ValueKey((_artifact.path, _revision)),
         sessionId: widget.sessionId,
         artifact: _artifact,
+        meta: _meta(),
         frame: frame,
         actions: [
-          IconButton(
-            tooltip: l10n.commonShare,
-            onPressed: _busy ? null : () => _act(ArtifactAction.share),
-            icon: Icon(ArtifactAction.share.icon),
-          ),
+          if (PreviewOrigin.maybeOf(context) case final origin?) ...[
+            PreviewRefreshKey(origin, glass: false),
+            IconButton(
+              tooltip: l10n.viewArtifactMore,
+              onPressed: _busy ? null : _menu,
+              icon: const Icon(AppIcons.more),
+            ),
+          ] else
+            IconButton(
+              tooltip: l10n.commonShare,
+              onPressed: _busy ? null : () => _act(ArtifactAction.share),
+              icon: Icon(ArtifactAction.share.icon),
+            ),
         ],
       );
     }
@@ -685,15 +732,43 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     if (_gone) {
       body = PreviewNotice(icon: AppIcons.delete, title: l10n.viewArtifactMissing);
     } else {
+      Widget text() => _TextPreview(
+        key: ValueKey(('text', _artifact.path)),
+        sessionId: widget.sessionId,
+        artifact: _artifact,
+        markdown: mode == PreviewMode.markdown,
+        onDirectory: _openDirectory,
+        revision: _revision,
+        gone: false,
+        where: _where(),
+        actions: const [],
+        framed: true,
+        onOpen: _openElsewhere,
+      );
       body = switch (mode) {
-        PreviewMode.web || PreviewMode.svg => _WebPreview(
-          key: ValueKey((mode, _artifact.path)),
-          sessionId: widget.sessionId,
-          artifact: _artifact,
-          svg: mode == PreviewMode.svg,
-          revision: _revision,
-          onOpen: _openElsewhere,
+        PreviewMode.web || PreviewMode.svg => Stack(
+          fit: StackFit.expand,
+          children: [
+            // Kept while its source is read: it comes back where it was, not loaded anew.
+            Offstage(
+              offstage: _source,
+              child: _sheet(
+                origin != null,
+                _WebPreview(
+                  key: ValueKey((mode, _artifact.path)),
+                  sessionId: widget.sessionId,
+                  artifact: _artifact,
+                  svg: mode == PreviewMode.svg,
+                  revision: _revision,
+                  covered: _source,
+                  onOpen: _openElsewhere,
+                ),
+              ),
+            ),
+            if (_source) text(),
+          ],
         ),
+        _ when asText => text(),
         PreviewMode.audio => _AudioPreview(
           key: ValueKey(_artifact.path),
           sessionId: widget.sessionId,
@@ -794,7 +869,8 @@ class PreviewNotice extends StatelessWidget {
     }
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
+        // With an origin always under a bar: up from the body's middle to the screen's.
+        padding: EdgeInsets.fromLTRB(32, 24, 32, PreviewOrigin.maybeOf(context) == null ? 48 : 120),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -869,6 +945,18 @@ Widget _noticeFor(
 
 // ── Frames ──────────────────────────────────────────────────────────────────
 
+/// A web page in the preview: where the app's own background shows around it, its top is rounded
+/// like a sheet's, so its white does not cut the bar off.
+Widget _sheet(bool rounded, Widget page) => rounded
+    ? Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppShape.lg)),
+          child: page,
+        ),
+      )
+    : page;
+
 /// Bar (back, title, actions) over a full-height body: PDFs, tables,
 /// notices.
 class _FramePage extends StatelessWidget {
@@ -881,7 +969,7 @@ class _FramePage extends StatelessWidget {
   });
 
   final String title;
-  final String? meta;
+  final ({String text, String? size})? meta;
 
   /// [meta] starts with where the file is (mono, like any path); else it is
   /// the file's description, in the text face like [AppPage]'s (a size down:
@@ -895,6 +983,7 @@ class _FramePage extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final padding = MediaQuery.paddingOf(context);
+    final origin = PreviewOrigin.maybeOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(theme.brightness),
       child: AppBackdrop(
@@ -903,8 +992,9 @@ class _FramePage extends StatelessWidget {
           body: Column(
             children: [
               SizedBox(height: padding.top),
-              SizedBox(
-                height: 56,
+              // Taller only where large text needs it.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
@@ -917,7 +1007,7 @@ class _FramePage extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
@@ -927,16 +1017,16 @@ class _FramePage extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleMedium?.copyWith(height: 1.25),
                             ),
-                            if (meta != null)
-                              Text(
-                                meta!,
-                                key: const ValueKey('preview-frame-meta'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            if (meta case final meta?)
+                              PreviewMeta(
+                                meta.text,
+                                size: meta.size,
                                 style: metaIsPath
                                     ? AppType.monoLabel(color: DshColors.of(context).textTertiary)
                                     : theme.textTheme.bodySmall?.copyWith(
-                                        color: theme.colorScheme.onSurfaceVariant,
+                                        color: origin == null
+                                            ? theme.colorScheme.onSurfaceVariant
+                                            : DshColors.of(context).textTertiary,
                                         height: 1.35,
                                       ),
                               ),
@@ -949,7 +1039,16 @@ class _FramePage extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(child: child),
+              Expanded(
+                child: origin == null
+                    ? child
+                    : PreviewNotedBody(
+                        note: origin.note,
+                        // Under the title, past the back key.
+                        padding: const EdgeInsets.fromLTRB(68, 0, 12, 4),
+                        child: child,
+                      ),
+              ),
             ],
           ),
         ),
@@ -962,6 +1061,7 @@ class _FramePage extends StatelessWidget {
 
 class _TextPreview extends ConsumerStatefulWidget {
   const _TextPreview({
+    super.key,
     required this.sessionId,
     required this.artifact,
     required this.markdown,
@@ -970,6 +1070,7 @@ class _TextPreview extends ConsumerStatefulWidget {
     required this.gone,
     required this.where,
     required this.actions,
+    this.framed = false,
     this.onOpen,
   });
 
@@ -981,6 +1082,9 @@ class _TextPreview extends ConsumerStatefulWidget {
   final bool gone;
   final String where;
   final List<Widget> actions;
+
+  /// Only the text: title, actions and what is [gone] are the frame's around it.
+  final bool framed;
   final VoidCallback? onOpen;
 
   @override
@@ -996,6 +1100,9 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
   bool _loaded = false;
   bool _more = false;
   Object? _pageError;
+
+  /// How often the text was read from its top.
+  int _reads = 0;
   Object? _error;
   int _token = 0;
 
@@ -1036,6 +1143,7 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
         _version = page.version;
         _bytes = page.bytes ?? _bytes;
         _loaded = true;
+        _reads++;
         _pageError = null;
         if (wasPaging) _more = false;
         _error = null;
@@ -1136,19 +1244,20 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
         child: PreviewNotice(icon: AppIcons.delete, title: l10n.viewArtifactMissing),
       );
     } else if (_error case final error?) {
-      content = _InlineNotice(
-        child: _noticeFor(
-          error,
-          artifact: artifact,
-          sized: false,
-          onRetry: () {
-            setState(() => _error = null);
-            unawaited(_load());
-          },
-          onOpen: widget.onOpen,
-        ),
+      final notice = _noticeFor(
+        error,
+        artifact: artifact,
+        sized: false,
+        onRetry: () {
+          setState(() => _error = null);
+          unawaited(_load());
+        },
+        onOpen: widget.onOpen,
       );
+      if (widget.framed) return PreviewArrival(child: notice);
+      content = _InlineNotice(child: notice);
     } else if (!_loaded) {
+      if (widget.framed) return const _Spinner();
       content = const _Spinner();
     } else if (_lines == 0) {
       content = _message(context, l10n.viewArtifactEmpty);
@@ -1159,9 +1268,15 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.markdown)
-              _MarkdownDocument(sessionId: widget.sessionId, path: artifact.path, text: _text)
+              _MarkdownDocument(
+                // Read again, its pictures are too: they may be what changed.
+                key: widget.framed ? ValueKey(_reads) : null,
+                sessionId: widget.sessionId,
+                path: artifact.path,
+                text: _text,
+              )
             else
-              CodeBlock(code: _text, language: languageForPath(artifact.path), showLineNumbers: true),
+              CodeBlock(code: _text, language: _languageName(artifact.path), showLineNumbers: true),
             if (_more)
               const _Spinner(padding: EdgeInsets.all(16))
             else if (_pageError case final error?)
@@ -1173,6 +1288,23 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
                 onPressed: widget.onOpen,
               ),
           ],
+        ),
+      );
+    }
+    if (widget.framed) {
+      final padding = MediaQuery.paddingOf(context);
+      final side = AppPage.sideFor(MediaQuery.sizeOf(context).width, inset: sideInsetFor(padding));
+      return PreviewArrival(
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: ScrollEdgeFade(
+            child: SingleChildScrollView(
+              physics: AppMotion.scrollPhysics(context),
+              // A code block brings 8 of its own.
+              padding: EdgeInsets.fromLTRB(side, widget.markdown ? 12 : 0, side, padding.bottom + 32),
+              child: content,
+            ),
+          ),
         ),
       );
     }
@@ -1272,7 +1404,7 @@ class _PreviewFooter extends StatelessWidget {
 }
 
 class _MarkdownDocument extends StatelessWidget {
-  const _MarkdownDocument({required this.sessionId, required this.path, required this.text});
+  const _MarkdownDocument({super.key, required this.sessionId, required this.path, required this.text});
 
   final String sessionId;
   final String path;
@@ -1456,7 +1588,7 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
       if (grid.truncated) l10n.viewArtifactRows(grid.rows.length),
       if (grid.columns > 200) l10n.viewArtifactColumns,
     ].join(context.l10n.viewListSeparator);
-    return Column(
+    final table = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (sheets.length > 1)
@@ -1491,12 +1623,15 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
                     12,
                     note.isEmpty ? MediaQuery.paddingOf(context).bottom + 12 : 0,
                   ),
-                  child: GlassSurface(
-                    tier: GlassTier.card,
-                    borderRadius: AppShape.radiusMd,
-                    child: ClipRSuperellipse(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: GlassSurface(
+                      tier: GlassTier.card,
                       borderRadius: AppShape.radiusMd,
-                      child: SheetTable(key: ValueKey(_sheet), grid: grid),
+                      child: ClipRSuperellipse(
+                        borderRadius: AppShape.radiusMd,
+                        child: SheetTable(key: ValueKey(_sheet), grid: grid),
+                      ),
                     ),
                   ),
                 ),
@@ -1508,6 +1643,7 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
           ),
       ],
     );
+    return PreviewArrival(child: table);
   }
 }
 
@@ -1729,7 +1865,12 @@ class _ImagePreviewState extends ConsumerState<_ImagePreview> {
     final l10n = context.l10n;
     final file = _file;
     if (file != null) {
-      final image = _viewerImage(context, FileImage(file), widget.artifact.description ?? widget.artifact.name);
+      final image = _viewerImage(
+        context,
+        FileImage(file),
+        widget.artifact.description ?? widget.artifact.name,
+        fades: PreviewOrigin.maybeOf(context) != null,
+      );
       return widget.zoomable ? ZoomableImage(key: ValueKey(_shown), child: image) : image;
     }
     if (_error case final error?) {
@@ -1852,12 +1993,14 @@ class _ImageViewerFrame extends StatelessWidget {
   const _ImageViewerFrame({
     required this.title,
     required this.child,
+    this.meta,
     this.actions = const [],
     this.page = 0,
     this.itemCount = 1,
   });
 
   final String title;
+  final ({String text, String? size})? meta;
   final Widget child;
   final List<Widget> actions;
   final int page;
@@ -1891,67 +2034,102 @@ class _ImageViewerFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
     final padding = MediaQuery.paddingOf(context);
+    final origin = PreviewOrigin.maybeOf(context);
+    final bar = Row(
+      children: [
+        GlassIconButton(
+          icon: AppIcons.back,
+          tooltip: l10n.commonBack,
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, height: meta == null ? null : 1.25),
+              ),
+              if (meta case final meta?)
+                PreviewMeta(
+                  meta.text,
+                  size: meta.size,
+                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70, height: 1.35),
+                ),
+            ],
+          ),
+        ),
+        if (actions.isNotEmpty) ...[
+          const SizedBox(width: 12),
+          Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: actions),
+        ],
+      ],
+    );
+    final picture = [
+      Positioned.fill(child: child),
+      if (itemCount > 1)
+        Positioned(
+          bottom: padding.bottom + 16,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: Text(
+              '${page + 1} / $itemCount',
+              key: const ValueKey('image-gallery-page'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70),
+            ),
+          ),
+        ),
+    ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: Stack(
-          children: [
-            Positioned.fill(child: child),
-            if (itemCount > 1)
-              Positioned(
-                bottom: padding.bottom + 16,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Text(
-                    '${page + 1} / $itemCount',
-                    key: const ValueKey('image-gallery-page'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                ),
-              ),
-            Positioned(
-              top: padding.top + 6,
-              left: 12,
-              right: 12,
-              child: Row(
+        body: origin == null
+            ? Stack(
                 children: [
-                  GlassIconButton(
-                    icon: AppIcons.back,
-                    tooltip: l10n.commonBack,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white),
+                  ...picture,
+                  Positioned(top: padding.top + 6, left: 12, right: 12, child: bar),
+                ],
+              )
+            // Under the bar: its words, more of them here, would be lost over a white picture.
+            : Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(12, padding.top, 12, 0),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      child: Theme(data: darkThemeOf(context), child: bar),
                     ),
                   ),
-                  if (actions.isNotEmpty) ...[
-                    const SizedBox(width: 12),
-                    Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: actions),
-                  ],
+                  Expanded(
+                    child: PreviewNotedBody(
+                      note: origin.note,
+                      padding: const EdgeInsets.fromLTRB(68, 0, 12, 4),
+                      color: Colors.white70,
+                      child: Stack(children: picture),
+                    ),
+                  ),
                 ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
 }
 
-Widget _viewerImage(BuildContext context, ImageProvider image, String semanticLabel) => Center(
+Widget _viewerImage(BuildContext context, ImageProvider image, String semanticLabel, {bool fades = false}) => Center(
   child: Image(
     image: image,
     fit: BoxFit.contain,
     semanticLabel: semanticLabel,
+    frameBuilder: fades ? (_, image, frame, _) => frame == null ? image : PreviewArrival(child: image) : null,
     errorBuilder: (_, _, _) => _ImageViewerFrame.message(context.l10n.viewArtifactImageFailed),
   ),
 );
@@ -2003,12 +2181,15 @@ class _Spinner extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: padding,
-    child: Center(
-      child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: color)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final ring = Padding(
+      padding: padding,
+      child: Center(
+        child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: color)),
+      ),
+    );
+    return PreviewOrigin.maybeOf(context) == null ? ring : PreviewWait(child: ring);
+  }
 }
 
 /// A PDF's pages, rendered natively one by one as they scroll in; pinch to
@@ -2057,27 +2238,34 @@ class _PdfPagesState extends ConsumerState<_PdfPages> {
           builder: (context, constraints) {
             final width = constraints.maxWidth - 24;
             final pixels = (width * MediaQuery.devicePixelRatioOf(context)).round();
-            return InteractiveViewer(
-              maxScale: 4,
-              child: ListView.separated(
-                padding: EdgeInsets.fromLTRB(12, 4, 12, MediaQuery.paddingOf(context).bottom + 24),
-                itemCount: pages.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, i) {
-                  if (i == pages.length) {
-                    return Center(
-                      child: Text(
-                        l10n.viewArtifactPages(pages.length),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
-                      ),
+            return PreviewArrival(
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: ListView.separated(
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    PreviewOrigin.maybeOf(context) == null ? 4 : 8,
+                    12,
+                    MediaQuery.paddingOf(context).bottom + 24,
+                  ),
+                  itemCount: pages.length + 1,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) {
+                    if (i == pages.length) {
+                      return Center(
+                        child: Text(
+                          l10n.viewArtifactPages(pages.length),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
+                        ),
+                      );
+                    }
+                    final page = pages[i];
+                    return AspectRatio(
+                      aspectRatio: page.width / (page.height == 0 ? 1 : page.height),
+                      child: _PdfPage(channel: _channel, path: widget.path, index: i, pixels: pixels),
                     );
-                  }
-                  final page = pages[i];
-                  return AspectRatio(
-                    aspectRatio: page.width / (page.height == 0 ? 1 : page.height),
-                    child: _PdfPage(channel: _channel, path: widget.path, index: i, pixels: pixels),
-                  );
-                },
+                  },
+                ),
               ),
             );
           },

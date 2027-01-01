@@ -49,8 +49,8 @@ jobs:
       pull-requests: read
       actions: read
     outputs:
-      # Per-job runners allocated in speedup-priority order from currently free local Mac
-      # Linux VM slots; anything beyond available capacity immediately uses ubuntu-24.04.
+      # Per-job runners: the Linux box first, then the local Mac's Linux VMs, and
+      # ubuntu-24.04 at once for whatever has no free slot.
       runner_android: ${{ steps.machines.outputs.runner_android }}
       runner_runtime: ${{ steps.machines.outputs.runner_runtime }}
       runner_memory: ${{ steps.machines.outputs.runner_memory }}
@@ -62,6 +62,8 @@ jobs:
       runner_visit_1: ${{ steps.machines.outputs.runner_visit_1 }}
       runner_analyze: ${{ steps.machines.outputs.runner_analyze }}
       runner_checks: ${{ steps.machines.outputs.runner_checks }}
+      shards: ${{ steps.machines.outputs.shards }}
+      shard_total: ${{ steps.machines.outputs.shard_total }}
       # app gates Flutter analyze, the one job a pro/ PR keeps; every other area is off for it.
       app: ${{ steps.scope.outputs.all == 'true' || steps.filter.outputs.app == 'true' }}
       app_tests: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.app == 'true') && !startsWith(github.head_ref, 'pro/') }}
@@ -112,11 +114,11 @@ jobs:
         env:
           SEEN: ${{ vars.MAC_RUNNER_SEEN }}
           SLOTS: ${{ vars.MAC_RUNNER_SLOTS }}
-          LABEL: ${{ vars.CI_RUNNER }}
-          # GITHUB_TOKEN reads active workflow runs/jobs; RUNNER_STATUS_TOKEN (optional,
-          # Administration: read) checks the fallback Linux box when the local Mac is off.
+          # GITHUB_TOKEN reads active workflow runs/jobs. The box key can only run the box's
+          # slot command, which hands this run free slots; no answer means no box.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BOX_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+          BOX_KEY: ${{ secrets.CI_BOX_KEY }}
+          BOX_KNOWN_HOSTS: ${{ secrets.CI_BOX_KNOWN_HOSTS }}
           RUN_APP: ${{ steps.scope.outputs.all == 'true' || steps.filter.outputs.app == 'true' }}
           RUN_APP_TESTS: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.app == 'true') && !startsWith(github.head_ref, 'pro/') }}
           RUN_ANDROID: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.android == 'true') && !startsWith(github.head_ref, 'pro/') }}
@@ -188,38 +190,52 @@ jobs:
             mac_free=$((linux_max - ${used:-0}))
             [ "$mac_free" -gt 0 ] || mac_free=0
           fi
-          box_label=""
-          box_free=0
-          if [ "$mac_free" -eq 0 ] && [ -n "$LABEL" ] && [ -n "$BOX_TOKEN" ]; then
-            box_free=$(GH_TOKEN="$BOX_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runners?per_page=100" --jq \
-              '[.runners[] | select(.status == "online" and (.busy | not) and any(.labels[]; .name == env.LABEL))] | length') || box_free=0
-            [ "$box_free" -ge 3 ] && box_label="$LABEL"
-          fi
-          rem=$mac_free
-          assign() {
-            local key="$1" enabled="$2" fallback="${3:-ubuntu-24.04}"
-            local target="$fallback"
-            if [ "$enabled" = "true" ] && [ "$rem" -gt 0 ]; then
-              target="dsh-go-mac-linux"
-              rem=$((rem - 1))
-            fi
-            echo "${key}=${target}" >> "$GITHUB_OUTPUT"
-            printf '  %-16s -> %s (enabled=%s)\n' "$key" "$target" "$enabled"
+          declare -A target=() enabled=(
+            [android]=$RUN_ANDROID [runtime]=$RUN_RUNTIME [memory]=$RUN_MEMORY [dart]=$RUN_DART_APP
+            [analyze]=$RUN_APP [checks]=$RUN_CHECKS
+            [page_0]=$RUN_APP_TESTS [page_1]=$RUN_APP_TESTS [page_2]=$RUN_APP_TESTS
+            [visit_0]=$RUN_APP_TESTS [visit_1]=$RUN_APP_TESTS
+          )
+          waiting() { [ "${enabled[$1]}" = true ] && [ -z "${target[$1]:-}" ]; }
+          # place LABEL COUNT JOB...: the first COUNT waiting jobs go to LABEL; `left` is what remains.
+          place() {
+            local label="$1" job
+            left="$2"
+            shift 2
+            for job in "$@"; do
+              if [ "$left" -gt 0 ] && waiting "$job"; then
+                target[$job]=$label
+                left=$((left - 1))
+              fi
+            done
           }
-          echo "Local Mac Linux slots: alive=$mac_alive max=$linux_max free=$mac_free; Linux box free=$box_free"
-          # Highest speedup over GitHub runners first; fast jobs (analyze, checks) use GitHub
-          # unless spare local Mac slots remain after heavy jobs are placed.
-          assign runner_android "$RUN_ANDROID"
-          assign runner_runtime "$RUN_RUNTIME" "${box_label:-ubuntu-24.04}"
-          assign runner_memory  "$RUN_MEMORY"
-          assign runner_dart    "$RUN_DART_APP"
-          assign runner_page_0  "$RUN_APP_TESTS"
-          assign runner_visit_0 "$RUN_APP_TESTS"
-          assign runner_page_1  "$RUN_APP_TESTS"
-          assign runner_page_2  "$RUN_APP_TESTS"
-          assign runner_visit_1 "$RUN_APP_TESTS"
-          assign runner_analyze "$RUN_APP"     "${box_label:-ubuntu-24.04}"
-          assign runner_checks  "$RUN_CHECKS"  "${box_label:-ubuntu-24.04}"
+          # Visits mostly wait, so the Mac runs them as fast as the box and leaves it more cores.
+          place dsh-go-mac-linux "$mac_free" visit_0 visit_1
+          mac_free=$left
+          # Longest on a hosted runner first.
+          heavy=(android page_0 page_2 page_1 dart memory runtime visit_1 visit_0)
+          want=0
+          for job in "${heavy[@]}"; do if waiting "$job"; then want=$((want + 1)); fi; done
+          box_free=0
+          if [ "$want" -gt 0 ] && [ -n "$BOX_KEY" ]; then
+            (umask 077; printf '%s\n' "$BOX_KEY" > "$RUNNER_TEMP/box"; printf '%s\n' "$BOX_KNOWN_HOSTS" > "$RUNNER_TEMP/box_hosts")
+            # stderr would print the address into a public log.
+            box_free=$(timeout 25 ssh -i "$RUNNER_TEMP/box" -o UserKnownHostsFile="$RUNNER_TEMP/box_hosts" -o StrictHostKeyChecking=yes \
+              -o BatchMode=yes -o ConnectTimeout=10 "chimney@${BOX_KNOWN_HOSTS%% *}" reserve "$GITHUB_RUN_ID" "$want" 2>/dev/null) || box_free=0
+            rm -f "$RUNNER_TEMP/box" "$RUNNER_TEMP/box_hosts"
+          fi
+          echo "Free slots: Linux box $box_free of $want wanted, local Mac $mac_free"
+          place dsh-go-box "$box_free" "${heavy[@]}"
+          place dsh-go-mac-linux "$mac_free" android dart page_0 page_2 page_1 memory runtime checks analyze visit_1 visit_0
+          for job in "${!enabled[@]}"; do
+            echo "runner_$job=${target[$job]:-ubuntu-24.04}" >> "$GITHUB_OUTPUT"
+            printf '  %-8s -> %s (enabled=%s)\n' "$job" "${target[$job]:-ubuntu-24.04}" "${enabled[$job]}"
+          done
+          # An account runs 20 hosted jobs at once: with the heavy ones elsewhere, more of them go to shards.
+          total=10
+          if [ "$box_free" -ge 8 ]; then total=14; fi
+          echo "shard_total=$total" >> "$GITHUB_OUTPUT"
+          echo "shards=[$(seq -s, 0 $((total - 1)))]" >> "$GITHUB_OUTPUT"
 
   ios-runtime:
     name: iOS runtime regression
@@ -353,20 +369,20 @@ jobs:
     if: needs.changes.outputs.app_tests == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'flutter')
     # Compiling a test file is one thread on one frontend_server, so the only
     # lever is more shards, and GitHub-hosted runners scale out where the local
-    # box stops. General suites run across 10 hosted shards. The two slow outlier
+    # box stops. General suites run across 10 to 14 hosted shards. The two slow outlier
     # suites get a job each and run as many small parts side by side there:
     # `companion_page_test.dart` (~550s in one piece) and
     # `companion_agent_visit_test.dart` (~500s, nearly all of it real waiting in
     # a hundred neighbouring cases, hence many more parts than cores).
     # How many at once is bounded by 16 GB of memory: about 3.5 GB a part for the page, 2 GB for the visit.
-    # While the local Mac is there, those two, which have no goldens, run in its arm64 VMs. The
-    # general shards stay on x64, which the goldens were drawn on.
+    # Those two have no goldens and go to the Linux box or the local Mac's arm64 VMs when
+    # there is room. The general shards stay on x64, which the goldens were drawn on.
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: ${{ fromJSON(needs.changes.outputs.shards) }}
         split_file: [none]
         runner: [ubuntu-24.04]
         include:
@@ -487,7 +503,7 @@ jobs:
       - name: Test this shard's bundles
         if: github.event_name == 'pull_request' && matrix.split_file == 'none'
         run: |
-          python3 tool/bundle_tests.py --shard ${{ matrix.shard }}/10 --without "$SPLIT_PAGE_TEST" --without "$SPLIT_VISIT_TEST" > "$RUNNER_TEMP/targets.txt"
+          python3 tool/bundle_tests.py --shard ${{ matrix.shard }}/${{ needs.changes.outputs.shard_total }} --without "$SPLIT_PAGE_TEST" --without "$SPLIT_VISIT_TEST" > "$RUNNER_TEMP/targets.txt"
           flutter test --no-pub --concurrency=4 --reporter github --file-reporter "json:$RUNNER_TEMP/bundles.json" $(cat "$RUNNER_TEMP/targets.txt") && exit
           # No report means flutter test stopped before any test (a build hook, say); its output above says why.
           test -s "$RUNNER_TEMP/bundles.json" || exit 1
@@ -502,7 +518,7 @@ jobs:
       # the bundles are held to. Spread by estimated work so shards finish together.
       - name: Test this shard's files one by one
         if: github.event_name != 'pull_request' && matrix.split_file == 'none'
-        run: flutter test --no-pub --concurrency=4 --reporter github $(python3 tool/bundle_tests.py --solo-shard ${{ matrix.shard }}/10 --without "$SPLIT_PAGE_TEST" --without "$SPLIT_VISIT_TEST")
+        run: flutter test --no-pub --concurrency=4 --reporter github $(python3 tool/bundle_tests.py --solo-shard ${{ matrix.shard }}/${{ needs.changes.outputs.shard_total }} --without "$SPLIT_PAGE_TEST" --without "$SPLIT_VISIT_TEST")
       - name: Test a split suite, its parts side by side
         if: matrix.split_file != 'none'
         env:
@@ -513,7 +529,7 @@ jobs:
           AT_ONCE: ${{ matrix.split_at_once }}
         run: |
           # Local Mac Linux VMs have 12 GB RAM, so cap visit concurrency at 5 there.
-          if [[ "$RUNNER_NAME" == dshgo-arch* ]] && [ "$AT_ONCE" -gt 5 ]; then AT_ONCE=5; fi
+          if [[ "$RUNNER_NAME" == dshgo-arch-vm* ]] && [ "$AT_ONCE" -gt 5 ]; then AT_ONCE=5; fi
           # Flutter writes under build/ and .dart_tool/ as it runs, so each slot gets a copy of the
           # app: hard links for the sources, its own .dart_tool, and no build/ to begin with.
           for slot in $(seq 0 $((AT_ONCE - 1))); do
@@ -613,6 +629,8 @@ jobs:
           jobs_names=()
           pids=()
           cpus=$(nproc 2>/dev/null || echo 4)
+          # Three suites run at once here; more workers on a big machine starve tests with 5 s deadlines.
+          [ "$cpus" -le 4 ] || cpus=4
           run_dart_suite() {
             local pkg="$1"
             shift
@@ -964,10 +982,10 @@ jobs:
       DSH_MAVEN_MIRRORS: 0 # The Aliyun mirrors are slow and unreliable from a US runner.
     steps:
       - *checkout
-      # The local runner sits on the same network as Aliyun, so it keeps the
-      # mirrors on; a US-hosted runner pays for them and turns them off.
+      # The local Mac sits on the same network as Aliyun, so it keeps the mirrors
+      # on; the Linux box and hosted runners are in the US and turn them off.
       - name: Use the Aliyun mirrors on the local runner
-        if: startsWith(runner.name, 'dshgo-arch')
+        if: startsWith(runner.name, 'dshgo-arch') && !startsWith(runner.name, 'dshgo-arch-box')
         run: echo "DSH_MAVEN_MIRRORS=1" >> "$GITHUB_ENV"
       - &java
         # The local runner already has Temurin 17 through JAVA_HOME.
@@ -1026,7 +1044,7 @@ jobs:
     name: Android startup policy
     needs: changes
     if: needs.changes.outputs.startup_policy == 'true' && (github.event.inputs.job == null || github.event.inputs.job == '' || github.event.inputs.job == 'startup-policy')
-    runs-on: ubuntu-24.04  # needs kotlinc, which the local runner does not have
+    runs-on: ubuntu-24.04  # no faster on the Linux box, and the local Mac has no kotlinc
     timeout-minutes: 10
     steps:
       - *checkout

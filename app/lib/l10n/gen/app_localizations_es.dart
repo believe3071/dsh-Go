@@ -17792,16 +17792,9 @@ class L10nEs extends L10n {
   String get roomMadeRefresh => 'Actualizar archivo';
 
   @override
-  String get roomMadeChanged =>
-      'El tamaño o la fecha de modificación han cambiado desde que terminó la tarea. Vuelve a revisar el archivo.';
-
-  @override
-  String roomMadeModified(String time) {
-    return 'Modificado el $time';
+  String roomMadeChanged(String time) {
+    return 'Ha cambiado · modificado $time';
   }
-
-  @override
-  String get roomMadeDetailsOnly => 'El archivo es demasiado grande para la vista previa. Solo se muestran sus datos.';
 
   @override
   String get roomReportReview => 'Por revisar';
@@ -17831,12 +17824,6 @@ class L10nEs extends L10n {
   String roomReportReviewTask(String task, String text) {
     return 'Revisar $task · $text';
   }
-
-  @override
-  String get roomMadeGone => 'El archivo ya no está o es demasiado grande para mostrarlo aquí';
-
-  @override
-  String get roomMadeNoPreview => 'Este tipo de archivo no se puede previsualizar aquí';
 
   @override
   String get hiveNowTitle => 'En curso';
