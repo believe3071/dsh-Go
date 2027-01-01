@@ -10,6 +10,7 @@ import 'package:dsh_app/state/workspaces_state.dart';
 import 'package:dsh_app/ui/features/feature_format.dart' show formatWhen;
 import 'package:dsh_app/ui/chat/agent/agent_history_sheet.dart';
 import 'package:dsh_app/ui/common/confirm_dialog.dart';
+import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
 import 'package:dsh_app/ui/shell/drawer/agent_session_list.dart';
 import 'package:dsh_app/ui/shell/drawer/session_tile.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -635,7 +636,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(carrier.archives, isEmpty);
       await confirm();
-      await tester.tap(find.text(appL10n.commonDelete));
+      await tester.tap(find.text(appL10n.shellDeletePermanently));
       await tester.pumpAndSettle();
       final action = carrier.archives.single;
       expect(action['op'], 'session-delete');
@@ -671,7 +672,7 @@ void main() {
       await tester.pumpAndSettle();
       app.read(activeHostProvider.notifier).select(const HostRef.computer('replacement'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(appL10n.commonDelete));
+      await tester.tap(find.text(appL10n.shellDeletePermanently));
       await tester.pumpAndSettle();
       expect(carrier.archives, isEmpty);
     });
@@ -747,7 +748,7 @@ void main() {
       await tester.longPress(find.byType(AgentSessionTile));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(ListTile), findsWidgets);
+      expect(find.byType(SettingsTile), findsWidgets);
       expect(find.text(session.id), findsOneWidget);
       expect(copied, isNull);
       await tester.tap(find.text('复制对话 ID'));

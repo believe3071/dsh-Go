@@ -7,12 +7,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_platform.dart';
-import 'companion/companion_initiative_owner.dart'
-    show companionInitiativeProvider;
+import 'companion/companion_initiative_owner.dart' show companionInitiativeProvider;
 import 'companion/companion_always_on.dart' show companionAlwaysOnOwnerProvider;
 import 'companion/companion_residency.dart' show companionResidencyProvider;
-import 'companion/companion_state.dart'
-    show companionPhoneSessionsBridgeProvider;
+import 'companion/companion_state.dart' show companionPhoneSessionsBridgeProvider;
 import 'desktop/ui/mac_window_insets.dart';
 import 'state/phone_operator_state.dart' show phoneOperatorBridgeProvider;
 import 'pets/pet_overlay_bridge.dart' show petOverlayBridgeProvider;
@@ -35,8 +33,7 @@ import 'state/talk_days_state.dart' show talkDaysProvider;
 import 'state/tile_style_state.dart';
 import 'state/visit_days_state.dart' show visitDaysProvider;
 import 'themes/plugin_theme_mapper.dart' show isPluginThemeId;
-import 'ui/chat/dsh_ui/dsh_ui_model.dart'
-    show DshUiAppAccent, clearDshUiParseCache;
+import 'ui/chat/dsh_ui/dsh_ui_model.dart' show DshUiAppAccent, clearDshUiParseCache;
 import 'ui/chat/render/code_block.dart' show clearCodeHighlightCache;
 import 'ui/chat/run_info.dart' show runActivityProvider;
 import 'ui/common/app_messenger.dart';
@@ -244,11 +241,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
           // activity titles and live activity strings in the new language.
           ref.invalidate(runActivityProvider);
           ref.invalidate(liveActivityProvider);
-          unawaited(
-            ref
-                .read(notifyChannelProvider)
-                .refreshChannels(locale: locale.languageCode),
-          );
+          unawaited(ref.read(notifyChannelProvider).refreshChannels(locale: locale.languageCode));
           _rebuildAll();
         });
       }
@@ -288,11 +281,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       ref.watch(petOverlayBridgeProvider);
     }
     // 刷新率设置改动时告诉原生;setMode 对同一个值不做任何事。
-    unawaited(
-      RefreshRateService.instance.setMode(
-        ref.watch(performancePrefsProvider.select((p) => p.refreshRate)),
-      ),
-    );
+    unawaited(RefreshRateService.instance.setMode(ref.watch(performancePrefsProvider.select((p) => p.refreshRate))));
     final themeMode = ref.watch(uiThemeModeProvider.select((s) => s.value));
     final appearance = ref.watch(appearanceProvider);
     if (isPluginThemeId(appearance.themePackId)) {
@@ -300,8 +289,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     }
     final waiting =
         !appearance.loaded ||
-        (appearance.source == AccentSource.wallpaper &&
-            ref.watch(wallpaperAccentProvider).isLoading);
+        (appearance.source == AccentSource.wallpaper && ref.watch(wallpaperAccentProvider).isLoading);
     final locale = _resolveLocale();
     final performance = ref.watch(
       performanceDefaultsProvider.select(
@@ -326,29 +314,19 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       ),
     );
     final reduced =
-        performance.reduceMotion ||
-        WidgetsBinding
-            .instance
-            .platformDispatcher
-            .accessibilityFeatures
-            .disableAnimations;
+        performance.reduceMotion || WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
     final fluid = performance.fluidMotion && !reduced;
     FrameClock.instance.enabled = fluid;
     final platformBrightness =
-        MediaQuery.maybePlatformBrightnessOf(context) ??
-        WidgetsBinding.instance.platformDispatcher.platformBrightness;
+        MediaQuery.maybePlatformBrightnessOf(context) ?? WidgetsBinding.instance.platformDispatcher.platformBrightness;
     final needDark =
-        themeMode == ThemeMode.dark ||
-        (themeMode == ThemeMode.system &&
-            platformBrightness == Brightness.dark);
+        themeMode == ThemeMode.dark || (themeMode == ThemeMode.system && platformBrightness == Brightness.dark);
     final preview = ref.watch(themePreviewOverrideProvider);
     final effectivePack = ref.watch(effectiveThemePackProvider);
     final effectiveAccent = preview != null
         ? AppAccent.fromThemePack(preview.pack)
         : ref.watch(uiAccentProvider.select((v) => v.value));
-    final effectiveFonts = effectivePack == null
-        ? const <String, String>{}
-        : ref.watch(activeThemeFontsProvider);
+    final effectiveFonts = effectivePack == null ? const <String, String>{} : ref.watch(activeThemeFontsProvider);
     _themesFor(
       effectiveAccent,
       locale,
@@ -374,8 +352,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       // A reveal from the finger brings the new colours in itself.
       // Never AnimationStyle.noAnimation: MaterialApp then swaps AnimatedTheme for Theme, and
       // everything under builder (the launch screen mid-motion too) is built anew.
-      themeAnimationStyle:
-          _settled && !reduced && !reducedChanged && !ThemeRevealHost.active
+      themeAnimationStyle: _settled && !reduced && !reducedChanged && !ThemeRevealHost.active
           ? AnimationStyle(duration: AppMotion.standard, curve: AppMotion.std)
           : AnimationStyle(duration: Duration.zero),
       // zh_CN, not bare zh: otherwise CJK falls back to Japanese glyph shapes
@@ -383,20 +360,14 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       // are pinned in the theme's text styles (_themesFor).
       locale: AppLocale.delegateLocale(locale),
       supportedLocales: AppLocale.supported,
-      localizationsDelegates: const [
-        L10n.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+      localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
       // A phone on its side: the cutout's inset on both sides (side_insets). Over everything,
       // the launch screen of a cold start (启动画面).
       builder: (context, child) {
         final media = MediaQuery.of(context);
         return MediaQuery(
           key: _layers,
-          data: media.copyWith(
-            disableAnimations:
-                media.disableAnimations || performance.reduceMotion,
-          ),
+          data: media.copyWith(disableAnimations: media.disableAnimations || performance.reduceMotion),
           child: AppMotionScope(
             fluid: fluid,
             progressiveBlur: performance.progressiveBlur && !reduced,
@@ -420,9 +391,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
                     LaunchUnder(
                       child: MacWindowInsets(
                         child: appOperatingSystem == 'ohos'
-                            ? EasedKeyboardInset(
-                                child: MirroredSideInsets(child: child!),
-                              )
+                            ? EasedKeyboardInset(child: MirroredSideInsets(child: child!))
                             : MirroredSideInsets(child: child!),
                       ),
                     ),

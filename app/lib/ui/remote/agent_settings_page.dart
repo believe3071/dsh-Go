@@ -38,6 +38,7 @@ import '../chat/agent/agent_mark.dart';
 import '../chat/agent/agent_mode_sheet.dart' show agentModeSubtitle;
 import '../chat/agent/agent_model_sheet.dart' show agentShortModel;
 import '../chat/model_sheet.dart' show effortLabel;
+import '../common/app_dialog.dart';
 import '../common/confirm_dialog.dart';
 import '../common/list_page_row.dart';
 import '../common/page_hero.dart';
@@ -60,29 +61,20 @@ import 'channels/channel_bits.dart' show agentRouteLabel;
 import 'model_channels_page.dart';
 
 /// The host sheet's dot and word for [backend].
-(StatusTone, String) agentBackendStatus(
-  L10n l10n,
-  AgentBackendInfo backend, {
-  bool installing = false,
-}) {
+(StatusTone, String) agentBackendStatus(L10n l10n, AgentBackendInfo backend, {bool installing = false}) {
   if (installing) return (StatusTone.busy, l10n.agentBackendInstalling);
   if (backend.isChecking) return (StatusTone.busy, l10n.agentBackendChecking);
   if (backend.stale) return (StatusTone.warn, l10n.agentBackendStale);
   if (backend.isBroken) return (StatusTone.error, l10n.agentBackendBroken);
-  if (backend.isNeedsComponent)
-    return (StatusTone.warn, l10n.agentBackendNeedsComponent);
-  if (!backend.installed)
-    return (StatusTone.idle, l10n.agentBackendNotInstalled);
-  if (backend.signInMissing)
-    return (StatusTone.warn, l10n.agentBackendNeedsLogin);
+  if (backend.isNeedsComponent) return (StatusTone.warn, l10n.agentBackendNeedsComponent);
+  if (!backend.installed) return (StatusTone.idle, l10n.agentBackendNotInstalled);
+  if (backend.signInMissing) return (StatusTone.warn, l10n.agentBackendNeedsLogin);
   return (StatusTone.ok, l10n.agentBackendReady);
 }
 
 // ACP can supply a labelled npm command plus a separate sign-in instruction.
 // Older Hosts send a bare command, which needs no parsing.
-final _labelledInstall = RegExp(
-  r'^Install [^:\r\n]+: *(npm (?:i|install) [^\r\n]+?)(?:\. (Run .+))?$',
-);
+final _labelledInstall = RegExp(r'^Install [^:\r\n]+: *(npm (?:i|install) [^\r\n]+?)(?:\. (Run .+))?$');
 
 List<Widget> _installHint(String hint) {
   final text = hint.trim();
@@ -107,24 +99,16 @@ bool agentBackendCanInstall(AgentBackendInfo backend) =>
 
 /// Installs [backend] on the active Host and says how it went, if whoever
 /// asked is still on screen (the install itself carries on either way).
-Future<void> installAgentWithNotice(
-  BuildContext context,
-  WidgetRef ref,
-  AgentBackendInfo backend,
-) async {
+Future<void> installAgentWithNotice(BuildContext context, WidgetRef ref, AgentBackendInfo backend) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.l10n;
-  final failure = await ref
-      .read(agentInstallsProvider.notifier)
-      .install(backend);
+  final failure = await ref.read(agentInstallsProvider.notifier).install(backend);
   if (!context.mounted) return;
   if (failure == null) Feel.finished();
   messenger?.showSnackBar(
     SnackBar(
       content: Text(
-        failure == null
-            ? l10n.agentBackendInstalled(backend.label)
-            : l10n.agentBackendInstallFailed(failure),
+        failure == null ? l10n.agentBackendInstalled(backend.label) : l10n.agentBackendInstallFailed(failure),
       ),
     ),
   );
@@ -133,9 +117,8 @@ Future<void> installAgentWithNotice(
 class AgentSettingsPage extends ConsumerStatefulWidget {
   const AgentSettingsPage({super.key, required this.backendId});
 
-  static Route<void> route(String backendId) => MaterialPageRoute<void>(
-    builder: (_) => AgentSettingsPage(backendId: backendId),
-  );
+  static Route<void> route(String backendId) =>
+      MaterialPageRoute<void>(builder: (_) => AgentSettingsPage(backendId: backendId));
 
   final String backendId;
 
@@ -150,8 +133,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
   void initState() {
     super.initState();
     Future.microtask(() {
-      if (mounted)
-        unawaited(ref.read(agentBackendsScanProvider.notifier).maybeRefresh());
+      if (mounted) unawaited(ref.read(agentBackendsScanProvider.notifier).maybeRefresh());
     });
   }
 
@@ -170,26 +152,12 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
 
   bool _removing = false;
 
-  ({String title, String name, String message}) _removalText(
-    L10n l10n,
-    AgentBackendInfo backend,
-  ) => switch (backend.id) {
-    'claude' => (
-      title: l10n.agentRemoveSdk,
-      name: 'Claude SDK',
-      message: l10n.agentRemoveSdkConfirm,
-    ),
-    'acp:agy' => (
-      title: l10n.agentRemoveAgy,
-      name: 'Antigravity CLI',
-      message: l10n.agentRemoveAgyConfirm,
-    ),
-    _ => (
-      title: l10n.agentRemoveNpm(backend.label),
-      name: backend.label,
-      message: l10n.agentRemoveNpmConfirm,
-    ),
-  };
+  ({String title, String name, String message}) _removalText(L10n l10n, AgentBackendInfo backend) =>
+      switch (backend.id) {
+        'claude' => (title: l10n.agentRemoveSdk, name: 'Claude SDK', message: l10n.agentRemoveSdkConfirm),
+        'acp:agy' => (title: l10n.agentRemoveAgy, name: 'Antigravity CLI', message: l10n.agentRemoveAgyConfirm),
+        _ => (title: l10n.agentRemoveNpm(backend.label), name: backend.label, message: l10n.agentRemoveNpmConfirm),
+      };
 
   Future<void> _uninstall(AgentBackendInfo backend) async {
     final connection = ref.read(agentBackendsConnectionProvider);
@@ -212,31 +180,22 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: deleteSessions,
-                  onChanged: (v) =>
-                      setDialogState(() => deleteSessions = v == true),
+                  onChanged: (v) => setDialogState(() => deleteSessions = v == true),
                   title: Text(l10n.agentUninstallOptSessions),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: deleteCredentials,
-                  onChanged: (v) =>
-                      setDialogState(() => deleteCredentials = v == true),
-                  title: Text(
-                    '${l10n.channelCustomGroup} → ${l10n.channelOfficial}',
-                  ),
+                  onChanged: (v) => setDialogState(() => deleteCredentials = v == true),
+                  title: Text('${l10n.channelCustomGroup} → ${l10n.channelOfficial}'),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.commonCancel),
-            ),
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.commonCancel)),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(l10n.agentUninstallConfirm),
             ),
@@ -253,23 +212,12 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     setState(() => _removing = true);
     final failure = await ref
         .read(agentInstallsProvider.notifier)
-        .uninstall(
-          backend,
-          deleteSessions: deleteSessions,
-          deleteCredentials: deleteCredentials,
-        );
+        .uninstall(backend, deleteSessions: deleteSessions, deleteCredentials: deleteCredentials);
     if (!mounted) return;
     setState(() => _removing = false);
-    if (!identical(connection, ref.read(agentBackendsConnectionProvider)))
-      return;
+    if (!identical(connection, ref.read(agentBackendsConnectionProvider))) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          failure == null
-              ? l10n.agentUninstallDone
-              : '${l10n.agentUninstallFailed} $failure',
-        ),
-      ),
+      SnackBar(content: Text(failure == null ? l10n.agentUninstallDone : '${l10n.agentUninstallFailed} $failure')),
     );
   }
 
@@ -279,22 +227,15 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
       _currentProbe(ref.read(agentBackendsScanProvider), backend) &&
       !ref.read(agentInstallsProvider).containsKey(backend.id);
 
-  Future<void> _confirmChange(
-    AgentBackendInfo backend, {
-    bool remove = false,
-  }) async {
+  Future<void> _confirmChange(AgentBackendInfo backend, {bool remove = false}) async {
     final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null) return;
     final l10n = context.l10n;
     final removal = _removalText(l10n, backend);
     final confirmed = await showConfirm(
       context,
-      title: remove
-          ? l10n.agentRemoveTitle(removal.name)
-          : l10n.agentCodexReinstallTitle,
-      body: remove
-          ? removal.message
-          : l10n.agentCodexReinstallConfirm(backend.installVersion!),
+      title: remove ? l10n.agentRemoveTitle(removal.name) : l10n.agentCodexReinstallTitle,
+      body: remove ? removal.message : l10n.agentCodexReinstallConfirm(backend.installVersion!),
       action: remove ? l10n.agentRemoveComponent : l10n.commonInstall,
       danger: remove,
     );
@@ -306,14 +247,11 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     try {
       await channel.removeComponent(backend.id);
     } catch (error) {
-      if (mounted &&
-          identical(connection, ref.read(agentBackendsConnectionProvider))) {
-        final reason =
-            error is DshRemoteException && error.code == 'agent-backends/busy'
+      if (mounted && identical(connection, ref.read(agentBackendsConnectionProvider))) {
+        final reason = error is DshRemoteException && error.code == 'agent-backends/busy'
             ? l10n.agentComponentBusy
             : agentDetectErrorReason(l10n, error);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(reason)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reason)));
       }
     } finally {
       unawaited(channel.dispose());
@@ -327,31 +265,20 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
   }
 
   bool _currentProbe(AgentBackendsScanState scan, AgentBackendInfo backend) =>
-      !scan.fromCache &&
-      !scan.isRescanning &&
-      scan.error == null &&
-      scan.snapshot?.backends.contains(backend) == true;
+      !scan.fromCache && !scan.isRescanning && scan.error == null && scan.snapshot?.backends.contains(backend) == true;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = DshColors.of(context);
-    void push(Route<void> route) =>
-        unawaited(Navigator.of(context).push(route));
+    void push(Route<void> route) => unawaited(Navigator.of(context).push(route));
     final connection = ref.watch(agentBackendsConnectionProvider);
     final snapshot = ref.watch(agentBackendsProvider);
-    final backend = snapshot.value?.backends
-        .where((b) => b.id == _id)
-        .firstOrNull;
+    final backend = snapshot.value?.backends.where((b) => b.id == _id).firstOrNull;
     if (backend == null) {
       return AppPage.list(
         title: l10n.agentSettingsTitle,
-        actions: [
-          if (connection != null)
-            const AgentRescanAction(
-              buttonKey: ValueKey('agent-settings-rescan'),
-            ),
-        ],
+        actions: [if (connection != null) const AgentRescanAction(buttonKey: ValueKey('agent-settings-rescan'))],
         children: [
           if (connection == null)
             const FeatureOffline()
@@ -362,12 +289,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
               icon: AppIcons.error,
               title: l10n.agentBackendDetectFailed,
               body: agentDetectErrorReason(l10n, snapshot.error!),
-              action: (
-                l10n.commonRetry,
-                () => unawaited(
-                  ref.read(agentBackendsScanProvider.notifier).rescan(),
-                ),
-              ),
+              action: (l10n.commonRetry, () => unawaited(ref.read(agentBackendsScanProvider.notifier).rescan())),
             ),
             ListPageCard(
               key: const ValueKey('agent-settings-manual-fallback-card'),
@@ -378,13 +300,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     icon: AppIcons.enterPath,
                     title: l10n.agentScanCustomPath,
                     subtitle: l10n.agentScanManualConfigHint,
-                    onTap: () => unawaited(
-                      showManualAgentPathSheet(
-                        context,
-                        ref,
-                        initialBackendId: _id,
-                      ),
-                    ),
+                    onTap: () => unawaited(showManualAgentPathSheet(context, ref, initialBackendId: _id)),
                   ),
                 ListPageRow(
                   key: const ValueKey('agent-settings-error-custom-agent'),
@@ -398,25 +314,17 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
           ] else
             FeatureMessage(
               icon: AppIcons.unsupported,
-              title: snapshot.value == null
-                  ? l10n.agentSettingsUnavailable
-                  : l10n.agentSettingsGone,
+              title: snapshot.value == null ? l10n.agentSettingsUnavailable : l10n.agentSettingsGone,
             ),
         ],
       );
     }
 
-    final keys = agentTakesKeys(_id)
-        ? ref.watch(agentApiKeysProvider(_id)).value
-        : null;
+    final keys = agentTakesKeys(_id) ? ref.watch(agentApiKeysProvider(_id)).value : null;
     final signIn = agentSignInSummary(l10n, backend, keys: keys);
     final progress = ref.watch(agentInstallsProvider)[_id];
     final installing = progress != null && !_removing;
-    final (tone, state) = agentBackendStatus(
-      l10n,
-      backend,
-      installing: installing,
-    );
+    final (tone, state) = agentBackendStatus(l10n, backend, installing: installing);
     final keyHint = agentApiKeyHint(l10n, _id);
     final channels = ref.watch(modelChannelsProvider).value;
     final current = ref.watch(agentBackendChoiceProvider) == _id;
@@ -425,9 +333,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     final source = agentSourceLabel(l10n, backend.source);
     final isStale = backend.stale;
     final showBrokenCard = backend.isBroken && !isStale;
-    final problem = showBrokenCard
-        ? AgentCliProblem.detect(_id, backend.diagnostic ?? backend.hint)
-        : null;
+    final problem = showBrokenCard ? AgentCliProblem.detect(_id, backend.diagnostic ?? backend.hint) : null;
     // A PATH hit alone cannot tell us which installation npm would replace.
     final offerReinstall =
         problem == AgentCliProblem.missingPackage &&
@@ -441,18 +347,13 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
 
     return AppPage(
       title: backend.label,
-      actions: const [
-        AgentRescanAction(buttonKey: ValueKey('agent-settings-rescan')),
-      ],
+      actions: const [AgentRescanAction(buttonKey: ValueKey('agent-settings-rescan'))],
       hero: PageHero(
         leading: AgentMark(id: _id, label: backend.label, size: 56),
         title: backend.label,
         subtitle: Row(
           children: [
-            if (backend.isChecking)
-              const AgentRowSpinner()
-            else
-              ProviderDot(tone),
+            if (backend.isChecking) const AgentRowSpinner() else ProviderDot(tone),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -474,9 +375,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
             : current
             ? BotTag(l10n.agentsInUse)
             : FilledButton.tonal(
-                style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                ),
+                style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                 onPressed: () => unawaited(_use(context, backend)),
                 child: Text(l10n.agentsUse),
               ),
@@ -492,16 +391,11 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     icon: AppIcons.error,
                     iconColor: colors.danger,
                     title: l10n.agentBackendBroken,
-                    subtitle:
-                        backend.diagnostic ??
-                        backend.hint ??
-                        l10n.agentScanBrokenFallback,
+                    subtitle: backend.diagnostic ?? backend.hint ?? l10n.agentScanBrokenFallback,
                     subtitleColor: colors.danger,
                     subtitleMaxLines: 4,
                     trailing: TextButton(
-                      onPressed: () => unawaited(
-                        ref.read(agentBackendsScanProvider.notifier).rescan(),
-                      ),
+                      onPressed: () => unawaited(ref.read(agentBackendsScanProvider.notifier).rescan()),
                       child: Text(l10n.commonRetry),
                     ),
                     chevron: false,
@@ -516,9 +410,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                           : 'npm · @openai/codex@${backend.installVersion}',
                       trailing: installing ? const AgentRowSpinner() : null,
                       chevron: false,
-                      onTap: installing || _removing
-                          ? null
-                          : () => unawaited(_confirmChange(backend)),
+                      onTap: installing || _removing ? null : () => unawaited(_confirmChange(backend)),
                     ),
                 ],
               ),
@@ -533,37 +425,29 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ListPageRow(
                       key: const ValueKey('agent-update-stale'),
                       icon: AppIcons.refresh,
-                      title: installing
-                          ? l10n.agentSettingsUpdating
-                          : l10n.agentSettingsUpdate,
+                      title: installing ? l10n.agentSettingsUpdating : l10n.agentSettingsUpdate,
                       subtitle: installing && progress.isNotEmpty
                           ? progress
-                          : (backend.diagnostic ??
-                                l10n.agentSettingsUpdateHint),
+                          : (backend.diagnostic ?? l10n.agentSettingsUpdateHint),
                       subtitleMaxLines: 3,
                       trailing: installing ? const AgentRowSpinner() : null,
                       chevron: false,
                       onTap: installing || _removing
                           ? null
-                          : () => unawaited(
-                              installAgentWithNotice(context, ref, backend),
-                            ),
+                          : () => unawaited(installAgentWithNotice(context, ref, backend)),
                     ),
                   ],
                 )
               else if (isStale) ...[
                 FeatureNote(backend.diagnostic ?? l10n.agentSettingsUpdateHint),
-                if (backend.hint case final hint? when hint.isNotEmpty)
-                  ..._installHint(hint),
+                if (backend.hint case final hint? when hint.isNotEmpty) ..._installHint(hint),
               ] else if (backend.isNeedsComponent && canInstall)
                 ListPageCard(
                   children: [
                     ListPageRow(
                       key: const ValueKey('agent-install-component'),
                       icon: AppIcons.download,
-                      title: installing
-                          ? state
-                          : l10n.agentScanInstallComponent,
+                      title: installing ? state : l10n.agentScanInstallComponent,
                       subtitle: installing && progress.isNotEmpty
                           ? progress
                           : l10n.agentScanNeedsComponentHint(backend.label),
@@ -572,9 +456,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                       chevron: false,
                       onTap: installing || _removing
                           ? null
-                          : () => unawaited(
-                              installAgentWithNotice(context, ref, backend),
-                            ),
+                          : () => unawaited(installAgentWithNotice(context, ref, backend)),
                     ),
                   ],
                 )
@@ -584,31 +466,22 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ListPageRow(
                       icon: AppIcons.download,
                       title: installing ? state : l10n.agentSettingsInstall,
-                      subtitle: installing && progress.isNotEmpty
-                          ? progress
-                          : l10n.agentsInstallHint(backend.label),
+                      subtitle: installing && progress.isNotEmpty ? progress : l10n.agentsInstallHint(backend.label),
                       trailing: installing ? const AgentRowSpinner() : null,
                       chevron: false,
                       onTap: installing || _removing
                           ? null
-                          : () => unawaited(
-                              installAgentWithNotice(context, ref, backend),
-                            ),
+                          : () => unawaited(installAgentWithNotice(context, ref, backend)),
                     ),
                   ],
                 )
               else if (!showBrokenCard && !backend.isChecking) ...[
                 FeatureNote(l10n.agentBackendHowToInstall(backend.label)),
-                if (backend.hint case final hint? when hint.isNotEmpty)
-                  ..._installHint(hint),
+                if (backend.hint case final hint? when hint.isNotEmpty) ..._installHint(hint),
               ],
-              if (!showBrokenCard && !backend.isChecking && !isStale)
-                FeatureNote(l10n.agentsAfterInstall),
+              if (!showBrokenCard && !backend.isChecking && !isStale) FeatureNote(l10n.agentsAfterInstall),
               gap,
-              AgentCliDetailsSection(
-                backend: backend,
-                allowOverride: allowOverride,
-              ),
+              AgentCliDetailsSection(backend: backend, allowOverride: allowOverride),
             ] else ...[
               ListPageCard(
                 title: l10n.agentSettingsSignInGroup,
@@ -622,10 +495,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     onTap: () => push(AgentSignInPage.route(_id)),
                   ),
                   // The Host's shared channels, where it has them; else the agent's own keys.
-                  if (channels?.targets
-                          .where((target) => target.backend == _id)
-                          .firstOrNull
-                      case final target?)
+                  if (channels?.targets.where((target) => target.backend == _id).firstOrNull case final target?)
                     ListPageRow(
                       key: const ValueKey('agent-settings-channels'),
                       icon: AppIcons.apiKey,
@@ -666,43 +536,26 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
               AgentInventoryCard(backendId: _id),
               ListPageCard(
                 children: [
-                  ListPageRow(
-                    icon: AppIcons.info,
-                    title: l10n.commonVersion,
-                    value: backend.version ?? '—',
-                  ),
+                  ListPageRow(icon: AppIcons.info, title: l10n.commonVersion, value: backend.version ?? '—'),
                   // Only a missing or too-old agent: installing pins DSH Go's version, which
                   // would take a newer one the host already has back down.
                   if (installing || (backend.stale && canInstall))
                     ListPageRow(
                       icon: AppIcons.refresh,
-                      title: installing
-                          ? l10n.agentSettingsUpdating
-                          : l10n.agentSettingsUpdate,
-                      subtitle: installing && progress.isNotEmpty
-                          ? progress
-                          : l10n.agentSettingsUpdateHint,
+                      title: installing ? l10n.agentSettingsUpdating : l10n.agentSettingsUpdate,
+                      subtitle: installing && progress.isNotEmpty ? progress : l10n.agentSettingsUpdateHint,
                       trailing: installing ? const AgentRowSpinner() : null,
                       chevron: false,
                       onTap: installing || _removing
                           ? null
-                          : () => unawaited(
-                              installAgentWithNotice(context, ref, backend),
-                            ),
+                          : () => unawaited(installAgentWithNotice(context, ref, backend)),
                     ),
                 ],
               ),
               gap,
-              AgentCliDetailsSection(
-                backend: backend,
-                allowOverride: allowOverride,
-              ),
+              AgentCliDetailsSection(backend: backend, allowOverride: allowOverride),
             ],
-            if (backend.canRemoveComponent &&
-                _currentProbe(
-                  ref.watch(agentBackendsScanProvider),
-                  backend,
-                )) ...[
+            if (backend.canRemoveComponent && _currentProbe(ref.watch(agentBackendsScanProvider), backend)) ...[
               gap,
               ListPageCard(
                 children: [
@@ -710,17 +563,13 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     key: const ValueKey('agent-remove-component'),
                     icon: AppIcons.delete,
                     iconColor: colors.danger,
-                    title: _removing
-                        ? l10n.agentUninstallRunning
-                        : _removalText(l10n, backend).title,
+                    title: _removing ? l10n.agentUninstallRunning : _removalText(l10n, backend).title,
                     trailing: _removing ? const AgentRowSpinner() : null,
                     chevron: false,
                     onTap: installing || _removing
                         ? null
                         : () => unawaited(
-                            backend.canUninstall
-                                ? _uninstall(backend)
-                                : _confirmChange(backend, remove: true),
+                            backend.canUninstall ? _uninstall(backend) : _confirmChange(backend, remove: true),
                           ),
                   ),
                 ],
@@ -729,11 +578,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
             // Antigravity installed outside the receipt-writing installer (or replaced by its
             // updater) has no `canRemoveComponent`; keep the fork's own uninstaller available.
             if (_id == 'acp:agy' &&
-                !(backend.canRemoveComponent &&
-                    _currentProbe(
-                      ref.watch(agentBackendsScanProvider),
-                      backend,
-                    ))) ...[
+                !(backend.canRemoveComponent && _currentProbe(ref.watch(agentBackendsScanProvider), backend))) ...[
               gap,
               ListPageCard(
                 children: [
@@ -741,20 +586,12 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     key: const ValueKey('agent-uninstall'),
                     icon: AppIcons.delete,
                     iconColor: colors.danger,
-                    title: installing || _removing
-                        ? l10n.agentUninstallRunning
-                        : l10n.agentUninstallTitle,
-                    subtitle: installing && progress.isNotEmpty
-                        ? progress
-                        : l10n.agentUninstallSubtitle,
+                    title: installing || _removing ? l10n.agentUninstallRunning : l10n.agentUninstallTitle,
+                    subtitle: installing && progress.isNotEmpty ? progress : l10n.agentUninstallSubtitle,
                     subtitleMaxLines: 2,
-                    trailing: installing || _removing
-                        ? const AgentRowSpinner()
-                        : null,
+                    trailing: installing || _removing ? const AgentRowSpinner() : null,
                     chevron: false,
-                    onTap: installing || _removing
-                        ? null
-                        : () => unawaited(_uninstall(backend)),
+                    onTap: installing || _removing ? null : () => unawaited(_uninstall(backend)),
                   ),
                 ],
               ),
@@ -794,10 +631,7 @@ class _NewChatDefaults extends ConsumerWidget {
     final defaults = ref.watch(agentChatDefaultsProvider(backendId));
     final phone = ref.watch(activeHostProvider).isLocal;
     final controller = ref.read(agentChatDefaultsProvider(backendId).notifier);
-    if (defaults.learned &&
-        defaults.models.isEmpty &&
-        defaults.modes.isEmpty &&
-        defaults.efforts.isEmpty) {
+    if (defaults.learned && defaults.models.isEmpty && defaults.modes.isEmpty && defaults.efforts.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -815,11 +649,7 @@ class _NewChatDefaults extends ConsumerWidget {
         title: title,
         selected: current ?? '',
         choices: [
-          Choice(
-            '',
-            l10n.commonDefault,
-            subtitle: l10n.agentSettingsDefaultChoice(label),
-          ),
+          Choice('', l10n.commonDefault, subtitle: l10n.agentSettingsDefaultChoice(label)),
           for (final option in options)
             Choice(
               option.id,
@@ -827,26 +657,19 @@ class _NewChatDefaults extends ConsumerWidget {
               subtitle: subtitleOf != null
                   ? subtitleOf(option)
                   : switch (option.description) {
-                      final description? when description.isNotEmpty =>
-                        description,
+                      final description? when description.isNotEmpty => description,
                       _ => null,
                     },
             ),
         ],
       );
-      if (picked == null || picked == (current ?? '') || !context.mounted)
-        return;
+      if (picked == null || picked == (current ?? '') || !context.mounted) return;
       Feel.tick();
       await onPicked(picked.isEmpty ? null : picked);
     }
 
-    String valueOf(
-      String? id,
-      List<AgentOption> options,
-      String Function(String id, String? label) name,
-    ) => id == null
-        ? l10n.commonDefault
-        : name(id, options.where((o) => o.id == id).firstOrNull?.label);
+    String valueOf(String? id, List<AgentOption> options, String Function(String id, String? label) name) =>
+        id == null ? l10n.commonDefault : name(id, options.where((o) => o.id == id).firstOrNull?.label);
 
     final iconColor = Theme.of(context).colorScheme.onSurfaceVariant;
     return Padding(
@@ -870,59 +693,42 @@ class _NewChatDefaults extends ConsumerWidget {
                 ListPageRow(
                   icon: AppIcons.model,
                   title: l10n.agentControlModel,
-                  value: valueOf(
-                    defaults.model,
-                    defaults.models,
-                    (id, name) => name ?? agentShortModel(id) ?? id,
-                  ),
+                  value: valueOf(defaults.model, defaults.models, (id, name) => name ?? agentShortModel(id) ?? id),
                   onTap: () => pick(
                     title: l10n.agentControlModel,
                     options: defaults.models,
                     current: defaults.model,
                     labelOf: (o) => o.label,
-                    onPicked: (model) =>
-                        unawaited(controller.pick(model: model)),
+                    onPicked: (model) => unawaited(controller.pick(model: model)),
                   ),
                 ),
               if (defaults.efforts.isNotEmpty)
                 ListPageRow(
                   leading: ThinkGlyph(size: 20, color: iconColor),
                   title: l10n.engineFieldReasoningEffort,
-                  value: valueOf(
-                    defaults.effort,
-                    defaults.efforts,
-                    effortLabel,
-                  ),
+                  value: valueOf(defaults.effort, defaults.efforts, effortLabel),
                   onTap: () => pick(
                     title: l10n.engineFieldReasoningEffort,
                     options: defaults.efforts,
                     current: defaults.effort,
                     labelOf: (o) => effortLabel(o.id, o.label),
-                    onPicked: (effort) =>
-                        unawaited(controller.pick(effort: effort)),
+                    onPicked: (effort) => unawaited(controller.pick(effort: effort)),
                   ),
                 ),
               if (defaults.modes.isNotEmpty)
                 ListPageRow(
                   icon: AppIcons.permissions,
                   title: l10n.agentControlMode,
-                  value: valueOf(
-                    defaults.mode,
-                    defaults.modes,
-                    (id, name) => name ?? id,
-                  ),
+                  value: valueOf(defaults.mode, defaults.modes, (id, name) => name ?? id),
                   onTap: () => unawaited(
                     pick(
                       title: l10n.agentControlMode,
                       options: defaults.modes,
                       current: defaults.mode,
                       labelOf: (o) => o.label,
-                      subtitleOf: (o) =>
-                          agentModeSubtitle(l10n, backendId, o, phone: phone),
+                      subtitleOf: (o) => agentModeSubtitle(l10n, backendId, o, phone: phone),
                       onPicked: (mode) async {
-                        if (agentModeIsBypass(mode) &&
-                            !await confirmRisk(context, RiskNotices.fullAccess))
-                          return;
+                        if (agentModeIsBypass(mode) && !await confirmRisk(context, RiskNotices.fullAccess)) return;
                         await controller.pick(mode: mode);
                       },
                     ),
