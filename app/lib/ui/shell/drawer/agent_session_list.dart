@@ -672,10 +672,12 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
         folder: folder,
         indent: projectIndent(depth),
         alias: aliases[row.session.id],
+        // Codex/Claude catalog rename works on any thread id, including live rows that are
+        // not `row.current`; alias rename stays the first choice for ACP backends.
         onRename: row.current
-            ? rename
+            ? (rename ?? (caps.rename ? () => renameSaved(row) : null))
             : agentAliasAction(context, ref, row.session.id, row.session.title) ??
-                  (saved && caps.rename ? () => renameSaved(row) : null),
+                  (caps.rename ? () => renameSaved(row) : null),
         onHide: saved && !archive ? () => setHidden(row.session.id, true) : null,
         onArchive: archive ? () => remove([row], delete: false) : null,
         onDelete: delete ? () => remove([row], delete: true) : null,

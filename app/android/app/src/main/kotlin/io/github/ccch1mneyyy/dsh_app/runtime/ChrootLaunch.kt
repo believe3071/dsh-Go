@@ -369,7 +369,7 @@ object ChrootLaunch {
             // Layer 3: publish "pid starttime" for the app's next launch to reap.
             // Written by root so it always succeeds and is never in the rootfs.
             append("echo \"\$child \$CHILD_START\" > $guestPidQ 2>/dev/null || :\n")
-            // Poll every 5s. Use the starttime of both pids: a bare /proc/PID check
+            // Poll every 60s. Use the starttime of both pids: a bare /proc/PID check
             // would be fooled by PID reuse after the app dies.
             append("(\n")
             append("  while [ -d /proc/\$APP_PID ]; do\n")
@@ -381,7 +381,7 @@ object ChrootLaunch {
             append("      [ \"\${20}\" = \"\$APP_START\" ] && _live=1\n")
             append("    fi\n")
             append("    [ \"\$_live\" = 1 ] || break\n")
-            append("    sleep 5\n")
+            append("    sleep 60\n")
             append("  done\n")
             // App gone: only kill the guest if its pid was not reused too.
             append("  if [ -n \"\$CHILD_START\" ] && [ -r /proc/\$child/stat ]; then\n")

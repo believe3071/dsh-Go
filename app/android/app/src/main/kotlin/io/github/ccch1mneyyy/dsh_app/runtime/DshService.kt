@@ -152,7 +152,7 @@ class DshService : Service() {
         // Never interrupt a runtime install, or treat Home / screen lock as a swipe.
         if (activeService === this && running && installSink == null && !MainActivity.isStarted) {
             val stop = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                .getBoolean("flutter.stop_on_task_removal", false)
+                .getBoolean("flutter.stop_on_task_removal", true)
             RuntimeController.get(this).onTaskRemoved(stop)
         }
         super.onTaskRemoved(rootIntent)

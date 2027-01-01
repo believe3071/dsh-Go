@@ -25,10 +25,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _SessionsCarrier extends DshCarrier {
-  _SessionsCarrier(this.sessions);
+  _SessionsCarrier(this.sessions, {this.capabilities});
 
   final List<Map<String, Object?>> sessions;
+  final Map<String, Object?>? capabilities;
   final archives = <Map>[];
+  final renames = <Map>[];
   int lists = 0;
   bool reject = false;
   Completer<void>? archiveGate;
@@ -55,9 +57,13 @@ class _SessionsCarrier extends DshCarrier {
         sessions.removeWhere((item) => item['id'] == request['sessionId']);
         return const RpcOk({'ok': true, 'result': {}});
       }
+      if (request['op'] == 'session-rename') {
+        renames.add(Map<String, Object?>.from(request));
+        return const RpcOk({'ok': true, 'result': {}});
+      }
       return RpcOk({
         'ok': true,
-        'result': {'sessions': sessions},
+        'result': {'sessions': sessions, if (capabilities != null) 'capabilities': capabilities},
       });
     }
     return const RpcOk({});
@@ -214,6 +220,7 @@ void main() {
       String backendId = 'codex',
       bool projects = false,
       bool canRename = false,
+      Map<String, Object?>? capabilities,
       HostConnection? Function()? replacement,
     }) async {
       final carrier = _SessionsCarrier([
@@ -224,7 +231,7 @@ void main() {
           {'id': 'same', 'title': 'Shared folder', 'cwd': 'd:/some app/repo/'},
           {'id': 'unknown', 'title': 'No directory', 'cwd': ''},
         ],
-      ]);
+      ], capabilities: capabilities);
       final client = DshClient.withCarrier(carrier);
       addTearDown(client.close);
       final conn = HostConnection(
@@ -521,6 +528,35 @@ void main() {
       await tester.tap(find.text(appL10n.commonSave));
       await tester.pumpAndSettle();
       expect(chat.renames, ['Project A']);
+    });
+
+    testWidgets('Codex catalog rename is offered on live and non-current rows when host supports it', (tester) async {
+      final carrier = await drawer(
+        tester,
+        'codex-cat-rename',
+        capabilities: const {'rename': true, 'archive': true, 'delete': true},
+      );
+      // Mounted: live and not current (previously hidden by `saved && caps.rename`).
+      await tester.longPress(find.text('Mounted'));
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.commonRename), findsOneWidget);
+      expect(find.text(appL10n.commonPin), findsOneWidget);
+      expect(find.text(appL10n.shellMultiSelect), findsOneWidget);
+      expect(find.text(appL10n.shellArchive), findsNothing); // live rows are not `saved`
+      expect(find.text(appL10n.shellDeletePermanently), findsOneWidget);
+      await tester.tap(find.text(appL10n.commonRename));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Live Renamed');
+      await tester.tap(find.text(appL10n.commonSave));
+      await tester.pumpAndSettle();
+      expect(carrier.renames.single['op'], 'session-rename');
+      expect(carrier.renames.single['sessionId'], 'live');
+      expect(carrier.renames.single['title'], 'Live Renamed');
+
+      // Current row with live channel rename unavailable falls back to catalog rename.
+      await tester.longPress(find.text('Current'));
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.commonRename), findsOneWidget);
     });
 
     testWidgets('live and current rows keep copy only, a failed archive keeps the row', (tester) async {
