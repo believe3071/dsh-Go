@@ -55,6 +55,7 @@ jobs:
 
   guest:
     needs: routing
+    # Runs directly on GitHub's macos-26 so it never queues behind iOS compile/engine on the local Mac.
     runs-on: macos-26
     timeout-minutes: 45
     defaults:
@@ -67,6 +68,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/app/test/**/goldens/*.png
 
       - name: Prepare the engine
         id: prepare
@@ -175,7 +180,7 @@ jobs:
           node="$(ls -d "$DSH_IOS_ENGINE_WORK"/node-v*-darwin-arm64/bin/node)"
           "$node" tooling/ios/guest-tests/suspended-routing.mjs "$RUNNER_TEMP/tree/files/runtime/ohos/process/build/just-bash/index.js"
           udid="$(python3 tooling/ios/engine-smoke/pick-simulator.py)"
-          xcrun simctl boot "$udid"
+          xcrun simctl boot "$udid" 2>/dev/null || true
           xcrun simctl bootstatus "$udid"
           echo "DSH_SIMULATOR=$udid" >> "$GITHUB_ENV"
           node="$(ls -d "$DSH_IOS_ENGINE_WORK"/node-v*-darwin-arm64/bin/node)"

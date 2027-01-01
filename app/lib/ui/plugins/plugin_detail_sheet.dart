@@ -77,9 +77,13 @@ Future<void> _openLink(BuildContext context, String url) async {
   }
 }
 
+/// Clock used to decide whether a publish date falls in the current year.
+/// Tests pin this so golden dates do not drift across year boundaries.
+DateTime Function() pluginDetailClock = DateTime.now;
+
 String _date(DateTime t) {
   final local = t.toLocal();
-  return local.year == DateTime.now().year
+  return local.year == pluginDetailClock().year
       ? appL10n.monthDay(local)
       : appL10n.hubPluginYearMonth(local.year, '${local.month}');
 }

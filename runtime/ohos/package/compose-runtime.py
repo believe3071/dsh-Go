@@ -565,10 +565,20 @@ def assemble(args):
         expanded = staging / 'expanded/dsh-runtime'
         expanded.parent.mkdir()
         os.rename(raw, expanded)
+        (staging / 'manifest.json').write_bytes(json_bytes(manifest))  # build/test metadata only
+        if args.expanded_only:
+            # Callers such as tooling/ios/prepare-engine.sh specialize the verified expanded
+            # tree and build their own archive; skip Deflate9-compressing a discarded OHOS ZIP.
+            report = {'scope': 'OHOS expanded tree for downstream specialization',
+                      'target': 'ohos', 'runtimeVersion': manifest['runtimeVersion'], 'payloadSha256': identity,
+                      'payloadBytes': sum(row['size'] for row in payload), 'payloadFiles': len(payload),
+                      'expandedRetainedForValidation': True, 'expandedOnly': True}
+            (staging / 'composition-report.json').write_bytes(json_bytes(report))
+            os.rename(staging, output)
+            return report
         raw.mkdir()
         runtime_archive = raw / 'runtime.zip'
         container = write_runtime_archive(expanded, runtime_archive)
-        (staging / 'manifest.json').write_bytes(json_bytes(manifest))  # build/test metadata only
         archive = staging / 'dsh-runtime-rawfile.zip'
         write_transport_archive(runtime_archive, archive)
         if not args.keep_expanded:
@@ -613,13 +623,17 @@ def main():
                         help='Actual RuntimeCore.ets consumer; type syntax is erased for Linux validation')
     parser.add_argument('--keep-expanded', action='store_true',
                         help='Keep the verified expanded tree outside rawfile for build-time inspection only')
+    parser.add_argument('--expanded-only', action='store_true',
+                        help='Stop after verifying the expanded tree without building the OHOS ZIP archives')
     args = parser.parse_args()
     try:
         report = assemble(args)
     except (OSError, ValueError, KeyError, zipfile.LargeZipFile) as error:
         print(f'OHOS composition refused: {error}', file=sys.stderr)
         raise SystemExit(2) from None
-    print(json.dumps({key: report[key] for key in ('runtimeVersion', 'payloadBytes', 'payloadFiles', 'archiveBytes', 'archiveRoundTrip')}))
+    keys = ('runtimeVersion', 'payloadBytes', 'payloadFiles', 'expandedOnly') if args.expanded_only else (
+        'runtimeVersion', 'payloadBytes', 'payloadFiles', 'archiveBytes', 'archiveRoundTrip')
+    print(json.dumps({key: report[key] for key in keys}))
 
 
 if __name__ == '__main__':
