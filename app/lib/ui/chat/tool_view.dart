@@ -108,7 +108,9 @@ bool hasToolCard(ToolChatItem item) =>
 /// A call to another agent on this host; one that waits for the person's yes is
 /// an ordinary row, because its approval hangs there.
 bool isPeerTool(ToolChatItem item) =>
-    item.name.startsWith('peers') && item.name != 'peers_work' && item.pendingApproval == null;
+    item.name.startsWith('peers') &&
+    !const {'peers_work', 'peers_later'}.contains(item.name) &&
+    item.pendingApproval == null;
 
 /// 带原生卡片的工具调用,卡片画在哪(`ToolCallRow.card`)。
 enum ToolCardPlacement {
@@ -295,6 +297,11 @@ class ToolView {
         return args?['expect_reply'] == false ? appL10n.peersTell(who) : appL10n.peersAsk(who);
       }
     }
+    if (name == 'peers_later') {
+      if (arg('cancel') != null) return appL10n.peersLaterCancel;
+      if (arg('tell') != null) return appL10n.peersLaterTell;
+      if (arg('to') case final to?) return appL10n.peersLaterAsk(peerName(to));
+    }
     if (name == 'peers_work') {
       return switch (args ?? const {}) {
         {'title': String _} => appL10n.peersWorkOpen,
@@ -311,10 +318,13 @@ class ToolView {
     return ToolGlyphs.labelFor(name);
   }
 
+  bool get _readsShared => arg('from')?.startsWith('share/') ?? false;
+
   /// Another agent this call is about, as an address or a name.
   String? get peer => switch (name) {
     'peers_send' => arg('to'),
-    'peers_read' => arg('from'),
+    // A shared conversation does not say whose it is.
+    'peers_read' when !_readsShared => arg('from'),
     _ => null,
   };
 
@@ -454,7 +464,9 @@ class ToolView {
       case 'peers_send':
         return oneLine(arg('message') ?? '');
       case 'peers_read':
-        return arg('from') == null ? '' : peerName(arg('from')!);
+        return arg('from') == null || _readsShared ? '' : peerName(arg('from')!);
+      case 'peers_later':
+        return oneLine(arg('tell') ?? arg('message') ?? '');
       case 'peers' || 'peers_wait':
         return '';
       case 'peers_work':

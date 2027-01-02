@@ -83,6 +83,8 @@ HiveHostView _view(
   List<HiveSession> sessions = const [],
   Map<String, RoomLog> rooms = const {},
   List<HiveTalk> talk = const [],
+  HiveDeviceCard? card,
+  List<HiveLater> later = const [],
 }) => HiveHostView(
   id: name,
   name: name,
@@ -90,6 +92,8 @@ HiveHostView _view(
   sessions: sessions,
   rooms: rooms,
   talk: talk,
+  card: card,
+  later: later,
 );
 
 HiveSession hiveSession(
@@ -512,3 +516,94 @@ List<HiveSource> hiveSampleOf(List<int> counts, {bool long = false}) {
       ),
   ];
 }
+
+const HiveDeviceCard hiveSampleCard = (
+  os: 'macOS 27.0',
+  arch: 'arm64',
+  cores: 8,
+  memoryGb: 24,
+  tools: {'node': '26.15.1', 'python': '3.9.6', 'flutter': '3.47.7', 'java': '21.0.4', 'git': '2.51.0'},
+  builds: ['web', 'android', 'ios', 'macos', 'docker'],
+);
+
+/// Settled on [set] minutes ago, its state since [changed] minutes ago.
+HiveLater hiveLaterOf(
+  String id,
+  String text, {
+  String to = 'codex',
+  String toLabel = '',
+  double? at,
+  String? after,
+  String? event,
+  HiveLaterState state = HiveLaterState.waiting,
+  double set = 50,
+  double? changed,
+  String? why,
+}) => (
+  id: id,
+  at: at == null ? null : hiveNow + (at * 60000).round(),
+  after: after,
+  afterLabel: '',
+  event: event,
+  to: to,
+  toLabel: toLabel,
+  by: 'claude/1',
+  byLabel: 'Claude',
+  text: text,
+  state: state,
+  why: why,
+  time: _ago(set),
+  changed: _ago(changed ?? set),
+);
+
+/// One of each: on its way, at a time, after somebody, on an event, and how they end.
+final hiveSampleLaters = [
+  hiveLaterOf('l1', '跑一遍回归测试，有问题就修', at: 35, set: 30),
+  hiveLaterOf('l2', '检查夜间构建', to: 'dsh@phone', at: 15 * 60, set: 20),
+  hiveLaterOf('l3', '写更新说明', to: 'claude/1', after: 'codex/1', set: 18),
+  hiveLaterOf(
+    'l4',
+    '把安装包传到测试机上，装好后从头走一遍登录、记账、导出，把截图发回来',
+    to: 'acp:agy',
+    toLabel: 'Antigravity',
+    event: 'ci.green',
+    set: 12,
+  ),
+  hiveLaterOf('l5', '整理依赖升级清单', to: 'codex', at: -3, state: HiveLaterState.sent, set: 58, changed: 3),
+  hiveLaterOf(
+    'l6',
+    '清理旧分支',
+    to: 'dsh',
+    at: -9,
+    state: HiveLaterState.failed,
+    set: 56,
+    changed: 9,
+    why: 'The folder is gone.',
+  ),
+  hiveLaterOf('l7', '同步翻译', to: 'claude', at: -6, state: HiveLaterState.done, set: 55, changed: 4),
+];
+
+/// [sources], with what their computer is and what was settled on for later there.
+List<HiveSource> hiveSampleWith(List<HiveSource> sources, {HiveDeviceCard? card, List<HiveLater> later = const []}) => [
+  for (final source in sources)
+    source.phone
+        ? source
+        : HiveSource(
+            host: source.host,
+            name: source.name,
+            phone: false,
+            client: source.client,
+            watch: source.watch,
+            direct: source.direct,
+            view: HiveHostView(
+              id: source.view.id,
+              name: source.view.name,
+              agents: source.view.agents,
+              sessions: source.view.sessions,
+              rooms: source.view.rooms,
+              talk: source.view.talk,
+              card: card,
+              later: later,
+            ),
+          ),
+];

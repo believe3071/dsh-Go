@@ -1,0 +1,9 @@
+{
+  "hiveLaterTitle": "Later",
+  "hiveLaterAfter": "After {name}",
+  "hiveLaterGoing": "Underway",
+  "hiveLaterInterrupted": "Interrupted",
+  "hiveCardCores": "{count, plural, one{{count} core} other{{count} cores}}",
+  "hiveCardBuilds": "Builds for",
+  "hiveCardTools": "Tools"
+}

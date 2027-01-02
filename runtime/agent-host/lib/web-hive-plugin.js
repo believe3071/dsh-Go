@@ -25,6 +25,7 @@ export function apply(ctx, config) {
   const dataRoot = config?.dataRoot ?? join(homedir(), '.dsh-go', 'agents');
   const file = join(dataRoot, 'dsh', 'hive.json');
   const joined = new Map();
+  const left = new Map(); // closed ones, so that opening one again shares what it did before
   let socket, link, timer, disposed = false;
   const snapshot = () => link?.notify('sessions', driver.sessions());
   const offline = () => { throw new Error('DSH Go hive is offline'); };
@@ -34,7 +35,10 @@ export function apply(ctx, config) {
     alive: () => {},
     call: (key, tool, args, signal) => link ? link.request('call', [key, tool, args], signal) : offline(),
     gone(key) {
-      if (joined.delete(key)) snapshot();
+      if (!joined.has(key)) return;
+      left.set(key, joined.get(key));
+      joined.delete(key);
+      snapshot();
     },
   };
   for (const op of ['started', 'took', 'said', 'doing', 'planned', 'ended', 'rested']) {
@@ -61,10 +65,17 @@ export function apply(ctx, config) {
       if (!joined.has(key)) {
         const agent = await peer.join(key);
         // An invitation shares future work, not the chat that preceded it.
-        joined.set(key, agent.session.snapshotEvents().at(-1)?.seq ?? -1);
+        joined.set(key, left.get(key) ?? agent.session.snapshotEvents().at(-1)?.seq ?? -1);
+        left.delete(key);
       }
       snapshot();
       return key;
+    }
+    // Also for one that is closed and, after a restart, no longer known here: the host has checked what its
+    // person's agent shared (peer-shares.js). Nothing before `since` leaves, so without one nothing does.
+    if (op === 'recall') {
+      if (!Number.isSafeInteger(args[1])) throw new Error('recall needs the position it was shared from');
+      return driver.recall(...args);
     }
     if (!joined.has(key)) throw new Error('DSH conversation is not in the hive');
     if (op === 'read') return driver.read(key)?.filter(item => Number(item.id) > joined.get(key));

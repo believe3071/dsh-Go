@@ -1,0 +1,11 @@
+{
+  "hiveLaterTitle": "稍后",
+  "hiveLaterAfter": "等{name}做完",
+  "@hiveLaterAfter": {"placeholders": {"name": {"type": "String"}}},
+  "hiveLaterGoing": "进行中",
+  "hiveLaterInterrupted": "已中断",
+  "hiveCardCores": "{count} 核",
+  "@hiveCardCores": {"placeholders": {"count": {"type": "int"}}},
+  "hiveCardBuilds": "可构建",
+  "hiveCardTools": "工具"
+}

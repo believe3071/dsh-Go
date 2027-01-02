@@ -261,7 +261,7 @@ test('an agent that offers nothing says so with empty lists, and is not asked ag
 
 test('a hanging agent times out, is not started twice, and is closed when it finally opens', async t => {
   const gate = Promise.withResolvers();
-  const { ask, opened, module } = fixture(t, { menuTimeoutMs: 1_000 });
+  const { ask, opened, module, dataRoot } = fixture(t, { menuTimeoutMs: 1_000 });
   const { open } = module.codexBackend;
   let starts = 0;
   module.codexBackend.open = async (...args) => { starts++; await gate.promise; return open(...args); };
@@ -271,6 +271,9 @@ test('a hanging agent times out, is not started twice, and is closed when it fin
   assert.equal(starts, 1);
   gate.resolve();
   await until(() => opened[0]?.disposed);
+  // Until its folder is gone too, whoever asks still gets the answer of that time.
+  await until(() => readdirSync(join(dataRoot, 'menu-probe')).length === 0);
+  await delay(20);
   assert.equal((await ask('codex')).ok, true);
 });
 

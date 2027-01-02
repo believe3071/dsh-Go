@@ -677,6 +677,99 @@ void main() {
         },
       );
       shot('12-wide-hive', const HivePage(), size: const Size(1180, 760));
+      for (final (name, size, scale) in [
+        ('', const Size(390, 844), 1.0),
+        ('-360', const Size(360, 740), 1.0),
+        ('-large', const Size(360, 740), 1.3),
+        ('-wide', const Size(1180, 760), 1.0),
+      ]) {
+        Future<void> see(WidgetTester tester) async {
+          if (name == '-wide') return;
+          final page = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+          // Not built yet where the page is short.
+          while (find.text('稍后').evaluate().isEmpty) {
+            page.jumpTo(page.pixels + 120);
+            await tester.pump();
+          }
+          page.jumpTo(page.pixels + tester.getRect(find.text('稍后')).top - 250);
+          await run(tester, 900);
+        }
+
+        Future<void> device(WidgetTester tester) async {
+          await tester.tap(find.text('书房电脑').first);
+          await run(tester, 900);
+        }
+
+        List<HiveSource> sample() => hiveSampleWith(hiveSample(), card: hiveSampleCard, later: hiveSampleLaters);
+        shot('15-later$name', const HivePage(), sources: sample, size: size, scale: scale, act: see);
+        shot(
+          '15-later-one$name',
+          const HivePage(),
+          sources: () => hiveSampleWith(hiveSample(), later: [hiveSampleLaters.first]),
+          size: size,
+          scale: scale,
+          act: see,
+        );
+        shot(
+          '15-later-all$name',
+          const HivePage(),
+          sources: sample,
+          size: size,
+          scale: scale,
+          act: (tester) async {
+            await see(tester);
+            final more = find.byKey(const ValueKey('hive-later-more'));
+            await tester.ensureVisible(more);
+            await tester.tap(more);
+            await run(tester, 900);
+            final long = find.textContaining('把安装包传到').first;
+            await tester.ensureVisible(long);
+            await tester.tap(long);
+            await run(tester, 900);
+            if (name != '-wide') await see(tester);
+          },
+        );
+        shot(
+          '15-later-past$name',
+          const HivePage(),
+          sources: sample,
+          size: size,
+          scale: scale,
+          act: (tester) async {
+            final bar = tester.getRect(find.byType(HiveTimeline));
+            final drag = await tester.startGesture(Offset(bar.left + 200, bar.bottom - 20));
+            await drag.moveTo(Offset(bar.left + 190, bar.bottom - 20));
+            await drag.moveTo(Offset(bar.left + 180, bar.bottom - 20));
+            await run(tester, 600);
+            await see(tester);
+            await drag.cancel();
+          },
+        );
+        shot('15-card$name', const HivePage(), sources: sample, size: size, scale: scale, act: device);
+        shot(
+          '15-card-open$name',
+          const HivePage(),
+          sources: sample,
+          size: size,
+          scale: scale,
+          act: (tester) async {
+            await device(tester);
+            await tester.tap(find.byKey(const ValueKey('hive-device-spec')));
+            await run(tester, 900);
+          },
+        );
+        shot(
+          '15-card-long$name',
+          const HivePage(),
+          sources: () => hiveSampleWith(hiveSampleOf(const [1, 7], long: true), card: hiveSampleCard),
+          size: size,
+          scale: scale,
+          act: (tester) async {
+            await tester.tap(find.textContaining('书房电脑').first);
+            await run(tester, 900);
+          },
+        );
+      }
       shot('12-wide-room', const RoomPage(room: 'r1'), size: const Size(1180, 760));
       shot(
         '12-wide-talk',

@@ -24,5 +24,14 @@
   "peersWorkTake": "Took a task",
   "peersWorkAdd": "Listed tasks",
   "peersWorkStep": "Reported progress",
-  "peersWorkLook": "Looked at the room"
+  "peersWorkLook": "Looked at the room",
+  "peersOwnWords": "In your words",
+  "peersLook": "look only",
+  "peersChange": "may edit",
+  "peersPublish": "may publish",
+  "peersShared": "Conversation shared",
+  "peersToolLater": "Later",
+  "peersLaterAsk": "Ask {agent} later",
+  "peersLaterTell": "Announce",
+  "peersLaterCancel": "Cancel what was due later"
 }

@@ -3622,6 +3622,35 @@ class L10nZh extends L10n {
   String get peersWorkLook => '看看群里的任务';
 
   @override
+  String get peersOwnWords => '原话';
+
+  @override
+  String get peersLook => '只看';
+
+  @override
+  String get peersChange => '可修改';
+
+  @override
+  String get peersPublish => '可发布';
+
+  @override
+  String get peersShared => '可回看对话';
+
+  @override
+  String get peersToolLater => '稍后';
+
+  @override
+  String peersLaterAsk(String agent) {
+    return '稍后问 $agent';
+  }
+
+  @override
+  String get peersLaterTell => '发出通知';
+
+  @override
+  String get peersLaterCancel => '取消稍后的事';
+
+  @override
   String get agentSettingsTitle => 'Agent 设置';
 
   @override
@@ -16720,6 +16749,31 @@ class L10nZh extends L10n {
 
   @override
   String get roomArchiveBody => '任务会移出看板，记录和文件保留。';
+
+  @override
+  String get hiveLaterTitle => '稍后';
+
+  @override
+  String hiveLaterAfter(String name) {
+    return '等$name做完';
+  }
+
+  @override
+  String get hiveLaterGoing => '进行中';
+
+  @override
+  String get hiveLaterInterrupted => '已中断';
+
+  @override
+  String hiveCardCores(int count) {
+    return '$count 核';
+  }
+
+  @override
+  String get hiveCardBuilds => '可构建';
+
+  @override
+  String get hiveCardTools => '工具';
 
   @override
   String get hostDetailsConnectionType => '连接方式';

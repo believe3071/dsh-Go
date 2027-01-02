@@ -24,5 +24,14 @@
   "peersWorkTake": "작업을 맡았어요",
   "peersWorkAdd": "할 일을 정리했어요",
   "peersWorkStep": "진행 상황을 보고했어요",
-  "peersWorkLook": "대화방의 작업을 확인했어요"
+  "peersWorkLook": "대화방의 작업을 확인했어요",
+  "peersOwnWords": "원래 말",
+  "peersLook": "보기만",
+  "peersChange": "수정 가능",
+  "peersPublish": "게시 가능",
+  "peersShared": "대화 열람 가능",
+  "peersToolLater": "나중에",
+  "peersLaterAsk": "나중에 {agent}에게 질문",
+  "peersLaterTell": "알림",
+  "peersLaterCancel": "나중 일정 취소"
 }

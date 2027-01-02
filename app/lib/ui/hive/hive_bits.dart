@@ -51,9 +51,11 @@ String hiveEventText(L10n l10n, HiveEvent event) => switch (event.kind) {
 /// Work going on is in the map and the tasks; the lists tell what was said and settled.
 bool hiveEventListed(HiveEvent event) => event.kind != HiveEventKind.step;
 
+String hiveSayTo(L10n l10n, String name) => l10n.hiveSayTo(hiveNameAmong(l10n, name));
+
 /// 「对 Codex 说…」: a name in Latin letters stands apart from the Chinese around it.
-String hiveSayTo(L10n l10n, String name) =>
-    l10n.hiveSayTo(l10n.localeName.startsWith('zh') && RegExp(r'^[ -~]+$').hasMatch(name) ? ' $name ' : name);
+String hiveNameAmong(L10n l10n, String name) =>
+    l10n.localeName.startsWith('zh') && RegExp(r'^[ -~]+$').hasMatch(name) ? ' $name ' : name;
 
 /// Who it is: its own mark on a tile a shade off what it lies on.
 class HiveMark extends StatelessWidget {

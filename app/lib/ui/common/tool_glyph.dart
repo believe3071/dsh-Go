@@ -50,6 +50,7 @@ abstract final class ToolGlyphs {
       'peers_wait' ||
       'peers_read' ||
       'peers_work' ||
+      'peers_later' ||
       'hive_look' ||
       'hive_start' ||
       'hive_say' ||
@@ -89,6 +90,7 @@ abstract final class ToolGlyphs {
       'peers_wait' ||
       'peers_read' ||
       'peers_work' => AppIcons.subagents,
+      'peers_later' => AppIcons.scheduled,
       'workflow' || 'ralph' => AppIcons.workflow,
       'skill' => AppIcons.skill,
       'todo_write' => AppIcons.todo,
@@ -149,6 +151,7 @@ abstract final class ToolGlyphs {
       'peers_wait' => appL10n.peersToolWait,
       'peers_read' => appL10n.peersToolRead,
       'peers_work' => appL10n.peersWorkLook,
+      'peers_later' => appL10n.peersToolLater,
       'hive_look' => appL10n.companionToolHiveLook,
       'hive_start' => appL10n.companionToolHiveStart,
       'hive_say' => appL10n.companionToolHiveSay,

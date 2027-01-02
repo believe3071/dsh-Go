@@ -6,6 +6,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { missingPeerSession } from './agents/peers.js';
 import { acceptUpgrade } from './ws.js';
 import { createLink } from './web-hive-link.js';
 
@@ -17,6 +18,8 @@ export function createWebHive(dataRoot) {
   const discovery = join(dir, 'hive.json');
   const patch = join(dir, 'hive.yml');
   const sessions = new Map(), sockets = new Set();
+  // Every conversation that was in the hive in this run, also once it is closed.
+  const invited = new Set();
   const server = createServer((_req, res) => res.writeHead(404).end());
   const sources = new Map();
   let hub;
@@ -40,6 +43,19 @@ export function createWebHive(dataRoot) {
     describe: key => sessions.get(key),
     idle: key => sessions.get(key)?.busy === false,
     join: key => request('join', key),
+    // Opened again and joined as it was. Only what was in the hive, has a seat in a room or is owed
+    // something it set for later (later.js) can be: `join` opens any conversation it is given, and the others are the person's own.
+    async resume(key) {
+      if (!invited.has(key) && !hub.rooms.hasLocalSeat(key) && !hub.peers.later?.holds(key)) return undefined;
+      try {
+        return await request('join', key);
+      } catch (error) {
+        if (!missingPeerSession(key, error)) throw error;
+        invited.delete(key);
+        await hub.rooms.forgetSession(key);
+        return undefined;
+      }
+    },
     async open(agent, cwd, id, options) {
       const defaults = id ? {} : await hub.peerDefaults.of(agent);
       return request('open', agent, cwd, id, { ...defaults, ...options });
@@ -49,7 +65,7 @@ export function createWebHive(dataRoot) {
     deliver: (key, id, text, images) => request('deliver', key, id, text,
       images.map(({ name, mediaType, bytes }) => ({ name, mediaType, bytes: bytes.toString('base64') }))),
   };
-  for (const op of ['read', 'stop', 'answer', 'setMode', 'setModel', 'setEffort']) {
+  for (const op of ['read', 'recall', 'stop', 'answer', 'setMode', 'setModel', 'setEffort']) {
     driver[op] = (...args) => request(op, ...args);
   }
 
@@ -65,6 +81,7 @@ export function createWebHive(dataRoot) {
       if (!key.startsWith(id + '/') || row.agent !== id) throw new Error('Wrong DSH host');
       const fresh = !sessions.has(key);
       sessions.set(key, row);
+      invited.add(key);
       if (fresh) hub.rooms.resumed(key);
     }
     // A phone that joined while WebDSH was online hasn't seen the ACP fallback yet.

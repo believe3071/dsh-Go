@@ -1,0 +1,9 @@
+{
+  "hiveLaterTitle": "나중에",
+  "hiveLaterAfter": "{name} 완료 후",
+  "hiveLaterGoing": "진행 중",
+  "hiveLaterInterrupted": "중단됨",
+  "hiveCardCores": "{count}코어",
+  "hiveCardBuilds": "빌드 대상",
+  "hiveCardTools": "도구"
+}

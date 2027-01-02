@@ -159,7 +159,7 @@ test('WebDSH joins only invited chats, both sides can ask and wait, ACP returns 
   await assert.rejects(hub.rooms.open({ members: [{ agent: 'dsh', session: 'dsh/child' }] }), /not available/);
   await hub.rooms.open({ title: 'review', members: [{ agent: 'dsh', session: 'dsh/active' }] });
   assert.equal(other.tools.size, 0);
-  assert.equal(active.tools.size, 5);
+  assert.equal(active.tools.size, 6);
   assert.match(await active.invoke('peers', {}), /You are dsh\/active/);
   assert.deepEqual(await hive.driver.read('dsh/active'), []);
   await active.invoke('peers_send', { to: 'codex', message: 'review this' });

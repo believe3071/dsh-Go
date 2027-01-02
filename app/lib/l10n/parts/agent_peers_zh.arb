@@ -32,5 +32,15 @@
   "peersWorkTake": "认领一件事",
   "peersWorkAdd": "列出要做的事",
   "peersWorkStep": "报了进度",
-  "peersWorkLook": "看看群里的任务"
+  "peersWorkLook": "看看群里的任务",
+  "peersOwnWords": "原话",
+  "peersLook": "只看",
+  "peersChange": "可修改",
+  "peersPublish": "可发布",
+  "peersShared": "可回看对话",
+  "peersToolLater": "稍后",
+  "peersLaterAsk": "稍后问 {agent}",
+  "@peersLaterAsk": {"placeholders": {"agent": {"type": "String"}}},
+  "peersLaterTell": "发出通知",
+  "peersLaterCancel": "取消稍后的事"
 }

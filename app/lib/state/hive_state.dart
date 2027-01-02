@@ -21,6 +21,7 @@ import 'agent_settings_state.dart';
 import 'computer_introductions.dart' show ComputerIntroducer, computerIntroducerProvider;
 import 'computers_state.dart';
 import 'connection_state.dart';
+import 'hive_later.dart';
 import 'hive_room_cache.dart';
 import 'hosts_state.dart';
 import 'read_list_epoch.dart';
@@ -865,6 +866,7 @@ class HiveModel {
     required this.events,
     this.seatCells = const {},
     this.away = const {},
+    this.later = const [],
   });
 
   final List<HiveSource> devices;
@@ -896,6 +898,9 @@ class HiveModel {
 
   /// Oldest first.
   final List<HiveEvent> events;
+
+  /// What agents settled on for later, ended ones too: `hiveLaterListed` picks those to show.
+  final List<HiveLaterItem> later;
 
   int get agents => cells.length - 1;
   int get busy => cells.values.where((cell) => cell.busy).length;
@@ -1122,6 +1127,35 @@ class HiveModel {
       final order = a.event.replayTime.compareTo(b.event.replayTime);
       return order == 0 ? a.index.compareTo(b.index) : order;
     });
+
+    // Whom something for later is meant for: in a room its member, else the agent.
+    HiveLaterItem? laterOf(_Device device, HiveLater later) {
+      final state = hiveLaterStateAt(later, until);
+      if (state == null) return null;
+      final [key, ...rest] = later.to.split('@');
+      final parts = key.split('/');
+      final seat = parts.length == 3 && parts.first == 'room'
+          ? rooms.where((room) => room.id == parts[1]).firstOrNull?.view.seats[parts[2]]
+          : null;
+      // A member's address does not say where it is; its seat does.
+      final home = seat != null
+          ? deviceOf(seat.node)
+          : rest.isEmpty
+          ? device
+          : deviceOf(rest.last);
+      final agent = seat?.agent ?? (parts.first == 'room' ? '' : parts.first);
+      return HiveLaterItem(
+        id: '${device.at}/${later.id}',
+        device: device.index,
+        later: later,
+        state: state,
+        agent: agent,
+        name: seat != null ? hiveSeatName(seat) : hiveAgentName(agent, later.toLabel.isEmpty ? agent : later.toLabel),
+        elsewhere: home != device,
+        place: home?.source.name,
+      );
+    }
+
     return HiveModel(
       devices: sources,
       cells: cells,
@@ -1129,6 +1163,10 @@ class HiveModel {
       events: [for (final item in timeline) item.event],
       seatCells: seatCells,
       away: away,
+      later: [
+        for (final device in devices)
+          for (final later in device.source.view.later) ?laterOf(device, later),
+      ],
     );
   }
 

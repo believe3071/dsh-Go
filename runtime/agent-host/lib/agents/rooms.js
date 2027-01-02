@@ -27,7 +27,7 @@ import { homedir, hostname } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { before, RoomLog } from '../hive/room.js';
 import { AgentError } from './errors.js';
-import { missingPeerSession, PeerError, STILL } from './peers.js';
+import { missingPeerSession, PeerError, STILL, unbounded } from './peers.js';
 import { followRoom, RoomStreams } from './room-sync.js';
 import { renderBoard, taskReport } from './room-view.js';
 import { decodeAttachments, FILE_LIMITS, madeType, notHere, readMade, RoomFiles } from './room-files.js';
@@ -231,6 +231,8 @@ export class Rooms {
   #disposed = false;
   /** The other hosts (neighbours.js), when there can be any. */
   others;
+  /** What this device is and can build (device-card.js), when the host tells. */
+  card;
   #self;
   #phone;
   #here = '';
@@ -241,7 +243,8 @@ export class Rooms {
   #again;
   #dataRoot;
 
-  constructor({ node, peers, dataRoot, logger, phone = false }) {
+  constructor({ node, peers, dataRoot, logger, phone = false, card }) {
+    this.card = card;
     this.#node = node;
     this.#peers = peers;
     this.#dataRoot = dataRoot;
@@ -1090,9 +1093,11 @@ export class Rooms {
         ...(seat.effort ? { effort: seat.effort } : {}),
         room: room.id, seat: seat.id,
       }));
+    // Nobody to tell, nothing to look up.
+    if (this.#node.links.size > 0) this.card?.refresh(() => this.look());
     // A phone knows itself as localhost, which tells the others nothing. A Mac adds its `.local`.
     const host = hostname().trim().replace(/\.local$/i, '');
-    const here = { id: this.#self, features: { receipts: 1, seatSession: 1, bodies: 1, roomSync: 1, boardArchive: 1, menus: 1 }, name: !host || /^localhost\b/i.test(host) ? `device ${this.#self}` : host, ...(this.#phone ? { phone: true } : {}), files: FILE_LIMITS, agents, sessions: [...sessions.map(session => ({ ...session, ...seatOf(session.key) })), ...asleep] }, text = JSON.stringify(here);
+    const here = { id: this.#self, features: { receipts: 1, seatSession: 1, bodies: 1, roomSync: 1, boardArchive: 1, menus: 1, later: 1, with: 1 }, name: !host || /^localhost\b/i.test(host) ? `device ${this.#self}` : host, ...(this.#phone ? { phone: true } : {}), files: FILE_LIMITS, ...(this.card?.value ? { card: this.card.value } : {}), agents, sessions: [...sessions.map(session => ({ ...session, ...seatOf(session.key) })), ...asleep] }, text = JSON.stringify(here);
     // Who falls silent says nothing that would make anybody look.
     clearTimeout(this.#again);
     if (sessions.some(({ busy }) => busy)) (this.#again = setTimeout(() => this.look(), STILL / 3)).unref?.();
@@ -1704,7 +1709,7 @@ export class Rooms {
       }
       return key;
     }
-    if (!this.#reached(seat)) throw new PeerError(`${seat.id} is on ${this.others?.nameOf(seat.node) ?? 'another device'}, which is out of reach now`);
+    if (!this.#reached(seat)) throw Object.assign(new PeerError(`${seat.id} is on ${this.others?.nameOf(seat.node) ?? 'another device'}, which is out of reach now`), { passing: true });
     return `${this.#address(room, seat)}@${seat.node}`;
   }
 
@@ -1753,13 +1758,15 @@ export class Rooms {
     return room && findSeat(room.seats, named)?.label;
   }
 
-  async post(key, to, text, { wake = true } = {}) {
+  /** `bound`: how far its author may go, which whoever is woken would not be told. */
+  async post(key, to, text, { wake = true, bound } = {}) {
     await this.#loaded;
     const room = this.#known(stripHost(to.split('/')[1]), key);
     const { result: mentioned } = await this.#transact(room, () => {
       const seat = this.#seatOf(room, key);
       if (!seat) throw new PeerError(`you are not in ${this.#address(room)}`);
       const list = wake ? mentionsOf(text, room.seats, seat.id) : [];
+      if (bound && list.length > 0) throw unbounded(bound);
       const tx = this.#stage(room.id, room);
       tx.say(seat.id, text, list);
       tx.effect(live => { const s = live.seats.get(seat.id); if (s) s.spoke = true; });

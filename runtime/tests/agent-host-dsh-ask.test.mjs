@@ -44,6 +44,8 @@ test('askDsh runs one turn in a new session and returns the final reply', async 
   ], [ended(2), ended(9)]);
   assert.deepEqual(await ask(dsh, 'six times seven?'), { sessionId: 's1', reason: 'idle', text: '42' });
   assert.deepEqual(dsh.calls, [['create', { cwd: '/w' }], ['prompt', 's1', 'six times seven?'], ['wait', 4], ['wait', 4], ['wait', 4]]);
+  // Told from the person's own words by this, and not by `peer-`, which clients trust as the hive's.
+  assert.match(dsh.requestId, /^agent-ask-/);
 });
 
 test('a turn that ends in an error fails, even after a partial reply', async () => {

@@ -34,7 +34,9 @@ export async function askDsh(controller, { prompt, sessionId, cwd }, signal, { m
       throw failure('dsh-session-busy', 'DSH is still busy in this session; call again with an empty prompt to wait for it.');
     }
     const cursor = pending?.cursor ?? state.cursor;
-    if (prompt) requestId = randomUUID();
+    // DSH stores this as user input. The id tells it from what the person said (dsh-peer.js); not
+    // `peer-`, which clients trust to be words the hive wrote.
+    if (prompt) requestId = `agent-ask-${randomUUID()}`;
     onPending?.({ sessionId: id, cursor, requestId });
     if (prompt) await controller.prompt({ requestId, sessionId: id, mode: 'queue', content: [{ type: 'text', text: prompt }] }, signal);
     for (;;) {

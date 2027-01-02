@@ -3848,6 +3848,35 @@ class L10nRu extends L10n {
   String get peersWorkLook => 'Посмотрел задачи в комнате';
 
   @override
+  String get peersOwnWords => 'Ваши слова';
+
+  @override
+  String get peersLook => 'только чтение';
+
+  @override
+  String get peersChange => 'можно менять';
+
+  @override
+  String get peersPublish => 'можно публиковать';
+
+  @override
+  String get peersShared => 'Доступен разговор';
+
+  @override
+  String get peersToolLater => 'Позже';
+
+  @override
+  String peersLaterAsk(String agent) {
+    return 'Спросить $agent позже';
+  }
+
+  @override
+  String get peersLaterTell => 'Сообщить';
+
+  @override
+  String get peersLaterCancel => 'Отменить отложенное';
+
+  @override
   String get agentSettingsTitle => 'Настройки агента';
 
   @override
@@ -17989,6 +18018,39 @@ class L10nRu extends L10n {
 
   @override
   String get roomArchiveBody => 'Они уйдут с доски. История и файлы останутся.';
+
+  @override
+  String get hiveLaterTitle => 'Позже';
+
+  @override
+  String hiveLaterAfter(String name) {
+    return 'После $name';
+  }
+
+  @override
+  String get hiveLaterGoing => 'Выполняется';
+
+  @override
+  String get hiveLaterInterrupted => 'Прервано';
+
+  @override
+  String hiveCardCores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ядра',
+      many: '$count ядер',
+      few: '$count ядра',
+      one: '$count ядро',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hiveCardBuilds => 'Сборка для';
+
+  @override
+  String get hiveCardTools => 'Инструменты';
 
   @override
   String get hostDetailsConnectionType => 'Тип подключения';

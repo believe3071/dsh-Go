@@ -61,6 +61,7 @@ export 'src/messages_api.dart';
 export 'src/mcp_servers_api.dart';
 export 'src/models.dart';
 export 'src/mux.dart';
+export 'src/peer_files.dart';
 export 'src/peer_message.dart';
 export 'src/phone_callback.dart';
 export 'src/phone_session.dart';

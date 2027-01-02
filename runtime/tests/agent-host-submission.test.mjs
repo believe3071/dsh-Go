@@ -49,6 +49,15 @@ async function fixture(t, submit) {
 
 const input = { text: 'hello', clientMessageId: 'message-1' };
 
+test('an input taken back before the backend has it never gets there', async t => {
+  const { hub, key, calls } = await fixture(t);
+  let wanted = true;
+  const sending = hub.submit(key, input, 'followup', () => wanted);
+  wanted = false;
+  assert.equal((await sending).accepted, false);
+  assert.equal(calls.length, 0);
+});
+
 test('disconnect after submission preserves admission and the eventual receipt for reattach', async t => {
   const entered = Promise.withResolvers();
   const finish = Promise.withResolvers();

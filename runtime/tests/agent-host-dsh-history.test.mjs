@@ -107,6 +107,18 @@ test('a cold DSH preview reads the same configured history as resume before any 
   assert.equal(page?.events[0]?.title, 'Latest');
 });
 
+test('what an agent asked through ask_dsh keeps the id that says so; the person\'s keeps its own', async t => {
+  const f = fixture(t);
+  f.save([
+    ['turn/start', { turn: 1 }],
+    ['user/message', { id: 'm1', source: { kind: 'user', rpcId: 'agent-ask-7' }, content: content('from an agent') }],
+    ['user/message', { id: 'm2', source: { kind: 'user', rpcId: 'typed' }, content: content('from the person') }],
+    ['turn/end', { turn: 1 }],
+  ]);
+  const { events } = await f.hub.preview('acp:dsh', 'saved');
+  assert.deepEqual(events.filter(event => event.type === 'user.message').map(({ id, text }) => [id, text]), [['agent-ask-7', 'from an agent'], ['m2', 'from the person']]);
+});
+
 test('DSH reads metadata from the home used to start the catalog request', async t => {
   const { hub, home, save, backend, cliEnv } = fixture(t);
   save(turns);

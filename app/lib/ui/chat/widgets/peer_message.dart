@@ -21,6 +21,7 @@ import '../chat_rows.dart';
 import '../empty_actions.dart' show quietCardRim;
 import '../render/markdown_body.dart';
 import '../tool_view.dart';
+import 'peer_with.dart';
 import 'stream_row.dart';
 
 /// What people call the agent at [address].
@@ -345,7 +346,10 @@ class _PeerBubbleState extends State<_PeerBubble> {
     );
     final quiet = entry.kind == PeerEntryKind.noAnswer || entry.emptyReply;
     final muted = theme.textTheme.labelMedium?.copyWith(color: colors.textTertiary);
-    final role = _roleLabel(l10n, roomTitle);
+    final role = [
+      _roleLabel(l10n, roomTitle),
+      if (entry.allow case final allow?) peerAllowLabel(l10n, allow),
+    ].where((each) => each.isNotEmpty).join(' · ');
 
     return Semantics(
       container: true,
@@ -362,22 +366,35 @@ class _PeerBubbleState extends State<_PeerBubble> {
               children: [
                 SizedBox(
                   height: widget.goesOn ? 22 : 28,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          if (!widget.goesOn)
-                            TextSpan(
-                              text: identity.name,
-                              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                          if (role.isNotEmpty) TextSpan(text: widget.goesOn ? role : '  $role', style: muted),
-                        ],
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              if (!widget.goesOn)
+                                TextSpan(
+                                  text: identity.name,
+                                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                              if (role.isNotEmpty) TextSpan(text: widget.goesOn ? role : '  $role', style: muted),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                      if (entry.share != null)
+                        Tooltip(
+                          message: l10n.peersShared,
+                          triggerMode: TooltipTriggerMode.tap,
+                          child: Padding(
+                            // The small words beside it sit under the line's middle.
+                            padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+                            child: Icon(AppIcons.conversations, size: 14, color: colors.textTertiary),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 if (quiet) ...[
@@ -423,11 +440,14 @@ class _PeerBubbleState extends State<_PeerBubble> {
           curve: AppMotion.std,
           alignment: Alignment.topLeft,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
+            // A file's line has room of its own around it, to be tapped.
+            padding: EdgeInsets.fromLTRB(14, 10, 14, entry.files.isEmpty ? 11 : 5),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (entry.own case final own?)
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: PeerOwnWords(own)),
                 if (_question case final question?)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -475,29 +495,8 @@ class _PeerBubbleState extends State<_PeerBubble> {
                     MarkdownBody(text: bodyText, selectable: false),
                 if (entry.files.isNotEmpty)
                   Padding(
-                    padding: EdgeInsets.only(top: bodyText.isNotEmpty ? 8 : 0),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 4,
-                      children: [
-                        for (final file in entry.files)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(file.isImage ? AppIcons.image : AppIcons.file, size: 14, color: colors.textTertiary),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  file.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
+                    padding: EdgeInsets.only(top: bodyText.isNotEmpty ? 2 : 0),
+                    child: PeerFiles(entry.files),
                   ),
                 if (entry.fullLength case final length? when !folded)
                   Padding(

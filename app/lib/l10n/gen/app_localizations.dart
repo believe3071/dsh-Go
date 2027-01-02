@@ -6703,6 +6703,60 @@ abstract class L10n {
   /// **'看看群里的任务'**
   String get peersWorkLook;
 
+  /// No description provided for @peersOwnWords.
+  ///
+  /// In zh, this message translates to:
+  /// **'原话'**
+  String get peersOwnWords;
+
+  /// No description provided for @peersLook.
+  ///
+  /// In zh, this message translates to:
+  /// **'只看'**
+  String get peersLook;
+
+  /// No description provided for @peersChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'可修改'**
+  String get peersChange;
+
+  /// No description provided for @peersPublish.
+  ///
+  /// In zh, this message translates to:
+  /// **'可发布'**
+  String get peersPublish;
+
+  /// No description provided for @peersShared.
+  ///
+  /// In zh, this message translates to:
+  /// **'可回看对话'**
+  String get peersShared;
+
+  /// No description provided for @peersToolLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后'**
+  String get peersToolLater;
+
+  /// No description provided for @peersLaterAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后问 {agent}'**
+  String peersLaterAsk(String agent);
+
+  /// No description provided for @peersLaterTell.
+  ///
+  /// In zh, this message translates to:
+  /// **'发出通知'**
+  String get peersLaterTell;
+
+  /// No description provided for @peersLaterCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消稍后的事'**
+  String get peersLaterCancel;
+
   /// No description provided for @agentSettingsTitle.
   ///
   /// In zh, this message translates to:
@@ -30718,6 +30772,48 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'任务会移出看板，记录和文件保留。'**
   String get roomArchiveBody;
+
+  /// No description provided for @hiveLaterTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后'**
+  String get hiveLaterTitle;
+
+  /// No description provided for @hiveLaterAfter.
+  ///
+  /// In zh, this message translates to:
+  /// **'等{name}做完'**
+  String hiveLaterAfter(String name);
+
+  /// No description provided for @hiveLaterGoing.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get hiveLaterGoing;
+
+  /// No description provided for @hiveLaterInterrupted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已中断'**
+  String get hiveLaterInterrupted;
+
+  /// No description provided for @hiveCardCores.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 核'**
+  String hiveCardCores(int count);
+
+  /// No description provided for @hiveCardBuilds.
+  ///
+  /// In zh, this message translates to:
+  /// **'可构建'**
+  String get hiveCardBuilds;
+
+  /// No description provided for @hiveCardTools.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具'**
+  String get hiveCardTools;
 
   /// No description provided for @hostDetailsConnectionType.
   ///

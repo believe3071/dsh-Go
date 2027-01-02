@@ -16,7 +16,11 @@
 // A session is driven through a driver, so a DSH session is a peer like any other. Agents on
 // other hosts are reached through `others` (neighbours.js); an ask that came from there is an
 // ask like any other with an `origin`, and takes part of the asker's budget with it.
-const BUDGET = 20;
+import { cardLine } from './device-card.js';
+import { shareError } from './peer-shares.js';
+import { allowOf, checkedQuote, extraOf, narrowed, plain, shareOf, withBlock } from './peer-with.js';
+
+export const BUDGET = 20;
 const WAIT_MS = 150_000;
 const MAX_TEXT = 100_000;
 const SHOWN = 2_000;
@@ -27,7 +31,7 @@ const SETTLED_KEPT = 200;
 /** A turn nothing was heard of for this long may have got stuck: people are told since when. */
 export const STILL = 90_000;
 /** What a wake says: worked out when it is read, where what it shows may have moved on since it was sent. */
-const words = (wake, last, undo) => (typeof wake.text === 'function' ? wake.text(undo, wake === last) : wake.text);
+const words = (wake, last, undo) => plain(typeof wake.text === 'function' ? wake.text(undo, wake === last) : wake.text);
 const lastWake = (inbox, ctx) => inbox.findLast(item => item.kind === 'wake' && item.ctx === ctx);
 // What says which file or command a call is about; the rest may be whole files.
 const ABOUT = ['file_path', 'path', 'notebook_path', 'command', 'cmd', 'pattern', 'query', 'url', 'description'];
@@ -35,6 +39,11 @@ const ABOUT = ['file_path', 'path', 'notebook_path', 'command', 'cmd', 'pattern'
 export class PeerError extends Error {}
 
 const sessionIdOf = key => key.slice(key.indexOf('/') + 1);
+const hostOf = address => address.slice(address.lastIndexOf('@') + 1);
+
+/** How far an agent was told to go, when that is short of everything: a room has no way to pass it on. */
+const boundOf = ctx => { const allow = allowOf(ctx); return allow === 'publish' ? undefined : allow; };
+export const unbounded = bound => new PeerError(`you were asked to go as far as "${bound}", and a room does not keep to that. Send to one member (room/…/<seat>) instead of giving out or taking work there`);
 
 // Authentication and transport failures leave the saved conversation intact.
 export function missingPeerSession(key, error) {
@@ -67,6 +76,11 @@ export class Peers {
   rooms;
   /** The other hosts (neighbours.js), when this one can have any. */
   others;
+  /** What can go along with a message: files (peer-files.js), and this conversation to read back (peer-shares.js). */
+  files;
+  shares;
+  /** What agents set for later (later.js), when the host keeps it. */
+  later;
   #delivered = 0;
   #logger;
 
@@ -99,8 +113,8 @@ export class Peers {
   /** Whether this session has something coming or owed, so it must not be put away. */
   expects(key) {
     const party = this.#parties.get(key);
-    return (party !== undefined && (party.inbox.some(item => item.kind !== 'note') || party.delivery !== undefined
-      || [...this.#asks.values()].some(ask => open(ask) && (ask.from === key || ask.to === key))))
+    return (party !== undefined && (party.inbox.some(item => item.kind !== 'note') || party.delivery !== undefined || party.coming > 0
+      || [...this.#asks.values()].some(ask => open(ask) && ((ask.from === key && !ask.settled) || ask.to === key))))
       || Boolean(this.rooms?.waking?.(key));
   }
 
@@ -269,9 +283,18 @@ export class Peers {
 
   started(key) {
     const party = this.#party(key);
-    party.turn = { ctx: party.next?.ctx, wakes: party.next?.wakes ?? [], text: '', held: [], heard: Date.now() };
+    const { next } = party;
+    party.turn = { ctx: next?.ctx, wakes: next?.wakes ?? [], text: '', held: [], heard: Date.now() };
     party.next = undefined;
+    if (next?.halted) this.#stopHalted(party);
     this.rooms?.look();
+  }
+
+  /** What was taken back after its input had gone to the agent, and before its turn began, could not be stopped then. */
+  #stopHalted(party) {
+    const { key, turn } = party;
+    // Not while the driver is still telling of its start.
+    setImmediate(() => { if (party.turn === turn) void Promise.resolve(this.#driver(key).stop(key)).catch(error => this.#logger?.warn?.(error.message)); });
   }
 
   /** Anything at all came from a session. */
@@ -295,12 +318,16 @@ export class Peers {
   /** An input is in the running turn, or in the one about to start. */
   took(key, id) {
     const party = this.#parties.get(key);
+    // The person spoke: what was set for later, and how far that had come, is behind it.
+    if (party && !/^(?:peer-|agent-ask-)/.test(id)) party.chain = party.bound = undefined;
     if (party?.delivery?.id !== id) return;
-    const { ctx, replies } = party.delivery;
+    const { ctx, replies, wakes, halted } = party.delivery;
+    for (const wake of wakes) wake.took?.();
     for (const item of replies) if (item.kind === 'reply') this.#consume(item.ask);
     if (ctx?.origin && open(ctx)) this.others.accepted(ctx.origin);
     if (party.turn) Object.assign(party.turn, { ctx, wakes: party.delivery.wakes }); else party.next = party.delivery;
     party.delivery = undefined;
+    if (halted && party.turn) this.#stopHalted(party);
   }
 
   /** A queued delivery the driver dropped before it ran (e.g. ACP queue discarded on interrupt). */
@@ -335,7 +362,11 @@ export class Peers {
   ended(key, outcome = 'completed', why) {
     const party = this.#parties.get(key);
     if (!party?.turn) return;
-    const { turn } = party;
+    const { turn } = party, root = turn.ctx?.root ?? turn.ctx;
+    // A turn nobody asked for, as after a background command, goes on from the one before it.
+    // It may go no further either.
+    if (root) Object.assign(party, { chain: root.later ? root : undefined, bound: allowOf(turn.ctx) });
+    for (const wake of turn.wakes) wake.done?.(outcome, why);
     party.turn = undefined;
     this.#release(party, undefined);
     const pendingFor = ctx => ctx !== undefined && (
@@ -360,6 +391,7 @@ export class Peers {
     }
     this.rooms?.ended(key, { outcome, text: turn.text, wakes: turn.wakes, why, activeRoom: roomOf(turn.ctx) });
     this.#deliver(party);
+    this.later?.look();
   }
 
   gone(key) {
@@ -367,10 +399,14 @@ export class Peers {
     const party = this.#parties.get(key);
     if (!party) return;
     this.#parties.delete(key);
+    this.later?.look();
+    for (const wake of party.turn?.wakes ?? []) wake.done?.('failed', 'its session ended');
+    for (const wake of party.inbox) wake.lost?.('its session ended', false);
+    for (const wake of (party.delivery ?? party.next)?.wakes ?? []) wake.lost?.('its session ended', true);
     this.#release(party, undefined);
     for (const ask of this.#asks.values()) {
       if (ask.to === key && open(ask)) this.#settle(ask, 'failed', 'its session ended');
-      else if (ask.from === key) {
+      else if (ask.from === key && !ask.settled) {
         if (open(ask)) this.#withdraw(ask);
         else this.#asks.delete(ask.id);
       }
@@ -392,14 +428,22 @@ export class Peers {
       party.checkedSeats = true;
     }
     party.turn ??= { ctx: party.next?.ctx, wakes: party.next?.wakes ?? [], text: '', held: [], heard: Date.now() };
+    // The root is others' too: how far this session may go stays beside it.
+    party.turn.ctx ??= party.bound ? { spent: 0, with: { allow: party.bound }, ...(party.chain ? { root: party.chain } : {}) } : party.chain;
     switch (tool) {
       case 'peers': return this.#list(key);
       case 'send': return this.#send(party, args, signal);
       case 'wait': return this.#wait(party, args, signal);
       case 'read': return this.#read(key, args, signal);
-      case 'work': if (this.rooms) return this.rooms.work(key, args); // falls through
-      default: throw new PeerError(`unknown tool ${tool}`);
+      case 'work': {
+        if (!this.rooms) break;
+        const bound = boundOf(party.turn.held.findLast(open) ?? party.turn.ctx);
+        if (bound && ['add', 'invite', 'title', 'take'].some(field => args[field] !== undefined)) throw unbounded(bound);
+        return plain(await this.rooms.work(key, args));
+      }
+      case 'later': if (this.later) return this.later.call(key, args, party.turn.held.findLast(open) ?? (party.turn.ctx ??= { spent: 0 }));
     }
+    throw new PeerError(`unknown tool ${tool}`);
   }
 
   async #list(me) {
@@ -407,10 +451,13 @@ export class Peers {
     const sessions = this.#drivers.flatMap(driver => driver.sessions()).filter(({ key }) => key !== me);
     const liveKeys = new Set([me, ...sessions.map(({ key }) => key)]);
     const asleep = (this.rooms?.asleep?.(me) ?? []).filter(({ key }) => !liveKeys.has(key));
-    const remoteSessions = this.others?.sessions?.() ?? [];
+    // A seat stays known while the program its agent runs in is closed: nothing can be sent to it then.
+    const remoteSessions = (this.others?.sessions?.() ?? []).filter(({ key }) => this.describe(key));
     const rooms = this.rooms?.mine(me) ?? [];
     const lines = [`You are ${me}${this.rooms?.self ? `, on the device ${this.rooms.self}` : ''}.`, ...rooms.length > 0 ? ['', 'Rooms you are in (send to one to tell everybody in it, read it to look back):', ...rooms] : [], '', 'Agents you can start something new with (send to the name):',
       ...agents.map(({ id, label, on }) => `- ${id}: ${label}${on ? `, on ${on}: it has its own files` : ''}`)];
+    const own = this.rooms?.card?.value, cards = [...own ? [{ host: this.rooms.self, card: own }] : [], ...this.others?.cards?.() ?? []];
+    lines.push(...cards.map(({ host, card }) => cardLine(host, card)).filter(Boolean));
     if (sessions.length > 0 || asleep.length > 0) lines.push('', 'Conversations already open here (send to the address):',
       ...sessions.map(({ key, label, title, cwd, busy }) => `- ${key}: ${label}${title ? `, "${title}"` : ''}, in ${cwd}, ${busy ? 'working' : 'idle'}`),
       ...asleep.map(({ key, label, cwd, room, seat }) => `- ${key}: ${label}${cwd ? `, in ${cwd}` : ''}, asleep (room/${room}/${seat})`));
@@ -419,7 +466,7 @@ export class Peers {
     return lines.join('\n');
   }
 
-  async #send(party, { to, folder, message, reply_to: replyTo, expect_reply: expectReply = true, cancel }, signal) {
+  async #send(party, { to, folder, message, reply_to: replyTo, expect_reply: expectReply = true, cancel, ...rest }, signal) {
     if (cancel !== undefined) {
       const ask = this.#asks.get(cancel);
       if (ask?.from !== party.key) throw new PeerError(`you have no ask ${cancel}`);
@@ -433,11 +480,14 @@ export class Peers {
     }
     if (typeof message !== 'string' || !message.trim()) throw new PeerError('message is empty');
     if (message.length > MAX_TEXT) throw new PeerError(`message is longer than ${MAX_TEXT} characters; put it in a file and name the file`);
+    const extra = extraOf(rest);
     if (replyTo !== undefined) {
       const ask = this.#asks.get(replyTo);
       const from = ask && !open(ask) ? ask.from : this.#settled.get(replyTo);
       if (from) throw new PeerError(`${replyTo} has had its answer. To add something, send to "${from}" with expect_reply: false`);
       if (ask?.to !== party.key) throw new PeerError(`nobody asked you ${replyTo}`);
+      if (extra.quote ?? extra.allow ?? extra.share) throw new PeerError('only files can go with an answer');
+      if (extra.files) return this.#answerWith(party, ask, message, extra.files, signal);
       this.#settle(ask, 'answered', message);
       return `${replyTo} is answered, back to ${this.#name(ask.from)}.`;
     }
@@ -452,32 +502,54 @@ export class Peers {
       signal?.throwIfAborted();
       throw new PeerError('this turn is over');
     };
+    const allow = narrowed(extra.allow, ctx), said = extra.quote || extra.share ? await this.#driver(party.key).read(party.key) ?? [] : undefined;
+    const quote = extra.quote && checkedQuote(extra.quote, said, ctx);
+    if (said) checkSender();
     // `codex` is the one in the room, not another who knows nothing of it.
     to = this.rooms?.member(party.key, to, activeRoom) ?? to;
     let as, member; // how the room both are in names the sender and recipient
     if (this.rooms && to.startsWith('room/')) {
       member = await this.rooms.reach(to, party.key);
       checkSender(member);
-      if (member === undefined) return this.rooms.post(party.key, to, message, { wake: expectReply });
+      if (member === undefined) {
+        if (Object.keys(extra).length > 0) throw new PeerError('quote, allow, share and files go to one member, not to a whole room; send to room/…/<seat>');
+        return this.rooms.post(party.key, to, message, { wake: expectReply, bound: boundOf(ctx) });
+      }
       if (this.#away(member)) as = this.rooms.nameIn(to, party.key);
       to = member;
     }
     if (to === party.key) throw new PeerError('that is you');
-    const limit = root.limit ?? BUDGET, away = this.#away(to);
+    const limit = root.limit ?? BUDGET, away = this.#away(to), host = away ? hostOf(to) : undefined;
+    if (away && (quote || allow || extra.share || extra.files)) this.#understands(host);
     if (expectReply && root.spent + (root.lent ?? 0) >= limit) {
       if (member && !away) this.unclaim(member);
       throw new PeerError(`this request has already led to ${limit} asks between agents. Stop here, and tell the person how far you got and what is left.`);
     }
     // Reserve against parallel sends without counting an unfinished open as a room wake.
-    let key;
+    const node = host && this.others.nodeOf(host);
+    let key, files, share;
     if (expectReply) root.lent = (root.lent ?? 0) + 1;
     try {
+      if (extra.files) files = await this.files.offer(node, extra.files, this.describe(party.key)?.cwd);
       key = await this.#reach(to, party.key, folder);
-      checkSender(key);
+      checkSender();
+      if (files && !away) files = await this.files.take(undefined, files, signal);
+      if (extra.share) share = await this.shares.grant(party.key, { ...(away ? { host } : { to: key }), since: said[0]?.id });
+      if (files || share) checkSender();
+      // Files are offered to that run of the host, and to no other.
+      if (files && away && this.others.nodeOf(host) !== node) throw new PeerError(`${this.others.nameOf(host)} has just started again; send it once more`);
+    } catch (error) {
+      for (const { ref } of files ?? []) this.files.release(ref);
+      if (share) this.#unshare(share);
+      if ((key ?? member) && !away) this.unclaim(key ?? member);
+      throw error;
     } finally {
       if (expectReply) root.lent -= 1;
     }
-    const item = { from: party.key, as, text: message };
+    const address = share && `share/${share}${away ? `@${this.rooms.self}` : ''}`, readable = share ? ` It can read this conversation as ${address}.` : '';
+    const along = { ...(quote ? { quote } : {}), ...(allow ? { allow } : {}), ...(share ? { share: address } : {}), ...(files ? { files } : {}) };
+    const item = { from: party.key, as, text: message, ...(Object.keys(along).length > 0 ? { with: along } : {}) };
+    const arrival = away && files ? this.others.handed(node, files) : undefined;
     if (!expectReply) {
       this.rooms?.heard({ ...item, to: key, kind: 'note', room: activeRoom });
       if (away) this.others.note({ ...item, to: key }, folder);
@@ -485,10 +557,22 @@ export class Peers {
         this.#arrive(key, { kind: 'note', ...item });
         this.#driver(key)?.unclaim?.(key);
       }
-      return `Left for ${this.#name(key)}; it will see it when it next works.`;
+      // Given up before they are there: without its files the note is not left either.
+      const arrived = arrival && await this.#arrived(arrival, signal).catch(error => {
+        this.others.drop(files);
+        if (share) this.#unshare(share);
+        throw signal?.aborted ? error : new PeerError(`nothing was left for ${this.#name(key)}: ${error.message}`);
+      });
+      if (arrived === false) return `Left for ${this.#name(key)}; its host has not confirmed the files yet.${readable}`;
+      return `Left for ${this.#name(key)}; it will see it when it next works.${readable}`;
     }
     root.spent += 1;
     const ask = { id: `a${++this.#numbered}`, ...item, to: key, ctx, root, state: 'open' };
+    if (arrival) {
+      ask.sending = true;
+      // That they did not arrive comes back as the end of the ask.
+      arrival.then(() => { ask.sending = false; }, () => {});
+    }
     ask.wire = this.others?.requestId(ask.id);
     root.trace ??= ask.wire;
     this.#asks.set(ask.id, ask);
@@ -500,7 +584,52 @@ export class Peers {
       this.#remember(key, this.describe(key).label);
       this.others.ask(ask, folder);
     } else this.#arrive(key, { kind: 'ask', ask });
-    return `${ask.id} is with ${this.#name(key)}. Call wait if you need the answer now; otherwise end your turn and you will be woken with it.`;
+    return `${ask.id} is with ${this.#name(key)}. Call wait if you need the answer now; otherwise end your turn and you will be woken with it.${arrival ? ' It gets this once all files have arrived there.' : ''}${readable}`;
+  }
+
+  #unshare(id) {
+    void this.shares.stop(id).catch(error => this.#logger?.warn?.(`peers: ${error.message}`));
+  }
+
+  /** An older host would leave out what it does not know, and nobody would notice. */
+  #understands(host) {
+    if (!this.others.supports(host, 'with')) throw new PeerError(`${this.others.nameOf(host)} has to be updated before quote, allow, share or files can go with a message to it`);
+  }
+
+  async #answerWith(party, ask, message, paths, signal) {
+    const { origin } = ask, who = this.#name(ask.from);
+    if (origin) this.#understands(origin.host);
+    let files = await this.files.offer(origin?.node, paths, this.describe(party.key)?.cwd);
+    try {
+      if (!origin) files = await this.files.take(undefined, files, signal);
+      signal?.throwIfAborted();
+      if (!open(ask)) throw new PeerError(`${ask.id} needs no answer any more`);
+    } catch (error) {
+      for (const { ref } of files) this.files.release(ref);
+      throw error;
+    }
+    const arrival = origin && this.others.handed(origin.node, files);
+    this.#settle(ask, 'answered', message, files);
+    const arrived = arrival && await this.#arrived(arrival, signal).catch(error => {
+      throw signal?.aborted ? error : new PeerError(`the answer to ${ask.id} went back to ${who}, but without the files: ${error.message}`);
+    });
+    if (arrived === false) return `${ask.id} is answered, back to ${who}; its host has not confirmed the files yet.`;
+    return `${ask.id} is answered, back to ${who}.`;
+  }
+
+  /** True once the other host has checked and kept the files, false when that takes long; throws when they will not arrive. */
+  async #arrived(arrival, signal) {
+    let timer, abort;
+    try {
+      return await Promise.race([arrival, new Promise((resolve, reject) => {
+        timer = setTimeout(resolve, WAIT_MS, false);
+        abort = () => reject(signal.reason);
+        signal?.addEventListener('abort', abort, { once: true });
+      })]);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+    }
   }
 
   /** An address as it is, or a new session with an agent: in `folder`, else where its caller works. */
@@ -514,11 +643,69 @@ export class Peers {
         return resumed;
       }
     }
+    const agent = this.#away(to) ? to : to.split('/')[0];
     for (const driver of this.#drivers) {
-      if (!(await driver.agents()).some(({ id }) => id === to)) continue;
+      if (!(await driver.agents()).some(({ id }) => id === agent)) continue;
+      // An agent on another host (no `from`) has to name this one with it.
+      if (to !== agent) throw new PeerError(`there is no ${to} any more; to start a new conversation, send to "${agent}${from ? '' : `@${this.rooms?.self}`}"`);
       return driver.open(to, fallbackCwd, undefined, from ? { requesterKey: from } : undefined);
     }
-    throw new PeerError(`there is no ${to}; call peers to see who is here`);
+    // WebDSH may only be closed for now.
+    throw Object.assign(new PeerError(`there is no ${to}; call peers to see who is here`), { passing: true });
+  }
+
+  // ── for later.js: what goes out, and comes home, with no turn under way ──────
+
+  /** An ask in the name of `from`, which may be closed. `commit` comes right before it is sent; its end goes to `settled`. */
+  async ask({ from, label, to, text, root, folder, commit, settled }) {
+    this.#remember(from, label);
+    if (to.startsWith('room/')) to = await this.rooms.reach(to, from);
+    const away = this.#away(to), host = away ? hostOf(to) : undefined, along = root.with;
+    if (away && !this.others.reaches(host)) throw Object.assign(new PeerError(`${this.others.nameOf(host)} is out of reach`), { passing: true });
+    if (away && along) this.#understands(host);
+    const key = await this.#reach(to, from, folder);
+    await this.#holding(key, commit);
+    root.spent += 1;
+    const ask = { id: `a${++this.#numbered}`, from, label, text, to: key, ctx: root, root, state: 'open', settled, ...(along ? { with: along } : {}) };
+    ask.wire = this.others?.requestId(ask.id);
+    root.trace ??= ask.wire;
+    this.#asks.set(ask.id, ask);
+    this.rooms?.heard({ from, to: key, kind: 'ask', ask: away ? ask.wire : ask.id, text });
+    if (away) {
+      root.lent = ask.lent = Math.floor((root.limit - root.spent) / 2);
+      this.#remember(key, this.describe(key)?.label);
+      this.others.ask(ask);
+    } else this.#arrive(key, { kind: 'ask', ask });
+    return ask;
+  }
+
+  /** Whether `key`, on any host, still has an ask from here to answer. */
+  owes(key) {
+    return [...this.#asks.values()].some(ask => open(ask) && ask.to === key);
+  }
+
+  /** Wake a session that may be closed. */
+  async rouse(key, cwd, wake, commit) {
+    const opened = await this.#reach(key, undefined, cwd);
+    if (commit) await this.#holding(opened, commit);
+    this.wake(opened, wake);
+  }
+
+  recall(ask) {
+    this.#withdraw(ask);
+  }
+
+  /** A session opened for what is being written down must not be closed for doing nothing. */
+  async #holding(key, commit) {
+    const party = this.#away(key) ? {} : this.#party(key);
+    party.coming = (party.coming ?? 0) + 1;
+    try {
+      await commit();
+      if (!this.describe(key)) throw new Error(`${key} was closed`);
+    } catch (error) {
+      if (!this.#away(key)) this.unclaim(key);
+      throw error;
+    } finally { party.coming -= 1; }
   }
 
   #wait(party, { seconds } = {}, signal) {
@@ -536,7 +723,7 @@ export class Peers {
     const limit = Math.min(WAIT_MS, Math.max(1, Number(seconds) || WAIT_MS / 1000) * 1000);
     return new Promise((resolve, reject) => {
       const abort = () => { this.#release(party, undefined, true); reject(signal.reason); };
-      const timer = setTimeout(() => this.#release(party, `Still waiting for ${coming.filter(open).map(ask => `${ask.id} (${this.#name(ask.to)}: ${ask.accepted ? 'accepted, ' : ''}${this.#stateOf(ask.to)})`).join(', ')}. Call wait again, or end your turn: you will be woken with the answer.`), limit);
+      const timer = setTimeout(() => this.#release(party, `Still waiting for ${coming.filter(open).map(ask => `${ask.id} (${this.#name(ask.to)}: ${ask.accepted ? 'accepted, ' : ''}${ask.sending ? 'its files are still on their way' : this.#stateOf(ask.to)})`).join(', ')}. Call wait again, or end your turn: you will be woken with the answer.`), limit);
       timer.unref?.();
       party.waiter = { resolve, stop: () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); } };
       signal?.addEventListener('abort', abort, { once: true });
@@ -585,7 +772,7 @@ export class Peers {
       return false;
     });
     if (parts.length === 0) parts.push(...this.#aside(party));
-    if (parts.length > 0) parts.push(...[this.rooms?.news(party.key)].filter(Boolean));
+    if (parts.length > 0) parts.push(...[this.rooms?.news(party.key)].filter(Boolean).map(text => plain(text)));
     return parts.length > 0 ? parts.join('\n\n') : undefined;
   }
 
@@ -610,7 +797,7 @@ export class Peers {
       if (typeof kept.value !== 'string') {
         kept.value = await this.others.bodies.read(kept.value.node, kept.value.content, signal);
       }
-      return kept.value;
+      return plain(kept.value) + withBlock({ files: kept.given });
     }
     if (typeof from === 'string' && /^a\d+$/.test(from)) {
       const ask = this.#asks.get(from);
@@ -618,10 +805,33 @@ export class Peers {
       if (this.#settled.has(from)) throw new PeerError(`${from} was not cut (or is no longer kept); read only holds recent answers that came cut`);
       throw new PeerError(`there is no cut answer for ${from}; read only holds recent answers that came cut`);
     }
-    if (this.rooms && typeof from === 'string' && from.startsWith('room/')) return this.rooms.read(key, from, { count, before });
+    if (this.rooms && typeof from === 'string' && from.startsWith('room/')) return plain(await this.rooms.read(key, from, { count, before }));
+    const share = shareOf(from);
+    if (share) {
+      return plain(share.host && share.host !== this.rooms?.self
+        ? await this.others.readShared(share, { count, before }, signal)
+        : await this.shared(share.id, { to: key }, { count, before }));
+    }
     if (typeof from === 'string' && this.#away(from)) throw new PeerError(`${from} is on another device; ask it instead`);
     const read = typeof from === 'string' ? await this.#driver(from)?.read(from) : undefined;
     if (!read) throw new PeerError(`there is no conversation ${from}; call peers to see which there are`);
+    return plain(this.#shown(read, from, { count, before }));
+  }
+
+  /** A conversation shared as `id` with `who` (peer-shares.js), as its host tells it. */
+  async shared(id, who, { count, before }) {
+    const { session, since } = await this.shares.find(id, who), driver = this.#driver(session);
+    // A DSH conversation that is closed, or joined the hive again, can only be read from where it was shared.
+    const attempt = async read => { try { return await read(); } catch { return undefined; } };
+    const said = (since !== undefined && driver?.recall && await attempt(() => driver.recall(session, Number(since))))
+      || await attempt(() => driver?.read(session));
+    if (!said) throw shareError('gone', `share/${id}`);
+    const read = said.filter(({ aside }) => !aside);
+    if (before !== undefined && !read.some(item => item.id === before)) throw shareError('no-message', `share/${id}`);
+    return this.#shown(read, `share/${id}`, { count, before });
+  }
+
+  #shown(read, from, { count, before }) {
     const end = before === undefined ? read.length : read.findIndex(item => item.id === before);
     if (end < 0) throw new PeerError(`${from} has no message ${before}`);
     const shown = read.slice(Math.max(0, end - Math.min(50, Math.max(1, Number(count) || 5))), end);
@@ -695,7 +905,7 @@ export class Peers {
     const left = [...this.#asks.values()].filter(ask => open(ask) && ask.from === party.key && ask.ctx === ctx);
     if (first.kind === 'reply' && left.length > 0) parts.push(`Still open: ${left.map(ask => `${ask.id} (${this.#name(ask.to)})`).join(', ')}.`);
     // A wake from a room brings the room with it; anything else brings what the rooms said meanwhile.
-    if (first.kind !== 'wake') parts.push(...[this.rooms?.news(party.key, undo)].filter(Boolean));
+    if (first.kind !== 'wake') parts.push(...[this.rooms?.news(party.key, undo)].filter(Boolean).map(text => plain(text)));
     const delivery = party.delivery = { id: `peer-${++this.#delivered}-${Date.now().toString(36)}`, ctx, wakes, replies, fail: undefined };
     const fail = (reason, unknown = false, refusedModel) => {
       if (party.delivery !== delivery) return;
@@ -714,7 +924,7 @@ export class Peers {
       }
       const retry = !unknown && replies.some(item => item.kind === 'reply');
       if (isAsk(ctx) && open(ctx) && !retry) this.#settle(ctx, 'failed', reason);
-      for (const wake of wakes) this.rooms?.refused(party.key, wake, reason, refusedModel);
+      for (const wake of wakes) { wake.lost?.(reason, unknown); this.rooms?.refused(party.key, wake, reason, refusedModel); }
       if (!retry && this.#parties.get(party.key) === party) this.#deliver(party);
     };
     delivery.fail = fail;
@@ -735,16 +945,26 @@ export class Peers {
   rested(key) {
     const party = this.#parties.get(key);
     if (party) this.#deliver(party);
+    this.later?.look();
   }
 
-  #settle(ask, state, text = '') {
+  /** `given`: files that go back with the answer. */
+  #settle(ask, state, text = '', given) {
     ask.state = state;
     ask.answer = text;
+    ask.given = given;
+    this.#drop(ask);
     // What is said on another host is told there.
     if (!this.#away(ask.to)) this.rooms?.heard({ from: ask.to, to: ask.from, kind: state === 'answered' ? 'answer' : 'silent', ask: ask.origin ?? ask.id, text, room: ask.root?.room });
     if (ask.origin) { this.#asks.delete(ask.id); this.others.answer(ask); return; }
+    if (ask.settled) return ask.settled(state, this.#answered(ask), text);
     if (!this.#parties.has(ask.from)) return void this.#asks.delete(ask.id);
     this.#arrive(ask.from, { kind: 'reply', ask });
+  }
+
+  /** Files of an ask that is over are not waited for. */
+  #drop({ to, with: along }) {
+    if (along?.files && this.#away(to)) this.others.drop(along.files);
   }
 
   #returnLent(ask, used = 0) {
@@ -759,6 +979,8 @@ export class Peers {
     if (!open(ask)) return;
     ask.state = 'withdrawn';
     this.#asks.delete(ask.id);
+    this.#drop(ask);
+    if (ask.with?.share && !ask.origin) this.#unshare(shareOf(ask.with.share).id);
     this.#returnLent(ask, 0);
     for (const child of [...this.#asks.values()]) if (child.ctx === ask) this.#withdraw(child);
     let status = 'cancelled';
@@ -771,6 +993,9 @@ export class Peers {
         if (party.turn?.held.includes(ask)) status = 'delivered';
         else if (party.turn?.ctx === ask || party.delivery?.ctx === ask || party.next?.ctx === ask) {
           status = 'stopping';
+          // Nothing runs yet while it is only being handed over: see canSubmit and #stopHalted.
+          if (party.delivery?.ctx === ask) party.delivery.halted = true;
+          if (party.next?.ctx === ask) party.next.halted = true;
           void Promise.resolve(this.#driver(ask.to).stop(ask.to)).catch(error => this.#logger?.warn?.(error.message));
         }
       }
@@ -783,21 +1008,21 @@ export class Peers {
   // ── from and to other hosts (neighbours.js) ────────────────────────────────
 
   /** Somebody there asks; where it went. */
-  async asked({ origin, from, label, to, folder, text, limit, root: trace, parent, current }) {
-    const key = await this.#received(from, label, to, folder, current), root = { spent: 0, limit, trace: trace ?? origin.id };
+  async asked({ origin, from, label, to, folder, text, limit, root: trace, parent, current, with: along, later }) {
+    const key = await this.#received(from, label, to, folder, current), root = { spent: 0, limit, trace: trace ?? origin.id, ...(later > 0 ? { later } : {}) };
     if (!key || (current && !current())) { if (key) this.unclaim(key); return; }
     origin.parent = parent;
-    const ask = { id: `a${++this.#numbered}`, from, text, to: key, ctx: root, root, state: 'open', origin };
+    const ask = { id: `a${++this.#numbered}`, from, text, to: key, ctx: root, root, state: 'open', origin, ...(along ? { with: along } : {}) };
     this.#asks.set(ask.id, ask);
     this.#arrive(key, { kind: 'ask', ask });
     return to.startsWith('room/') ? to.split('@')[0] : key;
   }
 
-  async noted({ from, label, to, folder, note, current }) {
+  async noted({ from, label, to, folder, note, current, with: along }) {
     const key = await this.#received(from, label, to, folder, current);
     if (!key) return;
     if (current && !current()) return this.unclaim(key);
-    this.#arrive(key, { kind: 'note', from, text: note });
+    this.#arrive(key, { kind: 'note', from, text: note, ...(along ? { with: along } : {}) });
   }
 
   async #received(from, label, to, folder, current) {
@@ -823,13 +1048,21 @@ export class Peers {
     this.#remember(to, this.describe(to)?.label);
   }
 
-  answered(id, host, { state, text, spent, content }) {
+  /** Whether an ask that went there is still open. */
+  awaits(id, host) {
     const ask = this.#asks.get(id);
-    if (!ask || !open(ask) || !ask.to.endsWith(`@${host}`)) return;
+    return Boolean(ask && open(ask) && ask.to.endsWith(`@${host}`));
+  }
+
+  /** `files` came with the answer; `lost` says why they did not. */
+  answered(id, host, { state, text, spent, content, files, lost }) {
+    if (!this.awaits(id, host)) return;
+    const ask = this.#asks.get(id);
+    ask.lost = lost;
     this.others.bodies.release(ask.wire);
     if (content) ask.remote = { node: this.others.nodeOf(host), content };
     this.#returnLent(ask, spent);
-    this.#settle(ask, state, text);
+    this.#settle(ask, state, text, files);
   }
 
   withdrawn(host, id) {
@@ -849,22 +1082,22 @@ export class Peers {
 
   #name(key) {
     const label = this.describe(key)?.label ?? this.#labels.get(key);
-    return label ? `${label} (${key})` : key;
+    return label ? `${plain(label)} (${key})` : key;
   }
 
-  #noted({ from, text }) {
-    return `A note from ${this.#name(from)}:\n${text}`;
+  #noted({ from, text, with: along }) {
+    return `A note from ${this.#name(from)}:\n${plain(text)}${withBlock(along)}`;
   }
 
   #asked(ask, lead) {
     const how = lead
       ? `Answer with send(reply_to: "${ask.id}") before you go on.`
       : `What you say last in this turn goes back as the answer; begin with its point in one line. To answer by tool, call send(reply_to: "${ask.id}"); only call send(to: "${ask.from}") when asking a question back.`;
-    return `${lead ? `${lead}\n\n` : ''}${ask.id} from ${this.#name(ask.from)}, another agent working for the same person:\n\n${ask.text}\n\n${how}`;
+    return `${lead ? `${lead}\n\n` : ''}${ask.id} from ${this.#name(ask.from)}, another agent working for the same person:\n\n${plain(ask.text)}${withBlock(ask.with)}\n\n${how}`;
   }
 
-  #keepAnswer({ id, from }, value) {
-    this.#long.set(id, { owner: from, value });
+  #keepAnswer({ id, from, given }, value) {
+    this.#long.set(id, { owner: from, value, given });
     if (this.#long.size > LONG_KEPT) this.#long.delete(this.#long.keys().next().value);
   }
 
@@ -890,10 +1123,10 @@ export class Peers {
     if (consume) this.#consume(ask);
     const who = this.#name(ask.to);
     switch (ask.state) {
-      case 'answered': return `${who} answered ${ask.id}:\n\n${this.#cut(ask) || '(it finished without saying anything)'}`;
+      case 'answered': return `${who} answered ${ask.id}:\n\n${plain(this.#cut(ask)) || '(it finished without saying anything)'}${ask.lost ? `\n\n(The files that went with it did not arrive: ${plain(ask.lost)})` : ''}${withBlock({ files: ask.given })}`;
       case 'unanswered': return `${who} ended its turn without answering ${ask.id}.`;
       case 'stopped': return `${who} was stopped before it could answer ${ask.id}.`;
-      default: return `${who} could not answer ${ask.id}: ${ask.answer || ask.state}`;
+      default: return `${who} could not answer ${ask.id}: ${plain(ask.answer || ask.state)}`;
     }
   }
 }

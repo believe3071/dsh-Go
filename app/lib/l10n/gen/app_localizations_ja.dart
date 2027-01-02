@@ -3623,6 +3623,35 @@ class L10nJa extends L10n {
   String get peersWorkLook => 'ルームのタスクを確認しました';
 
   @override
+  String get peersOwnWords => '元の言葉';
+
+  @override
+  String get peersLook => '閲覧のみ';
+
+  @override
+  String get peersChange => '変更可';
+
+  @override
+  String get peersPublish => '公開可';
+
+  @override
+  String get peersShared => '会話を参照可';
+
+  @override
+  String get peersToolLater => 'あとで';
+
+  @override
+  String peersLaterAsk(String agent) {
+    return 'あとで $agent に質問';
+  }
+
+  @override
+  String get peersLaterTell => '通知';
+
+  @override
+  String get peersLaterCancel => 'あとでの予定を取り消し';
+
+  @override
   String get agentSettingsTitle => 'エージェント設定';
 
   @override
@@ -16736,6 +16765,31 @@ class L10nJa extends L10n {
 
   @override
   String get roomArchiveBody => 'ボードから外れます。記録とファイルは残ります。';
+
+  @override
+  String get hiveLaterTitle => 'あとで';
+
+  @override
+  String hiveLaterAfter(String name) {
+    return '$nameの完了後';
+  }
+
+  @override
+  String get hiveLaterGoing => '進行中';
+
+  @override
+  String get hiveLaterInterrupted => '中断';
+
+  @override
+  String hiveCardCores(int count) {
+    return '$countコア';
+  }
+
+  @override
+  String get hiveCardBuilds => 'ビルド対象';
+
+  @override
+  String get hiveCardTools => 'ツール';
 
   @override
   String get hostDetailsConnectionType => '接続方式';

@@ -34,8 +34,10 @@ function message({ type, data: d, seq }) {
       return { type: 'turn.end', turn: d.turn, reason: d.reason ?? { kind: 'completed' } };
     case 'user/message': {
       if (d.source?.kind && d.source.kind !== 'user') break;
-      const text = textOf(d.content);
-      if (text.trim()) return { type: 'user.message', id: d.id ?? `dsh:${seq}`, text, source: 'user' };
+      const text = textOf(d.content), asked = d.source?.rpcId;
+      // Clients tell by this id that an agent wrote it (the bridge's dsh-ask.js).
+      const id = typeof asked === 'string' && asked.startsWith('agent-ask-') ? asked : d.id ?? `dsh:${seq}`;
+      if (text.trim()) return { type: 'user.message', id, text, source: 'user' };
       break;
     }
     case 'assistant/message': {

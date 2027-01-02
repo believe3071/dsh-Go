@@ -57,6 +57,14 @@ void main() {
     expect((message.text, message.length), ('Two problems.\nFirst…', 18000));
   });
 
+  test('an answer cut by another host says how long it is, not how the agent reads the rest', () {
+    final message = PeerMessage.parse(
+      'Codex (codex/1@k3f9a) answered a1:\n\nTwo problems.\n\n'
+      '… (cut; read(from: "a1") gets all 18000 characters from the other host while available)',
+    ).single;
+    expect((message.text, message.length), ('Two problems.', 18000));
+  });
+
   test('lead-in glue lines between multi-part wait/aside messages do not leak into earlier bodies', () {
     final parsed = PeerMessage.parse(
       'Meanwhile, for a1, which you had put aside:\n\n'

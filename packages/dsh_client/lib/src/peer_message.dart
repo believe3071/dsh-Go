@@ -28,6 +28,10 @@ class PeerMessage {
     required this.text,
     this.ask,
     this.length,
+    this.own,
+    this.allow,
+    this.share,
+    this.files = const [],
   });
 
   final PeerMessageKind kind;
@@ -47,6 +51,15 @@ class PeerMessage {
 
   /// How long the whole of it is, when [text] is only its beginning.
   final int? length;
+
+  /// The person's own words this is about, as they said them.
+  final String? own;
+  final PeerAllow? allow;
+
+  /// Where the conversation it comes from can be read (`share/x1@k3f9a`); empty on the side
+  /// that shared it, which has no use for the address.
+  final String? share;
+  final List<PeerFileItem> files;
 
   /// The messages in an input the Host delivered for other agents; empty when
   /// [requestId] is somebody's own words.
@@ -73,6 +86,10 @@ class PeerMessage {
           ask: entry.ask,
           text: entry.emptyReply ? _emptyReplyLiteral : entry.text,
           length: entry.fullLength,
+          own: entry.own,
+          allow: entry.allow,
+          share: entry.share,
+          files: entry.files,
         ),
     ];
   }
@@ -140,14 +157,24 @@ enum PeerEntryKind {
 }
 
 class PeerFileItem {
-  const PeerFileItem({required this.name, this.mediaType = '', this.size});
+  const PeerFileItem({required this.name, this.mediaType = '', this.size, this.ref, this.sha256, this.path});
 
   final String name;
   final String mediaType;
   final int? size;
 
+  /// What the Host keeps a handed-over file under (`hand-read`).
+  final String? ref;
+  final String? sha256;
+
+  /// Where it is on the Host of this conversation.
+  final String? path;
+
   bool get isImage => mediaType.startsWith('image/');
 }
+
+/// How far an ask may go. It is told to the agent; it grants nothing.
+enum PeerAllow { look, change, publish }
 
 enum PeerTaskState { done, yours, doing, need, open }
 
@@ -222,6 +249,9 @@ class PeerEntry {
     this.files = const [],
     this.refusedPrevious = false,
     this.emptyReply = false,
+    this.own,
+    this.allow,
+    this.share,
   });
 
   factory PeerEntry.fromPeerMessage(PeerMessage message) {
@@ -241,6 +271,10 @@ class PeerEntry {
       fullLength: cleaned.fullLength,
       roomId: peerRoomIdOf(message.address),
       emptyReply: isEmptyReply,
+      own: message.own,
+      allow: message.allow,
+      share: message.share,
+      files: message.files,
     );
   }
 
@@ -257,6 +291,11 @@ class PeerEntry {
   final List<PeerFileItem> files;
   final bool refusedPrevious;
   final bool emptyReply;
+
+  /// See [PeerMessage.own], [PeerMessage.allow] and [PeerMessage.share].
+  final String? own;
+  final PeerAllow? allow;
+  final String? share;
 
   String get headline => headlineOf(text.isNotEmpty ? text : (taskTitle ?? ''));
 }
@@ -328,7 +367,23 @@ final _peerAskTrailerRe = RegExp(
   r')\s*$',
 );
 
-final _peerCutRe = RegExp(r'\n\n… \(cut; read\(from: "a\d+"\) gives all (\d+) characters\)\s*$');
+// `gets`: the rest is still on the host that answered.
+final _peerCutRe = RegExp(
+  r'\n\n… \(cut; read\(from: "a\d+"\) (?:gives|gets) all (\d+) characters(?: from the other host while available)?\)\s*$',
+);
+
+// What came with the words (`With it:`), a line each and in this order.
+const _withHead = 'With it:\n';
+const _withOwn = "- The person's own words: ";
+const _withFile = '- File: ';
+const _withAllowed = {
+  '- Allowed: look (read only; change nothing)': PeerAllow.look,
+  '- Allowed: change (may change files; do not commit, merge or publish)': PeerAllow.change,
+  '- Allowed: publish (may also commit, merge or publish)': PeerAllow.publish,
+};
+final _withShareRe = RegExp(r'^- Conversation: read\(from: "(share/[^"\s]+)"\) shows what is said there$');
+final _withFileRe = RegExp(r'^- File: (.+) \(([^,()]+), (\d+) bytes, sha256 ([0-9a-f]{64})\): (".*")$');
+final _handoffRefRe = RegExp(r'[/\\]handoff[/\\]([^/\\]+)[/\\][^/\\]+$');
 
 final _knownAddressRe = RegExp(r'^(?:dsh|claude|codex|acp:[^/\s@]+|room/[^/\s]+/[^/\s@]+)(?:/[^\s@]+)?(?:@\S+)?$');
 
@@ -411,6 +466,8 @@ final _roomWakeTriggerRe = RegExp(
 }
 
 bool _isPeerStartMatch(RegExpMatch match) {
+  // The person may have quoted such a line; what they said is one line of what came with it.
+  if (match[0]!.startsWith(_withOwn) || match[0]!.startsWith(_withFile)) return false;
   final rawWho = (match.namedGroup('asker') ?? match.namedGroup('noter') ?? match.namedGroup('answerer'))!;
   final (:label, :address) = _splitWho(rawWho);
   // Require an address shape so prose lines like `A note from Alice:` never
@@ -441,10 +498,54 @@ String _stripViews(String raw) {
   return out.toString().trimRight();
 }
 
-({String text, int? fullLength, bool strippedAskTrailer}) _cleanPeerBody(
+typedef _With = ({String? own, PeerAllow? allow, String? share, List<PeerFileItem> files});
+
+/// [text] without the block the Host ended it with, and what that says; null for what has none,
+/// or one with a line that is not the Host's.
+({String text, _With carried})? _splitWith(String text) {
+  final mark = text.lastIndexOf('\n\n$_withHead');
+  final start = mark >= 0 ? mark + 2 : 0;
+  if (!text.startsWith(_withHead, start)) return null;
+  final lines = text.substring(start + _withHead.length).split('\n');
+  var at = 0;
+  String? own, share;
+  if (lines[at].startsWith(_withOwn)) {
+    final words = tryDecodeJson(lines[at].substring(_withOwn.length));
+    if (words is! String) return null;
+    own = words;
+    at++;
+  }
+  final allow = at < lines.length ? _withAllowed[lines[at]] : null;
+  if (allow != null) at++;
+  if (at < lines.length) {
+    share = _withShareRe.firstMatch(lines[at])?[1];
+    if (share != null) at++;
+  }
+  final files = <PeerFileItem>[];
+  for (final line in lines.skip(at)) {
+    final file = _withFileRe.firstMatch(line), path = file == null ? null : tryDecodeJson(file[5]!);
+    if (path is! String) return null;
+    files.add(
+      PeerFileItem(
+        name: file![1]!,
+        mediaType: file[2]!,
+        size: int.parse(file[3]!),
+        sha256: file[4],
+        path: path,
+        ref: _handoffRefRe.firstMatch(path)?[1],
+      ),
+    );
+  }
+  return (text: text.substring(0, start).trimRight(), carried: (own: own, allow: allow, share: share, files: files));
+}
+
+/// [delivered]: as the Host handed it over, so what came with the words is at their end. In an
+/// agent's own words the same lines are only words.
+({String text, int? fullLength, bool strippedAskTrailer, _With? carried}) _cleanPeerBody(
   String raw, {
   required PeerMessageKind kind,
   int? existingLength,
+  bool delivered = false,
 }) {
   var text = _stripTrailingMeta(raw.replaceAll('\r\n', '\n').trimRight());
   final lines = text.split('\n');
@@ -469,13 +570,17 @@ String _stripViews(String raw) {
       text = next.trimRight();
     }
   }
+  _With? carried;
+  if (delivered) {
+    if (_splitWith(text) case final split?) (:text, :carried) = split;
+  }
   var fullLength = existingLength;
   final cut = _peerCutRe.firstMatch(text);
   if (cut != null) {
     fullLength = int.parse(cut.group(1)!);
     text = text.substring(0, cut.start).trimRight();
   }
-  return (text: text, fullLength: fullLength, strippedAskTrailer: strippedAskTrailer);
+  return (text: text, fullLength: fullLength, strippedAskTrailer: strippedAskTrailer, carried: carried);
 }
 
 List<PeerRoomNewsItem> _parseNewsLines(Iterable<String> rawLines) {
@@ -858,7 +963,7 @@ PeerEntry? _parseRoomWake(String raw, PeerRoomSnapshot? snapshot) {
         ? PeerMessageKind.noAnswer
         : PeerMessageKind.note;
     final rawBody = segment.substring(start.end, end);
-    final cleaned = _cleanPeerBody(rawBody, kind: peerKind);
+    final cleaned = _cleanPeerBody(rawBody, kind: peerKind, delivered: true), carried = cleaned.carried;
     final addrValid = _knownAddressRe.hasMatch(address);
     if (!trusted) {
       // Without a `peer-` requestId (e.g. disk-resumed session), require full
@@ -884,6 +989,10 @@ PeerEntry? _parseRoomWake(String raw, PeerRoomSnapshot? snapshot) {
         fullLength: cleaned.fullLength,
         roomId: peerRoomIdOf(address),
         emptyReply: isEmptyReply,
+        own: carried?.own,
+        allow: carried?.allow,
+        share: carried?.share,
+        files: carried?.files ?? const [],
       ),
     );
   }
@@ -913,6 +1022,9 @@ List<PeerRoomSnapshot> _mergeSnapshots(List<PeerRoomSnapshot> raw) {
 /// entries and optional collapsible room context. Returns null for ordinary
 /// messages sent by the person in this conversation.
 PeerDelivery? parsePeerDelivery(String? requestId, String input) {
+  // An agent wrote all of this through ask_dsh (the bridge's dsh-ask.js): what looks like the
+  // Host's own lines in it, such as the person's words, is not.
+  if (requestId != null && requestId.startsWith('agent-ask-')) return null;
   final normalized = input.replaceAll('\r\n', '\n').trimRight();
   if (normalized.trim().isEmpty) return null;
   final trusted = requestId != null && requestId.startsWith('peer-');
@@ -1072,6 +1184,13 @@ List<PeerLine> peerTalkOf(Iterable<ToolChatItem> tools, {Iterable<PeerLine> befo
         address: to,
         ask: replyTo ?? sent?.group(1),
         text: text,
+        own: asString(args['quote']),
+        allow: PeerAllow.values.asNameMap()[args['allow']],
+        share: args['share'] == true ? '' : null,
+        files: [
+          for (final path in asListOrEmpty(args['files']).whereType<String>())
+            PeerFileItem(name: path.split(RegExp(r'[/\\]')).last, path: path),
+        ],
       ),
     ));
   }

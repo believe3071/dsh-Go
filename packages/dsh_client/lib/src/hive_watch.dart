@@ -168,6 +168,8 @@ class HiveHostView {
     this.isPhone = false,
     this.neighbours = const [],
     this.deletedRooms = const {},
+    this.card,
+    this.later = const [],
   });
 
   static const empty = HiveHostView(id: '', name: '', agents: [], sessions: [], rooms: {}, talk: []);
@@ -197,6 +199,12 @@ class HiveHostView {
 
   /// Room ids tombstoned as deleted on this Host so stale copies on other devices do not resurrect them.
   final Set<String> deletedRooms;
+
+  /// What the device is; null from a Host that does not tell.
+  final HiveDeviceCard? card;
+
+  /// What the agents here settled on for later; none from an older Host.
+  final List<HiveLater> later;
 }
 
 class _NeighbourWatch {
@@ -206,6 +214,7 @@ class _NeighbourWatch {
   final feeds = <String, FeedSubscription>{};
   final rooms = <String, RoomLog>{};
   final deletedRooms = <String>{};
+  final later = <String, HiveLater>{};
   List<HiveTalk> talk = [];
   JsonMap here = const {};
   int retry;
@@ -251,6 +260,7 @@ class HiveWatch {
   final _feeds = <String, FeedSubscription>{};
   final _rooms = <String, RoomLog>{};
   final _deletedRooms = <String>{};
+  final _later = <String, HiveLater>{};
   final _neighbours = <String, _NeighbourWatch>{};
   final _neighbourRetries = <String, Timer>{};
   final _exhaustedNeighbours = <String, String?>{};
@@ -340,6 +350,7 @@ class HiveWatch {
     _rooms.clear();
     _here = const {};
     _deletedRooms.clear();
+    _later.clear();
     _talk = [];
     if (_host != null) {
       _configured.clear();
@@ -375,6 +386,7 @@ class HiveWatch {
           _rooms.clear();
           _windows.clear();
           _deletedRooms.clear();
+          _later.clear();
           _here = const {};
         }
         if (!supported.isCompleted) supported.complete(true);
@@ -382,6 +394,7 @@ class HiveWatch {
         for (final entry in entries) {
           final body = asMapOrEmpty(entry.body);
           if (asMap(body['here']) case final here?) _here = here;
+          if (body.containsKey('later')) _hearLater(_later, body['later']);
           if (asString(body['room']) case final room?) {
             if (body['deleted'] == true) {
               pending.remove(room);
@@ -473,6 +486,7 @@ class HiveWatch {
           }
           neighbour.rooms.clear();
           neighbour.deletedRooms.clear();
+          neighbour.later.clear();
           neighbour.here = const {};
         }
         for (final entry in entries) {
@@ -497,6 +511,7 @@ class HiveWatch {
               }
             }
           }
+          if (body.containsKey('later')) _hearLater(neighbour.later, body['later']);
           if (asString(body['room']) case final room?) {
             if (body['deleted'] == true) {
               neighbour.deletedRooms.add(room);
@@ -766,6 +781,7 @@ class HiveWatch {
     List<HiveTalk> talk, {
     List<HiveHostView> neighbours = const [],
     Set<String> deletedRooms = const {},
+    Iterable<HiveLater> later = const [],
   }) {
     int last(RoomLog log) => log.all.lastOrNull?.time ?? 0;
     final deleted = {
@@ -828,6 +844,8 @@ class HiveWatch {
       isPhone: here['phone'] == true,
       neighbours: neighbours,
       deletedRooms: Set.unmodifiable(deleted),
+      card: _cardOf(here['card']),
+      later: [...later],
     );
   }
 
@@ -840,9 +858,17 @@ class HiveWatch {
     for (final neighbour in _neighbours.values) {
       final id = asString(neighbour.here['id']) ?? '';
       if (id.isEmpty || !seenHosts.add(id)) continue;
-      neighbours.add(_viewOf(neighbour.here, neighbour.rooms, neighbour.talk, deletedRooms: neighbour.deletedRooms));
+      neighbours.add(
+        _viewOf(
+          neighbour.here,
+          neighbour.rooms,
+          neighbour.talk,
+          deletedRooms: neighbour.deletedRooms,
+          later: neighbour.later.values,
+        ),
+      );
     }
-    view = _viewOf(_here, _rooms, _talk, neighbours: neighbours, deletedRooms: _deletedRooms);
+    view = _viewOf(_here, _rooms, _talk, neighbours: neighbours, deletedRooms: _deletedRooms, later: _later.values);
     _changes.add(view);
   });
 
@@ -1233,6 +1259,9 @@ class HiveWatch {
 
   /// Everybody in it stops until the person speaks there again.
   Future<void> stopRoom(String room) => _channel.request('room-stop', {'room': room});
+
+  /// Takes back something settled on for later ([HiveHostView.later]). The Host tells when it did.
+  Future<void> cancelLater(String id) => _channel.request('later-cancel', {'later': id});
 
   /// Permanently deletes [room] and stops any active work in it.
   Future<void> deleteRoom(String room) async {

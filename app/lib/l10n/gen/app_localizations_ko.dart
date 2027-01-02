@@ -3623,6 +3623,35 @@ class L10nKo extends L10n {
   String get peersWorkLook => '대화방의 작업을 확인했어요';
 
   @override
+  String get peersOwnWords => '원래 말';
+
+  @override
+  String get peersLook => '보기만';
+
+  @override
+  String get peersChange => '수정 가능';
+
+  @override
+  String get peersPublish => '게시 가능';
+
+  @override
+  String get peersShared => '대화 열람 가능';
+
+  @override
+  String get peersToolLater => '나중에';
+
+  @override
+  String peersLaterAsk(String agent) {
+    return '나중에 $agent에게 질문';
+  }
+
+  @override
+  String get peersLaterTell => '알림';
+
+  @override
+  String get peersLaterCancel => '나중 일정 취소';
+
+  @override
   String get agentSettingsTitle => '에이전트 설정';
 
   @override
@@ -16748,6 +16777,31 @@ class L10nKo extends L10n {
 
   @override
   String get roomArchiveBody => '보드에서 빠지고 기록과 파일은 남아요.';
+
+  @override
+  String get hiveLaterTitle => '나중에';
+
+  @override
+  String hiveLaterAfter(String name) {
+    return '$name 완료 후';
+  }
+
+  @override
+  String get hiveLaterGoing => '진행 중';
+
+  @override
+  String get hiveLaterInterrupted => '중단됨';
+
+  @override
+  String hiveCardCores(int count) {
+    return '$count코어';
+  }
+
+  @override
+  String get hiveCardBuilds => '빌드 대상';
+
+  @override
+  String get hiveCardTools => '도구';
 
   @override
   String get hostDetailsConnectionType => '연결 방식';

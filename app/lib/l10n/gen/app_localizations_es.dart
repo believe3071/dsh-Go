@@ -3768,6 +3768,35 @@ class L10nEs extends L10n {
   String get peersWorkLook => 'Revisó la sala';
 
   @override
+  String get peersOwnWords => 'Tus palabras';
+
+  @override
+  String get peersLook => 'solo ver';
+
+  @override
+  String get peersChange => 'puede editar';
+
+  @override
+  String get peersPublish => 'puede publicar';
+
+  @override
+  String get peersShared => 'Conversación compartida';
+
+  @override
+  String get peersToolLater => 'Más tarde';
+
+  @override
+  String peersLaterAsk(String agent) {
+    return 'Preguntar a $agent más tarde';
+  }
+
+  @override
+  String get peersLaterTell => 'Avisar';
+
+  @override
+  String get peersLaterCancel => 'Cancelar lo pendiente';
+
+  @override
   String get agentSettingsTitle => 'Ajustes de agentes';
 
   @override
@@ -17488,6 +17517,32 @@ class L10nEs extends L10n {
 
   @override
   String get roomArchiveBody => 'Salen del tablero. El historial y los archivos se conservan.';
+
+  @override
+  String get hiveLaterTitle => 'Más tarde';
+
+  @override
+  String hiveLaterAfter(String name) {
+    return 'Tras $name';
+  }
+
+  @override
+  String get hiveLaterGoing => 'En curso';
+
+  @override
+  String get hiveLaterInterrupted => 'Interrumpido';
+
+  @override
+  String hiveCardCores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count núcleos', one: '$count núcleo');
+    return '$_temp0';
+  }
+
+  @override
+  String get hiveCardBuilds => 'Compila para';
+
+  @override
+  String get hiveCardTools => 'Herramientas';
 
   @override
   String get hostDetailsConnectionType => 'Tipo de conexión';

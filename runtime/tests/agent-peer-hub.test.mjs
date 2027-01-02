@@ -325,6 +325,34 @@ test('maxLive=2 parks idle A for 3-hop A -> B -> C and resumes A, while failing 
   assert.match(bError?.message ?? '', /at most 2 agent sessions/);
 });
 
+test('an input taken back while it waits for an ACP agent to be free is not sent; the one behind it is', async t => {
+  const sent = [];
+  let session, tell;
+  const acp = {
+    id: 'acp:agy', descriptor: { label: 'Agy' }, detect: async () => ({ installed: true, auth: 'ok' }),
+    open: async target => session = {
+      ref: { backendId: 'acp:agy', sessionId: 's1' }, cwd: target.cwd, status: 'idle', capabilities: { native: {} }, history: async () => [],
+      subscribe(listener) { tell = listener; return () => {}; },
+      async submit(input) { sent.push(input.text); session.status = 'running'; return { accepted: true }; },
+      cancel: async () => ({ outcome: 'confirmed' }), dispose: async () => { session.status = 'disposed'; },
+    },
+  };
+  const none = id => ({ id, descriptor: { label: id }, detect: async () => ({ installed: false }) });
+  const module = { claudeBackend: none('claude'), codexBackend: none('codex'), ACP_PRESETS: [{ key: 'agy', label: 'Agy' }], createAcpBackend: () => acp, useClaudeSdkModule() {}, closeAllCodexHubs() {} };
+  const hub = hubs(t)({ module }, { peers: [] });
+  const key = await hub.start({ backendId: 'acp:agy', target: { kind: 'create', cwd: '/work' } });
+  session.status = 'running';
+  let wanted = true;
+  for (const [id, canSubmit] of [['gone', () => wanted], ['kept', undefined]]) {
+    assert.equal((await hub.submit(key, { text: id, clientMessageId: id }, 'followup', canSubmit)).accepted, true);
+  }
+  wanted = false;
+  session.status = 'idle';
+  tell([{ type: 'turn.end', turn: 1, reason: { kind: 'completed' } }]);
+  for (let i = 0; i < 100 && !sent.length; i++) await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(sent, ['kept']);
+});
+
 test('ACP queued delivery discarded on cancel triggers peers.dropped and rolls back room.told', async t => {
   const listenersByKey = new Map(), sessions = new Map();
   let submitCount = 0;

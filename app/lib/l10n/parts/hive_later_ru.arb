@@ -1,0 +1,9 @@
+{
+  "hiveLaterTitle": "Позже",
+  "hiveLaterAfter": "После {name}",
+  "hiveLaterGoing": "Выполняется",
+  "hiveLaterInterrupted": "Прервано",
+  "hiveCardCores": "{count, plural, one{{count} ядро} few{{count} ядра} many{{count} ядер} other{{count} ядра}}",
+  "hiveCardBuilds": "Сборка для",
+  "hiveCardTools": "Инструменты"
+}

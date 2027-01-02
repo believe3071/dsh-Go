@@ -1,0 +1,9 @@
+{
+  "hiveLaterTitle": "あとで",
+  "hiveLaterAfter": "{name}の完了後",
+  "hiveLaterGoing": "進行中",
+  "hiveLaterInterrupted": "中断",
+  "hiveCardCores": "{count}コア",
+  "hiveCardBuilds": "ビルド対象",
+  "hiveCardTools": "ツール"
+}

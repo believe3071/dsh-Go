@@ -9,6 +9,7 @@
 //   ▁▃▂▅▁▁▂▃▂▁▅▂▁▁▃▂▁  最近 1 小时       (hive_timeline.dart)
 //   等你决定                              (hive_ask.dart, hive_question.dart)
 //   正在进行                              (room_live.dart)
+//   稍后                                  (hive_later.dart)
 //   ╭ 登录重构     2/5 ╮ ╭ 发版检查 1/2 ╮ (hive_rooms.dart)
 //   动态                                  (hive_news.dart)
 // ```
@@ -22,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/hive_later.dart';
 import '../../state/hive_state.dart';
 import '../../state/hosts_state.dart' show HostRef;
 import '../common/expand_reveal.dart';
@@ -31,6 +33,7 @@ import '../theme/theme.dart';
 import 'hive_ask.dart';
 import 'hive_bits.dart';
 import 'hive_front.dart';
+import 'hive_later.dart';
 import 'hive_map.dart';
 import 'hive_news.dart';
 import 'hive_panel.dart';
@@ -224,6 +227,18 @@ class _HivePageState extends ConsumerState<HivePage> with HiveVisibility<HivePag
     ],
   );
 
+  /// What is to be done later, as of the moment shown; only now can it be taken back.
+  Widget _later(HiveModel model, List<HiveLaterItem> items, int now, {int shown = 4}) => HiveLaterList(
+    items: items,
+    now: now,
+    shown: shown,
+    onCancel: (item) {
+      final source = model.devices[item.device], watch = source.watch;
+      if (_head != null || !source.direct || watch == null) return null;
+      return () => hiveTry(context, () => watch.cancelLater(item.later.id));
+    },
+  );
+
   /// The map, and its last hour right under it: dragging along that shows the map as it was.
   Widget _mapped(HiveModel live, HiveModel model, String? picked, int? device, {double? height, bool roomy = false}) {
     HiveMap map(double height) => HiveMap(
@@ -281,7 +296,7 @@ class _HivePageState extends ConsumerState<HivePage> with HiveVisibility<HivePag
     final l10n = context.l10n, theme = Theme.of(context), now = _now, head = _head;
     final live = ref.watch(hiveProvider), model = head == null ? live : HiveModel.of(live.devices, until: head);
     final height = (MediaQuery.sizeOf(context).height * 0.38).clamp(270.0, 360.0);
-    final news = hiveNews(model);
+    final news = hiveNews(model), later = hiveLaterListed(model.later, head ?? now);
     final picked = _picked == null
         ? null
         : model.cells.values.where((cell) => model.targetOf(cell) == _picked).firstOrNull?.id;
@@ -290,7 +305,7 @@ class _HivePageState extends ConsumerState<HivePage> with HiveVisibility<HivePag
     final device = index < 0 ? null : index;
     if (device == null) _device = null;
     if (MediaQuery.sizeOf(context).width >= HivePage.wideMin) {
-      return _wide(context, live, model, news, picked, device, now, head);
+      return _wide(context, live, model, news, later, picked, device, now, head);
     }
 
     // Whoever is at work or held up, but for those whose question stands above already. Which
@@ -360,6 +375,21 @@ class _HivePageState extends ConsumerState<HivePage> with HiveVisibility<HivePag
                 ),
               ),
             ),
+            SliverToBoxAdapter(
+              child: ExpandReveal(
+                open: later.isNotEmpty,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Label(l10n.hiveLaterTitle, later.length),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _later(model, later, head ?? now),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             if (model.rooms.isNotEmpty) ...[
               SliverToBoxAdapter(child: _Label(l10n.desktopHiveRooms, model.rooms.length)),
               SliverToBoxAdapter(
@@ -413,6 +443,7 @@ class _HivePageState extends ConsumerState<HivePage> with HiveVisibility<HivePag
     HiveModel live,
     HiveModel model,
     List<HiveEvent> news,
+    List<HiveLaterItem> later,
     String? picked,
     int? device,
     int now,
@@ -526,11 +557,26 @@ class _HivePageState extends ConsumerState<HivePage> with HiveVisibility<HivePag
                       children: [
                         // On the rooms' line, under the page's title.
                         SizedBox(height: theme.textTheme.titleLarge!.fontSize! * 1.4 + 18 + 22),
-                        label(l10n.desktopHiveActivity),
+                        // The first head stays; what is for later and the news go by under it as one.
+                        later.isEmpty ? label(l10n.desktopHiveActivity) : label(l10n.hiveLaterTitle, later.length),
                         const SizedBox(height: 8),
                         Expanded(
                           child: CustomScrollView(
                             slivers: [
+                              if (later.isNotEmpty)
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        _later(model, later, head ?? now, shown: 3),
+                                        const SizedBox(height: 18),
+                                        label(l10n.desktopHiveActivity),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               SliverPadding(
                                 padding: const EdgeInsets.only(bottom: 16),
                                 sliver: HiveNewsList(

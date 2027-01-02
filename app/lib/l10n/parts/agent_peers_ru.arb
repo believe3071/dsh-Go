@@ -24,5 +24,14 @@
   "peersWorkTake": "Взял задачу",
   "peersWorkAdd": "Составил список задач",
   "peersWorkStep": "Сообщил о прогрессе",
-  "peersWorkLook": "Посмотрел задачи в комнате"
+  "peersWorkLook": "Посмотрел задачи в комнате",
+  "peersOwnWords": "Ваши слова",
+  "peersLook": "только чтение",
+  "peersChange": "можно менять",
+  "peersPublish": "можно публиковать",
+  "peersShared": "Доступен разговор",
+  "peersToolLater": "Позже",
+  "peersLaterAsk": "Спросить {agent} позже",
+  "peersLaterTell": "Сообщить",
+  "peersLaterCancel": "Отменить отложенное"
 }

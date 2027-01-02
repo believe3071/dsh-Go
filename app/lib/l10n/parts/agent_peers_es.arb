@@ -24,5 +24,14 @@
   "peersWorkTake": "Tomó una tarea",
   "peersWorkAdd": "Listó tareas",
   "peersWorkStep": "Informó progreso",
-  "peersWorkLook": "Revisó la sala"
+  "peersWorkLook": "Revisó la sala",
+  "peersOwnWords": "Tus palabras",
+  "peersLook": "solo ver",
+  "peersChange": "puede editar",
+  "peersPublish": "puede publicar",
+  "peersShared": "Conversación compartida",
+  "peersToolLater": "Más tarde",
+  "peersLaterAsk": "Preguntar a {agent} más tarde",
+  "peersLaterTell": "Avisar",
+  "peersLaterCancel": "Cancelar lo pendiente"
 }

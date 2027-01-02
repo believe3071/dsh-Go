@@ -22,6 +22,7 @@ import '../theme/theme.dart';
 import 'hive_ask.dart';
 import 'hive_bits.dart';
 import 'hive_comb.dart';
+import 'hive_device_card.dart';
 import 'hive_doing.dart';
 import 'hive_map.dart' show hiveCellState;
 import 'hive_mode_badge.dart';
@@ -398,12 +399,18 @@ class _HivePanelDeviceState extends ConsumerState<HivePanelDevice> {
               style: quiet,
             ),
           ),
-          const SizedBox(height: 6),
+          if (device.view.card == null) const SizedBox(height: 6),
           Flexible(
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (device.view.card case final card?)
+                    Padding(
+                      // Under the name, past its mark.
+                      padding: const EdgeInsetsDirectional.only(start: 45, top: 1, bottom: 7),
+                      child: HiveDeviceSpec(card: card),
+                    ),
                   if (cells.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),

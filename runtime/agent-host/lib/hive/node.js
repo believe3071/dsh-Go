@@ -34,6 +34,8 @@ const CHUNK = 16 * 1024, DELAY = 150, LEAST = 2 * 1024, MOST = 1024 * 1024, MESS
 const FORGET = 10 * 60_000; // a node out of reach this long is no longer told about
 // Immutable body feeds are pull-only. Only a mailbox is created by a reader and trimmed by ACKs.
 const mailbox = name => name.startsWith('to/') && !name.includes('/body/');
+// A window of a file (peer-files.js) gives way to all else; a long text, `body/<ref>`, is part of a message.
+const bulk = name => name.startsWith('b/') || /^to\/[^/]+\/body\/[^/]+\//.test(name);
 const split = feed => { const i = feed.indexOf('/'); return [feed.slice(0, i), feed.slice(i + 1)]; };
 
 export class Node {
@@ -293,7 +295,7 @@ export class Node {
       feed.epoch = this.mint();
       this.#write({ renew: own, epoch: feed.epoch });
     }
-    const reader = { link, ch, feed, copy, epoch: from.epoch, pos: from.after ?? 0, done: 0, first: true, over: !agrees, inflight: [], flight: 0, turn: 0, rank: addressed ? 0 : own.startsWith('b/') ? 2 : 1 };
+    const reader = { link, ch, feed, copy, epoch: from.epoch, pos: from.after ?? 0, done: 0, first: true, over: !agrees, inflight: [], flight: 0, turn: 0, rank: addressed ? 0 : bulk(own) ? 2 : 1 };
     if (addressed) reader.onDone = pos => {
       if (copy) {
         reader.done = Math.max(reader.done, pos);
@@ -305,6 +307,7 @@ export class Node {
     };
     reader.wake = () => this.#pump(link);
     feed.readers.add(reader.wake);
+    feed.onJoined?.(); // a feed may be filled only while somebody reads it
     copy?.readers.add(reader);
     link.serving.set(ch, reader);
     if (addressed && agrees) reader.onDone(from.done ?? from.after ?? 0);

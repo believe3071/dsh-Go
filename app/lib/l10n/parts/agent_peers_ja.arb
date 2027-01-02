@@ -24,5 +24,14 @@
   "peersWorkTake": "タスクを引き受けました",
   "peersWorkAdd": "タスクを追加しました",
   "peersWorkStep": "進捗を報告しました",
-  "peersWorkLook": "ルームのタスクを確認しました"
+  "peersWorkLook": "ルームのタスクを確認しました",
+  "peersOwnWords": "元の言葉",
+  "peersLook": "閲覧のみ",
+  "peersChange": "変更可",
+  "peersPublish": "公開可",
+  "peersShared": "会話を参照可",
+  "peersToolLater": "あとで",
+  "peersLaterAsk": "あとで {agent} に質問",
+  "peersLaterTell": "通知",
+  "peersLaterCancel": "あとでの予定を取り消し"
 }
