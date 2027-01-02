@@ -71,6 +71,14 @@ abstract final class AppIcons {
   static const interrupt = DshGlyphs.stopCircle;
   static const camera = DshGlyphs.camera;
   static const rotatePhoto = DshGlyphs.arrowClockwise;
+
+  /// 图片上的圈画。
+  static const markUp = DshGlyphs.pencilSimpleLine;
+  static const markCircle = DshGlyphs.circle;
+  static const markArrow = DshGlyphs.arrowUpRight;
+  static const markText = DshGlyphs.textT;
+  static const markUndo = DshGlyphs.arrowCounterClockwise;
+  static const markRedo = DshGlyphs.arrowClockwise;
   static const gallery = DshGlyphs.images;
   static const files = DshGlyphs.folderOpen;
   static const addImage = DshGlyphs.image;

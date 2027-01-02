@@ -114,7 +114,7 @@
 - **提示条**：照常 `showSnackBar` / `showBriefNotice`，外观由 `AppMessenger` 统一。页面自己的输入框登记到 `NoticeClearance`，提示条就不会挡住它。
 - **关闭**：弹层和对话框点旁边、返回键、Esc 都等于取消；有没保存的输入时用 `DiscardGuard` 先问。
 
-`SegmentedPill`、`SettingsSegmentTile`（分段选择）· `GlassSurface`、`GlassIconButton` · `SheetGroup`、`SettingsTile`、`SettingsSwitchTile` · `AppPage`、`showAppSheet`、`SheetHeader` · `TopFade`（实心背景后 16dp 羽化）、`BackdropVeil`（页面顶栏默认遮罩） · `ThinkGlyph`、`WhaleTail`。新的通用组件放 `app/lib/ui/common/` 的**新文件**里，名字别撞。
+`SegmentedPill`、`SettingsSegmentTile`（分段选择）· `CapsuleChoiceChip`（筛选）、`ActionCapsule` / `ActionCapsuleKey`（一行里的文字操作 / 圆键，不用 `ActionChip`、`TextButton.icon` 拼）· `GlassSurface`、`GlassIconButton` · `SheetGroup`、`SettingsTile`、`SettingsSwitchTile` · `AppPage`、`showAppSheet`、`SheetHeader` · `TopFade`（实心背景后 16dp 羽化）、`BackdropVeil`（页面顶栏默认遮罩） · `ThinkGlyph`、`WhaleTail`。新的通用组件放 `app/lib/ui/common/` 的**新文件**里，名字别撞。
 
 ## 5. 验收
 

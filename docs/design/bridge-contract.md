@@ -162,11 +162,13 @@ follow 断开只结束这个观察者，终端继续存在；新的 attachmentId
 
 ## 外部 Agent 资源设置
 
-owner 通过 WS 命令或 Remote `agentBackends/call` 发送 `{op:'settings'}`，返回 `{idleMinutes, maxLive, phone}`。写入时可带 `idleMinutes`（0、5、10、30、60）和 / 或 `maxLive`（1–8 的整数）；省略的字段保留，非法值返回 `bad-request`，不会部分写入另一字段。设置操作不检测后端，也不起 agent。
+owner 通过 WS 命令或 Remote `agentBackends/call` 发送 `{op:'settings'}`，返回 `{idleMinutes, maxLive, phone}`。写入时可带 `idleMinutes`（0、5、10、30、60，或表示「永不」的 525600）和 / 或 `maxLive`（1–8 的整数）；省略的字段保留，非法值返回 `bad-request`，不会部分写入另一字段。设置操作不检测后端，也不起 agent。
 
 两个数值保存在该 host 数据目录的 `session-settings.json`，串行合并部分更新并在文件替换成功后生效；保存失败返回错误且保留旧策略。`phone` 由当前宿主启动标记计算，不写入配置。没有保存值时，手机默认 10 分钟 / 2 个会话，电脑默认 30 分钟 / 4 个会话。
 
 新开会话在容量检查前加载保存的设置；调低 `maxLive` 不直接终止已有忙会话，后续打开仍按现有容量与空闲淘汰规则处理。非零空闲阈值用于既有每 60 秒一次的回收扫描；有观察者、运行中或等待动作的会话不因此被回收。
+
+`idleMinutes:525600`（一年）即「永不」：不因空闲回收，达到 `maxLive` 时仍按空闲淘汰规则让位。它是普通分钟数，主机降级后读到已保存的值仍会保留会话。旧主机对它返回 `bad-request`，App 提示先更新主机。
 
 `idleMinutes:0` 表示会话一空闲且无人观察就关闭：保存该设置、新会话发布、后端事件或输入结算、最后一个观察者离开时立即应用，不等待扫描。尚未有观察者接入的会话也算无人观察；因此初始即空闲的会话会在第一次 attach 前关闭，该次 `open` 返回 `not-live`。异步能力读取期间，以及 unary open 与 Remote watch 之间，也不保留额外宽限；已关闭时沿用 `not-live`，不会自动重新打开或重发输入。关闭开始后立即从 live 列表移除，后端和暂存资源清理完成前仍占用容量。
 

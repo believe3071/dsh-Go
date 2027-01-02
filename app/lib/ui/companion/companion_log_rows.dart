@@ -846,7 +846,7 @@ class CompanionNarration extends StatelessWidget {
         if (entry.tool case final tool?)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: scope?.call(entry, ToolImages(view: tool, inline: true)) ?? ToolImages(view: tool, inline: true),
+            child: scope?.call(entry, ToolImages(view: tool)) ?? ToolImages(view: tool),
           ),
       ],
     );

@@ -63,11 +63,6 @@ Widget scene(
   );
 }
 
-Future<void> openDetails(WidgetTester tester) async {
-  await tester.tap(find.byType(ToolRow));
-  await decodeImages(tester);
-}
-
 Future<void> decodeImages(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.runAsync(() async {
@@ -127,7 +122,7 @@ void main() {
     expect(find.byType(ImageViewerPage), findsOneWidget);
   });
 
-  testWidgets('one image loads only on expansion and opens the existing viewer', (tester) async {
+  testWidgets('one image shows under its row without opening it, and opens the viewer', (tester) async {
     usePhoneView(tester);
     var requests = 0;
     await tester.pumpWidget(
@@ -141,57 +136,42 @@ void main() {
         ],
       ),
     );
-    expect(requests, 0);
-    await openDetails(tester);
+    await decodeImages(tester);
+    expect(find.byType(ToolDetail), findsNothing);
     expect(requests, 1);
-    expect(find.byType(Image), findsOneWidget);
     final thumbnail = tester.widget<Image>(find.byType(Image));
-    expect(thumbnail.image, isA<ResizeImage>());
-    expect((thumbnail.image as ResizeImage).width, lessThanOrEqualTo(1024));
+    expect((thumbnail.image as ResizeImage).width, lessThanOrEqualTo(2048));
     await tester.tap(find.byType(Image));
     await tester.pumpAndSettle();
     expect(find.byType(ImageViewerPage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('multiple image blocks stay ordered in a symmetric two-column grid', (tester) async {
+  testWidgets('several images stand whole, in order, at one height', (tester) async {
     usePhoneView(tester);
     await tester.pumpWidget(
       scene(
         result(count: 3),
         overrides: [
-          for (var i = 0; i < 3; i++)
+          sessionImageProvider(('child-session', imageAt(0))).overrideWith((ref) async => portrait),
+          for (var i = 1; i < 3; i++)
             sessionImageProvider(('child-session', imageAt(i))).overrideWith((ref) async => png),
         ],
       ),
     );
-    await openDetails(tester);
+    await decodeImages(tester);
     expect(find.byType(Image), findsNWidgets(3));
-    final first = tester.getRect(find.byType(Image).at(0));
-    final second = tester.getRect(find.byType(Image).at(1));
-    expect(first.width, second.width);
-    expect(second.left - first.right, greaterThanOrEqualTo(8));
-    // Tiles: equal halves with an 8 gap, the grid inset 12 on both sides of the well.
-    final well = tester.getRect(find.byType(ToolDetail));
-    final grid = tester.getRect(find.byType(ToolImages));
-    expect(grid.left - well.left, 12);
-    expect(well.right - grid.right, 12);
-    final tile = find.descendant(
-      of: find.byType(ToolImages),
-      matching: find.byWidgetPredicate((w) => w is SizedBox && w.height == 144),
-    );
-    expect(tile, findsNWidgets(3));
-    final cells = [for (var i = 0; i < 3; i++) tester.getRect(tile.at(i))];
-    expect(cells[0].left, grid.left);
-    expect(cells[1].right, grid.right);
-    expect(cells[0].width, cells[1].width);
-    expect(cells[1].left - cells[0].right, 8);
-    expect(cells[2].left, grid.left);
-    expect(cells[2].top - cells[0].bottom, 8);
+    final tall = tester.getRect(find.byType(Image).at(0));
+    final wide = tester.getRect(find.byType(Image).at(1));
+    expect(tall.height, 150);
+    expect(wide.height, 150);
+    expect(tall.width / tall.height, moreOrLessEquals(180 / 400, epsilon: 0.02));
+    expect(wide.width / wide.height, moreOrLessEquals(160 / 90, epsilon: 0.02));
+    expect(wide.left - tall.right, moreOrLessEquals(8, epsilon: 0.01));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('loading and failed bytes stay quiet and have no clickable viewer', (tester) async {
+  testWidgets('loading and failed bytes stay quiet', (tester) async {
     usePhoneView(tester);
     final pending = Completer<Uint8List>();
     await tester.pumpWidget(
@@ -204,10 +184,9 @@ void main() {
         ],
       ),
     );
-    await openDetails(tester);
+    await decodeImages(tester);
     pending.completeError(StateError('gone'));
     await tester.pumpAndSettle();
-    expect(find.byType(ImageViewerPage), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -252,7 +231,7 @@ void main() {
             sessionId: null,
             child: Column(
               children: [
-                ToolImages(view: view, inline: true),
+                ToolImages(view: view),
                 const ToolImageStrip(images: [ToolImageRef.workspacePath(path)]),
               ],
             ),
@@ -270,7 +249,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, isEmpty);
     expect(find.byType(Image), findsNothing);
-    expect(find.text(appL10n.chatImageOffline), findsOneWidget);
+    expect(find.text(appL10n.chatImageOffline), findsNWidgets(2));
   });
 
   testWidgets('an unavailable Windows thumbnail offers the original instead of a dead tile', (tester) async {
@@ -305,7 +284,7 @@ void main() {
     );
   });
 
-  // The expanded card as it sits in a chat: a portrait screenshot, a wide
+  // The strip as it sits in a chat: a portrait screenshot, a wide
   // image and one that failed to load, in both languages and themes.
   for (final english in [false, true]) {
     for (final brightness in Brightness.values) {
@@ -326,7 +305,7 @@ void main() {
             ],
           ),
         );
-        await openDetails(tester);
+        await decodeImages(tester);
         await expectLater(find.byType(ToolRow), matchesGoldenFile('goldens/$name.png'));
       });
     }

@@ -19,6 +19,7 @@ import 'context_ring.dart';
 import 'image_actions.dart';
 import 'image_gallery.dart';
 import 'open_file.dart';
+import 'picture_flight.dart';
 import 'plus_panel.dart';
 
 export 'plus_panel.dart' show AttachSource;
@@ -170,7 +171,7 @@ class ComposerTray extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final images = items.where((a) => a.isImage).toList();
-    final gallery = _draftGallery(images);
+    final gallery = _draftGallery(context, images, 56);
     final tray = SizedBox(
       height: height,
       child: HorizontalEdgeFade(
@@ -226,9 +227,15 @@ class ComposerTray extends StatelessWidget {
   }
 }
 
-List<ViewerImage> _draftGallery(Iterable<DraftAttachment> images) => [
+/// [width]: how wide their thumbs are on screen.
+List<ViewerImage> _draftGallery(BuildContext context, Iterable<DraftAttachment> images, double width) => [
   for (final image in images)
-    ViewerImage(name: image.name, image: MemoryImage(image.bytes), heroTag: 'draft-${image.id}'),
+    ViewerImage(
+      name: image.name,
+      image: MemoryImage(image.bytes),
+      heroTag: 'draft-${image.id}',
+      preview: chatImageThumbnail(MemoryImage(image.bytes), width: width, dpr: MediaQuery.devicePixelRatioOf(context)),
+    ),
 ];
 
 Future<void> openDraftFile(BuildContext context, DraftAttachment file) =>
@@ -348,9 +355,9 @@ class SentAttachments extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final draftImages = drafts.where((d) => d.isImage).toList();
-    final gallery = _draftGallery(draftImages);
     // One image shows large at its own aspect; several become a grid of squares.
     final single = draftImages.length + images.length + held.length == 1;
+    final gallery = _draftGallery(context, draftImages, single ? attachmentPreviewSize : 88);
     HeldPicture fromSession(ImageAttachment image) {
       final provider = owner == null
           ? sessionImageProvider((sessionId!, image))
@@ -442,7 +449,7 @@ class _Thumb extends StatelessWidget {
         child: GestureDetector(
           onTap: onTap,
           onLongPress: onLongPress,
-          child: Hero(
+          child: PictureSpot(
             tag: heroTag,
             child: Squircle.clip(radius: AppShape.md, child: picture),
           ),
@@ -475,11 +482,19 @@ class _HeldImage extends ConsumerWidget {
       final container = ProviderScope.containerOf(context, listen: false);
       final owner = container.read(chatDraftOwnerProvider);
       bool current() => container.read(chatDraftOwnerProvider) == owner;
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      ImageProvider? shown(HeldPicture image) => switch (container.exists(image.provider)
+          ? container.read(image.provider).value
+          : null) {
+        final held? => chatImageThumbnail(MemoryImage(held), width: box?.width ?? attachmentPreviewSize, dpr: dpr),
+        null => null,
+      };
       final gallery = [
         for (final image in pictures)
           ViewerImage.lazy(
             name: image.name ?? '',
             heroTag: image.tag,
+            preview: shown(image),
             load: () async {
               if (!current()) throw StateError(appL10n.pluginsOperationHostChanged);
               return MemoryImage((await container.read(image.provider.future))!);
@@ -646,8 +661,14 @@ class FileCard extends StatelessWidget {
 }
 
 /// Backwards-compatible entry point for a single full-resolution picture.
-Future<void> openImageViewer(BuildContext context, ImageProvider image, {required Object heroTag, String? name}) =>
-    openAttachmentGallery(context, [ViewerImage(name: name ?? '', image: image, heroTag: heroTag)]);
+/// [shown]: the copy on screen it opens from.
+Future<void> openImageViewer(
+  BuildContext context,
+  ImageProvider image, {
+  required Object heroTag,
+  String? name,
+  ImageProvider? shown,
+}) => openAttachmentGallery(context, [ViewerImage(name: name ?? '', image: image, heroTag: heroTag, preview: shown)]);
 
 /// Pictures of one draft/message, including stored pictures not loaded yet.
 Future<void> openAttachmentGallery(
@@ -736,28 +757,34 @@ class _ImageViewerState extends State<_ImageViewer> {
 
   Widget _picture(BuildContext context, int index) {
     final source = _image(index);
-    Widget picture = FutureBuilder<ImageProvider>(
+    final preview = widget.images[index].preview;
+    return FutureBuilder<ImageProvider>(
       key: ObjectKey(source),
       future: source,
       initialData: widget.images[index].image,
       builder: (context, snapshot) {
         if (snapshot.hasError) return _placeholder(index, failed: true);
-        final image = snapshot.data;
+        final image = snapshot.data ?? preview;
         if (image == null) return _placeholder(index);
         return Center(
-          child: Image(
-            key: ValueKey('attachment-gallery-image-$index'),
-            image: image,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => _placeholder(index, failed: true),
+          child: HeroMode(
+            enabled: index == _page,
+            child: PictureFlight(
+              tag: widget.images[index].heroTag,
+              image: image,
+              preview: preview,
+              child: Image(
+                  key: ValueKey('attachment-gallery-image-$index'),
+                  image: image,
+                  fit: BoxFit.contain,
+                  frameBuilder: previewUntilDecoded(preview, size: preview == null ? null : standingSize(preview)),
+                  errorBuilder: (_, _, _) => _placeholder(index, failed: true),
+              ),
+            ),
           ),
         );
       },
     );
-    if (widget.images[index].heroTag case final tag?) {
-      picture = Hero(tag: tag, child: picture);
-    }
-    return picture;
   }
 
   @override

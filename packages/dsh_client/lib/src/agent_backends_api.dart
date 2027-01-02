@@ -388,7 +388,7 @@ class AgentBackendsSnapshot {
 }
 
 /// How long the Host keeps an idle session nobody watches before ending it
-/// (0: at once), and how many may be live together.
+/// (0: at once, [neverIdle]: not for idling), and how many may be live together.
 class AgentHostSettings {
   const AgentHostSettings({required this.idleMinutes, required this.maxLive, this.phone = false, this.scanWsl});
 
@@ -402,7 +402,12 @@ class AgentHostSettings {
     );
   }
 
-  static const idleChoices = [0, 5, 10, 30, 60];
+  /// A year. A plain number of minutes, so a Host downgraded below this choice
+  /// still reads its saved file as "keep", where a null or -1 would end every
+  /// idle session at once.
+  static const neverIdle = 525600;
+
+  static const idleChoices = [0, 5, 10, 30, 60, neverIdle];
 
   final int idleMinutes;
   final int maxLive;
@@ -1106,10 +1111,16 @@ class AgentChannel {
       linked = await (_linked ??= _link());
       checkCurrent();
     }
-    final reply = await request(op, linked ? {...args, 'feed': true, 'historyTurns': 30} : args);
+    final reply = await request(
+      op,
+      linked ? {...args, 'feed': true, 'historyTurns': 30} : args,
+      // A linked attach starts nothing and leaves the log to the feed; an open
+      // launches the agent, and an older Host answers with the whole log.
+      timeout: linked && op == 'attach' ? const Duration(seconds: 30) : const Duration(seconds: 90),
+    );
     checkCurrent();
     if (!linked) return AgentAttachment.fromJson(reply);
-    return _feeds.follow(asMapOrEmpty(reply), const Duration(seconds: 90));
+    return _feeds.follow(asMapOrEmpty(reply));
   }
 
   Future<bool> _link() async {
@@ -1118,7 +1129,8 @@ class AgentChannel {
       if (_remote case final remote?) {
         ok = await remote.link(_feeds);
       } else {
-        final host = asString(asMap(await request('link', {'node': _feeds.node.id}))?['node']);
+        final reply = await request('link', {'node': _feeds.node.id}, timeout: const Duration(seconds: 30));
+        final host = asString(asMap(reply)?['node']);
         if (host == null) {
           ok = false;
         } else {

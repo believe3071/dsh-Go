@@ -92,6 +92,7 @@ import 'voice/chat_voice.dart';
 import 'voice/voice_controller.dart';
 import 'widgets/activity_strip.dart';
 import 'widgets/attachments.dart';
+import 'widgets/image_ask.dart' show ImageAsk, ImageAskScope;
 import 'widgets/notice_row.dart' show ErrorBanner;
 import 'widgets/plus_panel.dart'
     show AttachChoice, ContextChoice, NativeToolChoice, offersImagePaste, pickChatAttachments, showPlusPanel;
@@ -747,7 +748,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   }
 
   /// As DSH's: what fits goes into the tray, the first problem is said.
-  void _addDrafts(List<DraftAttachment> picked, {String? problem}) {
+  bool _addDrafts(List<DraftAttachment> picked, {String? problem}) {
     final view = ref.read(agentChatProvider);
     final asPictures = _takesPictures(view);
     var pictureRoom = _maxPictures(view) - _drafts.where((d) => d.isImage).length;
@@ -773,7 +774,19 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
       _saveDraft();
     }
     if (said != null) _toast(said);
+    return ok.isNotEmpty;
   }
+
+  /// As the DSH chat's: a picture from the viewer, waiting in this conversation's composer.
+  /// Another one opened beside the viewer takes nothing.
+  ImageAsk _askIn(int conversation) => (picture) {
+    if (!mounted || conversation != _conversation || !_addDrafts([picture])) return false;
+    // Once the viewer over the composer is on its way out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+    return true;
+  };
 
   void _removeDraft(DraftAttachment a) {
     setState(() {
@@ -1045,21 +1058,21 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
         ? questionText(question)
         : _spoken;
     // What is starting: an asleep conversation's agent again, a new chat's, or
-    // a conversation of which nothing is here yet. Asking the Host whether a
-    // conversation runs there, with its rows already on screen, says nothing.
+    // a conversation still asked for. Its rows may be here already, but until
+    // the Host answers it is not asleep, and the composer waits.
     final starting = !view.opening
         ? null
         : view.waking
         ? l10n.agentWaking
         : view.saved == null
         ? l10n.chatStarting
-        : view.loading
-        ? l10n.agentOpeningSession
-        : null;
+        : l10n.agentOpeningSession;
     final status = !view.connected
         ? HeaderStatus(StatusTone.warn, l10n.chatReconnecting)
         : starting != null
         ? HeaderStatus(StatusTone.busy, starting)
+        : view.unanswered
+        ? HeaderStatus(StatusTone.warn, l10n.commonNotConnected)
         // No process on the Host: the next message starts its agent again.
         : view.session == null && view.saved != null
         ? HeaderStatus(StatusTone.idle, l10n.agentAsleep)
@@ -1160,34 +1173,37 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                         onNotification: (n) => _onListScroll(n.depth, n.metrics),
                         child: NotificationListener<ScrollNotification>(
                           onNotification: (n) => _onListScroll(n.depth, n.metrics),
-                          child: AgentChatList(
-                            workspace: ref.watch(activeAgentWorkspaceProvider),
-                            items: view.items,
-                            turns: view.turns,
-                            running: view.running,
-                            transcript: view.transcript,
-                            approvals: view.approvals,
-                            questions: view.questions,
-                            pending: view.pending,
-                            onLoadEarlier: view.hasEarlier && view.connected ? controller.loadEarlier : null,
-                            loadingEarlier: view.loadingEarlier,
-                            sessionId: extSessionId,
-                            backend: view.backendId,
-                            onRespond: controller.respond,
-                            onAllowAlways: controller.allowAlways,
-                            onAllowForSession: controller.allowForSession,
-                            onAnswer: controller.answer,
-                            onDismissQuestion: controller.dismissQuestion,
-                            onOpenSubagent: _openLane,
-                            onQuote: _quote,
-                            onSecondLook: ref.watch(secondLookProvider(view.backendId)).isEmpty
-                                ? null
-                                : () => unawaited(_secondLook(view.backendId)),
-                            onOpenTurn: _openProgress,
-                            toTop: _toTop,
-                            // Under the header and the composer, as DSH's list.
-                            topPadding: headerHeight,
-                            bottomPadding: ChatLayout.overlap,
+                          child: ImageAskScope(
+                            ask: _askIn(_conversation),
+                            child: AgentChatList(
+                              workspace: ref.watch(activeAgentWorkspaceProvider),
+                              items: view.items,
+                              turns: view.turns,
+                              running: view.running,
+                              transcript: view.transcript,
+                              approvals: view.approvals,
+                              questions: view.questions,
+                              pending: view.pending,
+                              onLoadEarlier: view.hasEarlier && view.connected ? controller.loadEarlier : null,
+                              loadingEarlier: view.loadingEarlier,
+                              sessionId: extSessionId,
+                              backend: view.backendId,
+                              onRespond: controller.respond,
+                              onAllowAlways: controller.allowAlways,
+                              onAllowForSession: controller.allowForSession,
+                              onAnswer: controller.answer,
+                              onDismissQuestion: controller.dismissQuestion,
+                              onOpenSubagent: _openLane,
+                              onQuote: _quote,
+                              onSecondLook: ref.watch(secondLookProvider(view.backendId)).isEmpty
+                                  ? null
+                                  : () => unawaited(_secondLook(view.backendId)),
+                              onOpenTurn: _openProgress,
+                              toTop: _toTop,
+                              // Under the header and the composer, as DSH's list.
+                              topPadding: headerHeight,
+                              bottomPadding: ChatLayout.overlap,
+                            ),
                           ),
                         ),
                       ),
@@ -1299,8 +1315,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                                 if (showMode) AgentModeCapsule(view: modes),
                                 if (canWake)
                                   TextButton(
-                                    onPressed: () => unawaited(controller.wake()),
-                                    child: Text(l10n.agentWake),
+                                    onPressed: () =>
+                                        unawaited(view.unanswered ? controller.retry() : controller.wake()),
+                                    child: Text(view.unanswered ? l10n.commonRetry : l10n.agentWake),
                                   ),
                               ],
                             ),

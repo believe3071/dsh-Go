@@ -7255,6 +7255,24 @@ abstract class L10n {
   /// **'立即'**
   String get agentLimitsIdleNow;
 
+  /// No description provided for @agentLimitsIdleNever.
+  ///
+  /// In zh, this message translates to:
+  /// **'永不'**
+  String get agentLimitsIdleNever;
+
+  /// No description provided for @agentLimitsIdleNeverHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同时运行的对话满了，仍会先结束最久没用的'**
+  String get agentLimitsIdleNeverHint;
+
+  /// No description provided for @agentLimitsIdleNeverUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台主机还不支持「永不」，更新主机上的 DSH Go 后再试'**
+  String get agentLimitsIdleNeverUnsupported;
+
   /// No description provided for @agentLimitsIdleMinutes.
   ///
   /// In zh, this message translates to:
@@ -14856,6 +14874,84 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'唤醒会话查看图片'**
   String get agentWakeForImages;
+
+  /// No description provided for @chatImagePrevious.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一张图片'**
+  String get chatImagePrevious;
+
+  /// No description provided for @chatImageNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一张图片'**
+  String get chatImageNext;
+
+  /// No description provided for @chatImageAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'就这张图提问'**
+  String get chatImageAsk;
+
+  /// No description provided for @chatImageMarkUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'圈画'**
+  String get chatImageMarkUp;
+
+  /// No description provided for @chatImageMarkPen.
+  ///
+  /// In zh, this message translates to:
+  /// **'画笔'**
+  String get chatImageMarkPen;
+
+  /// No description provided for @chatImageMarkCircle.
+  ///
+  /// In zh, this message translates to:
+  /// **'圆圈'**
+  String get chatImageMarkCircle;
+
+  /// No description provided for @chatImageMarkArrow.
+  ///
+  /// In zh, this message translates to:
+  /// **'箭头'**
+  String get chatImageMarkArrow;
+
+  /// No description provided for @chatImageMarkText.
+  ///
+  /// In zh, this message translates to:
+  /// **'文字'**
+  String get chatImageMarkText;
+
+  /// No description provided for @chatImageMarkColor.
+  ///
+  /// In zh, this message translates to:
+  /// **'颜色'**
+  String get chatImageMarkColor;
+
+  /// No description provided for @chatImageMarkUndo.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销'**
+  String get chatImageMarkUndo;
+
+  /// No description provided for @chatImageMarkRedo.
+  ///
+  /// In zh, this message translates to:
+  /// **'重做'**
+  String get chatImageMarkRedo;
+
+  /// No description provided for @chatImageMarkDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'放进输入框'**
+  String get chatImageMarkDone;
+
+  /// No description provided for @chatImageCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{{count} 张图片}}'**
+  String chatImageCount(int count);
 
   /// No description provided for @commonCancel.
   ///

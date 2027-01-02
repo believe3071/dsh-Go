@@ -2433,6 +2433,9 @@
   "agentLimitsTitle": "运行与回收",
   "agentLimitsIdle": "空闲多久后结束",
   "agentLimitsIdleNow": "立即",
+  "agentLimitsIdleNever": "永不",
+  "agentLimitsIdleNeverHint": "同时运行的对话满了，仍会先结束最久没用的",
+  "agentLimitsIdleNeverUnsupported": "这台主机还不支持「永不」，更新主机上的 DSH Go 后再试",
   "agentLimitsIdleMinutes": "{minutes, plural, other{{minutes} 分钟}}",
   "@agentLimitsIdleMinutes": {
     "placeholders": {
@@ -5037,6 +5040,26 @@
   "chatMediaOnly": "只看图片、音频和视频",
   "chatCommandViewSummary": "查看压缩摘要",
   "agentWakeForImages": "唤醒会话查看图片",
+  "chatImagePrevious": "上一张图片",
+  "chatImageNext": "下一张图片",
+  "chatImageAsk": "就这张图提问",
+  "chatImageMarkUp": "圈画",
+  "chatImageMarkPen": "画笔",
+  "chatImageMarkCircle": "圆圈",
+  "chatImageMarkArrow": "箭头",
+  "chatImageMarkText": "文字",
+  "chatImageMarkColor": "颜色",
+  "chatImageMarkUndo": "撤销",
+  "chatImageMarkRedo": "重做",
+  "chatImageMarkDone": "放进输入框",
+  "chatImageCount": "{count, plural, other{{count} 张图片}}",
+  "@chatImageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "commonCancel": "取消",
   "commonRetry": "重试",
   "commonClose": "关闭",

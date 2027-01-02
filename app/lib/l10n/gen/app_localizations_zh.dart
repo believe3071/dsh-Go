@@ -3932,6 +3932,15 @@ class L10nZh extends L10n {
   String get agentLimitsIdleNow => '立即';
 
   @override
+  String get agentLimitsIdleNever => '永不';
+
+  @override
+  String get agentLimitsIdleNeverHint => '同时运行的对话满了，仍会先结束最久没用的';
+
+  @override
+  String get agentLimitsIdleNeverUnsupported => '这台主机还不支持「永不」，更新主机上的 DSH Go 后再试';
+
+  @override
   String agentLimitsIdleMinutes(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(minutes, locale: localeName, other: '$minutes 分钟');
     return '$_temp0';
@@ -8086,6 +8095,48 @@ class L10nZh extends L10n {
 
   @override
   String get agentWakeForImages => '唤醒会话查看图片';
+
+  @override
+  String get chatImagePrevious => '上一张图片';
+
+  @override
+  String get chatImageNext => '下一张图片';
+
+  @override
+  String get chatImageAsk => '就这张图提问';
+
+  @override
+  String get chatImageMarkUp => '圈画';
+
+  @override
+  String get chatImageMarkPen => '画笔';
+
+  @override
+  String get chatImageMarkCircle => '圆圈';
+
+  @override
+  String get chatImageMarkArrow => '箭头';
+
+  @override
+  String get chatImageMarkText => '文字';
+
+  @override
+  String get chatImageMarkColor => '颜色';
+
+  @override
+  String get chatImageMarkUndo => '撤销';
+
+  @override
+  String get chatImageMarkRedo => '重做';
+
+  @override
+  String get chatImageMarkDone => '放进输入框';
+
+  @override
+  String chatImageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 张图片');
+    return '$_temp0';
+  }
 
   @override
   String get commonCancel => '取消';

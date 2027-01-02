@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../media/gallery.dart' show imageProviderBytes;
 import '../../../state/artifact_files.dart';
 import '../../../state/artifacts.dart';
 import '../../../state/attachments.dart';
@@ -17,19 +17,34 @@ import '../../theme/theme.dart';
 import '../artifact_preview.dart' show ArtifactPreviewPage, ImageViewerPage, openPreview;
 import '../render/markdown_image.dart' show MarkdownImageScope, maxMarkdownImageBytes, workspaceImagePath;
 import '../tool_view.dart';
+import 'image_actions.dart' show showImageActions;
 import 'image_gallery.dart' show ViewerImage;
+import 'image_shelf.dart';
+import 'picture_flight.dart' show standingSize;
+import 'stream_row.dart' show StreamThread;
 
 /// One authoritative image carried by a succeeded tool call: either a durable
 /// [ImageAttachment] from `resultParts` or a legacy `read_image` path.
 @immutable
 final class ToolImageRef {
-  const ToolImageRef.attachment(ImageAttachment this.attachment) : path = null;
-  const ToolImageRef.workspacePath(String this.path) : attachment = null;
+  const ToolImageRef.attachment(ImageAttachment this.attachment, {this.tool}) : path = null;
+  const ToolImageRef.workspacePath(String this.path, {this.tool}) : attachment = null;
 
   final ImageAttachment? attachment;
   final String? path;
 
+  /// The call that brought it.
+  final ToolChatItem? tool;
+
   String get dedupeKey => attachment != null ? 'a:${attachment!.attachmentId}' : 'p:$path';
+
+  Size? get size => switch (attachment) {
+    ImageAttachment(:final width?, :final height?) when width > 0 && height > 0 => Size(
+      width.toDouble(),
+      height.toDouble(),
+    ),
+    _ => null,
+  };
 }
 
 /// Collects authoritative images from succeeded tools in call order, skipping
@@ -50,13 +65,13 @@ List<ToolImageRef> collectToolImageRefs(Iterable<ToolChatItem> tools) {
       final attachment = part.attachment;
       if (attachment.attachmentId.isEmpty) continue;
       hadAttachment = true;
-      final ref = ToolImageRef.attachment(attachment);
+      final ref = ToolImageRef.attachment(attachment, tool: tool);
       if (seen.add(ref.dedupeKey)) refs.add(ref);
     }
     if (!hadAttachment && tool.name == 'read_image') {
       final path = ToolView.of(tool).imagePath;
       if (path != null && path.isNotEmpty) {
-        final ref = ToolImageRef.workspacePath(path);
+        final ref = ToolImageRef.workspacePath(path, tool: tool);
         if (seen.add(ref.dedupeKey)) refs.add(ref);
       }
     }
@@ -64,588 +79,316 @@ List<ToolImageRef> collectToolImageRefs(Iterable<ToolChatItem> tools) {
   return refs;
 }
 
-String _resolveWorkspacePath(WidgetRef ref, MarkdownImageScope? scope, String? sessionId, String rawPath) {
-  if (sessionId == null) return rawPath;
-  final chat = chatProvider(sessionId);
-  final header = ref.exists(chat) ? ref.read(chat.notifier).header : null;
-  final knownSessions = ref.exists(sessionsProvider) ? ref.read(sessionsProvider).value : null;
-  final cwd = header?.cwd ?? knownSessions?.where((s) => s.sessionId == sessionId).firstOrNull?.cwd;
-  return workspaceImagePath(
-    rawPath,
-    baseDir: scope?.baseDir,
-    cwd: cwd,
-    local: ref.read(artifactFilesFor(sessionId)).isLocal,
+/// The images of one call, under its row or in its details.
+class ToolImages extends StatelessWidget {
+  const ToolImages({super.key, required this.view});
+
+  final ToolView view;
+
+  @override
+  Widget build(BuildContext context) => ToolImageStrip(
+    images: [
+      for (final attachment in view.images) ToolImageRef.attachment(attachment, tool: view.item),
+      if (view.imagePath case final path?) ToolImageRef.workspacePath(path, tool: view.item),
+    ],
   );
 }
 
-ImageProvider? _watchToolImage(
-  WidgetRef ref, {
-  required String? sessionId,
-  required int? turn,
-  required ToolImageRef image,
-  String? resolvedPath,
-}) {
-  if (sessionId == null) return null;
-  if (image.attachment case final attachment?) {
-    if (attachment.attachmentId.isEmpty || (attachment.bytes ?? 0) > maxThumbnailBytes) return null;
-    final bytes = ref.watch(sessionImageProvider((sessionId, attachment))).value;
-    if (bytes != null && bytes.length <= maxThumbnailBytes) return MemoryImage(bytes);
-    return null;
-  }
-  if (resolvedPath case final path?) {
-    return turn == null
-        ? ref.watch(artifactThumbnailProvider((sessionId, path))).value
-        : ref.watch(turnArtifactThumbnailProvider((sessionId, path, turn))).value;
-  }
-  return null;
-}
+/// How many pictures the strip under a folded header holds.
+class ToolImageCount extends StatelessWidget {
+  const ToolImageCount(this.count, {super.key});
 
-/// Tool results use the same session scope as replies, including subagent chats.
-///
-/// When [inline] is false (inside `ToolDetail`), providers are watched only
-/// while the details subtree is expanded, and images sit in a framed 144dp
-/// tile/grid. When [inline] is true (directly beneath a `read_image` / image
-/// `read` row), a single image renders at its natural aspect ratio (bounded to
-/// 280dp tall) without a letterboxed grey well.
-class ToolImages extends ConsumerWidget {
-  const ToolImages({super.key, required this.view, this.inline = false});
-
-  static const _inlineMaxHeight = 280.0;
-  static const _inlinePlaceholderSize = 140.0;
-
-  final ToolView view;
-  final bool inline;
+  final int count;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final color = DshColors.of(context).textTertiary;
+    return Semantics(
+      label: context.l10n.chatImageCount(count),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.image, size: 14, color: color),
+          const SizedBox(width: 3),
+          Text('$count', style: AppType.tabular(AppType.monoLabel(color: color))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tool pictures in the conversation ([ImageShelf]). Each is read when it comes near the
+/// screen; a tap opens every picture of the same turn, starting at that one.
+class ToolImageStrip extends ConsumerStatefulWidget {
+  const ToolImageStrip({super.key, required this.images});
+
+  final List<ToolImageRef> images;
+
+  @override
+  ConsumerState<ToolImageStrip> createState() => _ToolImageStripState();
+}
+
+class _ToolImageStripState extends ConsumerState<ToolImageStrip> {
+  final _shelf = GlobalKey<ImageShelfState>();
+
+  /// Of pictures that came without a size, as decoded.
+  final _sizes = <String, Size>{};
+
+  /// The same picture can be on screen in two places: tags belong to this strip alone.
+  Object _tag(ToolImageRef image) => (this, image.dedupeKey);
+
+  ({String? sessionId, int? turn, MarkdownImageScope? scope}) _where() {
     final scope = MarkdownImageScope.maybeOf(context);
-    final sessionId = scope == null ? ref.watch(currentSessionProvider) : scope.sessionId;
-    final turn = scope?.turn;
-    final sources = <({String name, ImageProvider? image, String? path, ImageAttachment? attachment})>[];
-    for (final attachment in view.images) {
-      final image = _watchToolImage(
-        ref,
-        sessionId: sessionId,
-        turn: turn,
-        image: ToolImageRef.attachment(attachment),
-      );
-      sources.add((
-        name: attachment.name ?? context.l10n.chatFile,
-        image: image,
-        path: null,
-        attachment: attachment,
-      ));
-    }
-    if (view.imagePath case final rawPath?) {
-      final path = _resolveWorkspacePath(ref, scope, sessionId, rawPath);
-      final image = _watchToolImage(
-        ref,
-        sessionId: sessionId,
-        turn: turn,
-        image: ToolImageRef.workspacePath(rawPath),
-        resolvedPath: path,
-      );
-      sources.add((name: baseName(path), image: image, path: path, attachment: null));
-    }
-    final gallery = [
-      for (final source in sources)
-        if (source.image != null && source.path == null) ViewerImage(name: source.name, image: source.image!),
-    ];
-    void open(int index) {
-      final source = sources[index];
-      if (source.path case final path?) {
-        if (sessionId == null) return;
-        unawaited(
-          openPreview(
-            context,
-            ArtifactPreviewPage(
-              sessionId: sessionId,
-              artifact: Artifact(
-                path: path,
-                origin: ArtifactOrigin.linked,
-                turn: turn ?? 0,
-                snapshotImage: turn != null,
-              ),
-            ),
-          ),
-        );
-        return;
+    return (
+      sessionId: scope == null ? ref.read(currentSessionProvider) : scope.sessionId,
+      turn: scope?.turn,
+      scope: scope,
+    );
+  }
+
+  String _resolve(String rawPath, String sessionId, MarkdownImageScope? scope) {
+    final chat = chatProvider(sessionId);
+    final header = ref.exists(chat) ? ref.read(chat.notifier).header : null;
+    final knownSessions = ref.exists(sessionsProvider) ? ref.read(sessionsProvider).value : null;
+    final cwd = header?.cwd ?? knownSessions?.where((s) => s.sessionId == sessionId).firstOrNull?.cwd;
+    return workspaceImagePath(
+      rawPath,
+      baseDir: scope?.baseDir,
+      cwd: cwd,
+      local: ref.read(artifactFilesFor(sessionId)).isLocal,
+    );
+  }
+
+  /// All pictures of the turn these belong to; just these where no open chat holds the turn.
+  List<ToolImageRef> _ofTurn(String sessionId, int? turn) {
+    final own = widget.images;
+    if (turn == null || !ref.exists(chatProvider(sessionId))) return own;
+    final chat = ref.read(chatProvider(sessionId));
+    final trace = chat.turns.where((trace) => trace.turn == turn).firstOrNull;
+    if (trace == null) return own;
+    final all = collectToolImageRefs([
+      for (final item in chat.items)
+        if (item is ToolChatItem)
+          if (item.seq case final seq? when seq > trace.startSeq && (trace.endSeq == null || seq < trace.endSeq!)) item,
+    ]);
+    final keys = {for (final image in all) image.dedupeKey};
+    return own.every((image) => keys.contains(image.dedupeKey)) ? all : own;
+  }
+
+  void _open(ToolImageRef tapped, ShelfRoom room) {
+    final (:sessionId, :turn, :scope) = _where();
+    if (sessionId == null) return;
+    final images = _ofTurn(sessionId, turn);
+    Artifact artifact(String path) =>
+        Artifact(path: path, origin: ArtifactOrigin.linked, turn: turn ?? 0, snapshotImage: turn != null);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+
+    /// What the tile of a file shows.
+    ImageProvider? shown(String path) {
+      AsyncValue<ImageProvider?>? held;
+      if (turn == null) {
+        final thumbnail = artifactThumbnailProvider((sessionId, path));
+        if (container.exists(thumbnail)) held = container.read(thumbnail);
+      } else {
+        final thumbnail = turnArtifactThumbnailProvider((sessionId, path, turn));
+        if (container.exists(thumbnail)) held = container.read(thumbnail);
       }
-      final initial = sources.take(index).where((source) => source.image != null && source.path == null).length;
-      unawaited(openPreview(context, ImageViewerPage.gallery(images: gallery, initial: initial)));
+      return held?.value == null ? null : shelfImage(held!.value!, room, dpr);
     }
 
-    if (inline && sources.length == 1) {
-      final source = sources.first;
-      if (source.path != null && sessionId == null) return Text(context.l10n.chatImageOffline);
-      return LayoutBuilder(
-        builder: (context, constraints) => Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: _InlinePreview(
-            name: source.name,
-            image: source.image,
-            widthHint: source.attachment?.width,
-            heightHint: source.attachment?.height,
-            maxWidth: constraints.maxWidth,
-            maxHeight: _inlineMaxHeight,
-            placeholderSize: _inlinePlaceholderSize,
-            canOpenOriginal: source.path != null,
-            onTap: () => open(0),
+    if (images.length == 1 && tapped.path != null) {
+      final path = _resolve(tapped.path!, sessionId, scope);
+      final image = shown(path);
+      unawaited(
+        openPreview(
+          context,
+          ArtifactPreviewPage(
+            sessionId: sessionId,
+            artifact: artifact(path),
+            places: [if (image != null) (tag: _tag(tapped), shown: image)],
           ),
         ),
       );
+      return;
+    }
+    // The container is captured above: this row may unmount while the viewer is open.
+    final owner = container.read(chatDraftOwnerProvider);
+    bool sameOwner() => container.read(chatDraftOwnerProvider) == owner;
+    final fallbackName = context.l10n.chatFile;
+    final own = {for (final (index, image) in widget.images.indexed) image.dedupeKey: index};
+
+    ViewerImage entry(ToolImageRef image) {
+      final tag = own.containsKey(image.dedupeKey) ? _tag(image) : null;
+      final caption = switch (image.tool) {
+        final tool? => _stepName(tool),
+        null => null,
+      };
+      if (image.attachment case final attachment?) {
+        final name = attachment.name ?? fallbackName;
+        final provider = sessionImageProvider((sessionId, attachment));
+        final held = container.exists(provider) ? container.read(provider).value : null;
+        if (held != null) {
+          final original = MemoryImage(held);
+          final preview = tag == null ? null : shelfImage(original, room, dpr);
+          return ViewerImage(
+            name: name,
+            image: original,
+            heroTag: tag,
+            caption: caption,
+            size: image.size ?? (preview == null ? null : standingSize(preview)),
+            preview: preview,
+          );
+        }
+        return ViewerImage.lazy(
+          name: name,
+          heroTag: tag,
+          caption: caption,
+          size: image.size,
+          load: () async {
+            if (!sameOwner()) throw StateError(appL10n.pluginsOperationHostChanged);
+            return MemoryImage(await container.read(provider.future));
+          },
+          onRetry: () {
+            if (!sameOwner()) return;
+            final current = container.read(provider);
+            if (current.hasError && !current.isLoading) container.invalidate(provider);
+          },
+        );
+      }
+      final path = _resolve(image.path!, sessionId, scope);
+      final preview = tag == null ? null : shown(path);
+      return ViewerImage.lazy(
+        name: baseName(path),
+        heroTag: tag,
+        caption: caption,
+        preview: preview,
+        size: preview == null ? null : standingSize(preview),
+        load: () async {
+          if (!sameOwner()) throw StateError(appL10n.pluginsOperationHostChanged);
+          final file = await container
+              .read(artifactFilesFor(sessionId))
+              .materialize(sessionId, artifact(path), maxBytes: maxMarkdownImageBytes);
+          return FileImage(file);
+        },
+      );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final cellWidth = sources.length > 1 ? (width - 8) / 2 : width;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var index = 0; index < sources.length; index++)
-              SizedBox(
-                width: cellWidth,
-                height: 144,
-                child: _Thumbnail(name: sources[index].name, image: sources[index].image, onTap: () => open(index)),
-              ),
-          ],
+    unawaited(
+      openPreview(
+        context,
+        ImageViewerPage.gallery(
+          images: images.map(entry).toList(growable: false),
+          initial: images.indexWhere((image) => image.dedupeKey == tapped.dedupeKey),
+          onShown: (index) {
+            if (own[images[index].dedupeKey] case final at?) _shelf.currentState?.reveal(at);
+          },
+        ),
+      ),
+    );
+  }
+
+  static String _stepName(ToolChatItem tool) {
+    final view = ToolView.of(tool);
+    final summary = view.pluginTitle ?? view.foldedSummary;
+    return summary.isEmpty || summary.startsWith(view.verb)
+        ? (summary.isEmpty ? view.verb : summary)
+        : '${view.verb} · $summary';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final images = widget.images;
+    if (images.isEmpty) return const SizedBox.shrink();
+    final scope = MarkdownImageScope.maybeOf(context);
+    final sessionId = scope == null ? ref.watch(currentSessionProvider) : scope.sessionId;
+    if (sessionId == null) return Text(context.l10n.chatImageOffline);
+    return ImageShelf(
+      key: _shelf,
+      compact: context.findAncestorWidgetOfExactType<StreamThread>() != null,
+      count: images.length,
+      sizeOf: (index) => images[index].size ?? _sizes[images[index].dedupeKey],
+      itemBuilder: (context, index, room) {
+        final image = images[index];
+        return _ToolTile(
+          key: ValueKey(image.dedupeKey),
+          sessionId: sessionId,
+          turn: scope?.turn,
+          image: image,
+          path: image.path == null ? null : _resolve(image.path!, sessionId, scope),
+          room: room,
+          heroTag: _tag(image),
+          onSize: (size) => _sizes[image.dedupeKey] = size,
+          onTap: () => _open(image, room),
         );
       },
     );
   }
 }
 
-/// Compact right-aligned thumbnail strip shown on collapsed `ToolGroup` and
-/// `TurnProcess` headers when the folded steps include authoritative images.
-///
-/// Decodes at most [maxVisible] thumbnails; remaining images load lazily inside
-/// `ImageViewerPage.gallery` only when the person opens and swipes to them.
-class ToolImageStrip extends ConsumerWidget {
-  const ToolImageStrip({super.key, required this.images});
+class _ToolTile extends ConsumerWidget {
+  const _ToolTile({
+    super.key,
+    required this.sessionId,
+    required this.turn,
+    required this.image,
+    required this.path,
+    required this.room,
+    required this.heroTag,
+    required this.onSize,
+    required this.onTap,
+  });
 
-  static const maxVisible = 3;
-  static const _tileSize = 22.0;
-  static const _tileGap = 4.0;
-  static const _tileRadius = 5.0;
+  final String sessionId;
+  final int? turn;
+  final ToolImageRef image;
 
-  final List<ToolImageRef> images;
+  /// [ToolImageRef.path] as the Host knows it.
+  final String? path;
+  final ShelfRoom room;
+  final Object heroTag;
+  final ValueChanged<Size> onSize;
+  final VoidCallback onTap;
+
+  /// The thumbnail, and whether it is still on its way.
+  (ImageProvider?, bool) _watch(WidgetRef ref) {
+    if (image.attachment case final attachment?) {
+      if (attachment.attachmentId.isEmpty || (attachment.bytes ?? 0) > maxThumbnailBytes) return (null, false);
+      final read = ref.watch(sessionImageProvider((sessionId, attachment)));
+      final bytes = read.value;
+      return (bytes != null && bytes.length <= maxThumbnailBytes ? MemoryImage(bytes) : null, read.isLoading);
+    }
+    final read = switch (turn) {
+      null => ref.watch(artifactThumbnailProvider((sessionId, path!))),
+      final turn => ref.watch(turnArtifactThumbnailProvider((sessionId, path!, turn))),
+    };
+    return (read.value, read.isLoading);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (images.isEmpty) return const SizedBox.shrink();
-    final scope = MarkdownImageScope.maybeOf(context);
-    final sessionId = scope == null ? ref.watch(currentSessionProvider) : scope.sessionId;
-    final turn = scope?.turn;
-    final dsh = DshColors.of(context);
-    final hasWallpaper = DshSurfaces.maybeOf(context)?.hasWallpaper ?? false;
-    final fallbackName = context.l10n.chatFile;
-    final visibleCount = math.min(images.length, maxVisible);
-    final overflow = images.length - visibleCount;
-
-    final resolvedPaths = <int, String>{};
-    final visibleProviders = <ImageProvider?>[];
-    for (var i = 0; i < visibleCount; i++) {
-      final item = images[i];
-      String? path;
-      if (item.path case final rawPath?) {
-        path = _resolveWorkspacePath(ref, scope, sessionId, rawPath);
-        resolvedPaths[i] = path;
-      }
-      visibleProviders.add(
-        _watchToolImage(ref, sessionId: sessionId, turn: turn, image: item, resolvedPath: path),
-      );
-    }
-
-    void openAt(int index) {
-      if (sessionId == null) return;
-      if (images.length == 1 && images.first.path != null) {
-        final path = resolvedPaths[0] ?? _resolveWorkspacePath(ref, scope, sessionId, images.first.path!);
-        unawaited(
-          openPreview(
-            context,
-            ArtifactPreviewPage(
-              sessionId: sessionId,
-              artifact: Artifact(
-                path: path,
-                origin: ArtifactOrigin.linked,
-                turn: turn ?? 0,
-                snapshotImage: turn != null,
-              ),
+    final (provider, loading) = _watch(ref);
+    final name = image.attachment?.name ?? (path == null ? context.l10n.chatFile : baseName(path!));
+    return ImageTile(
+      name: name,
+      image: provider,
+      room: room,
+      natural: image.size,
+      heroTag: heroTag,
+      onSize: onSize,
+      // No thumbnail (too large, a format the Host can't shrink): the original may still open.
+      placeholder: path == null || loading
+          ? null
+          : TextButton.icon(
+              icon: const Icon(AppIcons.image),
+              label: Text(context.l10n.chatImageTapToView),
+              onPressed: onTap,
             ),
-          ),
-        );
-        return;
-      }
-      // Capture container before navigation: the collapsed row may unmount while
-      // the full-screen viewer is open.
-      final container = ProviderScope.containerOf(context, listen: false);
-      final owner = container.read(chatDraftOwnerProvider);
-      bool sameOwner() => container.read(chatDraftOwnerProvider) == owner;
-      final gallery = <ViewerImage>[];
-      for (var i = 0; i < images.length; i++) {
-        final item = images[i];
-        final loaded = i < visibleProviders.length ? visibleProviders[i] : null;
-        if (item.attachment case final attachment?) {
-          final name = attachment.name ?? fallbackName;
-          final provider = sessionImageProvider((sessionId, attachment));
-          gallery.add(
-            loaded != null
-                ? ViewerImage(name: name, image: loaded)
-                : ViewerImage.lazy(
-                    name: name,
-                    load: () async {
-                      if (!sameOwner()) throw StateError(appL10n.pluginsOperationHostChanged);
-                      return MemoryImage(await container.read(provider.future));
-                    },
-                    onRetry: () {
-                      if (!sameOwner()) return;
-                      final current = container.read(provider);
-                      if (current.hasError && !current.isLoading) container.invalidate(provider);
-                    },
-                  ),
-          );
-        } else if (item.path case final rawPath?) {
-          final path = resolvedPaths[i] ?? _resolveWorkspacePath(ref, scope, sessionId, rawPath);
-          final name = baseName(path);
-          gallery.add(
-            loaded != null
-                ? ViewerImage(name: name, image: loaded)
-                : ViewerImage.lazy(
-                    name: name,
-                    load: () async {
-                      if (!sameOwner()) throw StateError(appL10n.pluginsOperationHostChanged);
-                      final files = container.read(artifactFilesFor(sessionId));
-                      final file = await files.materialize(
-                        sessionId,
-                        Artifact(
-                          path: path,
-                          origin: ArtifactOrigin.linked,
-                          turn: turn ?? 0,
-                          snapshotImage: turn != null,
-                        ),
-                        maxBytes: maxMarkdownImageBytes,
-                      );
-                      return FileImage(file);
-                    },
-                  ),
-          );
-        }
-      }
-      if (gallery.isEmpty) return;
-      unawaited(
-        openPreview(
-          context,
-          ImageViewerPage.gallery(images: gallery, initial: index.clamp(0, gallery.length - 1)),
-        ),
-      );
-    }
-
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final decodePx = (_tileSize * dpr).ceil().clamp(1, 128);
-
-    final canOpen = sessionId != null;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < visibleCount; i++) ...[
-          if (i > 0) const SizedBox(width: _tileGap),
-          _MiniTile(
-            size: _tileSize,
-            radius: _tileRadius,
-            decodePx: decodePx,
-            label: images[i].attachment?.name ?? (images[i].path == null ? fallbackName : baseName(images[i].path!)),
-            image: visibleProviders[i],
-            onTap: canOpen ? () => openAt(i) : null,
-          ),
-        ],
-        if (overflow > 0) ...[
-          const SizedBox(width: _tileGap),
-          Semantics(
-            button: true,
-            label: '+$overflow $fallbackName',
-            excludeSemantics: true,
-            onTap: canOpen ? () => openAt(visibleCount) : null,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: canOpen ? () => openAt(visibleCount) : null,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: hasWallpaper ? dsh.codeWellHeader.withValues(alpha: 0.72) : dsh.codeWellHeader,
-                  shape: AppShape.outlined(
-                    hasWallpaper ? dsh.codeWellBorder.withValues(alpha: 0.55) : dsh.codeWellBorder,
-                    radius: _tileRadius,
-                    width: 0.5,
-                  ),
-                ),
-                child: SizedBox(
-                  height: _tileSize,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    child: Center(
-                      child: Text(
-                        '+$overflow',
-                        style: AppType.tabular(AppType.monoLabel(color: dsh.textTertiary).copyWith(fontSize: 11)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _MiniTile extends StatelessWidget {
-  const _MiniTile({
-    required this.size,
-    required this.radius,
-    required this.decodePx,
-    required this.label,
-    required this.image,
-    required this.onTap,
-  });
-
-  final double size;
-  final double radius;
-  final int decodePx;
-  final String label;
-  final ImageProvider? image;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final dsh = DshColors.of(context);
-    final hasWallpaper = DshSurfaces.maybeOf(context)?.hasWallpaper ?? false;
-    Widget placeholder() => Center(child: Icon(AppIcons.image, size: 12, color: dsh.textTertiary));
-    final provider = image;
-    return Semantics(
-      image: true,
-      button: onTap != null,
-      label: label,
-      excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox.square(
-          dimension: size,
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: hasWallpaper ? dsh.codeWellHeader.withValues(alpha: 0.72) : dsh.codeWellHeader,
-              shape: Squircle.border(radius),
-            ),
-            position: DecorationPosition.background,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                shape: AppShape.outlined(
-                  hasWallpaper ? dsh.codeWellBorder.withValues(alpha: 0.55) : dsh.codeWellBorder,
-                  radius: radius,
-                  width: 0.5,
-                ),
-              ),
-              position: DecorationPosition.foreground,
-              child: Squircle.clip(
-                radius: radius,
-                child: provider == null
-                    ? placeholder()
-                    : Image(
-                        image: ResizeImage(
-                          provider,
-                          width: decodePx,
-                          height: decodePx,
-                          policy: ResizeImagePolicy.fit,
-                          allowUpscaling: false,
-                        ),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => placeholder(),
-                        frameBuilder: (context, child, frame, synchronous) {
-                          if (frame == null && !synchronous) return placeholder();
-                          return child;
-                        },
-                      ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InlinePreview extends StatelessWidget {
-  const _InlinePreview({
-    required this.name,
-    required this.image,
-    required this.widthHint,
-    required this.heightHint,
-    required this.maxWidth,
-    required this.maxHeight,
-    required this.placeholderSize,
-    required this.canOpenOriginal,
-    required this.onTap,
-  });
-
-  final String name;
-  final ImageProvider? image;
-  final int? widthHint;
-  final int? heightHint;
-  final double maxWidth;
-  final double maxHeight;
-  final double placeholderSize;
-  final bool canOpenOriginal;
-  final VoidCallback onTap;
-
-  Size _placeholderBox() {
-    final w = widthHint, h = heightHint;
-    if (w == null || h == null || w <= 0 || h <= 0) return Size.square(placeholderSize);
-    final aspect = w / h;
-    var boxW = math.min(maxWidth, w.toDouble());
-    var boxH = boxW / aspect;
-    if (boxH > maxHeight) {
-      boxH = maxHeight;
-      boxW = boxH * aspect;
-    }
-    return Size(boxW.clamp(48.0, maxWidth), boxH.clamp(48.0, maxHeight));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dsh = DshColors.of(context);
-    final hasWallpaper = DshSurfaces.maybeOf(context)?.hasWallpaper ?? false;
-    final box = _placeholderBox();
-    Widget placeholder() => SizedBox(
-      width: box.width,
-      height: box.height,
-      child: Center(
-        child: canOpenOriginal
-            ? TextButton.icon(
-                icon: const Icon(AppIcons.image),
-                label: Text(context.l10n.chatImageTapToView),
-                onPressed: onTap,
-              )
-            : Icon(AppIcons.image, size: 24, color: dsh.textTertiary),
-      ),
-    );
-    final provider = image;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    return Semantics(
-      image: true,
-      label: name,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: hasWallpaper ? dsh.codeWellHeader.withValues(alpha: 0.72) : dsh.codeWellHeader,
-          shape: Squircle.border(AppShape.sm),
-        ),
-        position: DecorationPosition.background,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: AppShape.outlined(
-              hasWallpaper ? dsh.codeWellBorder.withValues(alpha: 0.55) : dsh.codeWellBorder,
-              radius: AppShape.sm,
-              width: 0.5,
-            ),
-          ),
-          position: DecorationPosition.foreground,
-          child: Squircle.clip(
-            radius: AppShape.sm,
-            child: provider == null
-                ? placeholder()
-                : ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: 48, minHeight: 48, maxWidth: maxWidth, maxHeight: maxHeight),
-                    child: Image(
-                      image: ResizeImage(
-                        provider,
-                        width: (maxWidth * dpr).ceil().clamp(1, 1024),
-                        height: (maxHeight * dpr).ceil().clamp(1, 1024),
-                        policy: ResizeImagePolicy.fit,
-                        allowUpscaling: false,
-                      ),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => placeholder(),
-                      frameBuilder: (context, child, frame, synchronous) {
-                        if (frame == null && !synchronous) return placeholder();
-                        return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child);
-                      },
-                    ),
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.name, required this.image, required this.onTap});
-
-  final String name;
-  final ImageProvider? image;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final dsh = DshColors.of(context);
-    final hasWallpaper = DshSurfaces.maybeOf(context)?.hasWallpaper ?? false;
-    Widget placeholder() => Center(child: Icon(AppIcons.image, size: 24, color: dsh.textTertiary));
-    final provider = image;
-    return Semantics(
-      image: true,
-      label: name,
-      // A framed tile one step off the well, so letterboxed and missing
-      // images keep the same geometry as loaded ones.
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: hasWallpaper ? dsh.codeWellHeader.withValues(alpha: 0.72) : dsh.codeWellHeader,
-          shape: Squircle.border(AppShape.sm),
-        ),
-        position: DecorationPosition.background,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: AppShape.outlined(
-              hasWallpaper ? dsh.codeWellBorder.withValues(alpha: 0.55) : dsh.codeWellBorder,
-              radius: AppShape.sm,
-              width: 0.5,
-            ),
-          ),
-          position: DecorationPosition.foreground,
-          child: Squircle.clip(
-            radius: AppShape.sm,
-            child: provider == null
-                ? placeholder()
-                : LayoutBuilder(
-                    builder: (context, constraints) {
-                      final dpr = MediaQuery.devicePixelRatioOf(context);
-                      return Center(
-                        child: Squircle.clip(
-                          radius: AppShape.sm,
-                          child: Image(
-                            image: ResizeImage(
-                              provider,
-                              width: (constraints.maxWidth * dpr).ceil().clamp(1, 1024),
-                              height: (constraints.maxHeight * dpr).ceil().clamp(1, 1024),
-                              policy: ResizeImagePolicy.fit,
-                              allowUpscaling: false,
-                            ),
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => placeholder(),
-                            frameBuilder: (context, child, frame, synchronous) {
-                              if (frame == null && !synchronous) return placeholder();
-                              return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child);
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ),
-      ),
+      onLongPress: provider == null
+          ? null
+          : () => showImageActions(context, image: provider, load: () => imageProviderBytes(provider), name: name),
     );
   }
 }

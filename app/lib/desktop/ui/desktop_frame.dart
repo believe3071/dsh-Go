@@ -73,6 +73,9 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
   );
   final _navigators = {for (final section in DesktopSection.values) section: GlobalKey<NavigatorState>()};
 
+  /// One each: a picture grows out of its place within its own section.
+  final _heroes = {for (final section in DesktopSection.values) section: MaterialApp.createMaterialHeroController()};
+
   /// Built once first shown, then kept: each part stays as it was left.
   final _shown = <DesktopSection>{};
   late final AppLifecycleListener _lifecycle;
@@ -132,6 +135,9 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
     unawaited(_menuCommands?.cancel());
     FocusManager.instance.removeLateKeyEventHandler(_escape);
     _lifecycle.dispose();
+    for (final heroes in _heroes.values) {
+      heroes.dispose();
+    }
     _fold.dispose();
     super.dispose();
   }
@@ -434,7 +440,8 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
                               key: ValueKey(each),
                               front: each == section,
                               size: box.biggest,
-                              child: HeroControllerScope.none(
+                              child: HeroControllerScope(
+                                controller: _heroes[each]!,
                                 child: Theme(
                                   data: _sectionTheme,
                                   child: Navigator(

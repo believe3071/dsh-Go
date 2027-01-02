@@ -24,12 +24,13 @@ import '../../common/list_page_row.dart';
 import '../../shell/page_frame.dart' show GlassIconButton;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import '../artifact_preview.dart' show ArtifactPreviewPage;
+import '../artifact_preview.dart' show ArtifactPreviewPage, PicturePlace;
 import '../dsh_ui/dsh_ui_blocks.dart' show ViewerPicture;
 import '../render/markdown_image.dart';
 import '../widgets/image_actions.dart';
 import '../widgets/image_gallery.dart';
 import '../widgets/message_actions.dart' show copyMessage;
+import '../widgets/picture_flight.dart';
 import 'media_card.dart';
 import 'media_format.dart';
 import 'media_image_feedback.dart';
@@ -83,6 +84,7 @@ Future<void> openMediaViewer(
   required MediaMeta meta,
   int index = 0,
   CachedImageReader? reader,
+  PicturePlace? place,
 }) {
   reader ??= ProviderScope.containerOf(context, listen: false).read(workspaceImageReaderProvider);
   final actions = MediaCardActions.maybeOf(context);
@@ -92,7 +94,14 @@ Future<void> openMediaViewer(
       reverseTransitionDuration: AppMotion.of(context, AppMotion.quick),
       pageBuilder: (context, animation, _) => FadeTransition(
         opacity: animation,
-        child: MediaViewerPage(sessionId: sessionId, meta: meta, initial: index, onEdit: actions?.edit, reader: reader),
+        child: MediaViewerPage(
+          sessionId: sessionId,
+          meta: meta,
+          initial: index,
+          onEdit: actions?.edit,
+          reader: reader,
+          place: place,
+        ),
       ),
     ),
   );
@@ -106,6 +115,7 @@ class MediaViewerPage extends ConsumerStatefulWidget {
     this.initial = 0,
     this.onEdit,
     this.reader,
+    this.place,
   }) : pictures = null,
        source = null;
 
@@ -114,10 +124,14 @@ class MediaViewerPage extends ConsumerStatefulWidget {
     : sessionId = '',
       meta = null,
       reader = null,
+      place = null,
       onEdit = null;
 
   final String sessionId;
   final CachedImageReader? reader;
+
+  /// The card these open from, and the copy it shows of the first one opened.
+  final PicturePlace? place;
   final MediaMeta? meta;
   final List<ViewerPicture>? pictures;
 
@@ -187,12 +201,20 @@ class _MediaViewerPageState extends ConsumerState<MediaViewerPage> {
                 tapWhenZoomed: true,
                 onTap: () => setState(() => _chrome = !_chrome),
                 onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (context, i) => _PicturePage(
-                  key: ValueKey(_items[i].path),
-                  reader: _sourceReader,
-                  sessionId: widget.sessionId,
-                  item: _items[i],
-                  label: meta.prompt,
+                itemBuilder: (context, i) => HeroMode(
+                  enabled: i == _index,
+                  child: _PicturePage(
+                    key: ValueKey(_items[i].path),
+                    reader: _sourceReader,
+                    sessionId: widget.sessionId,
+                    item: _items[i],
+                    label: meta.prompt,
+                    heroTag: switch (widget.place) {
+                      final place? => (place.tag, i),
+                      null => null,
+                    },
+                    preview: i == widget.initial ? widget.place?.shown : null,
+                  ),
                 ),
               ),
             ),
@@ -398,7 +420,16 @@ class _MediaViewerPageState extends ConsumerState<MediaViewerPage> {
 
 /// The picture's source; the shared pager owns its zoom and drag gestures.
 class _PicturePage extends ConsumerStatefulWidget {
-  const _PicturePage({super.key, required this.sessionId, required this.reader, this.item, this.picture, this.label});
+  const _PicturePage({
+    super.key,
+    required this.sessionId,
+    required this.reader,
+    this.item,
+    this.picture,
+    this.label,
+    this.heroTag,
+    this.preview,
+  });
 
   final String sessionId;
   final CachedImageReader? reader;
@@ -407,6 +438,10 @@ class _PicturePage extends ConsumerStatefulWidget {
   final MediaItem? item;
   final ViewerPicture? picture;
   final String? label;
+  final Object? heroTag;
+
+  /// The conversation's copy, until the original is decoded.
+  final ImageProvider? preview;
 
   @override
   ConsumerState<_PicturePage> createState() => _PicturePageState();
@@ -449,17 +484,25 @@ class _PicturePageState extends ConsumerState<_PicturePage> {
 
   Widget _bitmap(ImageProvider provider) {
     _displayProvider = provider;
-    return Image(
-      key: ValueKey((_reader, _source, _attempt)),
+    final preview = widget.preview;
+    return PictureFlight(
+      tag: widget.heroTag,
       image: provider,
-      fit: BoxFit.contain,
-      semanticLabel: widget.label,
-      gaplessPlayback: true,
-      frameBuilder: (context, child, frame, sync) => sync || frame != null
-          ? child
-          : Stack(fit: StackFit.expand, children: [const MediaImageFeedback(dark: true), child]),
-      errorBuilder: (context, error, stack) =>
-          MediaImageFeedback(error: imageErrorText(error), onRetry: _retry, dark: true),
+      preview: preview,
+      child: Image(
+        key: ValueKey((_reader, _source, _attempt)),
+        image: provider,
+        fit: BoxFit.contain,
+        semanticLabel: widget.label,
+        gaplessPlayback: true,
+        frameBuilder:
+            previewUntilDecoded(preview, size: preview == null ? null : standingSize(preview)) ??
+            (context, child, frame, sync) => sync || frame != null
+                ? child
+                : Stack(fit: StackFit.expand, children: [const MediaImageFeedback(dark: true), child]),
+        errorBuilder: (context, error, stack) =>
+            MediaImageFeedback(error: imageErrorText(error), onRetry: _retry, dark: true),
+      ),
     );
   }
 

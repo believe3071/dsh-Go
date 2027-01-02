@@ -52,6 +52,7 @@ Future<T?> showChoiceSheet<T>(
                       icon: c.icon,
                       title: c.title,
                       subtitle: c.subtitle,
+                      subtitleMaxLines: 2,
                       meta: c.value == selected ? null : c.meta,
                       trailing: c.value == selected ? const SelectedMark() : null,
                       chevron: false,

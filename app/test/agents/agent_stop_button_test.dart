@@ -2594,6 +2594,76 @@ void main() {
     });
   });
 
+  testWidgets('a conversation the Host has not answered for is opening, then not connected, never asleep', (
+    tester,
+  ) async {
+    await withSleepingChat(
+      tester,
+      'pc-unanswered',
+      linked: (host) => host.appendEvent({'type': 'session.title', 'title': 'Recovered log'}),
+      (host, container) async {
+        final controller = container.read(agentChatProvider.notifier);
+        // The Host says it does not run there: that is asleep.
+        expect(find.textContaining(appL10n.agentAsleep), findsOneWidget);
+        final summary = AgentSessionSummary(id: host.sessionId, title: 'Recover', cwd: '/work');
+        host.preview.add({'type': 'session.title', 'title': 'Recovered log'});
+        await controller.resume(summary);
+        await controller.newChat();
+
+        // Kept rows are on screen while the Host is asked.
+        host.onAttach = (req, s) {};
+        final open = controller.resume(summary);
+        await pumpFrames(tester);
+        expect(container.read(agentChatProvider).loading, isFalse);
+        expect(find.textContaining(appL10n.agentOpeningSession), findsOneWidget);
+        expect(find.textContaining(appL10n.agentAsleep), findsNothing);
+
+        await tester.pump(const Duration(seconds: 31));
+        await open;
+        await pumpFrames(tester);
+        expect(find.text(appL10n.agentOpenTimeout), findsOneWidget);
+        expect(find.text(appL10n.commonRetry), findsOneWidget);
+        expect(find.textContaining(appL10n.commonNotConnected), findsOneWidget);
+
+        // Dismissing the notice does not make it asleep: 重试 stays, and only asks.
+        controller.dismissError();
+        await pumpFrames(tester);
+        expect(find.textContaining(appL10n.commonNotConnected), findsOneWidget);
+        expect(find.textContaining(appL10n.agentAsleep), findsNothing);
+        expect(find.text(appL10n.agentWake), findsNothing);
+        host.onAttach = null;
+        await tester.tap(find.text(appL10n.commonRetry));
+        await pumpFrames(tester);
+        expect(container.read(agentChatProvider).session?.key, host.key);
+        expect(find.textContaining(appL10n.commonNotConnected), findsNothing);
+        expect(host.requests.where((r) => r['op'] == 'open' || r['op'] == 'submit'), isEmpty);
+      },
+    );
+  });
+
+  testWidgets('a message that timed out before its session came back offers to ask again, and stays unsent', (
+    tester,
+  ) async {
+    await withSleepingChat(
+      tester,
+      'pc-unanswered-send',
+      linked: (host) => host.appendEvent({'type': 'session.title', 'title': 'Recovered log'}),
+      (host, container) async {
+        final controller = container.read(agentChatProvider.notifier);
+        host.onAttach = (req, s) {};
+        final sent = controller.send('hello');
+        await tester.pump(const Duration(seconds: 31));
+        expect(await sent, isFalse);
+        final view = container.read(agentChatProvider);
+        expect((view.unanswered, view.retryable, view.error), (true, true, appL10n.agentOpenTimeout));
+        host.onAttach = null;
+        await controller.retry();
+        expect(container.read(agentChatProvider).session?.key, host.key);
+        expect(host.requests.where((r) => r['op'] == 'open' || r['op'] == 'submit'), isEmpty);
+      },
+    );
+  });
+
   testWidgets('slow history times out once and retries only on request', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final host = _FakeFeedHost(supportsLinks: false);

@@ -22,6 +22,7 @@ import {
   ProtocolError, remoteClientVersion, toBase64Url, uuidV7,
 } from './protocol.js';
 import { controlSocketUrl, RemoteApiError } from './server-api.js';
+import { fitWindow, INLINE_BYTES, Transfers } from './transfers.js';
 
 const REMOTE_DATA_CHANNEL_LABEL = 'dsh';
 const MAX_STREAMS_PER_CONN = 32;
@@ -30,6 +31,8 @@ const TERMINAL_HOST_CLOSE_CODES = new Set([
   'CONNECTION_REPLACED', 'UNSUPPORTED_VERSION', 'CAPABILITY_NOT_SUPPORTED',
   'DEVICE_OWNERSHIP_REQUIRED', 'FORBIDDEN', 'PERMISSION_DENIED',
 ]);
+const TOO_LARGE = { code: 'RESPONSE_TOO_LARGE', message: 'The reply exceeds the size limit.' };
+const HISTORY_ENDPOINTS = new Set(['session/events', 'session/page']);
 const ENDPOINT_SEGMENT_RE = /^[A-Za-z0-9_$.-]+$/;
 
 function isValidRemoteEndpoint(endpoint) {
@@ -157,7 +160,9 @@ function postLocalDsh(port, cookie, endpoint, payload, timeoutMs = 60_000) {
       const chunks = [];
       res.on('data', c => chunks.push(c));
       res.on('end', () => {
-        const text = Buffer.concat(chunks).toString('utf8');
+        let text;
+        try { text = Buffer.concat(chunks).toString('utf8'); }
+        catch { return reject(Object.assign(new Error(TOO_LARGE.message), TOO_LARGE)); } // above V8's string limit
         resolve({ status: res.statusCode ?? 500, text });
       });
     });
@@ -601,6 +606,7 @@ export class HostTunnel extends EventEmitter {
       secureReady: false,
       sendChain: Promise.resolve(),
       streams: new Map(), // streamId -> { abort, close? }
+      transfers: new Transfers(),
       hiveReplies: new Map(), // nodeId -> fn(frame) for hiveOnly links
       dshMux: null,
       abort: new AbortController(),
@@ -947,11 +953,19 @@ export class HostTunnel extends EventEmitter {
     }
   }
 
-  #sendRemote(conn, msg) {
+  // `instead` replaces a message above `limit`, in its place in the send order. Letting the
+  // codec refuse it would close the tunnel, and the client would reconnect and ask for the
+  // same message for ever.
+  #sendRemote(conn, msg, instead, limit = conn.dshfOut.maxMessageBytes) {
     if (conn.closed || !conn.secureReady) return Promise.resolve();
     const run = conn.sendChain.then(() => {
       if (conn.closed || !conn.secureReady) return;
-      const plain = encodeRemoteMessage(msg);
+      let plain = encodeRemoteMessage(msg);
+      if (instead && plain.length > limit) {
+        const other = instead();
+        if (!other) return;
+        plain = encodeRemoteMessage(other);
+      }
       const fragments = conn.dshfOut.encode(plain);
       for (const fragment of fragments) {
         const counter = conn.noise.counters.sending;
@@ -992,7 +1006,7 @@ export class HostTunnel extends EventEmitter {
     const respond = result => this.#sendRemote(conn, createRemoteMessage('rpc.response', {
       requestId: msg.id,
       result,
-    }));
+    }), () => createRemoteMessage('rpc.error', { requestId: msg.id, ...TOO_LARGE, retryable: false }));
     const reject = (code, message, details) => this.#sendRemote(conn, createRemoteMessage('rpc.error', {
       requestId: msg.id,
       code,
@@ -1011,6 +1025,9 @@ export class HostTunnel extends EventEmitter {
       await respond({
         capabilities: [
           'harness.remote.v3',
+          'remote.secure.16m.v1',
+          'harness.remote.transfer.v1',
+          'harness.remote.stream.transfer.v1',
           'agent.backends.v1',
           'dsh.go.agents.v1',
           'dsh.go.hive.room-text.v1',
@@ -1077,13 +1094,14 @@ export class HostTunnel extends EventEmitter {
         return;
       }
       const args = params?.payload?.args ?? params?.args ?? {};
-      await this.#openStream(conn, streamId, endpoint, args, respond, reject);
+      await this.#openStream(conn, streamId, endpoint, args, params.transferFrames === true, respond, reject);
       return;
     }
 
     if (method === 'harness.remote.stream.close') {
       const streamId = params?.streamId;
       const stream = conn.streams.get(streamId);
+      conn.transfers.closeStream(streamId);
       if (stream) {
         conn.streams.delete(streamId);
         stream.abort.abort();
@@ -1095,6 +1113,28 @@ export class HostTunnel extends EventEmitter {
       }
       await respond({ closed: true, streamId });
       return;
+    }
+
+    const step = /^harness\.remote\.transfer\.(open|chunk|read|close)$/.exec(method)?.[1];
+    if (step) {
+      let result;
+      try { result = conn.transfers[step](params); }
+      catch (err) { return reject(err.code, err.message); }
+      return respond(result);
+    }
+
+    if (method === 'harness.remote.transfer.commit') {
+      const { transferId } = params;
+      let request;
+      try { request = conn.transfers.take(transferId); }
+      catch (err) { return reject('INVALID_MESSAGE', err.message); }
+      if (!isValidRemoteEndpoint(request?.endpoint)) return reject('INVALID_MESSAGE', 'invalid endpoint');
+      const response = await this.#dispatchUnary(conn, request.endpoint, request.payload?.args ?? {});
+      const bytes = Buffer.from(JSON.stringify(response), 'utf8');
+      if (bytes.length <= INLINE_BYTES) return respond({ kind: 'inline', response });
+      if (!conn.transfers.awaited(transferId)) return;
+      const descriptor = conn.transfers.hold(bytes, { transferId });
+      return descriptor ? respond(descriptor) : reject(TOO_LARGE.code, TOO_LARGE.message);
     }
 
     await reject('METHOD_NOT_FOUND', `Unknown method ${String(method)}.`);
@@ -1210,7 +1250,11 @@ export class HostTunnel extends EventEmitter {
     } catch (err) {
       return {
         ok: false,
-        error: { code: 'DSH_PROXY_ERROR', message: err?.message || 'Local DSH request failed', details: {} },
+        error: {
+          code: err?.code === TOO_LARGE.code ? err.code : 'DSH_PROXY_ERROR',
+          message: err?.message || 'Local DSH request failed',
+          details: {},
+        },
       };
     }
     if (res.status !== 200) {
@@ -1221,6 +1265,10 @@ export class HostTunnel extends EventEmitter {
     }
     try {
       const parsed = JSON.parse(res.text);
+      const value = parsed?.result?.value;
+      if (HISTORY_ENDPOINTS.has(endpoint) && Array.isArray(value?.records)) {
+        return { ...parsed.result, value: fitWindow(value) };
+      }
       if (parsed?.result && typeof parsed.result === 'object') return parsed.result;
       return { ok: true, value: parsed };
     } catch {
@@ -1228,7 +1276,7 @@ export class HostTunnel extends EventEmitter {
     }
   }
 
-  async #openStream(conn, streamId, endpoint, args, respond, reject) {
+  async #openStream(conn, streamId, endpoint, args, transferFrames, respond, reject) {
     const ac = new AbortController();
     const onConnAbort = () => ac.abort();
     conn.abort.signal.addEventListener('abort', onConnAbort, { once: true });
@@ -1240,18 +1288,27 @@ export class HostTunnel extends EventEmitter {
       },
     };
 
-    const emitFrame = value => this.#sendRemote(conn, createRemoteMessage('event', {
-      event: 'harness.remote.frame',
-      data: { streamId, hasValue: true, value },
-    }));
+    const frame = data => createRemoteMessage('event', { event: 'harness.remote.frame', data: { streamId, hasValue: true, ...data } });
+    const closed = (reason, failure) => createRemoteMessage('event', {
+      event: 'harness.remote.stream.closed',
+      data: { streamId, reason, ...(failure ? { failure } : {}) },
+    });
+    const emitFrame = value => this.#sendRemote(conn, frame({ value }), () => {
+      if (ac.signal.aborted) return null;
+      if (transferFrames) {
+        const bytes = Buffer.from(JSON.stringify({ streamId, hasValue: true, value }), 'utf8');
+        const transfer = conn.transfers.hold(bytes, { streamId });
+        if (transfer) return frame({ transfer });
+      }
+      entry.close();
+      ac.abort();
+      return closed('failed', { ...TOO_LARGE, details: {} });
+    }, transferFrames ? INLINE_BYTES : undefined);
     const emitClosed = (reason, failure) => {
       if (conn.streams.get(streamId) !== entry) return Promise.resolve();
       entry.close();
       if (conn.closed) return Promise.resolve();
-      return this.#sendRemote(conn, createRemoteMessage('event', {
-        event: 'harness.remote.stream.closed',
-        data: { streamId, reason, ...(failure ? { failure } : {}) },
-      }));
+      return this.#sendRemote(conn, closed(reason, failure));
     };
 
     if (endpoint === 'agentBackends/watch') {
@@ -1336,7 +1393,7 @@ export class HostTunnel extends EventEmitter {
       await reject('DSH_PROXY_ERROR', err?.message || 'Failed to open local DSH stream');
       return;
     }
-    let opened = false;
+    let opened = false, received = false;
     const prevClose = entry.close;
     entry.close = () => {
       prevClose?.();
@@ -1357,7 +1414,11 @@ export class HostTunnel extends EventEmitter {
       let frame;
       try { frame = JSON.parse(ev.data); } catch { return; }
       if (frame.streamId !== streamId) return;
-      if (frame.type === 'item') void emitFrame(frame.value);
+      received = true;
+      if (frame.type === 'item') {
+        const snapshot = endpoint === 'session/follow' && frame.value?.type === 'snapshot';
+        void emitFrame(snapshot ? fitWindow(frame.value) : frame.value);
+      }
       else if (frame.type === 'end') { void emitClosed('completed'); safeCloseWs(ws, 1000); }
       else if (frame.type === 'error') { void emitClosed('failed', frame.error ?? { code: 'internal', message: 'DSH stream failed', details: {} }); safeCloseWs(ws, 1000); }
     });
@@ -1366,7 +1427,12 @@ export class HostTunnel extends EventEmitter {
       void emitClosed(reason, failure);
     };
     ws.addEventListener('close', () => finish('completed'));
-    ws.addEventListener('error', () => finish('failed', { code: 'DSH_PROXY_ERROR', message: 'Local DSH stream error', details: {} }));
+    ws.addEventListener('error', () => {
+      // Node's WebSocket drops messages above 128 MiB without saying so. The app answers
+      // this code by asking for half as many messages.
+      const snapshotLost = opened && !received && endpoint === 'session/follow' && args?.request?.maxMessages > 1;
+      finish('failed', { ...(snapshotLost ? TOO_LARGE : { code: 'DSH_PROXY_ERROR', message: 'Local DSH stream error' }), details: {} });
+    });
   }
 
   #closeConnection(connectionId, reason = 'peer-disconnected') {
@@ -1380,6 +1446,7 @@ export class HostTunnel extends EventEmitter {
       stream.close?.();
     }
     conn.streams.clear();
+    conn.transfers.clear();
     conn.hiveReplies.clear();
     this.#cleanupRtc(conn);
     safeCloseWs(conn.dataSocket, 1000);

@@ -15,6 +15,7 @@ import 'package:dsh_app/ui/chat/render/markdown_image.dart';
 import 'package:dsh_app/ui/chat/tool_view.dart';
 import 'package:dsh_app/ui/chat/widgets/image_actions.dart';
 import 'package:dsh_app/ui/chat/widgets/image_gallery.dart';
+import 'package:dsh_app/ui/chat/widgets/image_shelf.dart';
 import 'package:dsh_app/ui/chat/widgets/tool_images.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -94,10 +95,17 @@ Future<void> _next(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens the strip's viewer as a tap on picture [initial] does, wherever that is scrolled to.
+Future<void> _openStrip(WidgetTester tester, {required int initial}) async {
+  final tile = find.byType(ImageTile, skipOffstage: false).at(initial);
+  tester.widget<ImageTile>(tile).onTap!();
+  await tester.pumpAndSettle();
+}
+
 Artifact _artifact(String name) => Artifact(path: '/root/work/$name', origin: ArtifactOrigin.linked, turn: 0);
 
 void main() {
-  testWidgets('gallery lazily loads the initial page and saves the currently selected original', (tester) async {
+  testWidgets('gallery loads the initial page first and saves the currently selected original', (tester) async {
     usePhoneView(tester);
     final provider = MemoryImage(tinyPng);
     final calls = <int>[];
@@ -127,7 +135,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(calls, [1]);
+    expect(calls.first, 1);
     expect(find.text('2 / 3'), findsOneWidget);
     expect(tester.widget<GallerySaveButton>(find.byType(GallerySaveButton)).name, 'second.png');
     pending.complete(provider);
@@ -213,15 +221,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+2'));
-    await tester.pumpAndSettle();
+    await _openStrip(tester, initial: 3);
     expect(find.text(appL10n.viewArtifactImageFailed), findsOneWidget);
-    expect(attempts, [1, 1, 1, 1, 0]);
+    expect(attempts, [1, 1, 1, 1, 1]);
     await tester.tap(find.text(appL10n.commonRetry));
     // The zoom gesture waits for a possible second tap over the page.
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
-    expect(attempts, [1, 1, 1, 2, 0]);
+    expect(attempts, [1, 1, 1, 2, 1]);
     expect(find.text(appL10n.commonRetry), findsNothing);
 
     await tester.fling(find.byType(PageView), const Offset(-320, 0), 1000);
@@ -233,9 +240,8 @@ void main() {
 
     Future<void> checkPage(String name, Uint8List expected) async {
       final image = tester.widget<Image>(
-        find.descendant(of: find.byType(ImageViewerPage), matching: find.byType(Image)),
+        find.byWidgetPredicate((w) => w is Image && w.semanticLabel == name),
       );
-      expect(image.semanticLabel, name);
       expect((image.image as MemoryImage).bytes, same(expected));
       final save = tester.widget<GallerySaveButton>(find.byType(GallerySaveButton));
       expect(save.name, name);
@@ -278,11 +284,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+3'));
-    await tester.pumpAndSettle();
+    await _openStrip(tester, initial: 3);
     final viewer = find.byType(ImageViewerPage);
     final gallery = tester.widget<ImageViewerPage>(viewer).images!;
-    expect(requested, ['0', '1', '2', '3']);
+    final before = [...requested];
+    final filesBefore = [...files.reads];
     target = 'other';
     ProviderScope.containerOf(tester.element(viewer), listen: false).invalidate(chatDraftOwnerProvider);
     await tester.tap(find.text(appL10n.commonRetry));
@@ -290,14 +296,13 @@ void main() {
     await tester.pumpAndSettle();
     await _next(tester);
     final last = gallery.last.load!().then((_) => true, onError: (Object _) => false);
-    expect(requested, ['0', '1', '2', '3']);
-    expect(files.reads, isEmpty);
+    expect(requested, before);
+    expect(files.reads, filesBefore);
     expect(await last, isFalse);
-    expect(find.text(appL10n.viewArtifactImageFailed), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tool images group only loaded sources and retain the tapped index', (tester) async {
+  testWidgets('a picture still loading keeps its place in the gallery', (tester) async {
     usePhoneView(tester);
     final pending = Completer<Uint8List>();
     final view = ToolView.of(
@@ -328,12 +333,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _decodeInline(tester);
-    await tester.tap(find.byType(Image).last);
-    await tester.pumpAndSettle();
+    tester.widget<ImageTile>(find.byType(ImageTile).last).onTap!();
+    await pumpFrames(tester, 30);
     final page = tester.widget<ImageViewerPage>(find.byType(ImageViewerPage));
-    expect(page.images!.map((image) => image.name), ['0.png', '2.png']);
-    expect(page.initial, 1);
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(page.images!.map((image) => image.name), ['0.png', '1.png', '2.png']);
+    expect(page.initial, 2);
+    expect(find.text('3 / 3'), findsOneWidget);
     pending.complete(tinyPng);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

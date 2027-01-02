@@ -724,15 +724,10 @@ class ToolView {
 
   bool get _sentImages => images.isNotEmpty && arg('action') == 'send';
 
-  /// Explicit image reads and images sent as attachments preview directly
-  /// beneath the standalone row without opening raw details.
-  /// High-frequency capture tools stay collapsed on standalone rows and surface
-  /// through group / turn thumbnail strips instead.
+  /// Its pictures show right beneath the row, open or not. Generated media and a plugin's own
+  /// card already show theirs, and what a picture search turned up stays in its details.
   bool get hasInlineImagePreview =>
-      hasImages &&
-      media == null &&
-      pluginView is! DshUiParsed &&
-      (name == 'read_image' || (name == 'read' && images.isNotEmpty) || _sentImages);
+      hasImages && media == null && pluginView is! DshUiParsed && arg('action') != 'search';
 
   /// 结果文本(原样,含 ANSI)。
   String get resultText => item.resultText;

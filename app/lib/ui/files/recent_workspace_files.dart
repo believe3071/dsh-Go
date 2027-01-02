@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/workspace_state.dart';
+import '../common/action_capsule.dart';
 import '../session/workspace_files.dart' show FilePreviewPage;
 import '../theme/app_icons.dart';
+import '../theme/theme.dart';
 import 'files_page.dart' show fitTail;
 
 void openWorkspaceVisit(BuildContext context, WidgetRef ref, WorkspaceVisit visit, {int? bytes}) {
@@ -31,8 +33,7 @@ class RecentWorkspaceFiles extends ConsumerWidget {
     if (visits.isEmpty) return const SizedBox.shrink();
     final l10n = context.l10n;
     const width = 188.0;
-    final theme = Theme.of(context);
-    final style = theme.chipTheme.labelStyle ?? theme.textTheme.labelLarge!;
+    final style = ActionCapsule.labelStyle(context);
     final scaler = MediaQuery.textScalerOf(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -40,21 +41,23 @@ class RecentWorkspaceFiles extends ConsumerWidget {
       child: Row(
         spacing: 8,
         children: [
-          Text(l10n.fileRecentlyViewed, style: Theme.of(context).textTheme.labelMedium),
+          Text(
+            l10n.fileRecentlyViewed,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: DshColors.of(context).textTertiary),
+          ),
           for (final file in visits)
-            ActionChip(
-              key: ValueKey('workspace-recent-${file.relative}'),
-              tooltip: file.relative,
-              label: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: width),
-                child: Text(
-                  fitTail(file.relative, width, style, scaler),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  semanticsLabel: file.relative,
+            Tooltip(
+              message: file.relative,
+              excludeFromSemantics: true,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: width + 2 * ActionCapsule.inset),
+                child: ActionCapsule(
+                  key: ValueKey('workspace-recent-${file.relative}'),
+                  label: fitTail(file.relative, width, style, scaler),
+                  semanticLabel: file.relative,
+                  onTap: () => onOpen(file),
                 ),
               ),
-              onPressed: () => onOpen(file),
             ),
           IconButton(
             tooltip: l10n.fileClearRecentlyViewed,

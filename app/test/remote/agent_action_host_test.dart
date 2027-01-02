@@ -258,6 +258,7 @@ void main() {
             }),
             agentHostProvider.overrideWith2((host) => _AgentHost(host, actions)),
             agentLiveProvider.overrideWith((ref) async => liveRows),
+            agentHostSettingsProvider.overrideWith((ref) async => null),
           ],
           child: MaterialApp(
             theme: buildLightTheme(),

@@ -1153,5 +1153,25 @@
   "chatSaveAs": "另存为…",
   "chatMediaOnly": "只看图片、音频和视频",
   "chatCommandViewSummary": "查看压缩摘要",
-  "agentWakeForImages": "唤醒会话查看图片"
+  "agentWakeForImages": "唤醒会话查看图片",
+  "chatImagePrevious": "上一张图片",
+  "chatImageNext": "下一张图片",
+  "chatImageAsk": "就这张图提问",
+  "chatImageMarkUp": "圈画",
+  "chatImageMarkPen": "画笔",
+  "chatImageMarkCircle": "圆圈",
+  "chatImageMarkArrow": "箭头",
+  "chatImageMarkText": "文字",
+  "chatImageMarkColor": "颜色",
+  "chatImageMarkUndo": "撤销",
+  "chatImageMarkRedo": "重做",
+  "chatImageMarkDone": "放进输入框",
+  "chatImageCount": "{count, plural, other{{count} 张图片}}",
+  "@chatImageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

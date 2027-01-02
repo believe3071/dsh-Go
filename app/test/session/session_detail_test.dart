@@ -18,9 +18,11 @@ import 'package:dsh_app/ui/chat/diff_page.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
 import 'package:dsh_app/ui/chat/trajectory_sheet.dart' show TrajectoryList;
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
+import 'package:dsh_app/ui/common/action_capsule.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/session/trajectory_search.dart';
 import 'package:dsh_app/ui/session/workspace_files.dart';
+import 'package:dsh_app/ui/theme/theme.dart' show GlassSurface;
 import 'package:dsh_client/dsh_client.dart' show AssistantChatItem, FileAttachment, JobInfo, TurnTrace, UserChatItem;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
@@ -228,6 +230,47 @@ void main() {
       expect(container.read(chatRevealProvider)?.toTurn, isTrue);
     });
 
+    for (final (width, scale) in [(390.0, 1.0), (320.0, 1.3)]) {
+      testWidgets('the trajectory tools sit on one line, on the cards\' edges, at $width ×$scale', (tester) async {
+        usePhoneView(tester);
+        tester.view.physicalSize = Size(width * 2, 1688);
+        final times = [DateTime(2026, 4, 2), DateTime(2026, 4, 5)];
+        final state = ChatState(
+          loading: false,
+          items: [
+            for (final (i, t) in times.indexed)
+              UserChatItem(seq: i * 3 + 2, time: t, text: 'test $i', images: const [], files: const []),
+          ],
+          turns: [
+            for (final (i, t) in times.indexed)
+              TurnTrace(turn: i + 1, startSeq: i * 3 + 1, endSeq: i * 3 + 3, start: t, end: t, spans: const []),
+          ],
+        );
+        await tester.pumpWidget(
+          testApp(
+            MediaQuery.withClampedTextScaling(
+              minScaleFactor: scale,
+              maxScaleFactor: scale,
+              child: const Scaffold(body: TrajectoryTab(sessionId: 's1')),
+            ),
+            overrides: _overrides(ChatHarness(session: 's1', states: {'s1': state})),
+          ),
+        );
+        await pumpFrames(tester, 8);
+        expect(tester.takeException(), isNull);
+        final words = find.byType(ActionCapsule);
+        final keys = find.byType(ActionCapsuleKey);
+        expect(words, findsNWidgets(2));
+        expect(keys, findsNWidgets(2));
+        final card = tester.getRect(find.byType(GlassSurface).first);
+        expect(tester.getRect(words.first).left, card.left);
+        expect(tester.getRect(keys.last).right, card.right);
+        for (final capsule in [words.last, keys.first, keys.last]) {
+          expect(tester.getCenter(capsule).dy, moreOrLessEquals(tester.getCenter(words.first).dy, epsilon: 0.01));
+        }
+      });
+    }
+
     testWidgets('#4429 the question index includes follow-ups in the same turn and file-only prompts', (tester) async {
       usePhoneView(tester);
       final t = DateTime(2026, 4, 2);
@@ -323,6 +366,11 @@ void main() {
       expect(find.text('Blue 灯 之前'), findsNothing);
       expect(find.text('Blue 灯 之后'), findsNothing);
       expect(find.text('灯 Blue 晚上'), findsOneWidget);
+      // The range is a capsule under the field; a tap clears it.
+      await tester.tap(find.byType(ActionCapsule));
+      await tester.pumpAndSettle();
+      expect(find.byType(ActionCapsule), findsNothing);
+      expect(find.text('Blue 灯 之前'), findsOneWidget);
       await tester.tap(find.text('ＢＬＵＥ 灯 零点'));
       await tester.pumpAndSettle();
       expect(container.read(chatRevealProvider)?.messageId, 'a2');
@@ -375,7 +423,7 @@ void main() {
       );
       await pumpFrames(tester, 6);
       final container = ProviderScope.containerOf(tester.element(find.byType(TrajectoryTab)));
-      await tester.tap(find.text('按日期跳转到已加载的轮次'));
+      await tester.tap(find.byTooltip('按日期跳转到已加载的轮次'));
       await pumpFrames(tester, 8);
       final picker = tester.widget<CalendarDatePicker>(find.byType(CalendarDatePicker));
       expect(picker.selectableDayPredicate!(DateTime(2026, 4, 3)), isFalse);

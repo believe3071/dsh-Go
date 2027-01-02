@@ -3246,7 +3246,8 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
 
   void _showPreview(Widget page) {
     _acted();
-    setState(() => _preview = page);
+    // In one route with the log: a picture's place would stand in it twice.
+    setState(() => _preview = HeroMode(enabled: false, child: page));
   }
 
   void _closePreview() {

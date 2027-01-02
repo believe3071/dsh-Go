@@ -17,6 +17,7 @@ import 'package:dsh_app/ui/chat/render/markdown_body.dart';
 import 'package:dsh_app/ui/chat/tool_view.dart';
 import 'package:dsh_app/ui/chat/widgets/approval_card.dart';
 import 'package:dsh_app/ui/chat/widgets/question_card.dart';
+import 'package:dsh_app/ui/chat/render/markdown_image.dart' show MarkdownImageScope;
 import 'package:dsh_app/ui/chat/widgets/tool_images.dart';
 import 'package:dsh_app/ui/common/fluid_bits.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
@@ -408,7 +409,8 @@ void main() {
           final refs = List.generate(
             4,
             (i) => ToolImageRef.attachment(
-              ImageAttachment(attachmentId: 'id-$i', mediaType: 'image/png', name: 'img-$i.png'),
+              // Too large for a thumbnail: the tile alone, without a Host to read from.
+              ImageAttachment(attachmentId: 'id-$i', mediaType: 'image/png', bytes: 1 << 30, name: 'img-$i.png'),
             ),
           );
 
@@ -421,7 +423,10 @@ void main() {
                     const CodeBlock(code: 'final x = 1;', language: 'dart'),
                     const DiffView(diffText: '@@ -1 +1 @@\n-old\n+new'),
                     ApprovalCard(request: approval, view: toolView, onRespond: (_, _) async {}),
-                    ToolImageStrip(images: refs),
+                    MarkdownImageScope(
+                      sessionId: 's1',
+                      child: ToolImageStrip(images: refs),
+                    ),
                   ],
                 ),
                 theme: theme,
@@ -482,7 +487,7 @@ void main() {
               );
           expect(approvalWell, isNotEmpty);
 
-          // ToolImageStrip overflow badge uses translucent codeWellHeader.
+          // ToolImageStrip tiles use translucent codeWellHeader.
           final stripWell = tester
               .widgetList<DecoratedBox>(
                 find.descendant(of: find.byType(ToolImageStrip), matching: find.byType(DecoratedBox)),

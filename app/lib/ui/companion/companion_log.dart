@@ -923,7 +923,7 @@ class _CompanionLogState extends State<CompanionLog> with TickerProviderStateMix
       case CompanionLogSpeaker.narration || CompanionLogSpeaker.thinking:
         // With what she does put away, only the pictures it brought are left of it.
         if (!widget.showProcess) {
-          final images = ToolImages(view: entry!.tool!, inline: true);
+          final images = ToolImages(view: entry!.tool!);
           return widget.richScope?.call(entry, images) ?? images;
         }
         return CompanionLogAside(

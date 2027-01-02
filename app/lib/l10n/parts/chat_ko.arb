@@ -508,5 +508,18 @@
   "chatSaveAs": "다른 이름으로 저장…",
   "chatMediaOnly": "이미지, 오디오, 동영상만",
   "chatCommandViewSummary": "압축 요약 보기",
-  "agentWakeForImages": "대화를 깨워 이미지 보기"
+  "agentWakeForImages": "대화를 깨워 이미지 보기",
+  "chatImagePrevious": "이전 이미지",
+  "chatImageNext": "다음 이미지",
+  "chatImageAsk": "이 이미지로 질문하기",
+  "chatImageMarkUp": "표시하기",
+  "chatImageMarkPen": "펜",
+  "chatImageMarkCircle": "원",
+  "chatImageMarkArrow": "화살표",
+  "chatImageMarkText": "텍스트",
+  "chatImageMarkColor": "색상",
+  "chatImageMarkUndo": "실행 취소",
+  "chatImageMarkRedo": "다시 실행",
+  "chatImageMarkDone": "입력창에 추가",
+  "chatImageCount": "{count, plural, other{이미지 {count}장}}"
 }

@@ -4098,6 +4098,15 @@ class L10nEs extends L10n {
   String get agentLimitsIdleNow => 'De inmediato';
 
   @override
+  String get agentLimitsIdleNever => 'Nunca';
+
+  @override
+  String get agentLimitsIdleNeverHint => 'Al llegar al límite, se cierra primero el chat que lleva más tiempo inactivo';
+
+  @override
+  String get agentLimitsIdleNeverUnsupported => 'Este host aún no admite «Nunca». Actualiza DSH Go allí y reintenta';
+
+  @override
   String agentLimitsIdleMinutes(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(minutes, locale: localeName, other: '$minutes minutos', one: '1 minuto');
     return '$_temp0';
@@ -8544,6 +8553,48 @@ class L10nEs extends L10n {
 
   @override
   String get agentWakeForImages => 'Reactivar el chat para ver las imágenes';
+
+  @override
+  String get chatImagePrevious => 'Imagen anterior';
+
+  @override
+  String get chatImageNext => 'Imagen siguiente';
+
+  @override
+  String get chatImageAsk => 'Preguntar sobre esta imagen';
+
+  @override
+  String get chatImageMarkUp => 'Anotar';
+
+  @override
+  String get chatImageMarkPen => 'Lápiz';
+
+  @override
+  String get chatImageMarkCircle => 'Círculo';
+
+  @override
+  String get chatImageMarkArrow => 'Flecha';
+
+  @override
+  String get chatImageMarkText => 'Texto';
+
+  @override
+  String get chatImageMarkColor => 'Color';
+
+  @override
+  String get chatImageMarkUndo => 'Deshacer';
+
+  @override
+  String get chatImageMarkRedo => 'Rehacer';
+
+  @override
+  String get chatImageMarkDone => 'Añadir al mensaje';
+
+  @override
+  String chatImageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count imágenes', one: '1 imagen');
+    return '$_temp0';
+  }
 
   @override
   String get commonCancel => 'Cancelar';

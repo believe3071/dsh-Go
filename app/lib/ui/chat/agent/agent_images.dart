@@ -7,11 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart';
-import '../../../state/attachments.dart' show chatImageThumbnail;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import '../dsh_ui/dsh_ui_blocks.dart' show ViewerPicture;
-import '../media/media_viewer.dart' show openPictureViewer;
+import '../artifact_preview.dart' show ImageViewerPage, openPreview;
+import '../widgets/image_actions.dart' show showImageActions;
+import '../widgets/image_gallery.dart' show ViewerImage;
+import '../widgets/image_shelf.dart';
+import '../widgets/picture_flight.dart' show standingSize;
+import '../widgets/stream_row.dart' show StreamThread;
 
 /// The Host registers image references on the live instance, not on the
 /// conversation. A restarted process can reuse both conversation and image IDs.
@@ -27,18 +30,30 @@ final agentImageProvider = FutureProvider.autoDispose.family<Uint8List?, (String
   return Uint8List.fromList(bytes);
 });
 
-/// A row of an agent message's pictures; a tap opens the app's viewer.
-class AgentImageStrip extends ConsumerWidget {
-  const AgentImageStrip({super.key, required this.images});
+/// An agent message's pictures; a tap opens them with the rest of its turn's.
+class AgentImageStrip extends ConsumerStatefulWidget {
+  const AgentImageStrip({super.key, required this.images, this.ofTurn});
 
   final List<AgentImage> images;
 
-  static const _height = 132.0;
+  /// Every picture of the turn [images] are in; null: these alone.
+  final List<AgentImage> Function()? ofTurn;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final (session, asleep, opening, connected) = ref.watch(
-      agentChatProvider.select((v) => (v.session?.key, v.asleep && v.error == null, v.opening, v.connected)),
+  ConsumerState<AgentImageStrip> createState() => _AgentImageStripState();
+}
+
+class _AgentImageStripState extends ConsumerState<AgentImageStrip> {
+  final _shelf = GlobalKey<ImageShelfState>();
+
+  Object _tag(AgentImage image) => (this, image.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final (session, asleep, opening, connected, unanswered) = ref.watch(
+      agentChatProvider.select(
+        (v) => (v.session?.key, v.asleep && v.error == null, v.opening, v.connected, v.unanswered),
+      ),
     );
     if (!connected) return Text(context.l10n.chatReconnecting);
     if (session == null) {
@@ -47,91 +62,125 @@ class AgentImageStrip extends ConsumerWidget {
       // explicit action, just like the wake button above the composer.
       return Align(
         alignment: AlignmentDirectional.centerStart,
-        child: asleep && ref.watch(agentBackendsConnectionProvider) != null
+        child: asleep && !unanswered && ref.watch(agentBackendsConnectionProvider) != null
             ? TextButton.icon(
                 icon: const Icon(AppIcons.image),
                 label: Text(context.l10n.agentWakeForImages),
                 onPressed: () => unawaited(ref.read(agentChatProvider.notifier).wake()),
               )
-            : Text(context.l10n.agentAsleep),
+            : Text(unanswered ? context.l10n.commonNotConnected : context.l10n.agentAsleep),
       );
     }
-    return SizedBox(
-      height: _height,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: images.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) =>
-            _Thumb(session: session, image: images[index], onTap: () => _open(context, ref, session, index)),
+    final images = widget.images;
+    return ImageShelf(
+      key: _shelf,
+      compact: context.findAncestorWidgetOfExactType<StreamThread>() != null,
+      count: images.length,
+      sizeOf: (index) => _sizeOf(images[index]),
+      itemBuilder: (context, index, room) => _Tile(
+        session: session,
+        image: images[index],
+        room: room,
+        heroTag: _tag(images[index]),
+        onTap: () => _open(session, images[index], room),
       ),
     );
   }
 
-  void _open(BuildContext context, WidgetRef ref, String session, int index) {
-    final pictures = <ViewerPicture>[];
-    int? selected;
-    for (final (i, image) in images.indexed) {
-      // Do not start downloads for pictures outside the strip's built range.
-      final provider = agentImageProvider((session, image.id));
-      if (!ref.exists(provider)) continue;
-      final entry = ref.read(provider);
-      final bytes = entry.value;
-      if (entry.isLoading || bytes == null) continue;
-      if (i == index) selected = pictures.length;
-      pictures.add(
-        ViewerPicture(image: MemoryImage(bytes), name: image.name ?? '${image.id}.png', bytes: () async => bytes),
-      );
-    }
-    if (selected == null) return;
-    unawaited(openPictureViewer(context, pictures: pictures, index: selected));
+  void _open(String session, AgentImage tapped, ShelfRoom room) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    String? instance() => container.read(agentChatProvider).session?.instanceId;
+    final opened = instance();
+    final own = {for (final (index, image) in widget.images.indexed) image.id: index};
+    final images = widget.ofTurn?.call() ?? widget.images;
+    unawaited(
+      openPreview(
+        context,
+        ImageViewerPage.gallery(
+          images: [
+            for (final image in images)
+              () {
+                final provider = agentImageProvider((session, image.id));
+                final held = container.exists(provider) ? container.read(provider).value : null;
+                final name = image.name ?? '${image.id}.png';
+                final tag = own.containsKey(image.id) ? _tag(image) : null;
+                final preview = tag == null || held == null ? null : shelfImage(MemoryImage(held), room, dpr);
+                return held == null
+                    ? ViewerImage.lazy(
+                        name: name,
+                        heroTag: tag,
+                        size: _sizeOf(image),
+                        load: () async {
+                          final bytes = await container.read(provider.future);
+                          // A restarted Agent gives the same IDs to other pictures.
+                          if (instance() != opened) throw StateError('agent restarted');
+                          return MemoryImage(bytes!);
+                        },
+                        onRetry: () => container.invalidate(provider),
+                      )
+                    : ViewerImage(
+                        name: name,
+                        image: MemoryImage(held),
+                        heroTag: tag,
+                        size: _sizeOf(image) ?? (preview == null ? null : standingSize(preview)),
+                        preview: preview,
+                      );
+              }(),
+          ],
+          initial: images.indexWhere((image) => image.id == tapped.id),
+          onShown: (index) {
+            if (own[images[index].id] case final at?) _shelf.currentState?.reveal(at);
+          },
+        ),
+      ),
+    );
   }
 }
 
-class _Thumb extends ConsumerWidget {
-  const _Thumb({required this.session, required this.image, required this.onTap});
+Size? _sizeOf(AgentImage image) => switch (image) {
+  AgentImage(:final width?, :final height?) when width > 0 && height > 0 => Size(width.toDouble(), height.toDouble()),
+  _ => null,
+};
+
+class _Tile extends ConsumerWidget {
+  const _Tile({
+    required this.session,
+    required this.image,
+    required this.room,
+    required this.heroTag,
+    required this.onTap,
+  });
 
   final String session;
   final AgentImage image;
+  final ShelfRoom room;
+  final Object heroTag;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
     final provider = agentImageProvider((session, image.id));
     final bytes = ref.watch(provider);
-    final data = bytes.value;
-    final ratio = (image.width ?? 4) / (image.height ?? 3);
-    final width = (AgentImageStrip._height * ratio).clamp(72.0, 240.0);
-    Widget retry() => Center(
-      child: IconButton(
-        tooltip: context.l10n.commonRetry,
-        icon: Icon(AppIcons.imageBroken, color: DshColors.of(context).textTertiary),
-        onPressed: () => ref.invalidate(provider),
-      ),
-    );
-    return GestureDetector(
-      onTap: bytes.isLoading || data == null ? null : onTap,
-      child: ClipRSuperellipse(
-        borderRadius: AppShape.radiusMd,
-        child: Container(
-          width: width,
-          color: scheme.onSurface.withValues(alpha: 0.05),
-          child: bytes.isLoading
-              ? const SizedBox.shrink()
-              : data == null
-              ? retry()
-              : Image(
-                  image: chatImageThumbnail(
-                    MemoryImage(data),
-                    width: width,
-                    dpr: MediaQuery.devicePixelRatioOf(context),
-                  ),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => retry(),
-                ),
-        ),
-      ),
+    final data = bytes.isLoading ? null : bytes.value;
+    final name = image.name ?? '${image.id}.png';
+    return ImageTile(
+      name: name,
+      image: data == null ? null : MemoryImage(data),
+      room: room,
+      natural: _sizeOf(image),
+      heroTag: heroTag,
+      placeholder: bytes.isLoading
+          ? null
+          : IconButton(
+              tooltip: context.l10n.commonRetry,
+              icon: Icon(AppIcons.imageBroken, color: DshColors.of(context).textTertiary),
+              onPressed: () => ref.invalidate(provider),
+            ),
+      onTap: data == null ? null : onTap,
+      onLongPress: data == null
+          ? null
+          : () => showImageActions(context, image: MemoryImage(data), load: () async => data, name: name),
     );
   }
 }

@@ -8,7 +8,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/agent/agent_images.dart';
 import 'package:dsh_app/ui/chat/agent_chat_list.dart';
-import 'package:dsh_app/ui/chat/media/media_viewer.dart';
+import 'package:dsh_app/ui/chat/artifact_preview.dart';
 import 'package:dsh_app/ui/chat/widgets/artifact_card.dart';
 import 'package:dsh_app/ui/chat/widgets/message_menu.dart';
 import 'package:dsh_app/ui/chat/widgets/tool_images.dart';
@@ -132,8 +132,8 @@ void main() {
       final picture = find.descendant(of: find.byType(AgentImageStrip), matching: find.byType(Image));
       await tester.tap(picture);
       await pumpFrames(tester, 24);
-      final viewer = tester.widget<MediaViewerPage>(find.byType(MediaViewerPage));
-      expect(await viewer.pictures!.single.bytes!(), tinyPng);
+      final viewer = tester.widget<ImageViewerPage>(find.byType(ImageViewerPage));
+      expect((viewer.images!.single.image! as MemoryImage).bytes, tinyPng);
     });
   }
 
@@ -142,10 +142,10 @@ void main() {
     expect(find.byType(Image), findsNWidgets(2));
     await tester.tap(find.byType(Image).first);
     await pumpFrames(tester, 24);
-    final page = tester.widget<MediaViewerPage>(find.byType(MediaViewerPage));
-    expect(page.pictures![page.initial].name, 'second.png');
-    expect(page.pictures!.map((p) => p.name), ['second.png', 'third.png']);
-    expect(await page.pictures![page.initial].bytes!(), tinyPng);
+    final page = tester.widget<ImageViewerPage>(find.byType(ImageViewerPage));
+    expect(page.images![page.initial].name, 'second.png');
+    expect(page.images!.map((p) => p.name), ['missing.png', 'second.png', 'third.png']);
+    expect((page.images![page.initial].image! as MemoryImage).bytes, tinyPng);
   });
 
   testWidgets('tap a failed thumbnail to retry it without showing a different picture', (tester) async {
@@ -153,7 +153,7 @@ void main() {
     agent.missing = false;
     await tester.tap(find.byIcon(AppIcons.imageBroken));
     await pumpFrames(tester);
-    expect(find.byType(MediaViewerPage), findsNothing);
+    expect(find.byType(ImageViewerPage), findsNothing);
     expect(find.byType(Image), findsNWidgets(3));
     expect(agent.reads.where((r) => r.endsWith('/missing')), hasLength(2));
   });
@@ -231,14 +231,14 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
   });
 
-  testWidgets('opening a loaded picture leaves offscreen agent images lazy', (tester) async {
+  testWidgets('opening a loaded picture reads only what the filmstrip shows', (tester) async {
     final agent = await _pump(tester, images: [for (var i = 0; i < 30; i++) AgentImage(id: 'photo$i')]);
     final visible = agent.reads.toList();
     expect(visible.length, lessThan(30));
     await tester.tap(find.byType(Image).first);
     await pumpFrames(tester, 24);
-    expect(find.byType(MediaViewerPage), findsOneWidget);
-    expect(agent.reads, visible);
+    expect(find.byType(ImageViewerPage), findsOneWidget);
+    expect(agent.reads.length, lessThan(30));
   });
 
   testWidgets('offscreen agent images survive a scroll but not a session switch', (tester) async {
@@ -325,8 +325,8 @@ void main() {
     expect(pictures, findsNWidgets(2));
     await tester.tap(pictures.first);
     await pumpFrames(tester, 24);
-    final page = tester.widget<MediaViewerPage>(find.byType(MediaViewerPage));
-    expect(page.pictures![page.initial].name, 'second.png');
+    final page = tester.widget<ImageViewerPage>(find.byType(ImageViewerPage));
+    expect(page.images![page.initial].name, 'second.png');
   });
 
   testWidgets('agent, file and menu thumbnails bound both decoded dimensions and preserve aspect', (tester) async {
@@ -355,12 +355,12 @@ void main() {
     final images = tester.widgetList<Image>(find.byType(Image)).toList();
     expect(images, hasLength(3));
     final dpr = tester.view.devicePixelRatio;
-    for (final image in images) {
+    for (final (index, image) in images.indexed) {
       expect(image.image, isA<ResizeImage>());
       final thumb = image.image as ResizeImage;
       expect(thumb.policy, ResizeImagePolicy.fit);
       expect(thumb.width, isNotNull);
-      expect(thumb.height, (208 * dpr).round());
+      expect(thumb.height, ((index == 0 ? 360 : 208) * dpr).round());
       expect((thumb.imageProvider as MemoryImage).bytes, tinyPng);
     }
   });

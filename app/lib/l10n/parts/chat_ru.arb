@@ -508,5 +508,18 @@
   "chatSaveAs": "Сохранить как…",
   "chatMediaOnly": "Только изображения, аудио и видео",
   "chatCommandViewSummary": "Показать сводку сжатия",
-  "agentWakeForImages": "Пробудить чат для просмотра изображений"
+  "agentWakeForImages": "Пробудить чат для просмотра изображений",
+  "chatImagePrevious": "Предыдущее изображение",
+  "chatImageNext": "Следующее изображение",
+  "chatImageAsk": "Спросить об изображении",
+  "chatImageMarkUp": "Разметить",
+  "chatImageMarkPen": "Перо",
+  "chatImageMarkCircle": "Круг",
+  "chatImageMarkArrow": "Стрелка",
+  "chatImageMarkText": "Текст",
+  "chatImageMarkColor": "Цвет",
+  "chatImageMarkUndo": "Отменить",
+  "chatImageMarkRedo": "Повторить",
+  "chatImageMarkDone": "Добавить в сообщение",
+  "chatImageCount": "{count, plural, one{{count} изображение} few{{count} изображения} many{{count} изображений} other{{count} изображения}}"
 }

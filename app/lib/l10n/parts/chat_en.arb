@@ -688,5 +688,18 @@
   "chatSaveAs": "Save as…",
   "chatMediaOnly": "Images, audio and video only",
   "chatCommandViewSummary": "View compaction summary",
-  "agentWakeForImages": "Wake chat to view images"
+  "agentWakeForImages": "Wake chat to view images",
+  "chatImagePrevious": "Previous image",
+  "chatImageNext": "Next image",
+  "chatImageAsk": "Ask about this image",
+  "chatImageMarkUp": "Mark up",
+  "chatImageMarkPen": "Pen",
+  "chatImageMarkCircle": "Circle",
+  "chatImageMarkArrow": "Arrow",
+  "chatImageMarkText": "Text",
+  "chatImageMarkColor": "Color",
+  "chatImageMarkUndo": "Undo",
+  "chatImageMarkRedo": "Redo",
+  "chatImageMarkDone": "Add to message",
+  "chatImageCount": "{count, plural, =1{1 image} other{{count} images}}"
 }

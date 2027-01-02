@@ -406,6 +406,7 @@ class AgentChatView {
     this.connected = true,
     this.error,
     this.retryable = false,
+    this.unanswered = false,
     this.conversation = 0,
     this.hasEarlier = false,
     this.loadingEarlier = false,
@@ -464,6 +465,10 @@ class AgentChatView {
   /// [error] is an open that can be tried again ([AgentChatController.retry]).
   final bool retryable;
 
+  /// The Host never said whether [saved] runs there: it may well be working,
+  /// so it is not called asleep. Outlives the dismissed [error].
+  final bool unanswered;
+
   /// Changes when another conversation takes the screen; a new chat getting
   /// its session, or a saved one its live session, goes on being the same.
   final int conversation;
@@ -511,6 +516,7 @@ class AgentChatView {
     connected: connected,
     error: error,
     retryable: retryable,
+    unanswered: unanswered,
     conversation: conversation,
     hasEarlier: hasEarlier,
     loadingEarlier: loadingEarlier,
@@ -770,7 +776,13 @@ class AgentChatController extends Notifier<AgentChatView> {
     if (!ref.mounted || generation != _generation || key != _key) return;
     if (kept == null || kept.isEmpty || _events.isNotEmpty || state.session != null) return;
     _take(kept);
-    state = _view(opening: state.opening, waking: state.waking, error: state.error, retryable: state.retryable);
+    state = _view(
+      opening: state.opening,
+      waking: state.waking,
+      error: state.error,
+      retryable: state.retryable,
+      unanswered: state.unanswered,
+    );
   }
 
   /// The conversation this engine was last on, back on screen: attached where
@@ -886,7 +898,11 @@ class AgentChatController extends Notifier<AgentChatView> {
     _unsaved = true;
     // Even a Host that has already stopped the agent may have saved the input.
     final confirmed = _unconfirmedId != null && _settlePending();
-    state = _view(error: confirmed ? null : state.error, retryable: state.retryable);
+    state = _view(
+      error: confirmed ? null : state.error,
+      retryable: state.retryable,
+      unanswered: state.unanswered,
+    );
     _save();
   }
 
@@ -978,7 +994,14 @@ class AgentChatController extends Notifier<AgentChatView> {
         // A slow history fetch can time out on a healthy link. Let the user
         // retry it explicitly rather than repeatedly starting another fetch.
         _again = () => _open(saved, _generation, wake: wake);
-        state = _view(session: null, saved: saved, connected: true, error: appL10n.agentOpenTimeout, retryable: true);
+        state = _view(
+          session: null,
+          saved: saved,
+          connected: true,
+          error: appL10n.agentOpenTimeout,
+          retryable: true,
+          unanswered: true,
+        );
       case _Problem.gone:
         unawaited(_remember(null));
         _cache.drop(_hostKey, '$_backend/${saved.sessionId}');
@@ -996,10 +1019,10 @@ class AgentChatController extends Notifier<AgentChatView> {
     }
   }
 
-  /// The banner's 重试: the open that failed, again.
+  /// 重试, on the banner or once it was dismissed: the open that failed, again.
   Future<void> retry() async {
     final again = _again;
-    if (again == null || !state.retryable) return;
+    if (again == null || !(state.retryable || state.unanswered)) return;
     state = _view(opening: true, loading: true);
     await again();
   }
@@ -1462,6 +1485,7 @@ class AgentChatController extends Notifier<AgentChatView> {
     bool liveEnd = false,
     String? error,
     bool retryable = false,
+    bool unanswered = false,
   }) {
     _cancelFlush();
     return AgentChatView(
@@ -1484,6 +1508,7 @@ class AgentChatController extends Notifier<AgentChatView> {
       connected: connected ?? state.connected,
       error: error ?? (_unconfirmedId == null ? null : appL10n.agentSubmitUnsure),
       retryable: retryable && error != null,
+      unanswered: unanswered,
       conversation: _conversation,
       hasEarlier: _history != null,
       loadingEarlier: _readingEarlier != null,
@@ -1652,14 +1677,21 @@ class AgentChatController extends Notifier<AgentChatView> {
       _pending = null;
       if (_notLive(error)) _ended();
       if (state.session == null) _rest();
+      final problem = _problemOf(_backend, error);
       final unsure =
           submitted &&
-          switch (_problemOf(_backend, error)) {
+          switch (problem) {
             _Problem.unsure || _Problem.timeout || _Problem.offline => true,
             _ => false,
           };
       if (unsure) _unconfirmedId = id;
-      state = _view(error: unsure ? null : _describe(error));
+      final saved = state.session == null && problem == _Problem.timeout ? state.saved : null;
+      if (saved != null) _again = () => _open(saved, _generation, wake: _Wake.never);
+      state = _view(
+        error: unsure ? null : _describe(error),
+        retryable: saved != null,
+        unanswered: saved != null,
+      );
       return submitted;
     }
   }
@@ -1761,7 +1793,12 @@ class AgentChatController extends Notifier<AgentChatView> {
   void dismissError() {
     if (state.error == null) return;
     _unconfirmedId = null;
-    state = _view(opening: state.opening, loading: state.loading, stopping: state.stopping);
+    state = _view(
+      opening: state.opening,
+      loading: state.loading,
+      stopping: state.stopping,
+      unanswered: state.unanswered,
+    );
   }
 
   /// DSH's approval card answered: the backend's own option of that kind.
@@ -1876,6 +1913,7 @@ class AgentChatController extends Notifier<AgentChatView> {
       stopping: state.stopping,
       error: state.error,
       retryable: state.retryable,
+      unanswered: state.unanswered,
     );
   }
 
@@ -2140,7 +2178,7 @@ class AgentChatController extends Notifier<AgentChatView> {
     if (here && (state.session != null || state.opening)) return;
     // A cold restore does not start an agent. If the person then selects
     // that same empty chat, use the normal preview/resume path below.
-    if (here && !attachOnly && state.error == null && _events.isNotEmpty) {
+    if (here && !attachOnly && state.error == null && !state.unanswered && _events.isNotEmpty) {
       await refreshSleeping();
       return;
     }

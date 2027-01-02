@@ -152,7 +152,8 @@ void main() {
 
   Future<void> open(WidgetTester tester) async {
     await tester.tap(find.text(appL10n.remoteAttentionTitle));
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: a running item's dot breathes for as long as it runs.
+    await pumpFrames(tester, 12);
   }
 
   testWidgets('legacy Hosts get no inbox or subscription and a replacement can opt in', (tester) async {
@@ -181,6 +182,16 @@ void main() {
     expect(rpc.calls, ['attention.follow']);
   });
 
+  testWidgets('the drawer row keeps the list\'s lines: title on 20, marker ending 20 in', (tester) async {
+    await pump(tester);
+    final row = tester.getRect(find.byType(RemoteAttentionRow));
+    expect(tester.getRect(find.text(appL10n.remoteAttentionTitle)).left - row.left, 20);
+    expect(row.right - tester.getRect(find.text('待处理 2')).right, 20);
+    final ink = tester.getRect(find.descendant(of: find.byType(RemoteAttentionRow), matching: find.byType(InkWell)));
+    expect(ink.left - row.left, 10);
+    expect(row.right - ink.right, 10);
+  });
+
   testWidgets('a previous host connection is never used for the new selection', (tester) async {
     await pump(tester, hostId: 'previous');
     expect(find.text(appL10n.remoteAttentionTitle), findsNothing);
@@ -207,7 +218,7 @@ void main() {
       ]);
       await open(tester);
       await tester.tap(find.text('Title other'));
-      await tester.pumpAndSettle();
+      await pumpFrames(tester);
       expect(chat.opened, isEmpty);
       await tester.tap(find.text('Title request'));
       await tester.pumpAndSettle();
@@ -398,7 +409,9 @@ void main() {
     final buttons = tester.widgetList<IconButton>(find.byType(IconButton));
     final copy = buttons.firstWhere((b) => b.tooltip == appL10n.shellCopySessionId);
     final read = buttons.singleWhere((b) => b.tooltip == appL10n.remoteAttentionRead);
-    final tile = tester.widget<ListTile>(find.byKey(const ValueKey('ask')));
+    final tile = tester.widget<InkWell>(
+      find.descendant(of: find.byKey(const ValueKey('ask')), matching: find.byType(InkWell)).first,
+    );
     var clipboardWrites = 0;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') clipboardWrites++;

@@ -116,6 +116,14 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
   );
   final _body = GlobalKey();
 
+  /// The pictures under the folded summary. They go as the steps, which show the same
+  /// pictures again, come.
+  final _strip = GlobalKey();
+  double _stripHeight = 0;
+
+  /// The running turn's summary already had its pictures: they stay put as it settles.
+  bool _hadStrip = false;
+
   /// 已经补进滚动位置的高度(内容在动画途中还可能变高,按高度记账)。
   double _held = 0;
 
@@ -138,6 +146,7 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
     if (widget.settle && oldWidget.row.trace.running && _reveal.isDismissed && oldWidget.row.liveTail.isNotEmpty) {
       _settling = true;
       _settlingTail = oldWidget.row.liveTail;
+      _hadStrip = collectToolImageRefs(_toolsInRows(oldWidget.row.rows)).isNotEmpty;
       _settle();
     }
   }
@@ -192,7 +201,10 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
       }
       return;
     }
-    final shown = _factor.value * box.size.height;
+    if (_strip.currentContext?.findRenderObject() case final RenderBox strip when strip.hasSize) {
+      _stripHeight = strip.size.height;
+    }
+    final shown = _factor.value * (box.size.height - _stripHeight);
     final delta = shown - _held;
     if (delta.abs() < 0.01) return;
     _held = shown;
@@ -210,7 +222,14 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
     final (label, icon) = _turnSummary(widget.row);
     final rows = _settlingTail ?? widget.row.rows;
     final open = _open;
-    final stripImages = open ? const <ToolImageRef>[] : collectToolImageRefs(_toolsInRows(rows));
+    final images = collectToolImageRefs(_toolsInRows(widget.row.rows));
+    final strip = images.isEmpty
+        ? null
+        : Padding(
+            key: _strip,
+            padding: const EdgeInsets.only(top: 6, bottom: 4),
+            child: ToolImageStrip(images: images),
+          );
 
     final header = StreamRowFrame(
       onTap: _toggle,
@@ -250,7 +269,7 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
               ),
             ),
           ),
-          if (stripImages.isNotEmpty) ...[const SizedBox(width: 8), ToolImageStrip(images: stripImages)],
+          if (images.length > 1) ...[const SizedBox(width: 8), ToolImageCount(images.length)],
           const SizedBox(width: 4),
           ExcludeSemantics(child: StreamChevron(open: open)),
         ],
@@ -278,6 +297,11 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
           ),
       ],
     );
+    Widget folding(Widget child) => SizeTransition(
+      sizeFactor: _summaryFactor,
+      alignment: AlignmentDirectional.topCenter,
+      child: FadeTransition(opacity: _summaryFactor, child: child),
+    );
     if (_settling) {
       // Keep the running rows' width and spacing until they disappear. Adding
       // the expanded thread's indent/padding would change their height at t=0.
@@ -286,17 +310,8 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_settlingTail != null)
-            IgnorePointer(child: header)
-          else
-            SizeTransition(
-              sizeFactor: _summaryFactor,
-              alignment: AlignmentDirectional.topCenter,
-              child: FadeTransition(
-                opacity: _summaryFactor,
-                child: IgnorePointer(child: header),
-              ),
-            ),
+          if (_settlingTail != null) IgnorePointer(child: header) else folding(IgnorePointer(child: header)),
+          if (strip != null) _settlingTail != null && _hadStrip ? strip : folding(strip),
           SizeTransition(
             sizeFactor: _factor,
             alignment: AlignmentDirectional.topCenter,
@@ -313,6 +328,13 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
       mainAxisSize: MainAxisSize.min,
       children: [
         header,
+        if (strip != null)
+          // Gone once the steps are open, without building them all again for it.
+          ListenableBuilder(
+            listenable: _reveal,
+            builder: (_, child) => _reveal.isCompleted ? const SizedBox.shrink() : child!,
+            child: folding(strip),
+          ),
         if (_reveal.status != AnimationStatus.dismissed)
           SizeTransition(
             sizeFactor: _factor,

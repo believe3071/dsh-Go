@@ -4189,6 +4189,16 @@ class L10nRu extends L10n {
   String get agentLimitsIdleNow => 'Сразу';
 
   @override
+  String get agentLimitsIdleNever => 'Никогда';
+
+  @override
+  String get agentLimitsIdleNeverHint => 'При достижении лимита первым завершится самый давно неактивный чат';
+
+  @override
+  String get agentLimitsIdleNeverUnsupported =>
+      'Этот хост ещё не поддерживает вариант «Никогда». Обновите на нём DSH Go и попробуйте снова';
+
+  @override
   String agentLimitsIdleMinutes(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
@@ -8884,6 +8894,55 @@ class L10nRu extends L10n {
 
   @override
   String get agentWakeForImages => 'Пробудить чат для просмотра изображений';
+
+  @override
+  String get chatImagePrevious => 'Предыдущее изображение';
+
+  @override
+  String get chatImageNext => 'Следующее изображение';
+
+  @override
+  String get chatImageAsk => 'Спросить об изображении';
+
+  @override
+  String get chatImageMarkUp => 'Разметить';
+
+  @override
+  String get chatImageMarkPen => 'Перо';
+
+  @override
+  String get chatImageMarkCircle => 'Круг';
+
+  @override
+  String get chatImageMarkArrow => 'Стрелка';
+
+  @override
+  String get chatImageMarkText => 'Текст';
+
+  @override
+  String get chatImageMarkColor => 'Цвет';
+
+  @override
+  String get chatImageMarkUndo => 'Отменить';
+
+  @override
+  String get chatImageMarkRedo => 'Повторить';
+
+  @override
+  String get chatImageMarkDone => 'Добавить в сообщение';
+
+  @override
+  String chatImageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count изображения',
+      many: '$count изображений',
+      few: '$count изображения',
+      one: '$count изображение',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get commonCancel => 'Отмена';

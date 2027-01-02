@@ -361,9 +361,23 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         child,
-        if (images.isNotEmpty) ...[const SizedBox(height: 8), AgentImageStrip(images: images)],
+        if (images.isNotEmpty) ...[const SizedBox(height: 8), AgentImageStrip(images: images, ofTurn: () => _turnImages(key))],
       ],
     );
+  }
+
+  /// What the agent's steps and replies brought between the two prompts around row [key].
+  List<AgentImage> _turnImages(String key) {
+    final items = widget.items;
+    final at = items.indexWhere((item) => item.key == key);
+    final start = items.lastIndexWhere((item) => item is UserChatItem, at) + 1;
+    final end = items.indexWhere((item) => item is UserChatItem, at);
+    final seen = <String>{};
+    return [
+      for (final item in items.sublist(start, end < 0 ? items.length : end))
+        for (final image in widget.transcript!.imagesOf(item.key))
+          if (seen.add(image.id)) image,
+    ];
   }
 
   Widget _footnote(TurnTrace trace) => Consumer(

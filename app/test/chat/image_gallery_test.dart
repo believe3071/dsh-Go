@@ -1,7 +1,12 @@
+import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/ui/chat/widgets/image_gallery.dart';
+import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/harness.dart' show testTheme;
 
 Finder page(int index) => find.byKey(ValueKey('picture-$index'));
 
@@ -21,15 +26,20 @@ Future<void> pumpGallery(
   ValueChanged<int>? onPageChanged,
   VoidCallback? onTap,
   ValueChanged<int>? onLongPress,
+  VoidCallback? onDismiss,
+  ImagePagerController? controller,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(400, 600);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
+      theme: testTheme(Brightness.light),
       home: Scaffold(
         body: ImagePager(
           itemCount: 3,
+          controller: controller,
+          onDismiss: onDismiss,
           initialPage: initial,
           onPageChanged: onPageChanged,
           onTap: onTap,
@@ -150,5 +160,97 @@ void main() {
     await pumpGallery(tester, initial: 99);
     expect(page(2).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('on a computer', () {
+    setUp(() => debugDesktop = true);
+    tearDown(() => debugDesktop = false);
+
+    testWidgets('arrow keys, side keys and a mouse drag turn pages', (tester) async {
+      final changed = <int>[];
+      await pumpGallery(tester, onPageChanged: changed.add);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(changed, [1]);
+      await tester.tap(find.byIcon(AppIcons.pageNext));
+      await tester.pumpAndSettle();
+      expect(changed, [1, 2]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(changed, [1, 2, 1]);
+      await tester.dragFrom(const Offset(300, 300), const Offset(-280, 0), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(changed, [1, 2, 1, 2]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pumpAndSettle();
+      expect(page(0).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the wheel zooms at the pointer and back to fitted', (tester) async {
+      await pumpGallery(tester);
+      await tester.pumpAndSettle();
+      const at = Offset(100, 150);
+      final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(at);
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -320)));
+      await tester.pump();
+      final matrix = transformOf(tester, 0);
+      final scale = matrix.getMaxScaleOnAxis();
+      expect(scale, closeTo(2.718, 0.01));
+      // What was under the pointer still is.
+      expect(matrix.getTranslation().x + at.dx * scale, closeTo(at.dx, 0.01));
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 900)));
+      await tester.pump();
+      expect(transformOf(tester, 0), Matrix4.identity());
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a touchpad swipe turns the page and a pinch zooms instead', (tester) async {
+      final changed = <int>[];
+      await pumpGallery(tester, onPageChanged: changed.add);
+      await tester.pumpAndSettle();
+      const at = Offset(200, 300);
+      final swipe = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+      await swipe.panZoomStart(at);
+      for (var x = 40; x <= 280; x += 40) {
+        await swipe.panZoomUpdate(at, pan: Offset(-x.toDouble(), 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await swipe.panZoomEnd();
+      await tester.pumpAndSettle();
+      expect(changed, [1]);
+
+      final pinch = await tester.createGesture(kind: PointerDeviceKind.trackpad, pointer: 9);
+      await pinch.panZoomStart(at);
+      for (final scale in [1.1, 1.5, 2.0]) {
+        await pinch.panZoomUpdate(at, scale: scale);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await pinch.panZoomEnd();
+      await tester.pumpAndSettle();
+      expect(changed, [1]);
+      expect(transformOf(tester, 1).getMaxScaleOnAxis(), greaterThan(1.5));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('pulled far enough down lets go of the viewer; a short pull springs back', (tester) async {
+    var dismissed = 0;
+    await pumpGallery(tester, onDismiss: () => dismissed++);
+    await tester.timedDragFrom(const Offset(200, 200), const Offset(0, 60), const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(dismissed, 0);
+    await tester.timedDragFrom(const Offset(200, 200), const Offset(0, 220), const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(dismissed, 1);
+  });
+
+  testWidgets('a controller jumps to a far page', (tester) async {
+    final controller = ImagePagerController();
+    await pumpGallery(tester, controller: controller);
+    controller.show(2);
+    await tester.pumpAndSettle();
+    expect(page(2).hitTestable(), findsOneWidget);
   });
 }

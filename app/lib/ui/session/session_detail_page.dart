@@ -33,7 +33,9 @@ import '../chat/usage_sheet.dart';
 import '../chat/widgets/activity_strip.dart' show TodoProgress;
 import '../chat/widgets/change_card.dart' show DiffCounts;
 import '../chat/widgets/live_clock.dart';
+import '../common/action_capsule.dart';
 import '../common/app_sheet.dart' show SheetIconButton, kSheetGutter;
+import '../common/edge_fade.dart';
 import '../common/empty_view.dart';
 import '../common/expand_reveal.dart';
 import '../common/feature_tile.dart';
@@ -951,32 +953,35 @@ class TrajectoryTab extends ConsumerWidget {
       padding: _listPadding(context),
       children: [
         if (turns.isNotEmpty || firstByDay.isNotEmpty)
-          Wrap(
-            alignment: WrapAlignment.center,
-            children: [
-              if (turns.length > 1 || (turns.isNotEmpty && more.$1))
-                TextButton.icon(
-                  onPressed: jumpByTurn,
-                  icon: const Icon(AppIcons.trajectory),
-                  label: Text(l10n.hubSessionJumpByTurn),
+          Padding(
+            // On the cards' edges, and as far from the first card as the cards are apart.
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              spacing: ActionCapsule.gap,
+              children: [
+                Expanded(
+                  child: HorizontalEdgeFade(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        spacing: ActionCapsule.gap,
+                        children: [
+                          if (turns.length > 1 || (turns.isNotEmpty && more.$1))
+                            ActionCapsule(label: l10n.hubSessionJumpByTurn, onTap: jumpByTurn),
+                          ActionCapsule(
+                            label: l10n.hubSessionQuestionIndex,
+                            onTap: () => searchLoaded(questionsOnly: true),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              if (firstByDay.length > 1)
-                TextButton.icon(
-                  onPressed: jumpByDate,
-                  icon: const Icon(AppIcons.calendar),
-                  label: Text(l10n.hubSessionJumpByDate),
-                ),
-              TextButton.icon(
-                onPressed: () => searchLoaded(questionsOnly: true),
-                icon: const Icon(AppIcons.question),
-                label: Text(l10n.hubSessionQuestionIndex),
-              ),
-              IconButton(
-                onPressed: searchLoaded,
-                icon: const Icon(AppIcons.search),
-                tooltip: l10n.hubSessionSearchLoaded,
-              ),
-            ],
+                if (firstByDay.length > 1)
+                  ActionCapsuleKey(icon: AppIcons.calendar, tooltip: l10n.hubSessionJumpByDate, onTap: jumpByDate),
+                ActionCapsuleKey(icon: AppIcons.search, tooltip: l10n.hubSessionSearchLoaded, onTap: searchLoaded),
+              ],
+            ),
           ),
         for (final (i, trace) in ordered.indexed)
           FadeSlideIn(

@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../state/attachments.dart';
 import '../chat/widgets/attachments.dart' show openDraftFile, openImageViewer;
 import '../chat/widgets/open_file.dart' show openHeldFile;
+import '../chat/widgets/picture_flight.dart' show PictureSpot;
 import '../chat/widgets/plus_panel.dart' show AttachSource, pickChatAttachments;
 import '../common/app_sheet.dart';
 import '../common/expand_reveal.dart';
@@ -171,11 +172,20 @@ class HiveFileTray extends StatelessWidget {
               Pressable(
                 onTap: () => unawaited(
                   file.isImage
-                      ? openImageViewer(context, MemoryImage(file.bytes), heroTag: 'draft-${file.id}', name: file.name)
+                      ? openImageViewer(
+                          context,
+                          MemoryImage(file.bytes),
+                          heroTag: 'draft-${file.id}',
+                          name: file.name,
+                          shown: _Tile.picture(context, file.bytes),
+                        )
                       : openDraftFile(context, file),
                 ),
                 semanticLabel: file.name,
-                child: _Tile(name: file.name, size: file.size, image: file.isImage ? file.bytes : null),
+                child: PictureSpot(
+                  tag: file.isImage ? 'draft-${file.id}' : null,
+                  child: _Tile(name: file.name, size: file.size, image: file.isImage ? file.bytes : null),
+                ),
               ),
               Positioned(
                 top: -6,
@@ -214,6 +224,10 @@ class _Tile extends StatelessWidget {
   final Uint8List? image;
   final double height;
 
+  /// What a tile [height] tall shows of a picture.
+  static ImageProvider picture(BuildContext context, Uint8List bytes, [double height = 58]) =>
+      ResizeImage(MemoryImage(bytes), height: (height * MediaQuery.devicePixelRatioOf(context)).round());
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), scheme = theme.colorScheme;
@@ -221,13 +235,12 @@ class _Tile extends StatelessWidget {
     if (image case final bytes?) {
       return ClipRSuperellipse(
         borderRadius: AppShape.radiusSm,
-        child: Image.memory(
-          bytes,
+        child: Image(
+          image: picture(context, bytes, height),
           width: height,
           height: height,
           fit: BoxFit.cover,
           gaplessPlayback: true,
-          cacheHeight: (height * MediaQuery.devicePixelRatioOf(context)).round(),
         ),
       );
     }
@@ -298,17 +311,27 @@ class HiveSaidFiles extends ConsumerWidget {
           else if (file.mediaType.startsWith('image/'))
             switch (ref.watch(_roomFileProvider((watch!, room, file.id)))) {
               AsyncData(:final value) => Pressable(
-                onTap: () =>
-                    unawaited(openImageViewer(context, MemoryImage(value), heroTag: (room, file.id), name: file.name)),
+                onTap: () => unawaited(
+                  openImageViewer(
+                    context,
+                    MemoryImage(value),
+                    heroTag: (context, file.id),
+                    shown: MemoryImage(value),
+                    name: file.name,
+                  ),
+                ),
                 semanticLabel: file.name,
                 child: ClipRSuperellipse(
                   borderRadius: AppShape.radiusSm,
-                  child: Image.memory(
-                    value,
-                    width: 132,
-                    height: 132 * ((file.height ?? 1) / (file.width ?? 1)).clamp(0.5, 1.4),
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
+                  child: PictureSpot(
+                    tag: (context, file.id),
+                    child: Image.memory(
+                      value,
+                      width: 132,
+                      height: 132 * ((file.height ?? 1) / (file.width ?? 1)).clamp(0.5, 1.4),
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                    ),
                   ),
                 ),
               ),

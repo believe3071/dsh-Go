@@ -41,7 +41,9 @@ import '../../../state/phone_state.dart';
 import '../../../state/session_modes.dart';
 import '../../../state/system_actions_state.dart';
 import '../../../state/workspace_state.dart' show WorkspaceVisit, workspaceVisitsProvider;
+import '../../common/action_capsule.dart';
 import '../../common/app_sheet.dart';
+import '../../common/edge_fade.dart';
 import '../../common/gallery_retry.dart';
 import '../../common/list_page_row.dart';
 import '../../common/risk_notice.dart';
@@ -334,33 +336,38 @@ class _PlusRoot extends ConsumerWidget {
         _PluginTools(dsh: dsh, backend: backend),
         if (pasteImage || commands != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(PlusPanelMetrics.side, 12, PlusPanelMetrics.side, 0),
-            child: Wrap(
-              spacing: PlusPanelMetrics.gap,
-              children: [
-                if (pasteImage)
-                  ActionChip(
-                    avatar: const Icon(AppIcons.paste, size: 18),
-                    label: Text(l10n.chatPasteImage),
-                    onPressed: () => Navigator.pop(context, const AttachChoice(AttachSource.clipboard)),
-                  ),
-                if (commands case final commands?) ...[
-                  ActionChip(
-                    label: Text('/ ${l10n.activitySlashCommands}'),
-                    onPressed: () => Navigator.pop(context, const SlashChoice('/')),
-                  ),
-                  for (final name in [
-                    for (final c in commands)
-                      if (c.kind == SlashCommandKind.host && (c.name == 'plan' || c.name == 'goal')) c.name,
-                    ?compactCommandName(commands),
-                  ])
-                    ActionChip(
-                      key: ValueKey('plus-slash-$name'),
-                      label: Text('/$name'),
-                      onPressed: () => Navigator.pop(context, SlashChoice('/$name ')),
-                    ),
-                ],
-              ],
+            padding: const EdgeInsets.only(top: 8),
+            child: HorizontalEdgeFade(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: PlusPanelMetrics.side),
+                child: Row(
+                  spacing: PlusPanelMetrics.gap,
+                  children: [
+                    if (pasteImage)
+                      ActionCapsule(
+                        label: l10n.chatPasteImage,
+                        onTap: () => Navigator.pop(context, const AttachChoice(AttachSource.clipboard)),
+                      ),
+                    if (commands case final commands?) ...[
+                      ActionCapsule(
+                        label: l10n.activitySlashCommands,
+                        onTap: () => Navigator.pop(context, const SlashChoice('/')),
+                      ),
+                      for (final name in [
+                        for (final c in commands)
+                          if (c.kind == SlashCommandKind.host && (c.name == 'plan' || c.name == 'goal')) c.name,
+                        ?compactCommandName(commands),
+                      ])
+                        ActionCapsule(
+                          key: ValueKey('plus-slash-$name'),
+                          label: '/$name',
+                          onTap: () => Navigator.pop(context, SlashChoice('/$name ')),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         if (dsh && sessionId != null && ref.exists(workspaceVisitsProvider))

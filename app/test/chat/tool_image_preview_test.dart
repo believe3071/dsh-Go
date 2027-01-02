@@ -12,6 +12,7 @@ import 'package:dsh_app/ui/chat/chat_list.dart';
 import 'package:dsh_app/ui/chat/chat_rows.dart';
 import 'package:dsh_app/ui/chat/render/markdown_image.dart';
 import 'package:dsh_app/ui/chat/tool_view.dart';
+import 'package:dsh_app/ui/chat/widgets/stream_row.dart';
 import 'package:dsh_app/ui/chat/widgets/tool_images.dart';
 import 'package:dsh_app/ui/chat/widgets/tool_row.dart';
 import 'package:dsh_app/ui/chat/widgets/turn_process.dart';
@@ -21,7 +22,6 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/harness.dart';
@@ -58,7 +58,7 @@ void main() {
   setUpAll(loadTestFonts);
 
   group('ToolView.hasInlineImagePreview and collectToolImageRefs', () {
-    test('enables inline preview only for explicit image reads, not capture or generated media tools', () {
+    test('pictures of any call show inline, generated media only in its own card', () {
       final readImg = _imageTool('r1', name: 'read_image', attachments: [imageAt(0)]);
       final readPathOnly = _imageTool('r2', name: 'read_image');
       final readWithPart = _imageTool('r3', name: 'read', attachments: [imageAt(0)]);
@@ -83,7 +83,7 @@ void main() {
       expect(ToolView.of(readPathOnly).hasInlineImagePreview, isTrue);
       expect(ToolView.of(readWithPart).hasInlineImagePreview, isTrue);
       expect(ToolView.of(readTextOnly).hasInlineImagePreview, isFalse);
-      expect(ToolView.of(phoneShot).hasInlineImagePreview, isFalse);
+      expect(ToolView.of(phoneShot).hasInlineImagePreview, isTrue);
       expect(ToolView.of(generated).hasInlineImagePreview, isFalse);
     });
 
@@ -170,9 +170,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('phone_screenshot stays collapsed until expanded so capture bursts do not flood', (tester) async {
+    testWidgets('a capture tool shows its screenshot under the row too', (tester) async {
       usePhoneView(tester);
-      var fetched = 0;
       final item = _imageTool('p1', name: 'mcp__phone__screenshot', attachments: [imageAt(0)]);
       await tester.pumpWidget(
         testApp(
@@ -182,88 +181,76 @@ void main() {
               child: ToolRow(item: item, onRespond: (_, _) async {}),
             ),
           ),
-          overrides: [
-            sessionImageProvider(('s1', imageAt(0))).overrideWith((ref) async {
-              fetched++;
-              return png;
-            }),
-          ],
+          overrides: [sessionImageProvider(('s1', imageAt(0))).overrideWith((ref) async => png)],
         ),
       );
-      await tester.pumpAndSettle();
-      expect(fetched, 0);
-      expect(find.byType(ToolImages), findsNothing);
-      expect(find.byType(Image), findsNothing);
+      await _decodeAllImages(tester);
+      expect(find.byType(ToolDetail), findsNothing);
+      expect(find.byType(Image), findsOneWidget);
     });
   });
 
   group('ToolGroup thumbnail strip', () {
-    testWidgets('shows up to 3 mini tiles + overflow badge, stays 32dp tall, lazy-loads overflow on tap', (tester) async {
+    testWidgets('folded steps show every picture in one row; opened, each goes under its own step', (tester) async {
       usePhoneView(tester);
       final requested = <int>{};
       final tools = [
         tool('c1', 'bash', {'command': 'flutter test'}),
-        for (var i = 0; i < 5; i++)
-          _imageTool(
-            'p$i',
-            name: 'mcp__phone__screenshot',
-            args: {'step': i},
-            attachments: [imageAt(i)],
-          ),
+        for (var i = 0; i < 20; i++)
+          _imageTool('p$i', name: 'mcp__phone__screenshot', args: {'step': i}, attachments: [imageAt(i)]),
       ];
-      final overrides = <Override>[
-        for (var i = 0; i < 5; i++)
-          sessionImageProvider(('s1', imageAt(i))).overrideWith((ref) async {
-            requested.add(i);
-            return i.isEven ? portrait : png;
-          }),
-      ];
-
       await tester.pumpWidget(
         testApp(
           Scaffold(
             body: MarkdownImageScope(
               sessionId: 's1',
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: ToolGroup(tools: tools, onRespond: (_, _) async {}),
               ),
             ),
           ),
-          overrides: overrides,
+          overrides: [
+            for (var i = 0; i < 20; i++)
+              sessionImageProvider(('s1', imageAt(i))).overrideWith((ref) async {
+                requested.add(i);
+                return png;
+              }),
+          ],
         ),
       );
       await _decodeAllImages(tester);
 
-      // Collapsed header stays 32dp tall with 3 thumbnails + "+2" overflow.
-      expect(tester.getSize(find.byType(ToolGroup)).height, 32);
-      expect(find.byType(ToolImageStrip), findsOneWidget);
-      expect(find.byType(Image), findsNWidgets(3));
-      expect(find.text('+2'), findsOneWidget);
-      // Only the 3 visible thumbnails are decoded eagerly; images 3 & 4 stay lazy.
-      expect(requested, {0, 1, 2});
+      // The 32 header, then the 150 strip between 6 and 4.
+      expect(tester.getSize(find.byType(ToolGroup)).height, 192);
+      expect(find.byType(ToolImageCount), findsOneWidget);
+      expect(find.text('20'), findsOneWidget);
+      // Only what is near the screen is read.
+      expect(requested.length, lessThan(8));
 
-      // Tapping "+2" opens the gallery directly at index 3 (loading image 3) without expanding ToolGroup.
-      await tester.tap(find.text('+2'));
+      // The second picture runs past the edge: what shows of it opens it.
+      await tester.tapAt(tester.getTopLeft(find.byType(Image).at(1)) + const Offset(20, 20));
       await tester.pumpAndSettle();
-      expect(find.byType(ImageViewerPage), findsOneWidget);
-      expect(requested.contains(3), isTrue);
-      expect(find.text('screen-3.png'), findsOneWidget);
-
-      // Close gallery and confirm ToolGroup stayed collapsed, then expand hides strip.
+      final page = tester.widget<ImageViewerPage>(find.byType(ImageViewerPage));
+      expect(page.images, hasLength(20));
+      expect(page.initial, 1);
+      expect(find.text('2 / 20'), findsOneWidget);
       Navigator.of(tester.element(find.byType(ImageViewerPage))).pop();
       await tester.pumpAndSettle();
-      expect(find.byType(ToolImageStrip), findsOneWidget);
+      expect(find.byType(StreamThread), findsNothing);
 
       await tester.tap(find.textContaining('执行'));
       await tester.pumpAndSettle();
-      expect(find.byType(ToolImageStrip), findsNothing);
+      expect(find.byType(ToolImageStrip), findsNWidgets(20));
+      // All the steps are built, but the pictures far below still wait.
+      expect(requested.length, lessThan(16));
+      expect(find.descendant(of: find.byType(StreamThread), matching: find.byType(ToolImageStrip)), findsNWidgets(20));
       expect(tester.takeException(), isNull);
     });
   });
 
   group('TurnProcess thumbnail strip', () {
-    testWidgets('a completed phone turn with 41 screenshots only loads its visible thumbnails', (tester) async {
+    testWidgets('a completed phone turn with 41 screenshots only reads the pictures near the screen', (tester) async {
       usePhoneView(tester);
       final requested = <int>[];
       final tools = [
@@ -306,19 +293,11 @@ void main() {
       );
       await _decodeAllImages(tester);
 
-      expect(requested, [0, 1, 2]);
-      expect(find.text('+38'), findsOneWidget);
-      expect(find.byType(Image), findsNWidgets(3));
-      for (final image in tester.widgetList<Image>(find.byType(Image))) {
-        final provider = image.image as ResizeImage;
-        expect(provider.width, inInclusiveRange(1, 128));
-        expect(provider.height, inInclusiveRange(1, 128));
-      }
+      expect(requested.length, inInclusiveRange(3, 12));
+      expect(find.text('41'), findsOneWidget);
     });
 
-    testWidgets('shows thumbnails on folded turn header and opens gallery directly without expanding turn', (
-      tester,
-    ) async {
+    testWidgets('a folded turn shows its pictures, opens them in place, and keeps them when opened', (tester) async {
       usePhoneView(tester);
       final now = DateTime(2026, 12, 3);
       final trace = TurnTrace(
@@ -392,24 +371,25 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      // Collapsed turn process stays 32dp tall and displays both thumbnails.
-      expect(tester.getSize(find.byType(TurnProcess)).height, 32);
+      expect(tester.getSize(find.byType(TurnProcess)).height, 192);
       expect(find.byType(ToolImageStrip), findsOneWidget);
       expect(find.byType(Image), findsNWidgets(2));
       expect(carrier.calls.any((c) => c.$1 == 'workspaceFiles/readBytes'), isTrue);
 
       // Tapping first thumbnail opens gallery directly while TurnProcess remains collapsed.
       await tester.tap(find.byType(Image).first);
-      await tester.pumpAndSettle();
+      // The page beside it still reads its file.
+      await pumpFrames(tester, 40);
       expect(find.byType(ImageViewerPage), findsOneWidget);
       Navigator.of(tester.element(find.byType(ImageViewerPage))).pop();
       await tester.pumpAndSettle();
       expect(find.byType(ToolImageStrip), findsOneWidget);
 
-      // Expanding TurnProcess hides header strip so expanded rows do not duplicate thumbnails.
+      // Opened, the folded steps inside hold the pictures instead: once, never gone.
       await tester.tap(find.textContaining('已完成'));
       await tester.pumpAndSettle();
-      expect(find.byType(ToolImageStrip), findsOneWidget); // inner collapsed ToolGroup still shows its strip
+      expect(find.byType(ToolImageStrip), findsOneWidget);
+      expect(find.descendant(of: find.byType(ToolGroup), matching: find.byType(ToolImageStrip)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -469,15 +449,15 @@ void main() {
       expect(find.byType(ToolImageStrip), findsOneWidget);
       expect(watchedKeys, [('s1', '/workspace/shot.png', 7)]);
 
-      // Geometry check: glyph flush left, chevron flush right, strip sits between text and chevron, row stays 32dp.
+      // The header keeps its line; the pictures start at the text's left edge below it.
       final rowRect = tester.getRect(find.byType(TurnProcess));
       final chevronRect = tester.getRect(
         find.descendant(of: find.byType(TurnProcess), matching: find.byIcon(AppIcons.expand)),
       );
       final stripRect = tester.getRect(find.byType(ToolImageStrip));
-      expect(rowRect.height, moreOrLessEquals(32, epsilon: 0.01));
       expect(chevronRect.right, moreOrLessEquals(rowRect.right, epsilon: 0.01));
-      expect(stripRect.right, lessThan(chevronRect.left));
+      expect(stripRect.top, greaterThanOrEqualTo(rowRect.top + 32));
+      expect(stripRect.left, moreOrLessEquals(rowRect.left, epsilon: 0.01));
       expect(tester.takeException(), isNull);
     });
 
@@ -507,8 +487,7 @@ void main() {
             ),
           ),
           overrides: [
-            for (var i = 0; i < 4; i++)
-              sessionImageProvider(('s1', imageAt(i))).overrideWith((ref) async => png),
+            for (var i = 0; i < 4; i++) sessionImageProvider(('s1', imageAt(i))).overrideWith((ref) async => png),
           ],
         ),
       );
@@ -520,8 +499,8 @@ void main() {
       final strip = tester.getRect(find.byType(ToolImageStrip));
       expect(glyph.left, moreOrLessEquals(col.left, epsilon: 0.01));
       expect(chevron.right, moreOrLessEquals(col.right, epsilon: 0.01));
-      expect(strip.right, lessThan(chevron.left));
-      expect(tester.getSize(find.byType(ToolGroup)).height, moreOrLessEquals(32, epsilon: 0.01));
+      expect(strip.left, moreOrLessEquals(col.left, epsilon: 0.01));
+      expect(strip.right, moreOrLessEquals(col.right, epsilon: 0.01));
       expect(tester.takeException(), isNull);
     });
 

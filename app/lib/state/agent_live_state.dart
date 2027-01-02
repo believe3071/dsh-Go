@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/l10n.dart';
 import 'agent_backend_state.dart';
 
 /// The agent sessions alive on the active Host. Read without detecting any
@@ -45,6 +46,12 @@ Future<String?> setAgentHostSettings(WidgetRef ref, {int? idleMinutes, int? maxL
     ref.invalidate(agentHostSettingsProvider);
     return null;
   } on DshException catch (error) {
+    // A Host from before this choice refuses the number.
+    if (idleMinutes == AgentHostSettings.neverIdle &&
+        error is DshRemoteException &&
+        error.code == 'agent-backends/bad-request') {
+      return appL10n.agentLimitsIdleNeverUnsupported;
+    }
     return error.message;
   } finally {
     unawaited(channel.dispose());

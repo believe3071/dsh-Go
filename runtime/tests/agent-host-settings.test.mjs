@@ -132,6 +132,21 @@ for (const [name, path] of [['host', '../agent-host/lib/agents/'], ['bridge', '.
     assert.equal(f.sessions[1].status, 'disposed');
   });
 
+  test(`${name}: never idle survives a restart and keeps an unobserved session until its slot is needed`, async t => {
+    t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: 0 });
+    const f = fixture(t, AgentHub, commandOf, { status: 'idle' });
+    value(await f.call({ idleMinutes: 525_600, maxLive: 1 }));
+    await f.hub.dispose();
+    const next = f.restart();
+    assert.equal(value(await next.call()).idleMinutes, 525_600);
+    await open(next.hub);
+    t.mock.timers.tick(7 * 24 * 60 * MINUTE);
+    await settle();
+    assert.equal(f.sessions[0].status, 'idle');
+    await open(next.hub);
+    assert.deepEqual(f.sessions.map(session => session.status), ['disposed', 'idle']);
+  });
+
   test(`${name}: zero idle closes an unobserved opening and waits only for the last observer`, async t => {
     const listing = Promise.withResolvers(), entered = Promise.withResolvers();
     const f = fixture(t, AgentHub, commandOf, { status: 'idle', capabilities: {

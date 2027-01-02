@@ -90,6 +90,28 @@ class _Socket extends StreamView<dynamic> implements WebSocket {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// The feed's data frames come [gap] apart; everything else at once.
+class _SlowSocket extends StreamView<dynamic> implements WebSocket {
+  _SlowSocket(this.inner, Duration gap)
+    : super(
+        inner.asyncMap((data) async {
+          if ((data as String).startsWith('["data"')) await Future<void>.delayed(gap);
+          return data;
+        }),
+      );
+
+  final _Socket inner;
+
+  @override
+  void add(dynamic data) => inner.add(data);
+
+  @override
+  Future<void> close([int? code, String? reason]) => inner.close();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Host {
   _Host({this.links = true});
 
@@ -706,7 +728,7 @@ void main() {
       for (var i = 0; i < 2; i++) {
         unawaited(channel.attach(key).then<void>((_) => fail('unexpected feed'), onError: errors.add));
       }
-      clock.elapse(const Duration(seconds: 91));
+      clock.elapse(const Duration(seconds: 31));
       expect(errors, hasLength(2));
       expect(
         errors,
@@ -718,6 +740,41 @@ void main() {
       clock.elapse(Duration.zero);
       expect(texts(attachment!.events), ['history']);
       expect(host.ops, ['link', 'attach', 'attach', 'attach']);
+      unawaited(channel.dispose());
+      clock.flushMicrotasks();
+    });
+  });
+
+  test('a log still arriving on a slow line is not a stalled one', () {
+    fakeAsync((clock) {
+      final host = _Host();
+      for (var i = 0; i < 6; i++) {
+        host.say('$i' * 16 * 1024);
+      }
+      final channel = AgentChannel(
+        () async => _SlowSocket(host.socket = _Socket(host), const Duration(seconds: 12)),
+      );
+      AgentAttachment? attachment;
+      unawaited(channel.attach(key).then((a) => attachment = a));
+      clock.elapse(const Duration(seconds: 40));
+      expect(attachment, isNull);
+      clock.elapse(const Duration(minutes: 3));
+      expect(attachment!.events, hasLength(6));
+      unawaited(channel.dispose());
+      clock.flushMicrotasks();
+    });
+  });
+
+  test('a Host that never answers an attach is given up after 30 seconds', () {
+    fakeAsync((clock) {
+      final host = _Host()..attachGate = Completer<void>();
+      final channel = AgentChannel(() async => host.socket = _Socket(host));
+      Object? error;
+      unawaited(channel.attach(key).then<void>((_) => fail('no answer came'), onError: (Object e) => error = e));
+      clock.elapse(const Duration(seconds: 29));
+      expect(error, isNull);
+      clock.elapse(const Duration(seconds: 2));
+      expect(error, isA<DshTransportException>().having((e) => e.message, 'message', contains('timed out')));
       unawaited(channel.dispose());
       clock.flushMicrotasks();
     });

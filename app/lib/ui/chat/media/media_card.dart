@@ -39,11 +39,12 @@ import '../../fx/image_gen/image_generation.dart';
 import '../../settings/media_settings_page.dart' show MediaSettingsPage;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import '../artifact_preview.dart' show ArtifactPreviewPage;
+import '../artifact_preview.dart' show ArtifactPreviewPage, PicturePlace;
 import '../render/markdown_image.dart';
 import '../widgets/image_actions.dart';
 import '../widgets/message_actions.dart' show copyMessage;
 import '../widgets/message_menu.dart';
+import '../widgets/picture_flight.dart';
 import 'media_format.dart';
 import 'media_grid.dart';
 import 'media_image_feedback.dart';
@@ -106,6 +107,7 @@ class MediaCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessionId =
         this.sessionId ?? MarkdownImageScope.maybeOf(context)?.sessionId ?? ref.watch(currentSessionProvider);
+    final card = context;
     final windowHeight = MediaQuery.sizeOf(context).height;
     final maxHeight = MediaGridMetrics.maxHeightFor(windowHeight);
     final job = meta.job;
@@ -150,6 +152,7 @@ class MediaCard extends ConsumerWidget {
                               index: i,
                               radius: layout.radiusOf(i),
                               size: cell.size,
+                              card: card,
                             )
                           : _Missing(radius: layout.radiusOf(i)),
                     ),
@@ -180,7 +183,11 @@ class MediaCell extends ConsumerStatefulWidget {
     required this.index,
     required this.radius,
     required this.size,
+    this.card,
   });
+
+  /// The card on screen: its pictures open from it and close into it, each by its index.
+  final Object? card;
 
   final String? sessionId;
   final MediaMeta meta;
@@ -342,6 +349,9 @@ class _MediaCellState extends ConsumerState<MediaCell> {
               ),
         errorBuilder: (_, error, _) => MediaImageFeedback(error: imageErrorText(error), onRetry: _retry),
       );
+      if (widget.card case final card? when !item.isVideo) {
+        content = PictureSpot(tag: (card, widget.index), child: content);
+      }
     } else if (item.isVideo) {
       content = Center(child: Text(l10n.mediaVideoNoPoster, style: Theme.of(context).textTheme.labelMedium));
     } else if (gone) {
@@ -421,7 +431,20 @@ class _MediaCellState extends ConsumerState<MediaCell> {
       );
       return;
     }
-    unawaited(openMediaViewer(context, sessionId: sessionId, meta: widget.meta, index: widget.index, reader: _reader));
+    final PicturePlace? place = switch ((widget.card, _displayProvider)) {
+      (final card?, final shown?) => (tag: card, shown: shown),
+      _ => null,
+    };
+    unawaited(
+      openMediaViewer(
+        context,
+        sessionId: sessionId,
+        meta: widget.meta,
+        index: widget.index,
+        reader: _reader,
+        place: place,
+      ),
+    );
   }
 
   Future<void> _menu(BuildContext context, ImageProvider provider) async {

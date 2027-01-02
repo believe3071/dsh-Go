@@ -3934,6 +3934,15 @@ class L10nJa extends L10n {
   String get agentLimitsIdleNow => '即時';
 
   @override
+  String get agentLimitsIdleNever => '終了しない';
+
+  @override
+  String get agentLimitsIdleNeverHint => '同時実行数の上限に達すると、最も長く使っていないものから終了します';
+
+  @override
+  String get agentLimitsIdleNeverUnsupported => 'このホストは「終了しない」にまだ対応していません。ホスト上の DSH Go を更新してからお試しください';
+
+  @override
   String agentLimitsIdleMinutes(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(minutes, locale: localeName, other: '$minutes分');
     return '$_temp0';
@@ -8093,6 +8102,48 @@ class L10nJa extends L10n {
 
   @override
   String get agentWakeForImages => '会話を再開して画像を表示';
+
+  @override
+  String get chatImagePrevious => '前の画像';
+
+  @override
+  String get chatImageNext => '次の画像';
+
+  @override
+  String get chatImageAsk => 'この画像について質問';
+
+  @override
+  String get chatImageMarkUp => '書き込む';
+
+  @override
+  String get chatImageMarkPen => 'ペン';
+
+  @override
+  String get chatImageMarkCircle => '丸';
+
+  @override
+  String get chatImageMarkArrow => '矢印';
+
+  @override
+  String get chatImageMarkText => '文字';
+
+  @override
+  String get chatImageMarkColor => '色';
+
+  @override
+  String get chatImageMarkUndo => '元に戻す';
+
+  @override
+  String get chatImageMarkRedo => 'やり直す';
+
+  @override
+  String get chatImageMarkDone => '入力欄に追加';
+
+  @override
+  String chatImageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '画像 $count 枚');
+    return '$_temp0';
+  }
 
   @override
   String get commonCancel => 'キャンセル';

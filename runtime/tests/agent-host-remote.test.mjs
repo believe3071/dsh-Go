@@ -32,6 +32,7 @@ import {
 import {
   computePairingProof, computePairingProofKey, normalizeServerUrl, RemoteServerApi,
 } from '../agent-host/lib/remote/server-api.js';
+import { fitWindow, Transfers } from '../agent-host/lib/remote/transfers.js';
 import { startAgentHost } from '../agent-host/lib/server.js';
 import { acceptUpgrade } from '../agent-host/lib/ws.js';
 
@@ -869,6 +870,7 @@ async function connectNoiseTestClient(mock, { hostDeviceId, hostIdentityKey, rtc
   return {
     rpc,
     events,
+    enableLargeMessages() { dshfIn.enableLargeMessages(); dshfOut.enableLargeMessages(); },
     sendRawRelay,
     closed,
     close() {
@@ -2358,6 +2360,189 @@ test('HostTunnel local DSH proxy rejects path traversal, returns DSH_PROXY_ERROR
   const errCall = await client.rpc('harness.remote.call', { endpoint: 'session/list', payload: { args: {} } });
   assert.equal(errCall.ok, false);
   assert.equal(errCall.error.code, 'DSH_PROXY_ERROR');
+});
+
+// A 4.5 MiB chat snapshot used to close the whole tunnel; the phone reconnected, asked for the
+// same snapshot and lost the tunnel again, without end.
+const MIB = 1024 * 1024;
+const record = (seq, type, bytes, extra = {}) => ({ type: 'event', event: { type, seq, time: 1, data: 'x'.repeat(bytes), ...extra } });
+const message = (seq, bytes, extra) => record(seq, 'assistant/message', bytes, { surfaceOp: 'append', ...extra });
+
+test('fitWindow keeps the newest messages that fit, cut where DSH would cut', () => {
+  const seqs = window => window.records.map(r => r.event.seq);
+  const small = { records: [message(0, 10), message(1, 10)], hasMore: false };
+  assert.equal(fitWindow(small, 1000), small);
+
+  const records = [message(10, 400), record(11, 'step/end', 10), message(12, 400), record(13, 'step/end', 10), message(14, 400)];
+  const cut = fitWindow({ type: 'snapshot', cursor: 14, records, hasMore: false }, 1200);
+  assert.deepEqual([seqs(cut), cut.hasMore, cut.cursor], [[12, 13, 14], true, 14]);
+
+  // A message is never parted from the events it was built from, nor left out because of its own size.
+  const grouped = [message(20, 400), record(21, 'tool/result', 10), message(22, 400, { sourceEventSeqs: [21] }), message(23, 400)];
+  assert.deepEqual(seqs(fitWindow({ records: grouped }, 1200)), [21, 22, 23]);
+  const complete = { records: [record(10, 'tool/result', 400), message(11, 400), message(12, 400, { sourceEventSeqs: [10] })], hasMore: false };
+  assert.equal(fitWindow(complete, 1000), complete);
+  assert.deepEqual(seqs(fitWindow({ records: [message(30, 10), message(31, 5000), record(32, 'turn/end', 10)] }, 1000)), [31, 32]);
+});
+
+test('Transfers checks each chunk and drops a reply its client stopped waiting for', () => {
+  const transfers = new Transfers();
+  const request = Buffer.from('{"a":1}');
+  const data = request.toString('base64');
+  transfers.open({ transferId: 'a', totalBytes: request.length });
+  assert.throws(() => transfers.chunk({ transferId: 'a', index: 0, data: Buffer.alloc(1024).toString('base64') }), { code: 'INVALID_MESSAGE' });
+  transfers.chunk({ transferId: 'a', index: 0, data });
+  assert.equal(transfers.awaited('a'), true);
+  assert.deepEqual(transfers.take('a'), { a: 1 });
+  assert.equal(transfers.awaited('a'), true);
+  transfers.close({ transferId: 'a' });
+  assert.equal(transfers.awaited('a'), false);
+});
+
+test('a large chat opens on its newest messages and pages back; oversized replies fail alone', TIMEOUT, async t => {
+  const undo = cleanup(t);
+  const mock = createMockRemoteServer({ relayAttach: true });
+  await mock.start();
+  undo(() => mock.close());
+
+  const big = 'x'.repeat(5 * MIB);
+  const sent = [];
+  const dshSockets = new Set();
+  const dsh = http.createServer(async (req, res) => {
+    if (req.method === 'GET') {
+      res.writeHead(303, { location: '/', 'set-cookie': 'dsh-auth-local=c; Path=/; HttpOnly' });
+      return res.end();
+    }
+    let body = '';
+    for await (const part of req) body += part;
+    sent.push(JSON.parse(body).payload.args);
+    const value = req.url.endsWith('/session/events') ? { records: [0, 1, 2, 3, 4].map(seq => message(seq, MIB)), hasMore: false }
+      : req.url.endsWith('/big') ? big : 'small';
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ result: { ok: true, value } }));
+  });
+  dsh.on('upgrade', (req, socket, head) => {
+    const ws = acceptUpgrade(req, socket, head, { maxMessage: MAX_RELAY_FRAME_BYTES });
+    dshSockets.add(ws);
+    ws.once('close', () => dshSockets.delete(ws));
+    ws.on('message', raw => {
+      const msg = JSON.parse(raw);
+      if (msg.type !== 'open') return;
+      const item = value => ws.send(JSON.stringify({ type: 'item', streamId: msg.streamId, value }));
+      const { sizes, maxMessages } = msg.payload.args.request;
+      if (!sizes) return socket.destroy();
+      item({ type: 'snapshot', records: sizes.map((mib, seq) => message(seq, mib * MIB)), hasMore: false, maxMessages });
+      item('after');
+    });
+  });
+  await new Promise(resolve => dsh.listen(0, '127.0.0.1', resolve));
+  undo(async () => {
+    for (const ws of [...dshSockets]) ws.close(1001, 'bye');
+    await new Promise(resolve => dsh.close(resolve));
+  });
+
+  const dataRoot = mkdtempSync(join(tmpdir(), 'agent-remote-large-'));
+  undo(() => rmSync(dataRoot, { recursive: true, force: true }));
+  const host = await startAgentHost({
+    dataRoot,
+    gateway: { listen: { host: '127.0.0.1', discoveryPort: null } },
+    remote: {
+      dsh: {
+        endpoint: async () => ({ port: dsh.address().port, token: 'dsh-tok' }),
+        status: async () => ({ running: true, version: '0.4.0' }),
+      },
+    },
+  });
+  undo(() => host.close());
+  const url = new URL(host.url), token = url.searchParams.get('token');
+  const login = await apiPost(url, token, '/dsh-go/v1/remote-account', {
+    action: 'login-password', email: 'alice@example.test', password: 'secret-password-99', serverUrl: mock.state.url,
+  });
+  await until(async () => (await apiGet(url, token, '/dsh-go/v1/remote-account')).body.status === 'connected');
+  const client = await connectNoiseTestClient(mock.state, {
+    hostDeviceId: login.body.hostDeviceId,
+    hostIdentityKey: login.body.hostIdentityKey,
+  });
+  undo(() => client.close());
+
+  const call = endpoint => client.rpc('harness.remote.call', { endpoint, payload: { args: {} } });
+  const transfer = (step, params) => client.rpc(`harness.remote.transfer.${step}`, params);
+  const download = async ({ transferId, totalBytes, totalChunks }) => {
+    const parts = [];
+    for (let index = 0; index < totalChunks; index++) {
+      parts.push(Buffer.from((await transfer('read', { transferId, index })).data, 'base64'));
+    }
+    const bytes = Buffer.concat(parts);
+    assert.equal(bytes.length, totalBytes);
+    return JSON.parse(bytes);
+  };
+  const follow = async (request, open = {}) => {
+    const streamId = uuidV7();
+    const own = () => client.events.filter(e => e.data.streamId === streamId);
+    await client.rpc('harness.remote.stream.open', { streamId, endpoint: 'session/follow', payload: { args: { request } }, ...open });
+    await until(() => own().some(e => e.data.value === 'after' || e.data.reason));
+    return own();
+  };
+  const seqs = window => window.records.map(r => r.event.seq);
+  const failure = ([event]) => [event.data.reason, event.data.failure?.code];
+
+  // Any client, with no extension at all: the newest messages first, older ones by paging.
+  const [opening] = await follow({ sizes: [1, 1, 1, 1, 1] });
+  assert.deepEqual([seqs(opening.data.value), opening.data.value.hasMore], [[4], true]);
+  const page = (await call('session/events')).value;
+  assert.deepEqual([seqs(page), page.hasMore], [[4], true]);
+
+  // One message above the limit of an old client: that stream or call fails, the tunnel stays.
+  assert.deepEqual(failure(await follow({ sizes: [5] })), ['failed', 'RESPONSE_TOO_LARGE']);
+  await assert.rejects(call('test/big'), { code: 'RESPONSE_TOO_LARGE' });
+  assert.equal((await call('session/list')).value, 'small');
+
+  // A snapshot Node's WebSocket cannot take ends like an oversized one: the app asks for less.
+  assert.deepEqual(failure(await follow({ maxMessages: 500 })), ['failed', 'RESPONSE_TOO_LARGE']);
+  assert.deepEqual(failure(await follow({ maxMessages: 1 })), ['failed', 'DSH_PROXY_ERROR']);
+
+  const { capabilities } = await client.rpc('harness.transport.describe');
+  for (const name of ['remote.secure.16m.v1', 'harness.remote.transfer.v1', 'harness.remote.stream.transfer.v1']) {
+    assert.ok(capabilities.includes(name), name);
+  }
+  await client.rpc('remote.secure.negotiate', { maxMessageBytes: LARGE_SECURE_MESSAGE_BYTES });
+  client.enableLargeMessages();
+
+  // One 40 MiB message goes in chunks and keeps its place before the next frame.
+  const chunked = { transferFrames: true };
+  const [large, next] = await follow({ sizes: [1, 40] }, chunked);
+  assert.equal(next.data.value, 'after');
+  assert.ok(!('value' in large.data));
+  const whole = await download(large.data.transfer);
+  assert.equal(whole.streamId, large.data.streamId);
+  assert.deepEqual(seqs(whole.value), [1]);
+  const { transferId, totalChunks } = large.data.transfer;
+  await assert.rejects(transfer('read', { transferId, index: totalChunks }), { code: 'INVALID_MESSAGE' });
+  await transfer('close', { transferId });
+  await assert.rejects(transfer('read', { transferId, index: 0 }), { code: 'INVALID_MESSAGE' });
+
+  // Cancelling the stream releases a transfer its reader never picked up.
+  const [unread] = await follow({ sizes: [5] }, chunked);
+  await client.rpc('harness.remote.stream.close', { streamId: unread.data.streamId });
+  await assert.rejects(transfer('read', { transferId: unread.data.transfer.transferId, index: 0 }), { code: 'INVALID_MESSAGE' });
+
+  // Calls: both the request and the reply can travel in chunks.
+  const exchange = async (endpoint, args) => {
+    const id = uuidV7();
+    const bytes = Buffer.from(JSON.stringify({ endpoint, payload: { args } }));
+    const size = 512 * 1024;
+    await transfer('open', { transferId: id, totalBytes: bytes.length, totalChunks: Math.ceil(bytes.length / size) });
+    await assert.rejects(transfer('chunk', { transferId: id, index: 1, data: '' }), { code: 'INVALID_MESSAGE' });
+    for (let index = 0; index * size < bytes.length; index++) {
+      await transfer('chunk', { transferId: id, index, data: bytes.subarray(index * size, (index + 1) * size).toString('base64') });
+    }
+    return transfer('commit', { transferId: id });
+  };
+  const inline = await exchange('session/prompt', { text: 'y'.repeat(3 * MIB) });
+  assert.deepEqual(inline, { kind: 'inline', response: { ok: true, value: 'small' } });
+  assert.equal(sent.at(-1).text.length, 3 * MIB);
+  assert.equal((await download(await exchange('test/big', {}))).value.length, big.length);
+  await assert.rejects(exchange('../x', {}), { code: 'INVALID_MESSAGE' });
 });
 
 test('RemoteManager concurrent pollPairingStatus and confirmPairing commits once without double registerOwnedRole', TIMEOUT, async t => {

@@ -196,6 +196,9 @@
   "agentLimitsTitle": "运行与回收",
   "agentLimitsIdle": "空闲多久后结束",
   "agentLimitsIdleNow": "立即",
+  "agentLimitsIdleNever": "永不",
+  "agentLimitsIdleNeverHint": "同时运行的对话满了，仍会先结束最久没用的",
+  "agentLimitsIdleNeverUnsupported": "这台主机还不支持「永不」，更新主机上的 DSH Go 后再试",
   "agentLimitsIdleMinutes": "{minutes, plural, other{{minutes} 分钟}}",
   "@agentLimitsIdleMinutes": {
     "placeholders": {

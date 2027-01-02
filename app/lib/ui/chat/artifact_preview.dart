@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart';
@@ -53,7 +54,10 @@ import 'render/markdown_image.dart' show MarkdownImageScope;
 import 'widgets/artifact_card.dart' show ArtifactAction, showArtifactMenu;
 import 'widgets/change_card.dart' show copyPath;
 import 'widgets/image_actions.dart' show GallerySaveButton;
-import 'widgets/image_gallery.dart' show ImagePager, ViewerImage, ZoomableImage;
+import 'widgets/image_ask.dart' show ImageAskKeys, ImageAskScope;
+import 'widgets/image_filmstrip.dart';
+import 'widgets/image_gallery.dart' show ImagePager, ImagePagerController, ViewerImage;
+import 'widgets/picture_flight.dart';
 import '../web/web_view_background.dart';
 import '../web/web_view_guard.dart';
 import '../web/web_view_page.dart' show RendererGone;
@@ -61,6 +65,7 @@ import 'media/media_video_viewer.dart' show MediaVideoViewerPage;
 import 'preview/page_server.dart';
 import 'preview/zip_listing.dart';
 
+part 'preview/image_viewer.dart';
 part 'preview/rich_previews.dart';
 part 'preview/word_preview.dart';
 
@@ -322,11 +327,31 @@ class PreviewHost extends InheritedWidget {
   bool updateShouldNotify(PreviewHost oldWidget) => false;
 }
 
-/// Opens [page], a preview, where [context] keeps them ([PreviewHost]).
+/// Opens [page], a preview, where [context] keeps them ([PreviewHost]). A picture grows out
+/// of its place in the conversation, which stays behind it while it is pulled away again.
 Future<void> openPreview(BuildContext context, Widget page) async {
-  if (PreviewHost.maybeOf(context) case final host?) return host.show(page);
-  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  final shown = ImageAskScope.carry(context, page);
+  if (PreviewHost.maybeOf(context) case final host?) return host.show(shown);
+  final picture = switch (page) {
+    ImageViewerPage() => true,
+    ArtifactPreviewPage(:final artifact) => previewModeOf(artifact.path) == PreviewMode.image,
+    _ => false,
+  };
+  await Navigator.of(context).push(
+    picture
+        ? PageRouteBuilder<void>(
+            opaque: false,
+            transitionDuration: AppMotion.of(context, AppMotion.page),
+            reverseTransitionDuration: AppMotion.of(context, AppMotion.standard),
+            // Even both ways: on the way out the conversation comes back as the picture shrinks.
+            pageBuilder: (_, animation, _) => FadeTransition(opacity: animation, child: shown),
+          )
+        : MaterialPageRoute<void>(builder: (_) => shown),
+  );
 }
+
+/// Where the conversation shows a picture ([PictureSpot.tag]), and the copy it has decoded.
+typedef PicturePlace = ({Object tag, ImageProvider shown});
 
 class ArtifactPreviewPage extends ConsumerStatefulWidget {
   const ArtifactPreviewPage({
@@ -335,6 +360,7 @@ class ArtifactPreviewPage extends ConsumerStatefulWidget {
     required this.artifact,
     this.gallery,
     this.initial = 0,
+    this.places = const [],
   }) : assert(gallery == null || gallery.length > 0),
        assert(initial >= 0),
        assert(gallery == null ? initial == 0 : initial < gallery.length);
@@ -345,6 +371,9 @@ class ArtifactPreviewPage extends ConsumerStatefulWidget {
   /// Bitmap workspace files only. File actions and the watch follow the current page.
   final List<Artifact>? gallery;
   final int initial;
+
+  /// Of each picture, in order, where it opens from and closes into; empty: nowhere.
+  final List<PicturePlace?> places;
 
   static Route<void> route({
     required String sessionId,
@@ -621,45 +650,44 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
 
     if (mode == PreviewMode.image && (!_gone || _images.length > 1)) {
       final artifact = _artifact;
-      Widget currentImage({bool zoomable = true}) => _gone
-          ? _ImageViewerFrame.message(l10n.viewArtifactMissing)
-          : _ImagePreview(
-              key: ValueKey((_index, artifact.path)),
-              sessionId: widget.sessionId,
-              artifact: artifact,
-              revision: _revision,
-              onOpen: _openElsewhere,
-              zoomable: zoomable,
-            );
+      // Capture the selected file, including across an asynchronous save.
+      Future<Uint8List> bytes() async {
+        final file = await ref
+            .read(artifactFilesFor(widget.sessionId))
+            .materialize(widget.sessionId, await _absolute(ref, widget.sessionId, artifact));
+        return file.readAsBytes();
+      }
+
       return _ImageViewerFrame(
         title: artifact.name,
         meta: PreviewOrigin.maybeOf(context) == null ? null : _meta(),
         page: _index,
         itemCount: _images.length,
+        initialPage: widget.initial,
+        load: _gone ? null : bytes,
         actions: [
-          // Capture the selected file, including across an asynchronous save.
-          GallerySaveButton(
-            key: ValueKey((_index, artifact.path)),
-            name: artifact.name,
-            load: () async {
-              final file = await ref
-                  .read(artifactFilesFor(widget.sessionId))
-                  .materialize(widget.sessionId, await _absolute(ref, widget.sessionId, artifact));
-              return file.readAsBytes();
-            },
-          ),
+          GallerySaveButton(key: ValueKey((_index, artifact.path)), name: artifact.name, load: bytes),
           ..._actions,
         ],
-        child: _images.length == 1
-            ? currentImage()
-            : ImagePager(
-                itemCount: _images.length,
-                initialPage: widget.initial,
-                onPageChanged: _select,
-                // Only the selected file is read. Changing pages resets its
-                // preview and binds the watch before loading the new pixels.
-                itemBuilder: (_, index) =>
-                    index == _index ? currentImage(zoomable: false) : const _Spinner(color: Colors.white70),
+        onPageChanged: _select,
+        filmBuilder: (context, index) =>
+            _ArtifactThumb(sessionId: widget.sessionId, artifact: _images[index], filmstrip: true),
+        // Only the selected file is read whole. Changing pages resets its preview and binds
+        // the watch before loading the new pixels.
+        itemBuilder: (_, index) => index != _index
+            ? _ArtifactThumb(sessionId: widget.sessionId, artifact: _images[index])
+            : _gone
+            ? _ImageViewerFrame.message(l10n.viewArtifactMissing)
+            : _ImagePreview(
+                key: ValueKey((_index, artifact.path)),
+                sessionId: widget.sessionId,
+                artifact: artifact,
+                revision: _revision,
+                onOpen: _openElsewhere,
+                place: widget.places.elementAtOrNull(_index),
+                waiting: _images.length == 1
+                    ? const _Spinner(color: Colors.white70)
+                    : _ArtifactThumb(sessionId: widget.sessionId, artifact: artifact),
               ),
       );
     }
@@ -1794,14 +1822,19 @@ class _ImagePreview extends ConsumerStatefulWidget {
     required this.artifact,
     required this.revision,
     this.onOpen,
-    this.zoomable = true,
+    this.place,
+    required this.waiting,
   });
 
   final String sessionId;
   final Artifact artifact;
   final int revision;
   final VoidCallback? onOpen;
-  final bool zoomable;
+
+  final PicturePlace? place;
+
+  /// Shown until the file is read, without a [place].
+  final Widget waiting;
 
   @override
   ConsumerState<_ImagePreview> createState() => _ImagePreviewState();
@@ -1813,6 +1846,10 @@ class _ImagePreviewState extends ConsumerState<_ImagePreview> {
   int? _bytes;
   int _token = 0;
   int _shown = 0;
+  late final Size? _size = switch (widget.place) {
+    final place? => standingSize(place.shown),
+    null => null,
+  };
 
   @override
   void initState() {
@@ -1864,14 +1901,31 @@ class _ImagePreviewState extends ConsumerState<_ImagePreview> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final file = _file;
-    if (file != null) {
-      final image = _viewerImage(
-        context,
-        FileImage(file),
-        widget.artifact.description ?? widget.artifact.name,
-        fades: PreviewOrigin.maybeOf(context) != null,
+    final place = widget.place;
+    // Nothing to stand in for the file while the conversation's own copy isn't decoded either.
+    if (file != null || _size != null && _error == null) {
+      final image = file == null ? place!.shown : FileImage(file);
+      // The conversation's copy tells nothing about a later version.
+      final first = _shown < 2;
+      return Center(
+        child: PictureFlight(
+          tag: place?.tag,
+          image: image,
+          preview: first ? place?.shown : null,
+          child: KeyedSubtree(
+            // A new version has the same path: only a new Image reads it again.
+            key: ValueKey(_shown),
+            child: _viewerImage(
+              context,
+              image,
+              widget.artifact.description ?? widget.artifact.name,
+              size: first ? _size : null,
+              preview: first ? place?.shown : null,
+              fades: PreviewOrigin.maybeOf(context) != null,
+            ),
+          ),
+        ),
       );
-      return widget.zoomable ? ZoomableImage(key: ValueKey(_shown), child: image) : image;
     }
     if (_error case final error?) {
       final problem = _problemOf(error);
@@ -1882,257 +1936,9 @@ class _ImagePreviewState extends ConsumerState<_ImagePreview> {
         onAction: widget.onOpen,
       );
     }
-    return const _Spinner(color: Colors.white70);
+    return widget.waiting;
   }
 }
-
-/// 全屏看一张不在工作区里的图片(回复里的网页图片、`data:` 图片):和产物
-/// 预览的图片页同一个样子,文件操作只有「保存到相册」。
-class ImageViewerPage extends StatefulWidget {
-  const ImageViewerPage({super.key, required String this._title, required ImageProvider this._image})
-    : images = null,
-      initial = 0;
-
-  const ImageViewerPage.gallery({super.key, required List<ViewerImage> images, this.initial = 0})
-    : assert(images.length > 0),
-      assert(initial >= 0 && initial < images.length),
-      images = images,
-      _title = null,
-      _image = null;
-
-  final String? _title;
-  final ImageProvider? _image;
-  final List<ViewerImage>? images;
-  final int initial;
-
-  String get title => _title ?? images![initial].name;
-  ImageProvider? get image => _image ?? images![initial].image;
-
-  static Route<void> route({required String title, required ImageProvider image}) => MaterialPageRoute<void>(
-    builder: (_) => ImageViewerPage(title: title, image: image),
-  );
-
-  static Route<void> galleryRoute({required List<ViewerImage> images, int initial = 0}) => MaterialPageRoute<void>(
-    builder: (_) => ImageViewerPage.gallery(images: images, initial: initial),
-  );
-
-  @override
-  State<ImageViewerPage> createState() => _ImageViewerPageState();
-}
-
-class _ImageViewerPageState extends State<ImageViewerPage> {
-  late final List<ViewerImage> _images = widget.images ?? [ViewerImage(name: widget.title, image: widget.image!)];
-  late int _index = widget.initial;
-  final _pending = <int, Future<ImageProvider>>{};
-
-  Future<ImageProvider> _resolve(int index) => _pending.putIfAbsent(index, () {
-    final source = _images[index];
-    final image = source.image;
-    return image == null ? Future<ImageProvider>.sync(source.load!) : SynchronousFuture(image);
-  });
-
-  Widget _page(BuildContext context, int index) {
-    final source = _images[index];
-    Widget imageWidget(ImageProvider image) {
-      final child = _viewerImage(context, image, source.name);
-      return source.heroTag == null ? child : Hero(tag: source.heroTag!, child: child);
-    }
-
-    if (source.image case final image?) return imageWidget(image);
-    final request = _resolve(index);
-    return FutureBuilder<ImageProvider>(
-      key: ObjectKey(request),
-      future: request,
-      builder: (context, snapshot) {
-        if (snapshot.data case final image?) return imageWidget(image);
-        if (snapshot.hasError) {
-          return _ImageViewerFrame.message(
-            context.l10n.viewArtifactImageFailed,
-            actionLabel: context.l10n.commonRetry,
-            onAction: () {
-              if (index != _index || _pending[index] != request) return;
-              source.onRetry?.call();
-              setState(() {
-                _pending.remove(index);
-              });
-            },
-          );
-        }
-        return const _Spinner(color: Colors.white70);
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final index = _index;
-    final source = _images[index];
-    return _ImageViewerFrame(
-      title: source.name,
-      page: index,
-      itemCount: _images.length,
-      actions: [
-        GallerySaveButton(
-          key: ValueKey(index),
-          load: () async => imageProviderBytes(await _resolve(index)),
-          name: source.name,
-        ),
-      ],
-      child: ImagePager(
-        itemCount: _images.length,
-        initialPage: widget.initial,
-        itemBuilder: _page,
-        onPageChanged: (index) => setState(() => _index = index),
-      ),
-    );
-  }
-}
-
-/// 图片预览的外框:黑底全屏,左上返回 + 标题,右上操作。
-class _ImageViewerFrame extends StatelessWidget {
-  const _ImageViewerFrame({
-    required this.title,
-    required this.child,
-    this.meta,
-    this.actions = const [],
-    this.page = 0,
-    this.itemCount = 1,
-  });
-
-  final String title;
-  final ({String text, String? size})? meta;
-  final Widget child;
-  final List<Widget> actions;
-  final int page;
-  final int itemCount;
-
-  static Widget message(String text, {String? actionLabel, VoidCallback? onAction}) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white70),
-          ),
-          if (actionLabel != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: TextButton(
-                onPressed: onAction,
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                child: Text(actionLabel),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final padding = MediaQuery.paddingOf(context);
-    final origin = PreviewOrigin.maybeOf(context);
-    final bar = Row(
-      children: [
-        GlassIconButton(
-          icon: AppIcons.back,
-          tooltip: l10n.commonBack,
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, height: meta == null ? null : 1.25),
-              ),
-              if (meta case final meta?)
-                PreviewMeta(
-                  meta.text,
-                  size: meta.size,
-                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70, height: 1.35),
-                ),
-            ],
-          ),
-        ),
-        if (actions.isNotEmpty) ...[
-          const SizedBox(width: 12),
-          Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: actions),
-        ],
-      ],
-    );
-    final picture = [
-      Positioned.fill(child: child),
-      if (itemCount > 1)
-        Positioned(
-          bottom: padding.bottom + 16,
-          left: 0,
-          right: 0,
-          child: IgnorePointer(
-            child: Text(
-              '${page + 1} / $itemCount',
-              key: const ValueKey('image-gallery-page'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70),
-            ),
-          ),
-        ),
-    ];
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: origin == null
-            ? Stack(
-                children: [
-                  ...picture,
-                  Positioned(top: padding.top + 6, left: 12, right: 12, child: bar),
-                ],
-              )
-            // Under the bar: its words, more of them here, would be lost over a white picture.
-            : Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(12, padding.top, 12, 0),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: Theme(data: darkThemeOf(context), child: bar),
-                    ),
-                  ),
-                  Expanded(
-                    child: PreviewNotedBody(
-                      note: origin.note,
-                      padding: const EdgeInsets.fromLTRB(68, 0, 12, 4),
-                      color: Colors.white70,
-                      child: Stack(children: picture),
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
-Widget _viewerImage(BuildContext context, ImageProvider image, String semanticLabel, {bool fades = false}) => Center(
-  child: Image(
-    image: image,
-    fit: BoxFit.contain,
-    semanticLabel: semanticLabel,
-    frameBuilder: fades ? (_, image, frame, _) => frame == null ? image : PreviewArrival(child: image) : null,
-    errorBuilder: (_, _, _) => _ImageViewerFrame.message(context.l10n.viewArtifactImageFailed),
-  ),
-);
 
 /// A conversion in progress or failed, with "open with an app" instead.
 class _Waiting extends StatelessWidget {

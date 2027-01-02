@@ -29,6 +29,7 @@ import '../artifact_preview.dart';
 import '../media/media_paths.dart';
 import '../widgets/image_actions.dart';
 import '../widgets/image_gallery.dart' show ViewerImage;
+import '../widgets/picture_flight.dart';
 
 /// Largest workspace image a reply downloads from a remote Host just to show
 /// it inline (the Host's own image limit is 20 MiB).
@@ -630,6 +631,22 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
     });
   }
 
+  PicturePlace? get _place => switch (_inlineProvider) {
+    final shown? => (tag: this, shown: shown),
+    null => null,
+  };
+
+  ViewerImage _viewed(ImageProvider image) => ViewerImage(
+    name: imageDisplayName(widget.url),
+    image: image,
+    heroTag: this,
+    preview: _inlineProvider,
+    size: switch (_inlineProvider) {
+      final shown? => standingSize(shown),
+      null => null,
+    },
+  );
+
   void _open(ImageProvider? image) {
     final source = _source;
     final sessionId = _sessionId;
@@ -668,6 +685,9 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
             ),
             gallery: artifacts,
             initial: initial < 0 ? 0 : initial,
+            places: [
+              for (final state in initial < 0 ? [this] : group) state._place,
+            ],
           ),
         ),
       );
@@ -682,12 +702,7 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
         openPreview(
           context,
           ImageViewerPage.gallery(
-            images: initial < 0
-                ? [ViewerImage(name: imageDisplayName(widget.url), image: image)]
-                : [
-                    for (final state in group)
-                      ViewerImage(name: imageDisplayName(state.widget.url), image: state._galleryImage!),
-                  ],
+            images: initial < 0 ? [_viewed(image)] : [for (final state in group) state._viewed(state._galleryImage!)],
             initial: initial < 0 ? 0 : initial,
           ),
         ),
@@ -836,7 +851,11 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
         gaplessPlayback: true,
         frameBuilder: (context, image, frame, synchronous) {
           if (frame == null) return placeholder();
-          return _framed(image, onTap: () => _open(provider), onLongPress: () => _actions(provider));
+          return _framed(
+            PictureSpot(tag: _emojiSide == null ? this : null, child: image),
+            onTap: () => _open(provider),
+            onLongPress: () => _actions(provider),
+          );
         },
         errorBuilder: (context, error, _) {
           _galleryImage = null;

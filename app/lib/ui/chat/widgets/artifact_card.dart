@@ -32,6 +32,7 @@ import '../artifact_preview.dart';
 import '../../common/expand_reveal.dart';
 import 'change_card.dart' show copyPath;
 import 'chat_card.dart';
+import 'picture_flight.dart';
 
 /// 一轮结束时的**产物卡**:这一轮交付(`present`)或生成的文件。
 ///
@@ -227,7 +228,17 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
   void _tap() {
     final files = ref.read(artifactFilesFor(widget.sessionId));
     if (artifactPreviewable(_artifact, officeToPdf: files.canConvertOffice)) {
-      unawaited(openPreview(context, ArtifactPreviewPage(sessionId: widget.sessionId, artifact: _artifact)));
+      final shown = ArtifactThumb.shownIn(context, widget.sessionId, _artifact);
+      unawaited(
+        openPreview(
+          context,
+          ArtifactPreviewPage(
+            sessionId: widget.sessionId,
+            artifact: _artifact,
+            places: [if (shown != null) (tag: this, shown: shown)],
+          ),
+        ),
+      );
     } else {
       _open();
     }
@@ -334,7 +345,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
           padding: EdgeInsets.fromLTRB(widget.dense ? 12 : 16, 8, 6, 8),
           child: Row(
             children: [
-              ArtifactThumb(sessionId: widget.sessionId, artifact: artifact),
+              ArtifactThumb(sessionId: widget.sessionId, artifact: artifact, heroTag: this),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -394,11 +405,24 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
 
 /// 40×40 的文件图标块;图片换成缩略图(取得到时)。
 class ArtifactThumb extends ConsumerWidget {
-  const ArtifactThumb({super.key, required this.sessionId, required this.artifact, this.size = 40});
+  const ArtifactThumb({super.key, required this.sessionId, required this.artifact, this.size = 40, this.heroTag});
+
+  /// The picture a thumb of the usual size has on screen; null without one.
+  static ImageProvider? shownIn(BuildContext context, String sessionId, Artifact artifact) {
+    if (artifact.kind != ArtifactKind.image) return null;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final image = artifact.snapshotImage
+        ? container.read(turnArtifactThumbnailProvider((sessionId, artifact.path, artifact.turn))).value
+        : container.read(artifactThumbnailProvider((sessionId, artifact.path))).value;
+    return image == null ? null : chatImageThumbnail(image, width: 40, dpr: MediaQuery.devicePixelRatioOf(context));
+  }
 
   final String sessionId;
   final Artifact artifact;
   final double size;
+
+  /// [PictureSpot.tag].
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -418,11 +442,14 @@ class ArtifactThumb extends ConsumerWidget {
           decoration: ShapeDecoration(shape: Squircle.border(10, side: border)),
           child: Squircle.clip(
             radius: 10,
-            child: Image(
-              image: chatImageThumbnail(image, width: size, dpr: MediaQuery.devicePixelRatioOf(context)),
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => _icon(context),
+            child: PictureSpot(
+              tag: heroTag,
+              child: Image(
+                image: chatImageThumbnail(image, width: size, dpr: MediaQuery.devicePixelRatioOf(context)),
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => _icon(context),
+              ),
             ),
           ),
         ),

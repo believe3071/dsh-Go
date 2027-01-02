@@ -15,6 +15,7 @@ import 'package:dsh_app/state/adaptive_layout_state.dart';
 import 'package:dsh_app/state/agent_backend_state.dart';
 import 'package:dsh_app/state/agent_known_state.dart';
 import 'package:dsh_app/state/agent_live_state.dart';
+import 'package:dsh_app/state/chat_state.dart' show ChatState;
 import 'package:dsh_app/state/hive_state.dart';
 import 'package:dsh_app/state/model_channels_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -316,6 +317,7 @@ const sampleDsh = DshPresence(installed: true, version: '0.3.0-rc.1');
 
 List<Override> desktopOverrides({
   String? session = 's1',
+  ChatState Function(String id)? chat,
   ThisComputer? computer,
   FakeComputer? fake,
   DesktopLayout layout = const DesktopLayout(loaded: true),
@@ -330,6 +332,7 @@ List<Override> desktopOverrides({
 }) => [
   ...homeOverrides(
     session: session,
+    chat: chat,
     prefs: LayoutPrefs(loaded: true, panelOpen: panelOpen),
   ),
   thisComputerProvider.overrideWith(

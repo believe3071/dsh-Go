@@ -508,5 +508,18 @@
   "chatSaveAs": "名前を付けて保存…",
   "chatMediaOnly": "画像・音声・動画のみ",
   "chatCommandViewSummary": "圧縮の要約を表示",
-  "agentWakeForImages": "会話を再開して画像を表示"
+  "agentWakeForImages": "会話を再開して画像を表示",
+  "chatImagePrevious": "前の画像",
+  "chatImageNext": "次の画像",
+  "chatImageAsk": "この画像について質問",
+  "chatImageMarkUp": "書き込む",
+  "chatImageMarkPen": "ペン",
+  "chatImageMarkCircle": "丸",
+  "chatImageMarkArrow": "矢印",
+  "chatImageMarkText": "文字",
+  "chatImageMarkColor": "色",
+  "chatImageMarkUndo": "元に戻す",
+  "chatImageMarkRedo": "やり直す",
+  "chatImageMarkDone": "入力欄に追加",
+  "chatImageCount": "{count, plural, other{画像 {count} 枚}}"
 }
