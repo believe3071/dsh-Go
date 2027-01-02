@@ -218,6 +218,15 @@ object ChrootLaunch {
         val bindTargets = binds.map { it.third }
         val umountAll = (devTargets.asReversed() + binds.asReversed().map { it.third }).distinct()
         val umountOne = "umount -l " + umountAll.joinToString(" ") { shellQuote(it) } + " 2>/dev/null || :"
+        // Walk detached in the background with all stdio redirected so neither EXIT traps
+        // nor killGuest's su pipe ever block on the scan. -h keeps symlink targets untouched.
+        val restoreOwnership = if (rootMode) {
+            "_c_root=" + shellQuote(root) + "\n" +
+                "( for _c_d in root home opt var etc usr sbin bin; do\n" +
+                "  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -name 'claude-*' -prune -o -user 0 -print0 2>/dev/null | " +
+                "xargs -0 -r -n 200 chown -h $appUid:$appUid 2>/dev/null || :\n" +
+                "done; chown -h $appUid:$appUid \"\$_c_root/tmp\" 2>/dev/null || : ) </dev/null >/dev/null 2>&1 &\n"
+        } else ""
         val mkdirAll = "mkdir -p " + (bindTargets + devTargets).distinct().joinToString(" ") { shellQuote(it) } + " 2>/dev/null || :"
         val chmodAll = "chmod 755 " + bindTargets.distinct().joinToString(" ") { shellQuote(it) } + " 2>/dev/null || :"
         // The guest runs as the app uid (PhoneBridge authenticates SO_PEERCRED against it),
@@ -289,7 +298,11 @@ object ChrootLaunch {
             // the recursive /dev bind returns EBUSY and silently leaves all 15 child
             // mounts (binderfs, devpts, usb-ffs, ...) behind. Verified in a throwaway
             // `unshare -m`: plain umount -> exit 1, 15 left; umount -l -> 0 left.
-            append("cleanup() { for m in \$mounted; do umount -l \"\$m\" 2>/dev/null || :; done; rm -f $guestPidQ 2>/dev/null || :; }\n")
+            append("cleanup() {\n")
+            append("  for m in \$mounted; do umount -l \"\$m\" 2>/dev/null || :; done\n")
+            append("  rm -f $guestPidQ 2>/dev/null || :\n")
+            append(restoreOwnership)
+            append("}\n")
             append("trap cleanup EXIT INT TERM\n")
             // Unmount leftovers before mounting anything. An engine-only restart reuses
             // the app's mount namespace; if the previous guest was not fully reaped, or
@@ -410,21 +423,9 @@ object ChrootLaunch {
             append(umountOne).append('\n')
             append("rm -f $guestPidQ 2>/dev/null || :\n")
             if (rootMode) {
-                // Hand uid-0 leftovers back to the app uid (needed before tawcroot/proot
-                // starts), but walk detached in the background: scanning ~130k rootfs
-                // entries used to blow killGuest's 30s budget and hold the su output pipe
-                // open. Redirect all stdio so the background walk never blocks su exit.
-                // Skip tmp's volatile compile caches; chown tmp itself directly.
-                append("_c_root=").append(shellQuote(root)).append('\n')
-                append("( for _c_d in root home opt var etc usr sbin bin; do\n")
-                // -h matters: without it chown follows pnpm's root-owned project-registry
-                // symlinks and changes their target instead of the link, so the link stays
-                // unreadable to the app uid and poisons the next tawcroot install / chroot
-                // preflight. Change the link itself.
-                append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -name 'claude-*' -prune -o -user 0 -print0 2>/dev/null | ")
-                    .append("xargs -0 -r -n 200 chown -h ").append(appUid).append(':').append(appUid)
-                    .append(" 2>/dev/null || :\n")
-                append("done; chown -h ").append(appUid).append(':').append(appUid).append(" \"\$_c_root/tmp\" 2>/dev/null || : ) </dev/null >/dev/null 2>&1 &\n")
+                // Hand uid-0 leftovers back to the app uid (needed before tawcroot/proot starts).
+                // Watchdog exits go through the launch script's inline cleanup above, not here.
+                append(restoreOwnership)
             }
         })
         listOf(launch, cleanup, identity).forEach { f ->

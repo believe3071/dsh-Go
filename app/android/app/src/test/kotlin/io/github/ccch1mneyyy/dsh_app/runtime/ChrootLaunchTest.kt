@@ -212,6 +212,10 @@ class ChrootLaunchTest {
         assertTrue(s.cleanup.indexOf("umount -l") < s.cleanup.indexOf("-user 0"))
         // tmp subdirectories (compile caches) are skipped; only tmp itself is chowned.
         assertFalse(s.cleanup.contains("var tmp etc"))
+        // Watchdog / script EXIT path (inline cleanup in chroot-launch.sh) must restore ownership too.
+        assertTrue(s.launch.contains("xargs -0 -r -n 200 chown -h 10123:10123"))
+        assertTrue(s.launch.contains("</dev/null >/dev/null 2>&1 &"))
+        assertTrue(s.launch.indexOf("umount -l") < s.launch.indexOf("-user 0"))
     }
 
     @Test
