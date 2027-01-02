@@ -15,6 +15,78 @@ function fixture(t) {
 }
 const ref = 'CHANNEL_EXAMPLE_TOKEN';
 
+const mode = file => fs.statSync(file).mode & 0o777;
+
+test('a store made here names its layout, or DSH would not start any more', t => {
+  const { file, store } = fixture(t);
+  store.write(ref, 'first');
+  assert.equal(fs.readFileSync(file, 'utf8'), `version: 1\nrefs:\n  ${ref}: first\n`);
+  if (process.platform !== 'win32') assert.equal(mode(file), 0o600);
+  fs.writeFileSync(file, '');
+  store.write(ref, 'second');
+  assert.equal(fs.readFileSync(file, 'utf8'), `version: 1\nrefs:\n  ${ref}: second\n`);
+});
+
+test('a store an earlier version made gets its version, and keeps every other byte', t => {
+  const { home, file, store } = fixture(t), logged = [];
+  for (const broken of [`refs:\n  ${ref}: "测试"   # mine\n\n  OTHER: 'x'\n`, `refs:\r\n  ${ref}: a\r\n`, 'refs: {}\n']) {
+    fs.writeFileSync(file, broken, { mode: 0o644 });
+    fileChannelTokens(home, line => logged.push(line)).repair();
+    assert.equal(fs.readFileSync(file, 'utf8'), 'version: 1\n' + broken);
+    if (process.platform !== 'win32') assert.equal(mode(file), 0o600);
+    const { ino } = fs.statSync(file);
+    store.repair();
+    assert.equal(fs.statSync(file).ino, ino, 'once');
+  }
+  fs.writeFileSync(file, `refs:\n  ${ref}: old\n`);
+  store.write(ref, 'new');
+  assert.equal(fs.readFileSync(file, 'utf8'), `version: 1\nrefs:\n  ${ref}: new\n`);
+  fs.writeFileSync(file, `refs:\n  ${ref}: old\n  KEPT: k\n`);
+  store.erase(ref);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'version: 1\nrefs:\n  KEPT: k\n');
+  assert.deepEqual(logged, []);
+  assert.deepEqual(fs.readdirSync(home), ['.credentials.yaml']);
+});
+
+test('a key another host saves during the repair is kept', t => {
+  const { file, store } = fixture(t), other = 'CHANNEL_OTHER_TOKEN', { readFileSync } = fs;
+  fs.writeFileSync(file, `refs:\n  ${ref}: mine\n`);
+  let saved = false;
+  const read = t.mock.method(fs, 'readFileSync', (...args) => {
+    const text = readFileSync(...args);
+    if (args[0] === file && !saved) {
+      saved = true;
+      fs.writeFileSync(file, `refs:\n  ${ref}: mine\n  ${other}: theirs\n`);
+    }
+    return text;
+  });
+  syncBuiltinESMExports();
+  try { store.repair(); } finally {
+    read.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.equal(fs.readFileSync(file, 'utf8'), `version: 1\nrefs:\n  ${ref}: mine\n  ${other}: theirs\n`);
+});
+
+test('a store of any other shape is not repaired, and DSH can still migrate its own older one', t => {
+  const { home, file, store } = fixture(t);
+  store.repair();
+  assert.deepEqual(fs.readdirSync(home), []);
+  for (const other of [
+    'DEEPSEEK_API_KEY: private\n', `version: 1\nrefs:\n  ${ref}: a\n`, 'version: 2\nrefs: {}\n', 'refs: text\n',
+    'refs:\n  A: b\nrecords: {}\n', '{refs: {A: b}}\n', '---\nrefs:\n  A: b\n', 'refs: [\n', '', '- refs\n',
+  ]) {
+    fs.writeFileSync(file, other);
+    const { ino } = fs.statSync(file);
+    store.repair();
+    assert.equal(fs.readFileSync(file, 'utf8'), other);
+    assert.equal(fs.statSync(file).ino, ino);
+  }
+  fs.writeFileSync(file, 'DEEPSEEK_API_KEY: private\n');
+  store.write(ref, 'value');
+  assert.equal(fs.readFileSync(file, 'utf8'), 'DEEPSEEK_API_KEY: private\n');
+});
+
 test('repeated reads share only the byte range of the refs block', t => {
   const { home, file, store } = fixture(t);
   const records = Array.from({ length: 512 }, (_, n) => `      fixture-${n}: { device: 设备-${n}, revoked: false }`);

@@ -47,6 +47,11 @@ function web(dataRoot, origin, desktop = false) {
     loader: { await: async () => { await delay(10); loaded = true; } },
     webApp: !!origin,
     webServer: { getOrigin: () => origin },
+    llm: {
+      listProviders: () => [{ id: 'official', name: 'DeepSeek' }],
+      listModels: async () => [{ id: 'one', name: 'One' }],
+      resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'max', name: 'Max' }] } }),
+    },
     agents: { get: id => agents.get(id), list: () => [...agents.values()] },
     sessionController: {
       create: () => ({ sessionId: create('new').session.id }),
@@ -113,6 +118,30 @@ async function setup(t) {
   });
   return { dataRoot, hive, hub, peers: hub.peers };
 }
+
+test('WebDSH and Desktop list their own models without opening a chat; an older plugin is not asked', async t => {
+  const { dataRoot, hive, hub } = await setup(t);
+  await assert.rejects(hub.discoverMenu('dsh'), { code: 'unsupported' });
+  const pages = [web(dataRoot), web(dataRoot, undefined, true)];
+  t.after(() => pages.forEach(page => page.dispose()));
+  await until(async () => (await hive.driver.agents()).length === 2);
+  for (const agent of ['dsh', 'dsh-desktop']) {
+    const { models, modes } = await hub.discoverMenu(agent);
+    assert.deepEqual(models.options, [{ id: 'official/one', label: 'One', group: 'official', groupName: 'DeepSeek', efforts: [{ id: 'max', label: 'Max' }] }]);
+    assert.equal(modes.options.length, 2);
+  }
+  assert.ok(pages.every(page => page.agents.size === 0));
+
+  const { port, client } = JSON.parse(await readFile(join(dataRoot, 'dsh', 'hive.json'), 'utf8'));
+  pages[0].dispose();
+  await until(() => !hive.driver.available());
+  const old = new WebSocket(`ws://127.0.0.1:${port}/`);
+  t.after(() => old.close());
+  old.onopen = () => old.send(JSON.stringify({ v: 1, auth: client }));
+  old.onmessage = () => old.send(JSON.stringify({ op: 'ready', args: [{ agentId: 'dsh', pid: 1 }, []] }));
+  await until(hive.driver.available);
+  await assert.rejects(hub.discoverMenu('dsh'), { code: 'unsupported' });
+});
 
 test('WebDSH joins only invited chats, both sides can ask and wait, ACP returns on disconnect', async t => {
   const { dataRoot, hive, peers, hub } = await setup(t);

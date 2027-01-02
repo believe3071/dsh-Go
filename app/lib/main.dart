@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'desktop/host_sign_in.dart' show hostSignInProvider;
 import 'desktop/local_computer.dart' show LocalComputerController, localHostProvider, thisComputerOverrides;
 import 'desktop/platform.dart';
 import 'desktop/this_computer.dart' show thisComputerProvider;
@@ -54,6 +55,7 @@ Future<void> _startApp([List<String> args = const []]) async {
     final container = ProviderContainer(
       overrides: [...thisComputerOverrides(), windowControlsProvider.overrideWithValue(DesktopWindow.instance)],
     );
+    container.listen(hostSignInProvider, (_, _) {});
     DesktopWindow.instance.onBeforeQuit = () => container.exists(thisComputerProvider)
         ? (container.read(thisComputerProvider.notifier) as LocalComputerController).stopForQuit()
         : container.read(localHostProvider).stop();

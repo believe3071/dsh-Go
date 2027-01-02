@@ -20,6 +20,7 @@ import '../../state/workspace_state.dart' show naturalCompare;
 import '../common/app_sheet.dart';
 import '../common/edge_fade.dart';
 import '../common/empty_view.dart';
+import '../common/keyboard_press.dart';
 import '../common/pressable.dart';
 import '../common/segmented_pill.dart';
 import '../common/sheet_title_bar.dart';
@@ -991,13 +992,22 @@ typedef ModelCardEntry<T> = ({T value, Key key, String name, String? description
 /// 两列等宽的模型卡,同一行等高、间距 12;单数时最后一张占满整行。An external
 /// agent's model sheet lays out its models with it too.
 class ModelCardGrid<T> extends StatelessWidget {
-  const ModelCardGrid({super.key, required this.entries, required this.selected, required this.onPick});
+  const ModelCardGrid({
+    super.key,
+    required this.entries,
+    required this.selected,
+    required this.onPick,
+    this.fillLast = true,
+  });
 
   final List<ModelCardEntry<T>> entries;
 
   /// The [ModelCardEntry.key] of the selected card.
   final Key? selected;
   final ValueChanged<T>? onPick;
+
+  /// A card alone in its row takes all of it, instead of staying in its column.
+  final bool fillLast;
 
   static const gap = 12.0;
 
@@ -1074,8 +1084,16 @@ class ModelCardGrid<T> extends StatelessWidget {
                 ],
               ),
             )
+          else if (fillLast)
+            card(entries[i])
           else
-            card(entries[i]),
+            Row(
+              children: [
+                Expanded(child: card(entries[i])),
+                const SizedBox(width: gap),
+                const Spacer(),
+              ],
+            ),
         ],
       ],
     );
@@ -1122,55 +1140,60 @@ class _ModelCard extends StatelessWidget {
       label: description == null || description.isEmpty ? name : context.l10n.viewDescribedValue(name, description),
       onTap: onTap,
       excludeSemantics: true,
-      child: Pressable(
-        onTap: onTap,
-        child: GlassSurface(
-          tier: GlassTier.card,
-          borderRadius: radius,
-          child: AnimatedContainer(
-            duration: duration,
-            curve: AppMotion.std,
-            padding: const EdgeInsets.all(padding),
-            decoration: ShapeDecoration(
-              color: selected
-                  ? colors.primary.withValues(alpha: dark ? 0.14 : 0.07)
-                  : colors.primary.withValues(alpha: 0),
-              shape: RoundedSuperellipseBorder(
-                borderRadius: radius,
-                side: BorderSide(
-                  color: selected
-                      ? colors.primary.withValues(alpha: dark ? 0.7 : 0.55)
-                      : colors.primary.withValues(alpha: 0),
-                  width: border,
+      child: KeyboardPress(
+        onPress: onTap,
+        shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.all(Radius.circular(AppShape.lg + 3))),
+        gap: 3,
+        child: Pressable(
+          onTap: onTap,
+          child: GlassSurface(
+            tier: GlassTier.card,
+            borderRadius: radius,
+            child: AnimatedContainer(
+              duration: duration,
+              curve: AppMotion.std,
+              padding: const EdgeInsets.all(padding),
+              decoration: ShapeDecoration(
+                color: selected
+                    ? colors.primary.withValues(alpha: dark ? 0.14 : 0.07)
+                    : colors.primary.withValues(alpha: 0),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: radius,
+                  side: BorderSide(
+                    color: selected
+                        ? colors.primary.withValues(alpha: dark ? 0.7 : 0.55)
+                        : colors.primary.withValues(alpha: 0),
+                    width: border,
+                  ),
                 ),
               ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    // 14 / two lines: the row leaves the name ~109 dp on a
-                    // 390 dp phone, so "GPT 5.6 Terra" at titleMedium's 16 was
-                    // cut after the first words.
-                    Expanded(
-                      child: Text(name, maxLines: nameLines, style: nameStyle(theme)),
-                    ),
-                    const SizedBox(width: 8),
-                    _CheckMark(selected: selected),
-                  ],
-                ),
-                if (description != null && description.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    description,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      // 14 / two lines: the row leaves the name ~109 dp on a
+                      // 390 dp phone, so "GPT 5.6 Terra" at titleMedium's 16 was
+                      // cut after the first words.
+                      Expanded(
+                        child: Text(name, maxLines: nameLines, style: nameStyle(theme)),
+                      ),
+                      const SizedBox(width: 8),
+                      _CheckMark(selected: selected),
+                    ],
                   ),
+                  if (description != null && description.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

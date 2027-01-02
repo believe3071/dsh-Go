@@ -26,8 +26,11 @@ class RelayUser {
   final String id;
   final String displayName;
 
-  /// `github` / `zhihu` / `google` / `password`, when known.
+  /// `github` / `zhihu` / `google` / `password` / `host`, when known.
   final String? provider;
+
+  /// Signed in through this computer's host ([RelayEnrollBackend]).
+  bool get viaHost => provider == 'host';
 }
 
 /// Whether this phone already trusts a Host's identity key.
@@ -187,6 +190,12 @@ abstract interface class RelayNetworkBackend {
 /// cancels or closes only [hostId] without tearing down sibling host tunnels.
 abstract interface class RelayMultiHostBackend {
   Future<void> disconnectHost(String hostId, {DshClient? client});
+}
+
+/// Optional sign-in through a device of the account that is signed in already.
+abstract interface class RelayEnrollBackend {
+  /// [register] has the account take this app's public descriptor and answers `{serverUrl, account, tokens}`.
+  Future<RelayUser> enroll(Future<Map<String, Object?>> Function(Map<String, Object?> device) register);
 }
 
 /// Optional host-authoritative membership revocation for stale or offline Remote hosts.

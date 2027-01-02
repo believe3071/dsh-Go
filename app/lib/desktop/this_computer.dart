@@ -113,6 +113,10 @@ abstract class ThisComputerController extends Notifier<ThisComputer> {
   Future<void> remoteRemoveHost(String hostId) async {}
 
   Future<void> remoteLogout() async {}
+
+  /// Has the host register the app's own [device] on its account; the answer holds the app's tokens.
+  /// Refused when its account is not on [serverUrl].
+  Future<Map<String, Object?>> remoteEnroll(Map<String, Object?> device, {required String serverUrl}) async => throw const DshClosedException('the host is not up');
 }
 
 /// The desktop app gives the real one (app/lib/desktop/local_computer.dart); tests a fake.

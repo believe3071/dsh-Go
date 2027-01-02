@@ -269,6 +269,8 @@
   "remoteActiveHost": "「{name}」を使用中",
   "remoteSwitchToPhone": "ローカルに戻す",
   "remoteSignInAgain": "再ログイン",
+  "remoteEnrollFailed": "このPCのログインをアプリで使えませんでした。しばらくすると自動で再試行します",
+  "remoteSignInOnDevices": "「デバイス」ページでログインすると、同じアカウントの他のパソコンを操作できます",
   "remoteHostSettings": "ホスト設定",
   "remoteReconnect": "再接続",
   "remoteReconnectingEllipsis": "再接続中…",

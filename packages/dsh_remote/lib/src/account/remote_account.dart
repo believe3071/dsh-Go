@@ -52,6 +52,9 @@ final _accountStorageStates = Expando<Map<String, _AccountStorageState>>();
 class RemoteUser {
   const RemoteUser({required this.account, required this.deviceId, required this.serverUrl, this.provider});
 
+  /// [provider] of a sign-in that came through this computer's Host ([RemoteAccount.enroll]).
+  static const hostProvider = 'host';
+
   /// Account name (email or OAuth account id) as the Server reports it.
   final String account;
 
@@ -59,7 +62,7 @@ class RemoteUser {
   final String deviceId;
   final Uri serverUrl;
 
-  /// The provider this device signed in with (github, zhihu, google, password);
+  /// The provider this device signed in with (github, zhihu, google, password, [hostProvider]);
   /// null for credentials stored before providers were recorded.
   final String? provider;
 
@@ -133,6 +136,9 @@ class RemoteHost {
 /// Decides whether to trust a Host seen for the first time (show
 /// [RemoteHost.fingerprint] and ask the user). Return `false` to refuse.
 typedef HostTrustPrompt = Future<bool> Function(RemoteHost host);
+
+/// Has a signed-in device of the account register this descriptor, and answers `{serverUrl, account, tokens}`.
+typedef DeviceEnroller = Future<JsonMap> Function(JsonMap device);
 
 /// An in-progress QR / browser sign-in.
 ///
@@ -637,6 +643,73 @@ class RemoteAccount {
     return _registerWithAccountToken(login.token, login.account, provider: 'password');
   });
 
+  /// Signs in without a login of its own: [register] has this computer's Host, signed in already, add
+  /// this app to its account. Always with a new identity, as Servers refuse a device they know here.
+  Future<RemoteUser> enroll(DeviceEnroller register) => _guard(() async {
+    await _restore();
+    final identity = _newIdentity();
+    final answer = await register(_descriptor(identity).toJson());
+    final account = asString(answer['account']);
+    // The Host may have moved to another Server meanwhile: its tokens are not for this one.
+    if (account == null || answer['serverUrl'] != serverUrl.origin) {
+      throw const RemoteApiException('INVALID_MESSAGE', 'The Host enrolled this device elsewhere.');
+    }
+    final saved = _Credentials.fromTokens(
+      identity.deviceId,
+      account,
+      DeviceTokenPair.parse(answer['tokens']),
+      provider: RemoteUser.hostProvider,
+    );
+    // Until the new sign-in is stored the one there is keeps working; its device is revoked after.
+    _Credentials? replaced;
+    final write = _storageState.credentialWrites.then((_) async {
+      // As stored: another account object on this store may have signed in since this one read it.
+      final old = await _secrets.read(_identityKey);
+      await _secrets.write(_identityKey, jsonEncode(identity.toJson()));
+      try {
+        await _secrets.write(_credentialsKey, jsonEncode(saved.toJson()));
+      } on Object {
+        await (old == null ? _secrets.delete(_identityKey) : _secrets.write(_identityKey, old));
+        rethrow;
+      }
+      replaced = _credentials;
+      _identity = identity;
+      _useSignIn(saved);
+      _restoredEpoch = ++_storageState.signInEpoch;
+    });
+    _storageState.credentialWrites = write.catchError((Object _) {});
+    try {
+      await write;
+    } on Object {
+      await _revoke(saved);
+      rethrow;
+    }
+    if (replaced case final old?) {
+      ++_accountEpoch;
+      await _retireAllConnections();
+      // Waited for: the caller may close this account next, and the request with it.
+      await _revoke(old);
+    }
+    return RemoteUser(
+      account: account,
+      deviceId: identity.deviceId,
+      serverUrl: serverUrl,
+      provider: RemoteUser.hostProvider,
+    );
+  });
+
+  /// Best effort: the device of [credentials], which are no longer in use here.
+  Future<void> _revoke(_Credentials credentials) async {
+    try {
+      final token = credentials.accessTokenExpiresAt.isAfter(DateTime.now())
+          ? credentials.accessToken
+          : (await api.refresh(credentials.deviceId, credentials.refreshToken)).accessToken;
+      await api.revokeSelf(token);
+    } on Object {
+      // Offline or revoked already.
+    }
+  }
+
   Future<RemoteUser> _registerWithAccountToken(
     String accountToken,
     String account, {
@@ -693,15 +766,19 @@ class RemoteAccount {
     }
   }
 
-  Future<_Identity> _createIdentity() async {
+  _Identity _newIdentity() {
     final keys = X25519KeyPair.generate();
-    final identity = _Identity(
+    return _Identity(
       deviceId: uuidV7(),
       privateKey: keys.privateKeyBase64Url,
       publicKey: keys.publicKeyBase64Url,
       name: deviceName,
       platform: platform,
     );
+  }
+
+  Future<_Identity> _createIdentity() async {
+    final identity = _newIdentity();
     await _secrets.write(_identityKey, jsonEncode(identity.toJson()));
     _identity = identity;
     await _dropCredentials();

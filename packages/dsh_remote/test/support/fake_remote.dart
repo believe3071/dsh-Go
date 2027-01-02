@@ -361,6 +361,7 @@ class FakeRemoteServer {
       if (token == null || token.kind != 'refresh' || token.deviceId != b['deviceId']) {
         return error(401, 'AUTH_INVALID');
       }
+      if (devices[token.deviceId]?.revoked == true) return error(403, 'DEVICE_REVOKED');
       if (token.used) {
         _tokens.removeWhere((_, t) => t.deviceId == token.deviceId);
         return error(401, 'AUTH_INVALID');
@@ -375,6 +376,16 @@ class FakeRemoteServer {
     if (request.method == 'GET' && path.startsWith(routing) && gatewayForHost != null) {
       if (source.role != 'client') return error(403, 'MEMBERSHIP_REQUIRED');
       return json(200, gatewayForHost!(Uri.decodeComponent(path.substring(routing.length))));
+    }
+    if (request.method == 'POST' && path == '/api/v1/devices/register-owned-role') {
+      final device = ((await body())['device']! as Map).cast<String, Object?>();
+      final known = devices.values.any(
+        (d) => d.id == device['deviceId'] || d.descriptor['identityKey'] == device['identityKey'],
+      );
+      // As upstream: only a new device, of the other role.
+      if (source.role == device['role'] || known) return error(409, 'INVALID_MESSAGE');
+      devices[device['deviceId']! as String] = FakeDevice(device);
+      return json(200, _issue(device['deviceId']! as String));
     }
     if (request.method == 'DELETE' && path == '/api/v1/devices/self') {
       if (failNextRevoke) {
@@ -1068,6 +1079,7 @@ class FakeRemoteHost {
   final String? harnessVersion;
   X25519KeyPair keys;
   late Map<String, Object?> _tokens;
+  String get accessToken => _tokens['accessToken']! as String;
   WebSocket? _ws;
   final Map<String, FakeHostConnection> connections = {};
 

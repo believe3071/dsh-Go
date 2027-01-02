@@ -44,6 +44,8 @@ export function createWebHive(dataRoot) {
       const defaults = id ? {} : await hub.peerDefaults.of(agent);
       return request('open', agent, cwd, id, { ...defaults, ...options });
     },
+    // A plugin installed before this could be asked says nothing of it.
+    menu: async agent => (sources.get(agent)?.source.menus ? request('menu', agent) : undefined),
     deliver: (key, id, text, images) => request('deliver', key, id, text,
       images.map(({ name, mediaType, bytes }) => ({ name, mediaType, bytes: bytes.toString('base64') }))),
   };

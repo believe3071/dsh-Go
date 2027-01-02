@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../ui/common/status_dot.dart';
 import '../../ui/theme/theme.dart';
 import 'right_click.dart';
 
@@ -95,6 +96,8 @@ class _DesktopHoverState extends State<DesktopHover> {
         actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call())},
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          // Cancelling is listened to even then, which alone would offer a tap.
+          excludeFromSemantics: !enabled,
           onTapDown: enabled ? (_) => setState(() => _down = true) : null,
           onTapCancel: () => setState(() => _down = false),
           onTap: enabled
@@ -121,6 +124,54 @@ class _DesktopHoverState extends State<DesktopHover> {
     );
     return widget.onSecondary == null ? surface : TakesRightClick(child: surface);
   }
+}
+
+/// A remote computer in use, wherever it shows: nothing of this computer's own is ever tinted so.
+BoxDecoration remoteComputerDecoration(BuildContext context) => BoxDecoration(
+  color: remoteComputerFill(context),
+  borderRadius: AppShape.radiusSm,
+  border: Border.fromBorderSide(remoteComputerLine(context)),
+);
+
+Color remoteComputerFill(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return scheme.primary.withValues(alpha: scheme.brightness == Brightness.dark ? 0.16 : 0.09);
+}
+
+BorderSide remoteComputerLine(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return BorderSide(
+    color: scheme.primary.withValues(alpha: scheme.brightness == Brightness.dark ? 0.36 : 0.26),
+    width: 0.75,
+  );
+}
+
+/// A computer with its state at the corner; the words beside it say the state too.
+class ComputerGlyph extends StatelessWidget {
+  const ComputerGlyph({super.key, required this.icon, this.tone, this.tint, this.dim = false});
+
+  final IconData icon;
+  final StatusTone? tone;
+  final Color? tint;
+  final bool dim;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 20,
+    child: Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        Icon(
+          icon,
+          size: 18,
+          color: tint ?? (dim ? DshColors.of(context).textTertiary : Theme.of(context).colorScheme.onSurface),
+        ),
+        if (tone case final tone?)
+          Positioned(right: -3, bottom: -1, child: StatusDot(tone: tone, size: 7, animateColor: true)),
+      ],
+    ),
+  );
 }
 
 /// A 28 square key with one icon: title bar, sidebar, list headers.

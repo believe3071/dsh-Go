@@ -40,19 +40,20 @@ import { WslScanner, indexWslMatches } from './wsl-scan.js';
 import { hasManagedAgy, hasManagedNpm, installationOf, installAgent, uninstallAgent, removeManagedAgy, removeManagedNpm } from './agent-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
-import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, hasActiveApiKey, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
+import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, hasActiveApiKey, listApiKeys, piModelSources, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
 import { codexCatalogOrigin, codexModelCatalog, codexModelIds } from './codex-models.js';
 import { attachCustomAcpEnv, attachPresetAcpChannel, channelHomeSlug, cleanChannelHome, resolveAcpChannelEnv, resolveQwenArgs } from './acp-env.js';
 import { detectOAuth, nativeProtocolOf } from './oauth-detect.js';
 import { Asks, permissionOf } from './asks.js';
 import { AgentError } from './errors.js';
 import { createHandoff } from './handoff.js';
-import { decodeImages, imageLimits, StagedImages } from './image-input.js';
+import { decodeImages, dimensions, imageLimits, StagedImages } from './image-input.js';
 import { AgentLogin } from './login.js';
 import { Neighbours } from './neighbours.js';
 import { PeerServer } from './peer-server.js';
 import { PeerDefaults } from './peer-defaults.js';
-import { ModelMenus } from './model-menus.js';
+import { deleteOpenCodeSession, dshScratch, effortOf, ModelDiscovery, sessionMenu } from './model-discovery.js';
+import { choices, ModelMenus } from './model-menus.js';
 import { Peers } from './peers.js';
 import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
@@ -62,10 +63,11 @@ import { wrapGeminiModelsCapability, wrapOpencodeModelsCapability } from './cata
 import { listGeminiCatalogSessions } from './gemini-catalog.js';
 import { SessionCost } from './session-cost.js';
 import { sessionWindow } from './session-history.js';
-import { DEFAULT_MODE_OPTION, isAutoApprovablePermission, isBypassMode, SessionModes, SYNTHETIC_BYPASS_OPTION } from './session-modes.js';
+import { isAutoApprovablePermission, isBypassMode, SessionModes } from './session-modes.js';
 import { SessionSettings } from './session-settings.js';
 import { FileUploads } from './file-upload.js';
 import { readAgentWorkspace } from './workspace-files.js';
+import { hostOwned } from './host-owned.js';
 import { readInstructionFile, writeInstructionFile } from './instruction-files.js';
 import { agyWorkspace, dshStoreHome, normalizeCatalogRows } from './catalog-filter.js';
 import { dshPreview } from './dsh-history.js';
@@ -144,8 +146,6 @@ const canDeleteSessions = backend => backend?.id === 'claude' &&
   typeof backend.catalog?.info === 'function' && typeof backend.catalog.delete === 'function';
 const kindOf = id => (id.startsWith('acp:') ? 'acp' : 'native');
 const optional = (name, value) => (value === undefined ? {} : { [name]: value });
-const levelOf = level => ({ id: level.id, label: level.label, ...optional('description', level.description) });
-const effortOf = effort => effort === undefined ? null : { current: effort.current() ?? null, levels: effort.levels().map(levelOf) };
 const commandOf = command => ({ name: command.name, ...optional('description', command.description), ...optional('argumentHint', command.argumentHint) });
 const imageOf = ref => ({ id: ref.id, width: ref.width, height: ref.height, ...optional('mediaType', ref.mediaType), ...optional('name', ref.name) });
 
@@ -217,6 +217,8 @@ export class AgentHub {
   #wslScanner;
   #sessionModes;
   #modelMenus;
+  #discovery;
+  #accounts = new Map(); // backend -> how often its account or key changed in this run
   #detected = new Map();
   #detecting = new Set();
   #detectPending = new Map();
@@ -289,7 +291,7 @@ export class AgentHub {
    * `mcpLenders`: optional per-session MCP lenders with lifecycle hooks (`lend(cwd, mcpKey)` -> `{ servers, bind?, onTurnStart?, onTurnEnd?, onCancel?, end? }`).
    * `peers`: its sessions may talk to each other, and to those of these further drivers (peers.js).
    */
-  constructor({ dataRoot, logger, appVersion, maxLive, idleMs, installTimeoutMs, load, gatewayFactory, mcpServers, mcpLenders, onSessionEvent, peers, cliEnv, wslScanner } = {}) {
+  constructor({ dataRoot, logger, appVersion, maxLive, idleMs, installTimeoutMs, menuTimeoutMs, load, gatewayFactory, mcpServers, mcpLenders, onSessionEvent, peers, cliEnv, wslScanner } = {}) {
     // Android sets RUNTIME_ROOT; iOS and OHOS share the native library launcher.
     // An observer's platform cannot identify this host.
     this.#phone = Boolean(process.env.DSH_GO_RUNTIME_ROOT?.trim() || process.env.DSH_GO_OHOS_NATIVE_LIBRARY_DIR?.trim());
@@ -314,6 +316,7 @@ export class AgentHub {
     this.#settings = new SessionSettings(dataRoot, { idleMinutes: this.#idleMs / 60_000, maxLive: this.#maxLive });
     this.#sessionModes = new SessionModes(dataRoot);
     this.#modelMenus = new ModelMenus(dataRoot);
+    this.#discovery = new ModelDiscovery(dataRoot, menuTimeoutMs);
     this.#load = load ?? (async () => {
       const vendor = await import(VENDOR.href);
       return { ...vendor, ACP_PRESETS: [...vendor.ACP_PRESETS, MINIMAX_AGENT] };
@@ -331,7 +334,7 @@ export class AgentHub {
       this.#peerServer = new PeerServer(this.#peers, dataRoot);
       this.#peers.rooms = new Rooms({ node: this.node, peers: this.#peers, dataRoot, logger, phone: this.#phone });
       this.#peers.folder = path => this.#folder(path);
-      this.#neighbours = new Neighbours({ node: this.node, peers: this.#peers, rooms: this.#peers.rooms, logger });
+      this.#neighbours = new Neighbours({ node: this.node, peers: this.#peers, rooms: this.#peers.rooms, logger, menu: (agent, options) => this.discoverMenu(agent, options) });
     }
     this.#reaper = setInterval(() => this.#reap(), 60_000);
     this.#reaper.unref?.();
@@ -928,6 +931,7 @@ export class AgentHub {
 
   async #changeApiKeys(backendId, change) {
     const result = change((await this.#backends()).module, this.#dataDir(backendId));
+    this.#accountChanged(backendId);
     // Detection read the route this change replaced.
     this.#invalidateDetection(backendId);
     this.#catalogs.delete(backendId);
@@ -1075,6 +1079,7 @@ export class AgentHub {
         ensureGateway: target => this.#ensureGateway(target),
       });
       for (const backendId of result.channel?.uses ?? []) {
+        this.#accountChanged(backendId);
         if (backendId === 'codex') this.#refreshCodexModels(result.channel);
         this.#gateway?.notifyRouteChange(backendId);
         if (backendId === 'acp:pi') this.#gateway?.notifyRouteChange(`acp:pi:${result.channel.id}`);
@@ -1439,7 +1444,7 @@ export class AgentHub {
       const query = Promise.resolve(backendId === 'acp:gemini'
         ? listGeminiCatalogSessions(this.#dataRoot)
         : backend.catalog.list(cwd ? { cwd } : { allProjects: true }))
-        .then(raw => normalizeCatalogRows(raw, { backendId, cwd, dshCache: this.#dshCache, dshHome }));
+        .then(async raw => this.#discovery.hide(await normalizeCatalogRows(raw, { backendId, cwd, dshCache: this.#dshCache, dshHome })));
       const querying = query.catch(() => {}).finally(() => this.#querying.delete(querying));
       this.#querying.add(querying);
       const rows = await query;
@@ -1669,23 +1674,11 @@ export class AgentHub {
     const codexPrefs = backendId === 'codex' ? this.#codexPrefs(persistPrefs) : undefined;
     // Bind the menu to the executable and route used to start the session.
     // Either can change while the backend is still opening.
-    const menuRoute = this.#menuRoute(backendId);
+    const menuRoute = this.#menuRoute(backendId), account = this.#accounts.get(backendId);
     let session, launchProfile, probeTarget, catalogFile;
     try {
       const host = this.#host(backendId, cwd, locale, servers, { envSnapshot });
-      const options = backendId === 'codex' ? {
-        ...(codexPrefs ? { prefs: codexPrefs } : {}),
-        modelCatalog: async request => (catalogFile = await codexModelCatalog(host.dataDir, request, {
-          debug: host.debug,
-          // A save can land during launch. Use the profile read by the
-          // backend and the upstream actually queried by the gateway.
-          fetchImpl: viaGateway ? (url, init) => this.#gateway.fetchCodexModels(
-            url, init, target => { probeTarget = target; },
-          ) : undefined,
-          onChannelModels: models => { launchProfile = { models, windows: request.windows }; },
-        })),
-      } : undefined;
-      session = await backend.open(target, host, options);
+      ({ session, launchProfile, probeTarget, catalogFile } = await this.#launch(backend, target, host, { viaGateway, codexPrefs }));
     }
     catch (error) { endLeases(); throw error; }
     const key = `${backendId}/${session.ref.sessionId}`;
@@ -1704,7 +1697,7 @@ export class AgentHub {
       key, backendId, label: backend.descriptor?.label ?? backendId, session, viaGateway, codexPrefs, feed: this.node.feed(`s/${key}`, { maxEntries: MAX_LOG + 1 }), awaited: 0, claiming: Boolean(waitForSlot), settled: new Map(), lent, leases, endLeases, images: new Map(), submissions: new Map(), clients: new Set(), lastActive: startedAt, startedAt,
       staged: new StagedImages(), inputImages: new Map(), cost: new SessionCost(), asks: new Asks(() => this.#peers?.asking()),
       instructionFiles: new Map(), channelModels: launchProfile?.models,
-      menuRoute,
+      menuRoute, account,
       catalogOrigin: launchChannel && launchProfile && codexCatalogOrigin(launchChannel, () => probeTarget, launchProfile),
       queue: [], // ACP only: inputs waiting for the turn to end, oldest first ({input, staged, sent})
       model: null, effort: undefined, title: null,
@@ -1815,6 +1808,24 @@ export class AgentHub {
     return key;
   }
 
+  async #launch(backend, target, host, { viaGateway, codexPrefs }) {
+    let launchProfile, probeTarget, catalogFile;
+    const options = backend.id === 'codex' ? {
+      ...(codexPrefs ? { prefs: codexPrefs } : {}),
+      modelCatalog: async request => (catalogFile = await codexModelCatalog(host.dataDir, request, {
+        debug: host.debug,
+        // A save can land during launch. Use the profile read by the
+        // backend and the upstream actually queried by the gateway.
+        fetchImpl: viaGateway ? (url, init) => this.#gateway.fetchCodexModels(
+          url, init, target => { probeTarget = target; },
+        ) : undefined,
+        onChannelModels: models => { launchProfile = { models, windows: request.windows }; },
+      })),
+    } : undefined;
+    const session = await backend.open(target, host, options);
+    return { session, launchProfile, probeTarget, catalogFile };
+  }
+
   async #applyStartMode(key, mode, explicit, { persistPrefs = true } = {}) {
     try {
       const apply = () => this.setMode(key, mode);
@@ -1887,7 +1898,26 @@ export class AgentHub {
     return createHash('sha256').update(JSON.stringify([
       this.#cliPaths.getSync(backendId), channel?.id, channel?.transport, channel?.protocol, channel?.host,
       ...(channel?.models ? (backendId === 'codex' ? [codexModelIds(channel)] : [channel.models, channel.modelSlots, channel.fallbackModel]) : []),
+      ...(backendId === 'acp:pi' ? [piModelSources()] : []),
     ])).digest('hex');
+  }
+
+  /** What an earlier run of this host left to put right; the caller is the only host of this data folder. */
+  async recover() {
+    const { module } = await this.#backends();
+    module.fileChannelTokens?.(undefined, this.#debug).repair();
+    await this.#discovery.tidy();
+  }
+
+  /** What is learned or under way for the previous account no longer counts. */
+  #accountChanged(backendId) {
+    this.#accounts.set(backendId, (this.#accounts.get(backendId) ?? 0) + 1);
+    this.#modelMenus.expire(backendId);
+  }
+
+  /** Whether a session runs on the route and account new ones would get. */
+  #onCurrentRoute(live) {
+    return live.menuRoute === this.#menuRoute(live.backendId) && live.account === this.#accounts.get(live.backendId);
   }
 
   async modelMenu(backendId) {
@@ -1895,37 +1925,86 @@ export class AgentHub {
     return this.#modelMenus.get(backendId, this.#menuRoute(backendId));
   }
 
+  /**
+   * The menu of an agent here or on another device (`codex@k3f9a`), asking the agent itself
+   * (model-discovery.js) when none is known or `refresh` is set.
+   */
+  async discoverMenu(backendId, { refresh = false, locale } = {}) {
+    if (this.#neighbours?.owns(backendId)) return this.#neighbours.menu(backendId, { refresh, locale });
+    // One limit for all of it, also when the route changes and the agent is asked again.
+    let over = false;
+    return this.#discovery.within(backendId, nativeDshKey(backendId + '/')
+      ? this.#nativeDshMenu(backendId) : this.#discoverOwn(backendId, { refresh, locale, over: () => over })).finally(() => { over = true; });
+  }
+
+  async #discoverOwn(backendId, { refresh, locale, over }) {
+    const { module, backends } = await this.#backends();
+    if (!backends.has(backendId)) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
+    await this.#cliPaths.all().catch(() => {});
+    for (;;) {
+      if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
+      const route = this.#menuRoute(backendId), account = this.#accounts.get(backendId);
+      // Changed while waiting: these would be the models of the previous channel or account.
+      const changed = () => this.#disposed || route !== this.#menuRoute(backendId) || account !== this.#accounts.get(backendId);
+      const known = refresh ? undefined : await this.#knownMenu(backendId, route);
+      if (changed()) continue;
+      if (known) return known;
+      // Nobody waits any more: the agent is not started yet another time.
+      if (over()) throw new AgentError('model-list-timeout', `${backendId} did not list its models in time`);
+      const menu = await this.#discovery.ask(backendId, `${route}/${account}`, (cwd, scratch) => this.#openForMenu(module, backendId, cwd, scratch, locale));
+      if (changed()) continue;
+      this.#modelMenus.keep(backendId, route, menu, true);
+      return choices(menu);
+    }
+  }
+
+  async #knownMenu(backendId, route) {
+    const asked = await this.#modelMenus.known(backendId, route);
+    if (asked?.asked) return asked.menu;
+    if (this.#discovery.knowsMore(backendId)) return undefined;
+    const live = [...this.#live.values()].find(live => live.backendId === backendId && this.#onCurrentRoute(live));
+    // A chat that hangs must not use up the time the agent itself gets.
+    if (live) await withTimeout(this.capabilities(live.key).catch(() => {}), 3_000);
+    const heard = await this.#modelMenus.known(backendId, route);
+    return heard?.menu.models.options.length ? heard.menu : undefined;
+  }
+
+  async #nativeDshMenu(agent) {
+    const menu = await this.#peers?.menu(agent);
+    if (!menu) throw new AgentError('unsupported', 'this DSH cannot list its models');
+    // DSH lists the providers it has a usable credential for.
+    if (!menu.models.options.length) throw new AgentError('login-required', 'this DSH has no account or API key yet');
+    return choices(menu);
+  }
+
+  async #openForMenu(module, backendId, cwd, scratch, locale) {
+    const row = (await this.list({ only: [backendId], locale })).find(row => row.id === backendId);
+    if (row.status === 'broken') throw new AgentError('model-list-failed', row.diagnostic ?? `${backendId} does not start`);
+    if (!row.installed) throw new AgentError('not-installed', `${backendId} is not installed on this host`);
+    if (row.auth === 'missing' && !row.apiKey && !row.activeChannel) throw new AgentError('login-required', `${backendId} is not signed in on this host`);
+    const viaGateway = typeof module.fileChannelTokens === 'function' && await this.#channelOp(channels =>
+      channels.syncGatewayForBackend(backendId, target => this.#ensureGateway(target)));
+    const host = this.#host(backendId, cwd, locale, undefined, { envSnapshot: await this.#cliEnv.resolve().catch(() => undefined) });
+    let backend = (await this.#backends()).backends.get(backendId), spec = this.#specs.get(backendId), cleanup;
+    if (spec) {
+      if (backendId === 'acp:dsh') spec = await dshScratch(spec, scratch);
+      else if (backendId === 'acp:opencode') {
+        cleanup = id => deleteOpenCodeSession(module, row.executablePath, { cwd, env: { ...process.env, ...spec.env } }, id);
+      }
+      // Gemini and Qwen otherwise open the browser when a saved sign-in has expired.
+      spec = { ...spec, env: { ...spec.env, NO_BROWSER: 'true' } };
+      // The shared one lists saved sessions with its latest launch, which must stay the person's.
+      backend = module.createAcpBackend(spec);
+    }
+    const codexPrefs = backendId === 'codex' ? this.#codexPrefs(false) : undefined;
+    const { session, launchProfile } = await this.#launch(backend, { kind: 'create', cwd }, host, { viaGateway, codexPrefs });
+    return { session, channelModels: launchProfile?.models, cleanup };
+  }
+
   async capabilities(key, { refreshModels = false } = {}) {
     const live = this.#require(key), { capabilities } = live.session;
-    // Claude resolves CC Switch aliases and supported modes against the catalog
-    // filled by list(). Read all three controls from that same catalog.
-    const models = capabilities.models === undefined ? null : {
-      options: await capabilities.models.list(refreshModels ? { refresh: true } : undefined).catch(() => {
-        if (refreshModels) throw new AgentError('model-list-failed', 'could not refresh the available models');
-        return [];
-      }),
-      current: capabilities.models.current().model,
-    };
-    if (models && live.channelModels?.length) {
-      const byId = new Map(models.options.map(row => [row.id, row]));
-      models.options = live.channelModels.map(id => byId.get(id) ?? { id, label: id });
-    }
-    if (models && live.backendId === 'codex' && capabilities.effort?.forModel) {
-      models.options = models.options.map(row => {
-        const profile = capabilities.effort.forModel({ model: row.id });
-        return profile ? { ...row, efforts: profile.levels.map(levelOf) } : row;
-      });
-    }
-    let modes = null;
-    if (capabilities.modes !== undefined) {
-      const options = [...capabilities.modes.list()];
-      if (capabilities.permissions !== undefined && !options.some(option => isBypassMode(option.id))) {
-        options.push(SYNTHETIC_BYPASS_OPTION);
-      }
-      modes = { current: live.desiredMode ?? capabilities.modes.current(), options };
-    } else if (capabilities.permissions !== undefined) {
-      modes = { current: live.desiredMode ?? 'default', options: [DEFAULT_MODE_OPTION, SYNTHETIC_BYPASS_OPTION] };
-    }
+    const { models, modes, effort } = await sessionMenu(capabilities, { refresh: refreshModels, channelModels: () => live.channelModels });
+    if (modes) modes.current = live.desiredMode ?? modes.current;
     const result = {
       ...Object.fromEntries(FLAGS.map(name => [name, capabilities[name] !== undefined])),
       ...Object.fromEntries(Object.entries(METHODS).map(([flag, [name, method]]) => [flag, typeof capabilities[name]?.[method] === 'function'])),
@@ -1935,11 +2014,11 @@ export class AgentHub {
       models,
       modes,
       ...(live.syntheticBypass ? { syntheticBypass: true } : {}),
-      effort: effortOf(capabilities.effort),
+      effort,
       commands: await commandsOf(capabilities),
       auth: capabilities.auth === undefined ? null : { login: typeof capabilities.auth.login === 'function' },
     };
-    if (this.#live.get(key) === live && live.menuRoute === this.#menuRoute(live.backendId)) {
+    if (this.#live.get(key) === live && this.#onCurrentRoute(live)) {
       this.#modelMenus.keep(live.backendId, live.menuRoute, result);
     }
     return result;
@@ -1948,8 +2027,16 @@ export class AgentHub {
   /** A remembered image of a live session (see the header). */
   image(key, id) {
     const ref = this.#require(key).images.get(id);
-    if (ref === undefined) throw new AgentError('not-found', 'no such image in this session');
-    return ref;
+    const missing = () => new AgentError('not-found', 'no such image in this session');
+    if (ref === undefined) throw missing();
+    if (ref.path === undefined || !hostOwned(this.#dataRoot, ref.path)) return ref;
+    // Pictures said in a room are kept in the host's folder: those, and nothing an Agent only calls a picture.
+    return Object.create(ref, { read: { value: async signal => {
+      const bytes = await ref.read(signal);
+      // Codex reads its pictures as a plain Uint8Array.
+      if (!dimensions(Buffer.from(bytes))) throw missing();
+      return bytes;
+    } } });
   }
 
   /** Live sessions, newest activity first. */
@@ -2406,7 +2493,7 @@ export class AgentHub {
   async workspaceFile(key, instanceId, request) {
     const live = this.#require(key);
     if (instanceId !== live.instanceId) throw new AgentError('not-live', 'the workspace session changed');
-    const result = await readAgentWorkspace(live.session.cwd, request);
+    const result = await readAgentWorkspace(live.session.cwd, request, this.#dataRoot);
     if (this.#live.get(key) !== live) throw new AgentError('not-live', 'the workspace session changed');
     return result;
   }
@@ -2414,6 +2501,8 @@ export class AgentHub {
   /** A file from the App, into the session's folder (file-upload.js). */
   putFile(key, chunk) {
     const live = this.#require(key);
+    // Each time: a link may have taken the folder's place.
+    for (const place of ['.gitignore', 'uploads']) this.#notOwned(join(live.session.cwd, '.dsh-go', place));
     return (live.uploads ??= new FileUploads(live.session.cwd)).put(chunk);
   }
 
@@ -2421,7 +2510,12 @@ export class AgentHub {
   #listedInstruction(key, path) {
     const live = this.#require(key);
     if (!live.instructionFiles.has(path)) throw new AgentError('bad-request', 'path is not listed by this session inventory');
+    this.#notOwned(path);
     return { live, scope: live.instructionFiles.get(path) };
+  }
+
+  #notOwned(path) {
+    if (hostOwned(this.#dataRoot, path)) throw new AgentError('host-folder', 'this folder belongs to the agent host');
   }
 
   #loginComplete(id) {
@@ -2429,6 +2523,7 @@ export class AgentHub {
       this.#agyOauthStatus = undefined;
       this.#backendMap?.get(id)?.resetAgyLogin?.();
     }
+    this.#accountChanged(id);
     this.#invalidateDetection(id);
     this.#catalogs.delete(id);
     this.#peers?.rooms.look({ discover: true });
@@ -2501,7 +2596,7 @@ export class AgentHub {
     clearInterval(this.#reaper);
     this.#neighbours?.dispose();
     this.#stopInstall.abort();
-    const probes = [...this.#detecting, ...this.#querying];
+    const probes = [...this.#detecting, ...this.#querying, ...this.#discovery.pending];
     let probeTimer;
     const probeGrace = probes.length > 0
       ? Promise.race([
@@ -2815,14 +2910,15 @@ export class AgentHub {
    * Where work from another device goes: its folder if there is one here, else the one of that
    * name agents last worked in, else one made for it. Not the home folder: what agents write
    * would land among everything the person keeps, and an agent that fences its work in (DSH on
-   * Windows) cannot have a workspace its own temporary files lie under.
+   * Windows) cannot have a workspace its own temporary files lie under. Nor the host's own folder.
    */
   async #folder(path = '') {
-    if (path && await stat(path).then(entry => entry.isDirectory(), () => false)) return path;
+    const usable = cwd => cwd && !hostOwned(this.#dataRoot, cwd);
+    if (usable(path) && await stat(path).then(entry => entry.isDirectory(), () => false)) return path;
     const nameOf = each => each.split(/[\\/]/).filter(Boolean).at(-1)?.toLowerCase(), name = nameOf(path);
     const recent = [...this.#live.values()].map(({ session }) => session.cwd);
     for (const id of this.#detected.keys()) recent.push(...(await this.sessions(id, { cached: true }).catch(() => [])).map(({ cwd }) => cwd));
-    const known = name && recent.find(cwd => cwd && nameOf(cwd) === name);
+    const known = name && recent.find(cwd => cwd && nameOf(cwd) === name && usable(cwd));
     if (known) return known;
     const own = join(homedir(), 'dsh-go-work', (name ?? 'room').replace(/[^\w.-]/g, '-'));
     await mkdir(own, { recursive: true });

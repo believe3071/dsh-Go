@@ -22130,7 +22130,7 @@ abstract class L10n {
   /// No description provided for @desktopRemoteAccountHint.
   ///
   /// In zh, this message translates to:
-  /// **'用同一账号跨网连多台电脑'**
+  /// **'几台电脑登录同一个账号，就能互相控制，手机也能连上'**
   String get desktopRemoteAccountHint;
 
   /// No description provided for @desktopRemoteHostOnline.
@@ -22142,13 +22142,13 @@ abstract class L10n {
   /// No description provided for @desktopRemoteHostOnlyBadge.
   ///
   /// In zh, this message translates to:
-  /// **'配对主机模式'**
+  /// **'仅供手机连接'**
   String get desktopRemoteHostOnlyBadge;
 
   /// No description provided for @desktopRemoteHostOnlyHint.
   ///
   /// In zh, this message translates to:
-  /// **'手机可以远程连接。登录账号后，能加入其他主机的蜂巢'**
+  /// **'这台电脑是用手机扫码登录的，只能让手机来连。退出后改用账号登录，就能控制其他电脑'**
   String get desktopRemoteHostOnlyHint;
 
   /// No description provided for @desktopRemoteServerLabel.
@@ -22226,13 +22226,13 @@ abstract class L10n {
   /// No description provided for @desktopRemoteSiblingHosts.
   ///
   /// In zh, this message translates to:
-  /// **'同账号的其他主机'**
+  /// **'同账号的其他电脑'**
   String get desktopRemoteSiblingHosts;
 
   /// No description provided for @desktopRemoteNoSiblingHosts.
   ///
   /// In zh, this message translates to:
-  /// **'暂无其他主机，点刷新获取最新列表'**
+  /// **'还没有别的电脑。在另一台电脑上登录同一个账号，它就会出现在这里'**
   String get desktopRemoteNoSiblingHosts;
 
   /// No description provided for @desktopRemoteJoinHive.
@@ -22240,12 +22240,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'加入蜂巢'**
   String get desktopRemoteJoinHive;
-
-  /// No description provided for @desktopRemoteDisconnectHive.
-  ///
-  /// In zh, this message translates to:
-  /// **'断开'**
-  String get desktopRemoteDisconnectHive;
 
   /// No description provided for @desktopRemoteInHive.
   ///
@@ -22318,6 +22312,78 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'在 DSH NEXT 设置里开启浏览器访问，复制本机登录链接，再点粘贴'**
   String get desktopNextIntro;
+
+  /// No description provided for @desktopControl.
+  ///
+  /// In zh, this message translates to:
+  /// **'控制'**
+  String get desktopControl;
+
+  /// No description provided for @desktopControlling.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在控制'**
+  String get desktopControlling;
+
+  /// No description provided for @desktopBackToThisComputer.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到这台电脑'**
+  String get desktopBackToThisComputer;
+
+  /// No description provided for @desktopSwitchComputer.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换电脑'**
+  String get desktopSwitchComputer;
+
+  /// No description provided for @desktopManageDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理设备'**
+  String get desktopManageDevices;
+
+  /// No description provided for @desktopPairedComputers.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配对的电脑'**
+  String get desktopPairedComputers;
+
+  /// No description provided for @desktopControlSignedOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'在「设备」里登录 DSH Remote，就能控制同账号的其他电脑'**
+  String get desktopControlSignedOut;
+
+  /// No description provided for @desktopControlPreparing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备，稍后就能控制其他电脑'**
+  String get desktopControlPreparing;
+
+  /// No description provided for @desktopControlOutdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑上的主机版本太旧，还不能控制其他电脑。更新并重新打开 DSH Go 后再试'**
+  String get desktopControlOutdated;
+
+  /// No description provided for @desktopControlUnlisted.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能读到账号里的电脑'**
+  String get desktopControlUnlisted;
+
+  /// No description provided for @desktopSwitcherRemote.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在控制远程电脑 {name}，{status}。切换电脑'**
+  String desktopSwitcherRemote(String name, String status);
+
+  /// No description provided for @desktopSwitcherHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在使用这台电脑 {name}，{status}。切换电脑'**
+  String desktopSwitcherHere(String name, String status);
 
   /// No description provided for @macAutoStartHint.
   ///
@@ -29609,6 +29675,18 @@ abstract class L10n {
   /// **'没能继续：{reason}'**
   String hiveTrouble(String reason);
 
+  /// No description provided for @hiveRefusedModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'没用上 {model}，这段对话还在用 {current}。换个模型再试'**
+  String hiveRefusedModel(String model, String current);
+
+  /// No description provided for @hiveRefusedModelOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'没用上 {model}。换个模型再试'**
+  String hiveRefusedModelOnly(String model);
+
   /// No description provided for @hiveAfresh.
   ///
   /// In zh, this message translates to:
@@ -30182,13 +30260,13 @@ abstract class L10n {
   /// No description provided for @roomSeatRebind.
   ///
   /// In zh, this message translates to:
-  /// **'重绑新会话'**
+  /// **'换一段新对话'**
   String get roomSeatRebind;
 
   /// No description provided for @roomSeatRebindAbout.
   ///
   /// In zh, this message translates to:
-  /// **'下次发言时换一段新对话'**
+  /// **'下次发言时从头开始，群里的记录保留'**
   String get roomSeatRebindAbout;
 
   /// No description provided for @roomSeatRebindAgent.
@@ -30296,7 +30374,7 @@ abstract class L10n {
   /// No description provided for @roomSeatConfigureAbout.
   ///
   /// In zh, this message translates to:
-  /// **'调整昵称、模型、思考深度、工作目录与权限'**
+  /// **'模型、思考深度、权限、昵称和工作目录'**
   String get roomSeatConfigureAbout;
 
   /// No description provided for @roomSeatConfigureTitle.
@@ -30308,7 +30386,7 @@ abstract class L10n {
   /// No description provided for @roomMemberBackend.
   ///
   /// In zh, this message translates to:
-  /// **'选择 Agent'**
+  /// **'Agent'**
   String get roomMemberBackend;
 
   /// No description provided for @roomMemberBackendHint.
@@ -30320,13 +30398,13 @@ abstract class L10n {
   /// No description provided for @roomMemberNameLabel.
   ///
   /// In zh, this message translates to:
-  /// **'成员昵称'**
+  /// **'昵称'**
   String get roomMemberNameLabel;
 
   /// No description provided for @roomMemberNameHint.
   ///
   /// In zh, this message translates to:
-  /// **'留空将自动分配昵称'**
+  /// **'不填就自动起名'**
   String get roomMemberNameHint;
 
   /// No description provided for @roomMemberNameInvalidAt.
@@ -30338,13 +30416,13 @@ abstract class L10n {
   /// No description provided for @roomMemberModelCustomHint.
   ///
   /// In zh, this message translates to:
-  /// **'留空跟随默认，或输入模型 ID'**
+  /// **'清单里没有时才用，写法要和模型名完全一致'**
   String get roomMemberModelCustomHint;
 
   /// No description provided for @roomMemberModelCustom.
   ///
   /// In zh, this message translates to:
-  /// **'自定义模型 ID'**
+  /// **'填写其他模型'**
   String get roomMemberModelCustom;
 
   /// No description provided for @roomMemberCwdFollowRoom.
@@ -30356,13 +30434,13 @@ abstract class L10n {
   /// No description provided for @roomMemberCwdBrowse.
   ///
   /// In zh, this message translates to:
-  /// **'浏览目录'**
+  /// **'选文件夹'**
   String get roomMemberCwdBrowse;
 
   /// No description provided for @roomMemberCwdPathHint.
   ///
   /// In zh, this message translates to:
-  /// **'留空跟随群目录，或输入路径'**
+  /// **'不填就用群的工作目录'**
   String get roomMemberCwdPathHint;
 
   /// No description provided for @roomMemberCwdResetNote.
@@ -30371,17 +30449,95 @@ abstract class L10n {
   /// **'换目录会开新对话，群里的记录保留'**
   String get roomMemberCwdResetNote;
 
-  /// No description provided for @roomMemberSave.
-  ///
-  /// In zh, this message translates to:
-  /// **'保存配置'**
-  String get roomMemberSave;
-
   /// No description provided for @roomMemberRemoveFromDraft.
   ///
   /// In zh, this message translates to:
   /// **'从列表中移除'**
   String get roomMemberRemoveFromDraft;
+
+  /// No description provided for @hiveSeatModelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 的模型'**
+  String hiveSeatModelTitle(String name);
+
+  /// No description provided for @hiveSeatModelSemantics.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}的模型：{model}'**
+  String hiveSeatModelSemantics(String name, String model);
+
+  /// No description provided for @hiveModelDefaultOwn.
+  ///
+  /// In zh, this message translates to:
+  /// **'由它自己决定'**
+  String get hiveModelDefaultOwn;
+
+  /// No description provided for @hiveModelDefaultLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'现在的对话不变，换新对话后才用默认模型'**
+  String get hiveModelDefaultLater;
+
+  /// No description provided for @hiveEffortDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认是「{level}」'**
+  String hiveEffortDefault(String level);
+
+  /// No description provided for @hiveModelsLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取模型，第一次可能要等一会儿'**
+  String get hiveModelsLoading;
+
+  /// No description provided for @hiveModelsFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能读到模型清单'**
+  String get hiveModelsFailed;
+
+  /// No description provided for @hiveModelsTooOld.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台设备版本太旧，更新后才能选模型'**
+  String get hiveModelsTooOld;
+
+  /// No description provided for @hiveModelsAway.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台设备没连上，连上后才能选模型'**
+  String get hiveModelsAway;
+
+  /// No description provided for @hiveModelNotListed.
+  ///
+  /// In zh, this message translates to:
+  /// **'不在现在的清单里'**
+  String get hiveModelNotListed;
+
+  /// No description provided for @hiveModelsNotInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台设备上没找到 {agent}，装好后再试'**
+  String hiveModelsNotInstalled(String agent);
+
+  /// No description provided for @hiveModelsSignIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'{agent} 在这台设备上还没登录，登录后再试'**
+  String hiveModelsSignIn(String agent);
+
+  /// No description provided for @roomMemberMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'昵称和工作目录'**
+  String get roomMemberMore;
+
+  /// No description provided for @roomMemberNameAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动起名'**
+  String get roomMemberNameAuto;
 
   /// No description provided for @hiveNewRoomAddAnother.
   ///
@@ -48748,6 +48904,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'重新登录'**
   String get remoteSignInAgain;
+
+  /// No description provided for @remoteEnrollFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 App 没能跟着这台电脑登录，稍后会自动重试'**
+  String get remoteEnrollFailed;
+
+  /// No description provided for @remoteSignInOnDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录在「设备」页，登录后就能控制同账号的其他电脑'**
+  String get remoteSignInOnDevices;
 
   /// No description provided for @remoteHostSettings.
   ///

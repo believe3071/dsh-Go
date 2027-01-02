@@ -269,6 +269,8 @@
   "remoteActiveHost": "'{name}' 사용 중",
   "remoteSwitchToPhone": "이 휴대폰으로 전환",
   "remoteSignInAgain": "다시 로그인",
+  "remoteEnrollFailed": "앱이 이 컴퓨터의 로그인을 이어받지 못했어요. 잠시 후 자동으로 다시 시도해요",
+  "remoteSignInOnDevices": "‘기기’ 페이지에서 로그인하면 같은 계정의 다른 컴퓨터를 제어할 수 있어요",
   "remoteHostSettings": "호스트 설정",
   "remoteReconnect": "다시 연결",
   "remoteReconnectingEllipsis": "다시 연결 중…",

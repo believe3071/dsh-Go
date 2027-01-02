@@ -229,16 +229,55 @@ for (const [variant, Hub] of [['host', HostHub], ['bridge', BridgeHub]]) {
     assert.equal(received.length, 1);
   });
 
-  test(`${variant}: a bare model and implicit defaults retain best effort DSH delivery`, async t => {
+  test(`${variant}: a refused default keeps best effort DSH delivery, a refused pick does not`, async t => {
     const { hub, dataRoot, received } = await dshFixture(t, Hub, models => {
       models.set = async () => ({ kind: 'refused' });
     });
     await hub.keepPeerDefaults({ 'acp:dsh': { model: 'legacy/default' } });
-    for (const model of ['deepseek', undefined]) {
-      await hub.rooms.open({ cwd: dataRoot, text: 'hello', members: [{ agent: 'acp:dsh', model }] });
+    await hub.rooms.open({ cwd: dataRoot, text: 'hello', members: [{ agent: 'acp:dsh' }] });
+    await until(() => received.length === 1);
+    for (const model of ['deepseek', '["router","deepseek"]']) {
+      const room = await hub.rooms.open({ cwd: dataRoot, text: 'hello', members: [{ agent: 'acp:dsh', model }] });
+      await until(() => readRoomLog(hub, room).all().some(record => record.trouble));
+      const record = readRoomLog(hub, room).all().find(record => record.trouble), name = model === 'deepseek' ? model : 'router/deepseek';
+      assert.match(record.trouble, new RegExp(`model ${name} was not accepted`));
+      assert.deepEqual(record.refusedModel, { model: name, current: 'acp-default' });
     }
-    await until(() => received.length === 2);
+    assert.equal(received.length, 1);
   });
+
+  for (const how of ['refuses', 'fails']) {
+    test(`${variant}: an agent that ${how} its model is not run on another one, and is asked again when the person speaks`, async t => {
+      const dataRoot = mkdtempSync(join(tmpdir(), 'hive-refused-model-')), received = [];
+      const fake = makeRichModule({ onSubmit: ({ session }) => { received.push(session.capabilities.models.current().model); return 'PASS'; } });
+      let takes = false;
+      const { open } = fake.module.claudeBackend;
+      fake.module.claudeBackend.open = async (...args) => {
+        const session = await open(...args), { models } = session.capabilities, set = models.set;
+        models.set = async pick => {
+          if (takes) return set(pick);
+          if (how === 'fails') throw new Error('offline');
+          return { kind: 'refused', reason: 'unknown model' };
+        };
+        return session;
+      };
+      const hub = new Hub({ dataRoot, load: async () => fake.module, peers: [] });
+      t.after(async () => { await hub.dispose(); rmSync(dataRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); });
+      const room = await hub.rooms.open({ cwd: dataRoot, text: 'the task', members: [{ agent: 'claude', model: 'best' }] });
+      const troubles = () => readRoomLog(hub, room).all().filter(record => record.trouble);
+      await until(() => troubles().length === 1);
+      assert.match(troubles()[0].trouble, /model best was not accepted, this session is on claude-default/);
+      assert.deepEqual(troubles()[0].refusedModel, { model: 'best', current: 'claude-default' });
+      await hub.rooms.say({ room, text: 'still there?' });
+      await until(() => troubles().length === 2);
+      assert.deepEqual(received, [], 'nothing was sent to the default model');
+      takes = true;
+      await hub.rooms.say({ room, text: 'try again' });
+      await until(() => received.length);
+      assert.equal(received[0], 'best');
+      assert.equal(fake.sessions.length, 1);
+    });
+  }
 }
 
 test('two DSH hosts linked by a phone deliver only to the member with the right provider', async t => {
@@ -259,6 +298,9 @@ test('two DSH hosts linked by a phone deliver only to the member with the right 
   ] });
   await a.hub.rooms.say({ room, text: 'start' });
   await until(() => a.received.length && (b.received.length || readRoomLog(a.hub, room).all().some(record => record.trouble)));
+  const refused = () => readRoomLog(a.hub, room).all().find(record => record.trouble);
+  await until(refused);
+  assert.deepEqual(refused().refusedModel, { model: 'b/deepseek', current: 'official/deepseek' }, 'synced from the other host');
   assert.deepEqual(a.received.map(row => row.model), ['a/deepseek']);
   assert.deepEqual(b.received, []);
   assert.equal(b.sessions.length, 1);

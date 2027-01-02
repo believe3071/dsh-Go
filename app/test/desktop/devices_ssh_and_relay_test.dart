@@ -104,7 +104,7 @@ void main() {
     expect(find.text('dsh.r2049.cn'), findsOneWidget);
     expect(find.byKey(const ValueKey('devices-remote-optional-badge')), findsOneWidget);
     expect(find.text('可选'), findsOneWidget);
-    expect(find.text('用同一账号跨网连多台电脑'), findsOneWidget);
+    expect(find.text('几台电脑登录同一个账号，就能互相控制，手机也能连上'), findsOneWidget);
 
     // Clicking "添加 SSH 主机" pushes SshHostFormPage defaulting to agentHost + joinHive on.
     await tester.ensureVisible(find.byKey(const ValueKey('devices-ssh-add')));

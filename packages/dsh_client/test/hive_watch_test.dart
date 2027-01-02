@@ -806,6 +806,37 @@ void main() {
     expect(host.asked.last['refreshModels'], isTrue);
   });
 
+  test('asks for the choices of an agent behind the Host, whose ids a seat then takes as they are', () async {
+    host.here(false);
+    await watch.start();
+    const model = '["deepseek-official","deepseek-v4-flash"]';
+    host.replies['model-menu'] = {
+      'models': {
+        'options': [
+          {'id': model, 'label': 'Flash'},
+        ],
+      },
+      'modes': {'options': <Object?>[]},
+      'effort': {'levels': <Object?>[]},
+    };
+    final menu = (await watch.discoverModelMenu('acp:dsh@far', refresh: true, lang: 'en'))!;
+    expect(menu.models.single.id, model);
+    expect(host.asked.single..remove('id'), {
+      'op': 'model-menu',
+      'backend': 'acp:dsh@far',
+      'discover': true,
+      'refresh': true,
+      'lang': 'en',
+    });
+    await watch.openRoom(
+      text: 'go',
+      members: [RoomMemberSpec(agent: 'acp:dsh@far', model: menu.models.single.id)],
+    );
+    expect(((host.asked.last['members']! as List).single as Map)['model'], model);
+    await watch.configureSeat('r2', 'dsh', model: menu.models.single.id);
+    expect(host.asked.last['model'], model);
+  });
+
   test('speaks in rooms', () async {
     host.here(false);
     await watch.start();

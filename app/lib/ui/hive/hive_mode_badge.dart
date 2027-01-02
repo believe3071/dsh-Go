@@ -21,21 +21,25 @@ import '../theme/theme.dart';
 /// Default permission mode id for [agentId] when no saved default exists.
 String hiveDefaultModeFor(String agentId) => agentId == 'codex' ? 'auto' : 'default';
 
-/// Selectable permission modes for [agentId] in Hive (falls back to
+/// Selectable permission modes for [agentId] in Hive, in the badge's words (falls back to
 /// `[default, bypassPermissions]` for any generic ACP agent).
 List<AgentOption> hiveModeOptionsFor(L10n l10n, String agentId, {required bool phone}) {
-  final known = agentKnownModes(agentId, phone: phone);
-  if (known.isNotEmpty) return known;
+  final known = [for (final mode in agentKnownModes(agentId, phone: phone)) mode.id];
   return [
-    AgentOption(id: 'default', label: l10n.commonDefault),
-    AgentOption(id: 'bypassPermissions', label: l10n.agentModeBypass),
+    for (final id in known.isEmpty ? const ['default', 'bypassPermissions'] : known)
+      AgentOption(
+        id: id,
+        label: hiveModeLabel(l10n, id, agent: agentId),
+      ),
   ];
 }
 
 /// Maps any backend mode id to a concise human-readable badge label.
-String hiveModeLabel(L10n l10n, String? mode) {
+String hiveModeLabel(L10n l10n, String? mode, {String? agent}) {
   if (agentModeIsBypass(mode)) return l10n.hiveModeBypass;
   return switch (mode) {
+    // Antigravity has both, and this one goes further.
+    'auto' when agent == 'acp:agy' => l10n.agentModeAuto,
     'acceptEdits' || 'accept-edits' || 'auto' => l10n.hiveModeAuto,
     'plan' => l10n.hiveModePlan,
     'read-only' => l10n.hiveModeReadOnly,
@@ -49,6 +53,7 @@ class HiveModeBadge extends StatelessWidget {
   const HiveModeBadge({
     super.key,
     required this.mode,
+    this.agent,
     this.memberName,
     this.syntheticBypass = false,
     this.compact = false,
@@ -57,6 +62,7 @@ class HiveModeBadge extends StatelessWidget {
   });
 
   final String? mode;
+  final String? agent;
   final String? memberName;
   final bool syntheticBypass;
   final bool compact;
@@ -72,7 +78,7 @@ class HiveModeBadge extends StatelessWidget {
     final scheme = theme.colorScheme;
     final dsh = DshColors.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final label = hiveModeLabel(l10n, mode);
+    final label = hiveModeLabel(l10n, mode, agent: agent);
     final bypass = agentModeIsBypass(mode);
     final auto = mode == 'acceptEdits' || mode == 'accept-edits' || mode == 'auto';
     final plan = mode == 'plan';
@@ -94,8 +100,8 @@ class HiveModeBadge extends StatelessWidget {
     final height = compact ? 22.0 : 26.0;
     final iconSize = compact ? 11.5 : 13.0;
     const shape = StadiumBorder();
-    final body = SizedBox(
-      height: height,
+    final body = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9),
         child: Row(

@@ -5,7 +5,8 @@
 // ```
 //   设备
 //   书房电脑 ✎  · 192.168.1.8:47120
-//   ╭ 连接手机              ╮   已连接的设备                          3
+//   ╭ 连接手机              ╮   DSH Remote: 同账号的其他电脑    ( 控制 )
+//   │                       │   已连接的设备                          3
 //   │ 用手机版 DSH Go 扫一扫 │   ╭ ▯ 小米 14     Android      ((·)) 局域网  ⊖ ╮
 //   │       [ QR ]          │   │ ▭ 公司电脑    Windows       ☁ 中转     ⊖ │
 //   │ 4:32 后失效    换一个  │   ╰ ▯ iPad        离线 · 3 小时前          ⊖ ╯
@@ -38,7 +39,10 @@ import 'remote_account_card.dart';
 import 'ssh_hosts_card.dart';
 
 class DevicesPage extends ConsumerWidget {
-  const DevicesPage({super.key});
+  const DevicesPage({super.key, this.onControlled});
+
+  /// Another computer is the one in use now.
+  final VoidCallback? onControlled;
 
   /// The two panes together never grow wider than this.
   static const width = 1000.0;
@@ -73,6 +77,11 @@ class DevicesPage extends ConsumerWidget {
       relay: gateway?.relay,
       remoteAccount: computer.remoteAccount,
     );
+    // The computers to control come first; signing in is one more way to connect, further down.
+    final account = switch (computer.remoteAccount) {
+      final account? when account.signedIn => RemoteAccountCard(account: account, onControlled: onControlled),
+      _ => null,
+    };
     return AppBackdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -113,7 +122,13 @@ class DevicesPage extends ConsumerWidget {
                       spacing: box.maxWidth >= 860 ? 28 : 20,
                       children: [
                         SizedBox(width: pairWidth, child: pair),
-                        Expanded(child: list),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 14,
+                            children: [?account, list],
+                          ),
+                        ),
                       ],
                     )
                   else
@@ -121,6 +136,7 @@ class DevicesPage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 24,
                       children: [
+                        ?account,
                         Center(
                           child: SizedBox(width: pairWidth, child: pair),
                         ),
@@ -524,6 +540,7 @@ class _DeviceListState extends ConsumerState<_DeviceList> {
         if (a.online != b.online) return a.online ? -1 : 1;
         return (b.lastSeen ?? DateTime(0)).compareTo(a.lastSeen ?? DateTime(0));
       });
+    final account = widget.remoteAccount, signedOut = account != null && !account.signedIn;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -615,7 +632,7 @@ class _DeviceListState extends ConsumerState<_DeviceList> {
         ),
         const SizedBox(height: 14),
         const SshHostsCard(),
-        if (widget.relay != null || widget.remoteAccount != null) ...[
+        if (widget.relay != null || signedOut) ...[
           const SizedBox(height: 22),
           Padding(
             padding: const EdgeInsets.only(left: 4),
@@ -627,9 +644,9 @@ class _DeviceListState extends ConsumerState<_DeviceList> {
           const SizedBox(height: 10),
         ],
         if (widget.relay case final relay?) RelayCard(relay: relay),
-        if (widget.remoteAccount case final remoteAccount?) ...[
+        if (signedOut) ...[
           if (widget.relay != null) const SizedBox(height: 14),
-          RemoteAccountCard(account: remoteAccount),
+          RemoteAccountCard(account: account),
         ],
       ],
     );

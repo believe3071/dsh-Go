@@ -269,6 +269,8 @@
   "remoteActiveHost": "Usando \"{name}\"",
   "remoteSwitchToPhone": "Volver a este dispositivo",
   "remoteSignInAgain": "Iniciar sesión de nuevo",
+  "remoteEnrollFailed": "La app no pudo usar la sesión de este equipo. Volverá a intentarlo en breve",
+  "remoteSignInOnDevices": "Inicia sesión en la página Dispositivos para controlar otros equipos de la cuenta",
   "remoteHostSettings": "Ajustes del host",
   "remoteReconnect": "Reconectar",
   "remoteReconnectingEllipsis": "Reconectando…",

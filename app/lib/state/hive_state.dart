@@ -250,9 +250,16 @@ final _hiveSshAgentHostIdsProvider = FutureProvider.autoDispose<List<String>>((r
   return enabled;
 });
 
-List<RelayHost> _hiveRelayHosts(Ref ref) => isDesktop
-    ? const []
-    : ref.watch(relayAccountProvider.select((a) => a.value?.signedIn == true ? a.value!.hosts : const <RelayHost>[]));
+// A computer's own host keeps the hive's links to the account's others. Here only the one in use counts:
+// it may be a paired computer too, which must not be dialled a second time.
+List<RelayHost> _hiveRelayHosts(Ref ref) {
+  final active = ref.watch(activeHostProvider);
+  if (isDesktop && active.kind != HostKind.relay) return const [];
+  final hosts = ref.watch(
+    relayAccountProvider.select((a) => a.value?.signedIn == true ? a.value!.hosts : const <RelayHost>[]),
+  );
+  return isDesktop ? [...hosts.where((h) => HostRef.relay(h.id) == active)] : hosts;
+}
 
 /// Whether any cross-device host (paired computer, online relay host, or Hive-enabled SSH host) is configured.
 final hiveHasCrossDeviceHostsProvider = Provider.autoDispose<bool>((ref) {
@@ -735,6 +742,12 @@ class HiveCell {
 
 enum HiveEventKind { say, claim, step, done, need, back, trouble, afresh }
 
+/// Why a member stopped, when it is over a model its agent did not accept ([RoomRecord.refusedModel]).
+String hiveRefusedModelText(L10n l10n, ({String model, String? current}) refused) => switch (refused.current) {
+  final current? => l10n.hiveRefusedModel(refused.model, current),
+  null => l10n.hiveRefusedModelOnly(refused.model),
+};
+
 /// Something that happened, for the map, the list and the timeline alike.
 @immutable
 class HiveEvent {
@@ -751,6 +764,7 @@ class HiveEvent {
     this.about,
     this.room,
     this.task,
+    this.refusedModel,
   }) : replayTime = replayTime ?? time;
 
   final String id;
@@ -779,6 +793,9 @@ class HiveEvent {
   final String text;
   final String? room;
   final RoomTask? task;
+
+  /// For [HiveEventKind.trouble]: [RoomRecord.refusedModel]; [text] has the Host's own words for it.
+  final ({String model, String? current})? refusedModel;
 
   /// What a glance shows.
   String get headline => headlineOf(text);
@@ -1143,6 +1160,7 @@ class HiveModel {
         text: text,
         room: room,
         task: task,
+        refusedModel: record.refusedModel,
       );
       if (record.say case final say? when say.isNotEmpty) {
         yield event(

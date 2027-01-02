@@ -1332,7 +1332,7 @@ index edc875a..9f7dbd1 100644
   * - Times: a turn's `startedAt` / `completedAt` (seconds) when recorded.
   * - An in-progress turn (the last one of a running thread) stays open: its
 diff --git a/src/backends/shared/channel-tokens.ts b/src/backends/shared/channel-tokens.ts
-index 87ea6f3..253bad9 100644
+index 87ea6f3..3d2db53 100644
 --- a/src/backends/shared/channel-tokens.ts
 +++ b/src/backends/shared/channel-tokens.ts
 @@ -32,7 +32,7 @@
@@ -1345,7 +1345,7 @@ index 87ea6f3..253bad9 100644
 +import { isMap, isScalar, parseDocument, visit, type Document, type YAMLMap } from 'yaml'
  import { credentialStoreFiles, dshHomeDir } from '../../utils/credentials.js'
  import { writeFileAtomic } from './atomic-file.js'
-@@ -60,4 +60,9 @@ export interface ChannelTokenStore {
+@@ -60,7 +60,12 @@ export interface ChannelTokenStore {
  const FILE = '.credentials.yaml'
 
 +// Cache only parser-provided byte ranges, never token material or login records.
@@ -1355,6 +1355,10 @@ index 87ea6f3..253bad9 100644
 +
  /** The file-backed token store under `home` (default the DSH home that owns
   * `~/.dsh/.credentials.yaml`). */
+-export function fileChannelTokens(home: string = dshHomeDir(), debug: (message: string) => void = () => undefined): ChannelTokenStore {
++export function fileChannelTokens(home: string = dshHomeDir(), debug: (message: string) => void = () => undefined): ChannelTokenStore & { repair(): void } {
+   const path = join(home, FILE)
+   // Only provider refs fall back: a removed channel must not inherit another
 @@ -69,4 +74,34 @@ export function fileChannelTokens(home: string = dshHomeDir(), debug: (message:
    const filesFor = (ref: string): readonly string[] => ref.startsWith('CHANNEL_') ? [path] : files
 
@@ -1402,7 +1406,7 @@ index 87ea6f3..253bad9 100644
 +    return parse(text)
    }
 
-@@ -101,14 +131,52 @@ export function fileChannelTokens(home: string = dshHomeDir(), debug: (message:
+@@ -101,19 +131,81 @@ export function fileChannelTokens(home: string = dshHomeDir(), debug: (message:
 
    /** The `refs` mapping of one candidate store (undefined when it has none). */
 -  const refsAt = (file: string): YAMLMap | undefined => {
@@ -1449,8 +1453,8 @@ index 87ea6f3..253bad9 100644
 +    }
    }
 
-   const commit = (next: string): void => {
-+    const doc = parse(next)
+-  const commit = (next: string): void => {
++  const commit = (next: string, doc = parse(next)): void => {
 +    if (!doc || !next) return
      try {
        writeFileAtomic(home, FILE, next)
@@ -1460,31 +1464,72 @@ index 87ea6f3..253bad9 100644
 +      refsAt(path, { text: next, doc })
      } catch (error) {
        debug('dsh-tui: channel token write failed (' + (error instanceof Error ? error.message : String(error)) + ')')
-@@ -126,4 +194,6 @@ export function fileChannelTokens(home: string = dshHomeDir(), debug: (message:
+     }
+   }
++  /** DSH refuses to start on a store that does not name its layout. Only what this module used to
++   *  create is touched: `refs` and nothing else. DSH always writes a version, and its pre-release
++   *  layout, which it migrates itself, has no `refs`. */
++  const repair = (): void => {
++    const stored = (): string | undefined => {
++      try {
++        return readFileSync(path, 'utf8')
++      } catch {
++        return undefined
++      }
++    }
++    const text = stored()
++    if (text === undefined) return
++    const root = parse(text)?.contents
++    if (!isMap(root) || root.items.length !== 1 || !isMap(root.get('refs'))) return
++    const next = 'version: 1\n' + text
++    // A byte order mark, a document marker or a flow mapping cannot take a line in front.
++    const repaired = parse(next)
++    if (!repaired?.has('version') || !repaired.has('refs')) return
++    // Another host of this home may have saved a key since.
++    if (stored() !== text) return repair()
++    commit(next, repaired)
++  }
++
+   return {
++    repair,
+     read: ref => {
+       for (const file of filesFor(ref)) {
+@@ -126,4 +218,7 @@ export function fileChannelTokens(home: string = dshHomeDir(), debug: (message:
      },
      write: (ref, value) => {
 +      // Gateway refreshes can repeatedly supply the identical token.
 +      if (refsWindows.has(path) && refsAt(path)?.get(ref) === value) return
++      repair()
        const doc = load(path)
        if (doc === undefined) return
-@@ -133,16 +203,12 @@ export function fileChannelTokens(home: string = dshHomeDir(), debug: (message:
+@@ -133,16 +228,20 @@ export function fileChannelTokens(home: string = dshHomeDir(), debug: (message:
          return
        }
-+      if (refs?.get(ref) === value) return
-       if (refs === undefined) doc.set('refs', { [ref]: value })
-       else refs.set(ref, value)
-       // lineWidth 0: a token is one scalar and must never be line-folded.
+-      if (refs === undefined) doc.set('refs', { [ref]: value })
+-      else refs.set(ref, value)
+-      // lineWidth 0: a token is one scalar and must never be line-folded.
 -      const next = doc.toString({ lineWidth: 0 })
 -      // Nothing is committed unless it parses back clean.
 -      if (parseDocument(next).errors.length > 0) {
 -        debug('dsh-tui: channel token write self-check failed; refusing to commit')
 -        return
--      }
++      if (refs?.get(ref) === value) return
++      if (refs !== undefined) refs.set(ref, value)
++      else {
++        if (doc.contents === null) doc.set('version', 1)
++        else if (!doc.has('version')) {
++          debug('dsh-tui: channel token store has another layout; refusing to write')
++          return
++        }
++        doc.set('refs', { [ref]: value })
+       }
 -      if (next !== '') commit(next)
++      // lineWidth 0: a token is one scalar and must never be line-folded.
 +      commit(doc.toString({ lineWidth: 0 }))
      },
      erase: ref => {
 +      if (refsWindows.has(path) && !refsAt(path)?.has(ref)) return
++      repair()
        const doc = load(path)
        if (doc === undefined) return
 diff --git a/src/backends/shared/elicitation.ts b/src/backends/shared/elicitation.ts

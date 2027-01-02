@@ -3,9 +3,17 @@
 // or the companion's, is left out.
 import { aboutOf, Asks } from './asks.js';
 import { PEER_TOOLS } from './peer-tools.js';
-import { isBypassMode } from './session-modes.js';
+import { DEFAULT_MODE_OPTION, isBypassMode, SYNTHETIC_BYPASS_OPTION } from './session-modes.js';
 
 const CALLS = 8;
+const PROVIDER_MS = 10_000;
+/** One provider that does not answer must not cost the others their models. */
+const soon = promise => {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('the provider did not answer in time')), PROVIDER_MS);
+  })]).finally(() => clearTimeout(timer));
+};
 const textOf = content => (Array.isArray(content) ? content : []).filter(part => part.type === 'text').map(part => part.text).join('');
 
 /** `getPeers` may open the hub; `wanted()` says whether there is anybody else to talk to. */
@@ -65,6 +73,23 @@ export function mountDshPeer(ctx, { getPeers, wanted, skips = () => false, peerD
       }
     }
     return currentProvider;
+  };
+
+  /** What a member can be set up with, from DSH's own model registry: no session, no request to a model. */
+  const menu = async () => {
+    const llm = ctx.get('llm');
+    if (!llm) return undefined;
+    const providers = await Promise.allSettled(llm.listProviders().map(async provider =>
+      Promise.all((await soon(llm.listModels(provider.id))).map(async model => {
+        const info = await soon(llm.resolveModelInfo(provider.id, model.id)).catch(() => undefined);
+        return {
+          id: `${provider.id}/${model.id}`, label: model.name, description: model.description, group: provider.id, groupName: provider.name,
+          ...(info ? { efforts: (info.reasoning?.efforts ?? []).map(({ id, name, description }) => ({ id, label: name, description })) } : {}),
+        };
+      }))));
+    const options = providers.flatMap(({ value }) => value ?? []), failed = providers.find(({ reason }) => reason);
+    if (!options.length && failed) throw failed.reason;
+    return { models: { options }, modes: { options: [DEFAULT_MODE_OPTION, SYNTHETIC_BYPASS_OPTION] } };
   };
 
   const parseModel = async (agent, spec) => {
@@ -262,6 +287,7 @@ export function mountDshPeer(ctx, { getPeers, wanted, skips = () => false, peerD
   const driver = {
     owns: key => key.startsWith(PREFIX),
     agents: async () => (controller() ? [{ id: agentId, label: label + ', the DeepSeek agent of this host' }] : []),
+    menu,
     // A session that is not loaded is verified before reuse so a deleted handle opens afresh.
     open: async (_agent, cwd, sessionId, { mode, model, effort } = {}) => {
       let resolvedAgent;

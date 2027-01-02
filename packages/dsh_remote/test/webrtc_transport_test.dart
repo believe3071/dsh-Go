@@ -411,6 +411,13 @@ void main() {
       expect(await client.listSessions(), isEmpty);
     });
 
+    test('a system without a working WebRTC stack still connects, over the Relay', () async {
+      account.peerConnector = (_, _) async => throw StateError('no native implementation');
+      final client = await connect();
+      expect(client.remoteCarrier!.state!.transport, 'relay');
+      expect(await client.listSessions(), isEmpty);
+    });
+
     test('a stalled native offer and teardown cannot hold up the Relay fallback', () async {
       final gate = Completer<void>();
       network

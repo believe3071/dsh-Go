@@ -44,6 +44,9 @@ async function readJson(req, maxBytes = 4096) {
   try { return Object(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { return {}; }
 }
 
+/** With `--host 0.0.0.0` the network reaches the same port. */
+const isLoopback = address => address === '::1' || /^(::ffff:)?127\./.test(address ?? '');
+
 function error(res, status, code, message) { send(res, status, { error: { code, message } }); }
 
 /**
@@ -55,11 +58,17 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
   await mkdir(dataRoot, { recursive: true });
   const last = await lastHost(dataRoot), lastPort = Number(last?.url?.split(':').at(-1));
   const token = last?.token ?? randomBytes(32).toString('base64url');
-  const expected = Buffer.from(token);
-  const matches = value => {
-    const actual = Buffer.from(value ?? '');
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  const matcher = secret => {
+    const expected = Buffer.from(secret);
+    return value => {
+      const actual = Buffer.from(typeof value === 'string' ? value : '');
+      return actual.length === expected.length && timingSafeEqual(actual, expected);
+    };
   };
+  const matches = matcher(token);
+  // Every paired device is given [token]. This one is only in host.json, for programs of this user on this computer.
+  const localKey = randomBytes(32).toString('base64url');
+  const matchesLocal = matcher(localKey);
   const authenticated = req => matches(req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1])
     || (req.headers.cookie ?? '').split(';').some(part => {
       const cookie = part.trim();
@@ -74,14 +83,17 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
   let closing, release, restarting, gateway, remote, autostartReading;
   const dsh = createDsh({ dataRoot, cliEnv, webHive, ...dshOptions });
 
-  const server = createServer((req, res) => {
-    void handle(req, res).catch(() => {
+  const serve = forwarded => createServer((req, res) => {
+    void handle(req, res, forwarded).catch(() => {
       if (!res.headersSent) error(res, 500, 'failed', 'agent host request failed');
       else res.destroy();
     });
   });
+  const server = serve(false);
+  // What paired devices send comes from loopback like a local request: only the door it came in by tells them apart.
+  const forwardedServer = serve(true);
 
-  async function handle(req, res) {
+  async function handle(req, res, forwarded) {
     let url;
     try { url = new URL(req.url, 'http://localhost'); }
     catch { return error(res, 400, 'bad-request', 'invalid request URL'); }
@@ -104,7 +116,11 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
     }
     if (url.pathname === SERVICE_PATH) return service(req, res, url);
     if (url.pathname === GATEWAY_PATH) return gateway.handle(req, res, url, { send, readJson, error });
-    if (url.pathname === REMOTE_ACCOUNT_PATH) return remote.handle(req, res, url, { send, readJson: r => readJson(r, 16384), error });
+    if (url.pathname === REMOTE_ACCOUNT_PATH) {
+      return remote.handle(req, res, url, {
+        send, readJson: r => readJson(r, 16384), error, isLocal: key => !forwarded && isLoopback(req.socket.remoteAddress) && matchesLocal(key),
+      });
+    }
     if (url.pathname === DSH_PATH) return dshRoute(req, res);
     if (!await routes.handle(req, res, url.pathname, url)) error(res, 404, 'not-found', 'no such route');
   }
@@ -183,7 +199,7 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
   const restart = () => { void close({ restart: true }).then(onRestart, onRestart); };
   const restartIfIdle = () => { if (hub.liveSessions().every(live => live.status === 'idle') && !hub.busy?.()) restart(); };
 
-  server.on('upgrade', (req, socket, head) => {
+  for (const each of [server, forwardedServer]) each.on('upgrade', (req, socket, head) => {
     const reject = status => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
     let url;
     try { url = new URL(req.url, 'http://localhost'); }
@@ -205,9 +221,10 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
     const hiveStopped = webHive.close();
     remote?.close();
     gateway?.close();
-    const stopped = new Promise((resolve, reject) => server.close(failure => failure ? reject(failure) : resolve()));
-    server.closeIdleConnections?.();
-    const forceClose = setTimeout(() => server.closeAllConnections?.(), 250);
+    const open = [server, forwardedServer].filter(each => each.listening);
+    const stopped = Promise.all(open.map(each => new Promise((resolve, reject) => each.close(failure => failure ? reject(failure) : resolve()))));
+    for (const each of open) each.closeIdleConnections?.();
+    const forceClose = setTimeout(() => { for (const each of open) each.closeAllConnections?.(); }, 250);
     forceClose.unref?.();
     // Stop host-managed `dsh web` only when this host owned the dataRoot and is not handing over on hot-restart.
     const dshStopped = !restart && release ? dsh.stop() : undefined;
@@ -224,11 +241,14 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
   // Reached from this computer, where an address such as 0.0.0.0 is not one to connect to.
   const local = { '0.0.0.0': '127.0.0.1', '::': '[::1]' }[address.address] ?? hostname;
   try {
-    release = await claimHost(dataRoot, { v: 1, url: `http://${local}:${address.port}`, token, pid: process.pid, version: VERSION, build, program: process.execPath });
+    forwardedServer.listen(0, '127.0.0.1');
+    await once(forwardedServer, 'listening');
+    release = await claimHost(dataRoot, { v: 1, url: `http://${local}:${address.port}`, token, localKey, pid: process.pid, version: VERSION, build, program: process.execPath });
     await webHive.start(hub);
+    await hub.recover().catch(failure => diagnosticLog.warn?.(`agents: recovery failed (${failure.code ?? failure.name})`));
     gateway = new Gateway({
       dataRoot, version: VERSION, token: () => token, node: () => hub.node, dsh, logger: diagnosticLog,
-      target: () => ({ host: local.replace(/^\[|\]$/g, ''), port: address.port }),
+      target: () => ({ host: '127.0.0.1', port: forwardedServer.address().port }),
       // DSH_GO_GATEWAY_HOST: where the gateway listens (default every interface); 127.0.0.1 for runs that must not meet a firewall.
       ...process.env.DSH_GO_GATEWAY_HOST ? { listen: { host: process.env.DSH_GO_GATEWAY_HOST } } : {}, ...gatewayOptions,
     });

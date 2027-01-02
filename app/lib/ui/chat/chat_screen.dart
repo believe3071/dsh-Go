@@ -2385,7 +2385,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final status = switch (remoteStatus) {
       final remote? => HeaderStatus(
         remote.tone,
-        remote.label,
+        // The turn's state takes the place of the computer's name beside it; on a desktop, where
+        // another computer is easily taken for this one, the name stays and says it is connected.
+        isDesktop && !host.isThisComputer && sessionStatus != null
+            ? hostLabel(host.kind, ref.watch(hostNameProvider(host)))
+            : remote.label,
         spoken: linkReady && sessionStatus == null ? spoken : null,
       ),
       null when sessionStatus != null => sessionStatus,

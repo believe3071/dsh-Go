@@ -417,29 +417,35 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
             // Folded keeps the static hairline; unfolded lets the overlay handle draw it once.
             SizedBox(width: 1, child: layout.folded ? ColoredBox(color: hairline) : null),
             Expanded(
-              child: RepaintBoundary(
-                // Pages measure the room beside the sidebar, not the whole window.
-                child: LayoutBuilder(
-                  builder: (context, box) => Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      for (final each in DesktopSection.values)
-                        if (_shown.contains(each))
-                          _Layer(
-                            key: ValueKey(each),
-                            front: each == section,
-                            size: box.biggest,
-                            child: HeroControllerScope.none(
-                              child: Theme(
-                                data: _sectionTheme,
-                                child: Navigator(
-                                  key: _navigators[each],
-                                  onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _Root(each)),
+              // Each part's Navigator has a barrier that silences all painted before it: kept to this
+              // side, or a screen reader finds neither the sidebar nor the title bar.
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                child: RepaintBoundary(
+                  // Pages measure the room beside the sidebar, not the whole window.
+                  child: LayoutBuilder(
+                    builder: (context, box) => Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        for (final each in DesktopSection.values)
+                          if (_shown.contains(each))
+                            _Layer(
+                              key: ValueKey(each),
+                              front: each == section,
+                              size: box.biggest,
+                              child: HeroControllerScope.none(
+                                child: Theme(
+                                  data: _sectionTheme,
+                                  child: Navigator(
+                                    key: _navigators[each],
+                                    onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _Root(each)),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -543,7 +549,7 @@ class _Root extends StatelessWidget {
   Widget build(BuildContext context) => switch (section) {
     DesktopSection.chat => const _ChatColumns(),
     DesktopSection.hive => const HiveInFront(child: HivePage()),
-    DesktopSection.devices => const DevicesPage(),
+    DesktopSection.devices => DevicesPage(onControlled: _FrameContent.of(context).onChatShown),
     DesktopSection.agents => AgentsPage(onSelected: _FrameContent.of(context).onChatShown),
   };
 }

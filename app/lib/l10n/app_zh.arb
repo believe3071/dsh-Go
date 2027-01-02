@@ -7273,10 +7273,10 @@
   "desktopJoinRelayAuthFailed": "中继访问令牌无效，没能加入",
   "desktopRemoteAccountTitle": "DSH Remote",
   "desktopRemoteOptionalBadge": "可选",
-  "desktopRemoteAccountHint": "用同一账号跨网连多台电脑",
+  "desktopRemoteAccountHint": "几台电脑登录同一个账号，就能互相控制，手机也能连上",
   "desktopRemoteHostOnline": "主机已上线",
-  "desktopRemoteHostOnlyBadge": "配对主机模式",
-  "desktopRemoteHostOnlyHint": "手机可以远程连接。登录账号后，能加入其他主机的蜂巢",
+  "desktopRemoteHostOnlyBadge": "仅供手机连接",
+  "desktopRemoteHostOnlyHint": "这台电脑是用手机扫码登录的，只能让手机来连。退出后改用账号登录，就能控制其他电脑",
   "desktopRemoteServerLabel": "服务器地址",
   "desktopRemoteServerApply": "应用",
   "desktopRemoteInvalidServer": "请填 https:// 地址，本机和局域网可用 http://",
@@ -7296,10 +7296,9 @@
   "desktopRemotePasswordLogin": "邮箱密码登录",
   "desktopRemote2faHint": "请输入两步验证码",
   "desktopRemote2faSubmit": "验证并登录",
-  "desktopRemoteSiblingHosts": "同账号的其他主机",
-  "desktopRemoteNoSiblingHosts": "暂无其他主机，点刷新获取最新列表",
+  "desktopRemoteSiblingHosts": "同账号的其他电脑",
+  "desktopRemoteNoSiblingHosts": "还没有别的电脑。在另一台电脑上登录同一个账号，它就会出现在这里",
   "desktopRemoteJoinHive": "加入蜂巢",
-  "desktopRemoteDisconnectHive": "断开",
   "desktopRemoteInHive": "已加入蜂巢",
   "desktopRemoteActionFailed": "操作没能完成，请稍后重试",
   "desktopRemoteCollapse": "收起",
@@ -7312,6 +7311,38 @@
   "desktopPairScopeRelay": "已附带自建中继，可跨网连接",
   "desktopPairScopeLanWithRemote": "二维码限局域网，跨网走 DSH Remote",
   "desktopNextIntro": "在 DSH NEXT 设置里开启浏览器访问，复制本机登录链接，再点粘贴",
+  "desktopControl": "控制",
+  "desktopControlling": "正在控制",
+  "desktopBackToThisComputer": "回到这台电脑",
+  "desktopSwitchComputer": "切换电脑",
+  "desktopManageDevices": "管理设备",
+  "desktopPairedComputers": "已配对的电脑",
+  "desktopControlSignedOut": "在「设备」里登录 DSH Remote，就能控制同账号的其他电脑",
+  "desktopControlPreparing": "正在准备，稍后就能控制其他电脑",
+  "desktopControlOutdated": "这台电脑上的主机版本太旧，还不能控制其他电脑。更新并重新打开 DSH Go 后再试",
+  "desktopControlUnlisted": "没能读到账号里的电脑",
+  "desktopSwitcherRemote": "正在控制远程电脑 {name}，{status}。切换电脑",
+  "@desktopSwitcherRemote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopSwitcherHere": "正在使用这台电脑 {name}，{status}。切换电脑",
+  "@desktopSwitcherHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "macAutoStartHint": "登录时在后台启动",
   "macCloseToMenuBar": "关闭窗口后继续运行",
   "macCloseToMenuBarHint": "关窗后留在菜单栏，关闭此项则直接退出",
@@ -9795,6 +9826,25 @@
       }
     }
   },
+  "hiveRefusedModel": "没用上 {model}，这段对话还在用 {current}。换个模型再试",
+  "@hiveRefusedModel": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "hiveRefusedModelOnly": "没用上 {model}。换个模型再试",
+  "@hiveRefusedModelOnly": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
   "hiveAfresh": "原来的对话打不开了，换了一个新的接着做",
   "roomNewTask": "要做什么？",
   "roomHeldUp": "{agent} 在等你允许一个操作",
@@ -10187,8 +10237,8 @@
   },
   "roomSeatRenameHint": "输入新昵称",
   "roomSeatRenameCaption": "留空可恢复默认名称；不含空格便于 @提及",
-  "roomSeatRebind": "重绑新会话",
-  "roomSeatRebindAbout": "下次发言时换一段新对话",
+  "roomSeatRebind": "换一段新对话",
+  "roomSeatRebindAbout": "下次发言时从头开始，群里的记录保留",
   "roomSeatRebindAgent": "更换为其他 Agent",
   "roomSeatRebindAgentAbout": "换一个在线 Agent，记录保留",
   "roomSeatRemove": "移出群聊",
@@ -10227,7 +10277,7 @@
   "roomNoMembers": "群里还没有成员",
   "roomNoMembersAbout": "添加一位 Agent 即可继续协作",
   "roomSeatConfigure": "配置成员",
-  "roomSeatConfigureAbout": "调整昵称、模型、思考深度、工作目录与权限",
+  "roomSeatConfigureAbout": "模型、思考深度、权限、昵称和工作目录",
   "roomSeatConfigureTitle": "配置 {name}",
   "@roomSeatConfigureTitle": {
     "placeholders": {
@@ -10236,19 +10286,70 @@
       }
     }
   },
-  "roomMemberBackend": "选择 Agent",
+  "roomMemberBackend": "Agent",
   "roomMemberBackendHint": "同一个 Agent 可以加多次",
-  "roomMemberNameLabel": "成员昵称",
-  "roomMemberNameHint": "留空将自动分配昵称",
+  "roomMemberNameLabel": "昵称",
+  "roomMemberNameHint": "不填就自动起名",
   "roomMemberNameInvalidAt": "昵称不能包含 @",
-  "roomMemberModelCustomHint": "留空跟随默认，或输入模型 ID",
-  "roomMemberModelCustom": "自定义模型 ID",
+  "roomMemberModelCustomHint": "清单里没有时才用，写法要和模型名完全一致",
+  "roomMemberModelCustom": "填写其他模型",
   "roomMemberCwdFollowRoom": "跟随群目录",
-  "roomMemberCwdBrowse": "浏览目录",
-  "roomMemberCwdPathHint": "留空跟随群目录，或输入路径",
+  "roomMemberCwdBrowse": "选文件夹",
+  "roomMemberCwdPathHint": "不填就用群的工作目录",
   "roomMemberCwdResetNote": "换目录会开新对话，群里的记录保留",
-  "roomMemberSave": "保存配置",
   "roomMemberRemoveFromDraft": "从列表中移除",
+  "hiveSeatModelTitle": "{name} 的模型",
+  "@hiveSeatModelTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hiveSeatModelSemantics": "{name}的模型：{model}",
+  "@hiveSeatModelSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "hiveModelDefaultOwn": "由它自己决定",
+  "hiveModelDefaultLater": "现在的对话不变，换新对话后才用默认模型",
+  "hiveEffortDefault": "默认是「{level}」",
+  "@hiveEffortDefault": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "hiveModelsLoading": "正在读取模型，第一次可能要等一会儿",
+  "hiveModelsFailed": "没能读到模型清单",
+  "hiveModelsTooOld": "这台设备版本太旧，更新后才能选模型",
+  "hiveModelsAway": "这台设备没连上，连上后才能选模型",
+  "hiveModelNotListed": "不在现在的清单里",
+  "hiveModelsNotInstalled": "这台设备上没找到 {agent}，装好后再试",
+  "@hiveModelsNotInstalled": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "hiveModelsSignIn": "{agent} 在这台设备上还没登录，登录后再试",
+  "@hiveModelsSignIn": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "roomMemberMore": "昵称和工作目录",
+  "roomMemberNameAuto": "自动起名",
   "hiveNewRoomAddAnother": "再加一个 {name}",
   "@hiveNewRoomAddAnother": {
     "placeholders": {
@@ -16003,6 +16104,8 @@
   },
   "remoteSwitchToPhone": "切回本机",
   "remoteSignInAgain": "重新登录",
+  "remoteEnrollFailed": "这个 App 没能跟着这台电脑登录，稍后会自动重试",
+  "remoteSignInOnDevices": "登录在「设备」页，登录后就能控制同账号的其他电脑",
   "remoteHostSettings": "主机设置",
   "remoteReconnect": "重新连接",
   "remoteReconnectingEllipsis": "重新连接中…",

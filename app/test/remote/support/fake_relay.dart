@@ -27,6 +27,7 @@ class FakeRelayBackend extends RelayBackend implements RelayHostRemovalBackend {
   final Set<DshClient> closedClients = {};
   Object? listError;
   Object? removeError;
+  Object? forgetError;
   final Set<String> approved = {};
   final List<String> forgotten = [];
   final List<String> removedHosts = [];
@@ -67,6 +68,7 @@ class FakeRelayBackend extends RelayBackend implements RelayHostRemovalBackend {
 
   @override
   Future<void> forgetHost(RelayHost host) async {
+    if (forgetError case final error?) throw error;
     forgotten.add(host.id);
     approved.add(host.id);
   }

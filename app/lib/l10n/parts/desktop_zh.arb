@@ -277,10 +277,10 @@
   "desktopJoinRelayAuthFailed": "中继访问令牌无效，没能加入",
   "desktopRemoteAccountTitle": "DSH Remote",
   "desktopRemoteOptionalBadge": "可选",
-  "desktopRemoteAccountHint": "用同一账号跨网连多台电脑",
+  "desktopRemoteAccountHint": "几台电脑登录同一个账号，就能互相控制，手机也能连上",
   "desktopRemoteHostOnline": "主机已上线",
-  "desktopRemoteHostOnlyBadge": "配对主机模式",
-  "desktopRemoteHostOnlyHint": "手机可以远程连接。登录账号后，能加入其他主机的蜂巢",
+  "desktopRemoteHostOnlyBadge": "仅供手机连接",
+  "desktopRemoteHostOnlyHint": "这台电脑是用手机扫码登录的，只能让手机来连。退出后改用账号登录，就能控制其他电脑",
   "desktopRemoteServerLabel": "服务器地址",
   "desktopRemoteServerApply": "应用",
   "desktopRemoteInvalidServer": "请填 https:// 地址，本机和局域网可用 http://",
@@ -300,10 +300,9 @@
   "desktopRemotePasswordLogin": "邮箱密码登录",
   "desktopRemote2faHint": "请输入两步验证码",
   "desktopRemote2faSubmit": "验证并登录",
-  "desktopRemoteSiblingHosts": "同账号的其他主机",
-  "desktopRemoteNoSiblingHosts": "暂无其他主机，点刷新获取最新列表",
+  "desktopRemoteSiblingHosts": "同账号的其他电脑",
+  "desktopRemoteNoSiblingHosts": "还没有别的电脑。在另一台电脑上登录同一个账号，它就会出现在这里",
   "desktopRemoteJoinHive": "加入蜂巢",
-  "desktopRemoteDisconnectHive": "断开",
   "desktopRemoteInHive": "已加入蜂巢",
   "desktopRemoteActionFailed": "操作没能完成，请稍后重试",
   "desktopRemoteCollapse": "收起",
@@ -315,5 +314,37 @@
   "desktopPairScopeLanOnly": "仅限局域网，开启右侧中继后可跨网",
   "desktopPairScopeRelay": "已附带自建中继，可跨网连接",
   "desktopPairScopeLanWithRemote": "二维码限局域网，跨网走 DSH Remote",
-  "desktopNextIntro": "在 DSH NEXT 设置里开启浏览器访问，复制本机登录链接，再点粘贴"
+  "desktopNextIntro": "在 DSH NEXT 设置里开启浏览器访问，复制本机登录链接，再点粘贴",
+  "desktopControl": "控制",
+  "desktopControlling": "正在控制",
+  "desktopBackToThisComputer": "回到这台电脑",
+  "desktopSwitchComputer": "切换电脑",
+  "desktopManageDevices": "管理设备",
+  "desktopPairedComputers": "已配对的电脑",
+  "desktopControlSignedOut": "在「设备」里登录 DSH Remote，就能控制同账号的其他电脑",
+  "desktopControlPreparing": "正在准备，稍后就能控制其他电脑",
+  "desktopControlOutdated": "这台电脑上的主机版本太旧，还不能控制其他电脑。更新并重新打开 DSH Go 后再试",
+  "desktopControlUnlisted": "没能读到账号里的电脑",
+  "desktopSwitcherRemote": "正在控制远程电脑 {name}，{status}。切换电脑",
+  "@desktopSwitcherRemote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopSwitcherHere": "正在使用这台电脑 {name}，{status}。切换电脑",
+  "@desktopSwitcherHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -21,7 +21,8 @@
 //       `made`, with done: [{path, size, host}] the files it produced; the bytes stay on `host`
 //   paused: bool                   a person stopped everybody, or lets them go on
 //   deleted: true                  a person deleted this room; once present, the room stays deleted
-//   trouble: text                  why a member could not go on
+//   trouble: text                  why a member could not go on; with refusedModel: {model, current?} when its agent
+//                                  would not take that model: names to show, `current` what its session is on
 //   afresh: true                   its session was lost: it goes on in a new one, knowing what the room tells it
 //   finished: n                    all n tasks were done and a member was asked to look at the whole
 //

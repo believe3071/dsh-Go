@@ -87,6 +87,21 @@ void main() {
     expect(news(), isEmpty, reason: 'whoever stopped it knows');
   });
 
+  test('a model the agent did not accept is told in the language of the App, not in the words of the Host', () {
+    room.put({
+      'by': 'codex',
+      'trouble': 'The model best was not accepted',
+      'refusedModel': {'model': 'best', 'current': 'default'},
+    });
+    expect(news().single.text, appL10n.hiveRefusedModel('best', 'default'));
+    room.put({
+      'by': 'claude',
+      'trouble': 'The model best was not accepted',
+      'refusedModel': {'model': 'best'},
+    });
+    expect(news().last.text, appL10n.hiveRefusedModelOnly('best'));
+  });
+
   test('work on a device out of reach does not stand still', () {
     room
       ..put({

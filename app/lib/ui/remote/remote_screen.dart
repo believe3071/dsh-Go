@@ -385,7 +385,18 @@ class _AccountCard extends ConsumerWidget {
         footer: available
             ? RelayCredit(server: server.isEmpty || server == 'dsh.r2049.cn' ? null : server)
             : Text(l10n.remoteUnavailable),
-        children: [_LoginCard(account: account, available: available, loading: async.isLoading && !async.hasValue)],
+        children: [
+          if (ref.watch(relayFollowsHostProvider))
+            SettingsTile(
+              key: const ValueKey('remote-follows-host'),
+              icon: AppIcons.computer,
+              tinted: false,
+              title: l10n.remoteRelaySignInTitle,
+              subtitle: account.error ?? l10n.remoteSignInOnDevices,
+            )
+          else
+            _LoginCard(account: account, available: available, loading: async.isLoading && !async.hasValue),
+        ],
       );
     }
     return OverviewCard(
@@ -398,17 +409,20 @@ class _AccountCard extends ConsumerWidget {
       subtitle: Text(
         [
           'DSH Remote',
-          if (user.provider case final p?) _providerName(p),
+          if (user.provider case final p? when !user.viaHost) _providerName(p),
           // A self-hosted server is worth naming; the official one goes without.
           if (account.server.isNotEmpty && account.server != 'dsh.r2049.cn') account.server,
         ].join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: _EdgeTextButton(
-        label: l10n.remoteSignOut,
-        onPressed: () => _confirmLogout(context, ref.read(relayAccountProvider.notifier)),
-      ),
+      // Through this computer's host: signed out there, not here.
+      trailing: user.viaHost
+          ? null
+          : _EdgeTextButton(
+              label: l10n.remoteSignOut,
+              onPressed: () => _confirmLogout(context, ref.read(relayAccountProvider.notifier)),
+            ),
     );
   }
 
@@ -478,6 +492,7 @@ class _ActiveCard extends ConsumerWidget {
     final needsTrust = needsRelayTrust || needsComputerRelayTrust;
     void reconnect() => ref.read(remoteConnectionProvider(active).notifier).retry();
 
+    final followsHost = ref.watch(relayFollowsHostProvider);
     Future<void> signInAgain() async {
       final backend = ref.read(relayBackendProvider);
       final signedIn = ref.read(relayAccountProvider).value?.loginMethod == RelayLoginMethod.password
@@ -538,7 +553,10 @@ class _ActiveCard extends ConsumerWidget {
               padding: const EdgeInsets.only(left: OverviewCard.inset, right: OverviewCard.inset - 12),
               child: LinkErrorBox(
                 error: error,
-                action: needsLogin
+                action: needsLogin && followsHost
+                    // Reading the account afresh has the host register the app again.
+                    ? (l10n.commonRetry, () => ref.invalidate(relayAccountProvider))
+                    : needsLogin
                     ? (l10n.remoteSignInAgain, signInAgain)
                     : direct != null && error.kind == HostLinkErrorKind.loginFailed
                     ? (
@@ -594,7 +612,7 @@ class _ActiveCard extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(l10n.remoteErrRelaySignInExpired)),
-                  TextButton(onPressed: signInAgain, child: Text(l10n.remoteSignInAgain)),
+                  if (!followsHost) TextButton(onPressed: signInAgain, child: Text(l10n.remoteSignInAgain)),
                 ],
               ),
             )

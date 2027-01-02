@@ -93,7 +93,9 @@ const commands = {
   async start({ args, dataRoot, id, json }) {
     if (!await readInstalled()) await install({ id, dataRoot });
     const running = await start(dataRoot, args);
-    console.log(json ? JSON.stringify(running) : `${running.url}/?token=${running.token}`);
+    // Printed output ends up in logs: the key that shows a request to be local stays in host.json.
+    const { localKey, ...shown } = running;
+    console.log(json ? JSON.stringify(shown) : `${running.url}/?token=${running.token}`);
   },
 
   async status({ dataRoot }) {

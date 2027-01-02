@@ -156,10 +156,14 @@ Future<bool> ensureSshHostKeyPinned(BuildContext context, WidgetRef ref, SshHost
   return hosts.pinHostKey(config, confirmed);
 }
 
+/// Checking a key takes a while, and another host can be picked meanwhile: the last pick counts.
+int _latestPick = 0;
+
 /// Makes [host] the active host. An SSH host whose key was never confirmed
 /// is checked first (read key → ask → pin), so background reconnects never
-/// need to ask. Returns false when the person backed out or it failed.
+/// need to ask. Returns false when the person backed out, picked another or it failed.
 Future<bool> activateHost(BuildContext context, WidgetRef ref, HostRef host) async {
+  final pick = ++_latestPick;
   if (host.kind == HostKind.ssh) {
     final config = ref.read(hostsProvider).sshById(host.id);
     if (config == null) return false;
@@ -170,6 +174,7 @@ Future<bool> activateHost(BuildContext context, WidgetRef ref, HostRef host) asy
     if (relay != null && relay.trust != RelayTrust.pinned) {
       // Show the key the Server reports right now, not a stale listing.
       await ref.read(relayAccountProvider.notifier).refresh();
+      if (pick != _latestPick) return false;
       relay = ref.read(relayAccountProvider).value?.hostById(host.id) ?? relay;
     }
     final target = relay;
@@ -189,6 +194,7 @@ Future<bool> activateHost(BuildContext context, WidgetRef ref, HostRef host) asy
       }
     }
   }
+  if (pick != _latestPick) return false;
   ref.read(activeHostProvider.notifier).select(host);
   return true;
 }

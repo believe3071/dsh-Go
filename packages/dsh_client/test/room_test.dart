@@ -52,6 +52,21 @@ void main() {
     });
   }
 
+  test('a refused model is read next to the trouble it goes with, and only when it names one', () {
+    ({String model, String? current})? refused(Object? json) => RoomRecord.fromJson({
+      'id': '1.pc.1',
+      'at': [1, 'pc'],
+      'by': 'claude',
+      'trouble': 'not accepted',
+      'refusedModel': ?json,
+    })!.refusedModel;
+    expect(refused({'model': 'best', 'current': 'default'}), (model: 'best', current: 'default'));
+    expect(refused({'model': 'best'}), (model: 'best', current: null));
+    for (final json in [null, 'best', <String, Object?>{}, {'model': 7}, {'model': ''}]) {
+      expect(refused(json), isNull);
+    }
+  });
+
   test('#4548 archived tasks survive playback but cannot finish the next board', () {
     final log = RoomLog();
     RoomRecord record(int i, Map<String, Object?> fields) => RoomRecord.fromJson({

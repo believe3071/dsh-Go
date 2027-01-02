@@ -1404,6 +1404,29 @@ class AgentChannel {
   Future<AgentSessionCapabilities> modelMenu(String backend) async =>
       AgentSessionCapabilities.fromJson(await request('model-menu', {'backend': backend}));
 
+  /// As [modelMenu], but the Host asks the agent when it remembers nothing, or with [refresh] in any
+  /// case. [backend] may be `<agent>@<host>`, a device linked to this Host. Null: that device is away,
+  /// or it or this Host is too old to ask. An agent that could not be asked throws
+  /// `agent-backends/login-required`, `not-installed`, `model-list-timeout` or `model-list-failed`.
+  Future<AgentSessionCapabilities?> discoverModelMenu(String backend, {bool refresh = false, String lang = 'zh'}) async {
+    final Object? reply;
+    try {
+      // The Host gives up by itself after at most 50 seconds, within the default timeout.
+      reply = await request('model-menu', {
+        'backend': backend,
+        'discover': true,
+        if (refresh) 'refresh': true,
+        'lang': lang,
+      });
+    } on DshRemoteException catch (error) {
+      const cannot = {'agent-backends/unknown-op', 'agent-backends/unsupported', 'agent-backends/device-away'};
+      if (cannot.contains(error.code)) return null;
+      rethrow;
+    }
+    // An older Host ignores the flags and answers {} at once; a newer one always names every list.
+    return asMapOrEmpty(reply).isEmpty ? null : AgentSessionCapabilities.fromJson(reply);
+  }
+
   Future<AgentSessionCapabilities> sessionCapabilities(String key, {bool refreshModels = false}) async =>
       AgentSessionCapabilities.fromJson(
         await request('capabilities', {'key': key, if (refreshModels) 'refreshModels': true}),

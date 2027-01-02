@@ -122,6 +122,38 @@ void main() {
     expect((claude.method, claude.command, claude.canLogin, claude.requiresTerminal), ('host', 'claude login', false, false));
   });
 
+  test('discovered choices: null from a Host that cannot ask, the stable code when the agent could not be asked', () async {
+    final (socket, channel) = fixture();
+    socket.result = <String, Object?>{};
+    expect(await channel.discoverModelMenu('codex'), isNull);
+    expect(socket.sent.single..remove('id'), {'op': 'model-menu', 'backend': 'codex', 'discover': true, 'lang': 'zh'});
+    // An agent without any choice is not an old Host.
+    socket.result = {
+      'models': {'options': <Object?>[]},
+      'modes': {'options': <Object?>[]},
+      'effort': {'levels': <Object?>[]},
+    };
+    expect((await channel.discoverModelMenu('codex'))?.models, isEmpty);
+    for (final code in ['unknown-op', 'unsupported', 'device-away']) {
+      socket.error = {'code': code, 'message': ''};
+      expect(await channel.discoverModelMenu('codex'), isNull);
+    }
+    for (final code in ['login-required', 'not-installed', 'model-list-timeout', 'model-list-failed']) {
+      socket.error = {'code': code, 'message': ''};
+      await expectLater(
+        channel.discoverModelMenu('codex'),
+        throwsA(isA<DshRemoteException>().having((e) => e.code, 'code', 'agent-backends/$code')),
+      );
+    }
+  });
+
+  test('the choices a Host remembers are asked for without the newer flags', () async {
+    final (socket, channel) = fixture();
+    socket.result = <String, Object?>{};
+    await channel.modelMenu('codex');
+    expect(socket.sent.single..remove('id'), {'op': 'model-menu', 'backend': 'codex'});
+  });
+
   test('a session with its own sign-in offers login, which runs on that session', () async {
     expect(AgentSessionCapabilities.fromJson({'auth': {'login': true}}).login, true);
     expect(AgentSessionCapabilities.fromJson({'auth': {'login': false}}).login, false);

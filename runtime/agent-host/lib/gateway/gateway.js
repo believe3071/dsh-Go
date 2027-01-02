@@ -215,7 +215,7 @@ export class Gateway extends EventEmitter {
 
   /**
    * `dataRoot`; `version`; `token()`: the host's HTTP token, given to devices inside the encrypted connection;
-   * `target()`: `{host, port}` of the host's HTTP server; `node()`: the hive node; `dsh`: from createDsh.
+   * `target()`: `{host, port}` where the host's HTTP server takes what devices send; `node()`: the hive node; `dsh`: from createDsh.
    * `listen`: `{host, port, discoveryPort}` (a `discoveryPort` of null is none); `name`; `pingMs`;
    * `backoff` `{min, max}`; `handshakeMs`; `maxPending`.
    */

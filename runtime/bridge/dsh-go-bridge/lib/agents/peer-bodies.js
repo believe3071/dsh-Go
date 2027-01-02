@@ -62,7 +62,7 @@ export class PeerBodies {
     if (typeof ref !== 'string' || !/^[\w-]+$/.test(ref)) throw new PeerError('invalid text reference');
     return new Promise((resolve, reject) => {
       const parts = [];
-      let head;
+      let head, received = 0;
       const finish = error => {
         clearTimeout(timer);
         signal?.removeEventListener('abort', read.abort);
@@ -78,9 +78,15 @@ export class PeerBodies {
       signal?.addEventListener('abort', read.abort, { once: true });
       const timer = setTimeout(() => finish(new PeerError('text transfer timed out')), 30_000);
       const sub = this.#node.subscribe(`${node}/to/${this.#node.id}/body/${ref}`, {}, (entries, info) => {
-        if (info.reset) parts.length = 0;
+        if (info.reset) { parts.length = 0; received = 0; }
         head = info.head ?? head;
-        for (const [, part] of entries) parts.push(part);
+        for (const [, part] of entries) {
+          // Anything but the text it announced must not pile up here.
+          if (typeof part !== 'string' || (received += part.length) > length) {
+            return finish(new PeerError('the remote host sent something else than the text it announced'));
+          }
+          parts.push(part);
+        }
         if (parts.length >= head) finish();
       }, { onGone: () => finish(new PeerError('the remote host no longer has this text')) });
     });

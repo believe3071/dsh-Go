@@ -1210,6 +1210,11 @@ class HiveWatch {
   Future<AgentSessionCapabilities> refreshSessionModels(String session) =>
       _channel.sessionCapabilities(session, refreshModels: true);
 
+  /// What [agent] can be set up with; `<agent>@<host>` for one of [HiveHostView.neighbours].
+  /// See [AgentChannel.discoverModelMenu].
+  Future<AgentSessionCapabilities?> discoverModelMenu(String agent, {bool refresh = false, String lang = 'zh'}) =>
+      _channel.discoverModelMenu(agent, refresh: refresh, lang: lang);
+
   /// Answers what [session] asks ([HiveSession.asks]): the [option] chosen, or the person's own
   /// [text] for a question that takes it. Somebody may have answered already, here or in the
   /// agent's own conversation; that is no failure. A question with several parts shows the next

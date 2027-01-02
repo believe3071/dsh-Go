@@ -58,17 +58,22 @@ class AgentHostInstalled {
 
 /// Where a running host is, as its `host.json` says.
 class AgentHostPlace {
-  const AgentHostPlace({required this.port, required this.token});
+  const AgentHostPlace({required this.port, required this.token, this.localKey});
 
   static AgentHostPlace? parse(String? text) {
     final json = asMapOrEmpty(tryDecodeJson(text ?? ''));
     final uri = Uri.tryParse(asString(json['url']) ?? ''), token = asString(json['token']);
-    return uri == null || !uri.hasPort || token == null ? null : AgentHostPlace(port: uri.port, token: token);
+    return uri == null || !uri.hasPort || token == null
+        ? null
+        : AgentHostPlace(port: uri.port, token: token, localKey: asString(json['localKey']));
   }
 
   /// On the computer's own loopback.
   final int port;
   final String token;
+
+  /// Unlike [token], never given to paired devices: it shows that a request comes from this computer. Null on older hosts.
+  final String? localKey;
 
   /// To the host through [forward], a local address that leads to [port].
   DshConnection connection(Uri forward) {

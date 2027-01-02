@@ -55,6 +55,7 @@ export function apply(ctx, config) {
 
   async function handle(op, args) {
     let [key] = args;
+    if (op === 'menu') return driver.menu();
     if (op === 'open' || op === 'join') {
       if (op === 'open') key = await driver.open(...args);
       if (!joined.has(key)) {
@@ -102,7 +103,7 @@ export function apply(ctx, config) {
         // Electron owns authentication for Desktop. Never advertise it as a browser endpoint.
         const endpoint = config?.desktop ? undefined : localEndpoint(ctx);
         link = createLink(send, handle);
-        link.notify('ready', { agentId, pid: process.pid, endpoint }, driver.sessions());
+        link.notify('ready', { agentId, pid: process.pid, endpoint, menus: true }, driver.sessions());
       } catch { ws.close(); }
     };
     ws.onerror = () => ws.close();

@@ -577,6 +577,42 @@ void main() {
     expect((event.from, event.text, event.to.length), ('ssh:pc/codex', '额度用完了', 0));
   });
 
+  test('a model the agent refused goes with its trouble, for the page to word', () {
+    final sources = hiveSample(quiet: true), log = RoomLog();
+    for (final (n, body) in [
+      {'by': 'you', 'open': {'title': 'go'}},
+      {'by': 'you', 'seat': {'id': 'codex', 'agent': 'codex', 'node': 'pc', 'label': 'Codex'}},
+      {
+        'by': 'codex',
+        'trouble': 'The model best was not accepted',
+        'refusedModel': {'model': 'best', 'current': 'default'},
+      },
+      {'by': 'codex', 'trouble': 'quota exhausted'},
+    ].indexed) {
+      log.know(RoomRecord.fromJson({'id': '$n.pc', 'at': [n, 'pc'], 'time': hiveNow + n, ...body})!);
+    }
+    final pc = sources[1];
+    final model = HiveModel.of([
+      HiveSource(
+        host: pc.host,
+        name: pc.name,
+        phone: false,
+        view: HiveHostView(
+          id: 'pc',
+          name: 'pc',
+          agents: pc.view.agents,
+          sessions: const [],
+          rooms: {'r9': log},
+          talk: const [],
+        ),
+      ),
+    ]);
+    expect(
+      [for (final event in model.events) if (event.kind == HiveEventKind.trouble) (event.text, event.refusedModel)],
+      [('The model best was not accepted', (model: 'best', current: 'default')), ('quota exhausted', null)],
+    );
+  });
+
   test('agents nobody has spoken to are there, at rest', () {
     final model = HiveModel.of(hiveSample(quiet: true));
     expect((model.agents, model.busy, model.rooms.length, model.events.length), (4, 0, 0, 0));
@@ -1023,6 +1059,54 @@ void main() {
     active.select(HostRef.local);
     await container.pump();
     expect(container.exists(remoteConnectionProvider(paired)), isFalse);
+  });
+
+  test('a desktop controlling a paired computer over DSH Remote does not dial it again for the hive', () async {
+    SharedPreferences.setMockInitialValues({});
+    debugDesktop = true;
+    addTearDown(() => debugDesktop = false);
+    final pc = await _HiveWsServer.start('shared-pc'), other = await _HiveWsServer.start('other');
+    addTearDown(pc.close);
+    addTearDown(other.close);
+    final relay = pc.client(), local = other.client();
+    addTearDown(relay.close);
+    addTearDown(local.close);
+    const paired = HostRef.computer('pc'), online = HostRef.relay('cloud'), sibling = HostRef.relay('sibling');
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWith(() => _FixedSettings(true)),
+        defaultHostProvider.overrideWithValue(HostRef.thisComputer),
+        activeHostProvider.overrideWith(() => _FixedActiveHost(online)),
+        computersProvider.overrideWith(
+          () => _FixedComputers(const [PairedComputer(id: 'pc', name: 'PC', key: 'same')]),
+        ),
+        hostsProvider.overrideWith(() => _FixedHosts(const [])),
+        relayAccountProvider.overrideWithBuild(
+          (_, _) async => RelayAccountState(
+            available: true,
+            user: RelayUser(id: 'testing', displayName: 'Test'),
+            hosts: const [
+              RelayHost(id: 'cloud', name: 'PC', online: true, identityKey: 'same'),
+              RelayHost(id: 'sibling', name: 'Server', online: true, identityKey: 'another'),
+            ],
+          ),
+        ),
+        thisHostAgentsConnectionProvider.overrideWithValue(
+          HostConnection(client: local, isLocal: false, kind: HostKind.computer, hostId: 'this'),
+        ),
+        thisComputerProvider.overrideWith(() => FakeComputer(const ThisComputer(phase: ThisComputerPhase.ready))),
+        hostLinkProvider(online).overrideWithValue(_HiveLink(relay)),
+        readListLiveConnectionProvider.overrideWithValue(null),
+      ],
+    );
+    await container.read(relayAccountProvider.future);
+    final sub = container.listen(hiveSourcesProvider, (_, _) {});
+    addTearDown(sub.close);
+    await _waitFor(() => container.read(hiveSourcesProvider).any((s) => s.host == online));
+    await container.pump();
+    expect(container.read(hiveSourcesProvider).map((s) => s.host), [HostRef.thisComputer, online]);
+    expect(container.exists(remoteConnectionProvider(paired)), isFalse);
+    expect(container.exists(remoteConnectionProvider(sibling)), isFalse, reason: 'joining the hive is asked for on 设备');
   });
 
   test('the background bridge skips a direct DSH Web login without disabling explicit Hive', () async {

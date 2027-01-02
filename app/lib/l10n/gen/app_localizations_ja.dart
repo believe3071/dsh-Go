@@ -12000,16 +12000,16 @@ class L10nJa extends L10n {
   String get desktopRemoteOptionalBadge => '任意';
 
   @override
-  String get desktopRemoteAccountHint => '同じアカウントで複数のパソコンをネットワーク越しに接続';
+  String get desktopRemoteAccountHint => '同じアカウントのPC同士で操作でき、スマホからもつながります';
 
   @override
   String get desktopRemoteHostOnline => 'ホストオンライン';
 
   @override
-  String get desktopRemoteHostOnlyBadge => 'ペアリングホストモード';
+  String get desktopRemoteHostOnlyBadge => 'スマホ接続のみ';
 
   @override
-  String get desktopRemoteHostOnlyHint => 'スマホからリモート接続できます。ログインすると他のホストの Hive に参加できます';
+  String get desktopRemoteHostOnlyHint => 'このPCはスマホのコードでログインしたため、スマホからの接続専用です。ログアウトしてアカウントでログインすると、他のPCを操作できます';
 
   @override
   String get desktopRemoteServerLabel => 'サーバーURL';
@@ -12050,16 +12050,13 @@ class L10nJa extends L10n {
   String get desktopRemote2faSubmit => '確認してログイン';
 
   @override
-  String get desktopRemoteSiblingHosts => '同じアカウントの他のホスト';
+  String get desktopRemoteSiblingHosts => '同じアカウントの他のPC';
 
   @override
-  String get desktopRemoteNoSiblingHosts => '他のホストはまだありません。更新して確認してください';
+  String get desktopRemoteNoSiblingHosts => '他のPCはまだありません。別のPCで同じアカウントにログインすると、ここに表示されます';
 
   @override
   String get desktopRemoteJoinHive => 'ハイブに参加';
-
-  @override
-  String get desktopRemoteDisconnectHive => '切断';
 
   @override
   String get desktopRemoteInHive => 'ハイブ参加中';
@@ -12096,6 +12093,46 @@ class L10nJa extends L10n {
 
   @override
   String get desktopNextIntro => 'DSH NEXT の設定でブラウザアクセスを有効にし、ローカルのログインリンクをコピーして貼り付けます';
+
+  @override
+  String get desktopControl => '操作する';
+
+  @override
+  String get desktopControlling => '操作中';
+
+  @override
+  String get desktopBackToThisComputer => 'このPCに戻る';
+
+  @override
+  String get desktopSwitchComputer => 'PCを切り替える';
+
+  @override
+  String get desktopManageDevices => 'デバイスを管理';
+
+  @override
+  String get desktopPairedComputers => 'ペアリング済みのPC';
+
+  @override
+  String get desktopControlSignedOut => '「デバイス」で DSH Remote にログインすると、同じアカウントの他のPCを操作できます';
+
+  @override
+  String get desktopControlPreparing => '他のPCを操作する準備をしています';
+
+  @override
+  String get desktopControlOutdated => 'このPCのホストが古く、他のPCを操作できません。DSH Go を更新して開き直してください';
+
+  @override
+  String get desktopControlUnlisted => 'アカウントのPCを読み込めませんでした';
+
+  @override
+  String desktopSwitcherRemote(String name, String status) {
+    return 'リモートPC $name を操作中、$status。PCを切り替える';
+  }
+
+  @override
+  String desktopSwitcherHere(String name, String status) {
+    return 'このPC $name を使用中、$status。PCを切り替える';
+  }
 
   @override
   String get macAutoStartHint => 'ログイン時にバックグラウンドで起動';
@@ -16071,6 +16108,16 @@ class L10nJa extends L10n {
   }
 
   @override
+  String hiveRefusedModel(String model, String current) {
+    return '$model を使えませんでした。この会話は $current のままです。別のモデルでお試しください';
+  }
+
+  @override
+  String hiveRefusedModelOnly(String model) {
+    return '$model を使えませんでした。別のモデルでお試しください';
+  }
+
+  @override
   String get hiveAfresh => '元のチャットが開けなかったため、新しいチャットで引き継ぎました';
 
   @override
@@ -16434,10 +16481,10 @@ class L10nJa extends L10n {
   String get roomSeatRenameCaption => '空欄でデフォルト名に戻ります。@メンション用に空白は避けてください';
 
   @override
-  String get roomSeatRebind => '新しいセッションに再接続';
+  String get roomSeatRebind => '新しい会話にする';
 
   @override
-  String get roomSeatRebindAbout => '次の発言から新しい会話になります';
+  String get roomSeatRebindAbout => '次の発言から最初に戻ります。ルームの記録は残ります';
 
   @override
   String get roomSeatRebindAgent => '別のエージェントに変更';
@@ -16498,7 +16545,7 @@ class L10nJa extends L10n {
   String get roomSeatConfigure => 'メンバー設定';
 
   @override
-  String get roomSeatConfigureAbout => '名前・モデル・思考レベル・作業フォルダ・権限を変更';
+  String get roomSeatConfigureAbout => 'モデル・思考レベル・権限・名前・作業フォルダ';
 
   @override
   String roomSeatConfigureTitle(String name) {
@@ -16512,37 +16559,86 @@ class L10nJa extends L10n {
   String get roomMemberBackendHint => '同じエージェントを何度でも追加できます';
 
   @override
-  String get roomMemberNameLabel => '表示名';
+  String get roomMemberNameLabel => '名前';
 
   @override
-  String get roomMemberNameHint => '空欄にすると自動で名前が付きます';
+  String get roomMemberNameHint => '空欄なら自動で付きます';
 
   @override
   String get roomMemberNameInvalidAt => '名前に @ は使えません';
 
   @override
-  String get roomMemberModelCustomHint => '空欄でデフォルト、またはモデル ID を入力';
+  String get roomMemberModelCustomHint => '一覧にないときだけ。モデル名を正確に入力してください';
 
   @override
-  String get roomMemberModelCustom => 'カスタムモデル ID';
+  String get roomMemberModelCustom => 'ほかのモデルを入力';
 
   @override
   String get roomMemberCwdFollowRoom => 'ルームのフォルダを使う';
 
   @override
-  String get roomMemberCwdBrowse => 'フォルダを選択';
+  String get roomMemberCwdBrowse => 'フォルダを選ぶ';
 
   @override
-  String get roomMemberCwdPathHint => '空欄でルームのフォルダ、またはパスを入力';
+  String get roomMemberCwdPathHint => '空欄ならルームのフォルダ';
 
   @override
   String get roomMemberCwdResetNote => 'フォルダを変えると新しい会話になります。ルームの記録は残ります';
 
   @override
-  String get roomMemberSave => '設定を保存';
+  String get roomMemberRemoveFromDraft => 'リストから削除';
 
   @override
-  String get roomMemberRemoveFromDraft => 'リストから削除';
+  String hiveSeatModelTitle(String name) {
+    return '$name のモデル';
+  }
+
+  @override
+  String hiveSeatModelSemantics(String name, String model) {
+    return '$name のモデル：$model';
+  }
+
+  @override
+  String get hiveModelDefaultOwn => 'エージェントに任せる';
+
+  @override
+  String get hiveModelDefaultLater => '今の会話はそのまま。新しい会話からデフォルトになります';
+
+  @override
+  String hiveEffortDefault(String level) {
+    return 'デフォルトは「$level」';
+  }
+
+  @override
+  String get hiveModelsLoading => 'モデルを読み込んでいます。初回は時間がかかることがあります';
+
+  @override
+  String get hiveModelsFailed => 'モデル一覧を読み込めませんでした';
+
+  @override
+  String get hiveModelsTooOld => 'この端末を更新するとモデルを選べます';
+
+  @override
+  String get hiveModelsAway => 'この端末に接続できません。接続するとモデルを選べます';
+
+  @override
+  String get hiveModelNotListed => '今の一覧にはありません';
+
+  @override
+  String hiveModelsNotInstalled(String agent) {
+    return 'この端末に $agent が見つかりません。インストールしてからお試しください';
+  }
+
+  @override
+  String hiveModelsSignIn(String agent) {
+    return 'この端末の $agent は未ログインです。ログインしてからお試しください';
+  }
+
+  @override
+  String get roomMemberMore => '名前と作業フォルダ';
+
+  @override
+  String get roomMemberNameAuto => '自動で命名';
 
   @override
   String hiveNewRoomAddAnother(String name) {
@@ -26571,6 +26667,12 @@ class L10nJa extends L10n {
 
   @override
   String get remoteSignInAgain => '再ログイン';
+
+  @override
+  String get remoteEnrollFailed => 'このPCのログインをアプリで使えませんでした。しばらくすると自動で再試行します';
+
+  @override
+  String get remoteSignInOnDevices => '「デバイス」ページでログインすると、同じアカウントの他のパソコンを操作できます';
 
   @override
   String get remoteHostSettings => 'ホスト設定';

@@ -167,7 +167,7 @@ void main() {
     await tester.tap(codexBadge);
     await pumpFrames(tester);
     expect(find.textContaining('手机上没有沙箱'), findsNothing);
-    await tester.tap(find.text('完全访问'));
+    await tester.tap(find.text('全部放行'));
     await pumpFrames(tester);
     expect(find.byKey(const ValueKey('risk-confirm')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('risk-confirm')));
@@ -255,14 +255,14 @@ void main() {
     await tester.tap(edits);
     await pumpFrames(tester);
     expect(find.text('Claude 的权限'), findsOneWidget);
-    await tester.tap(find.text('计划模式'));
+    await tester.tap(find.text('计划'));
     await pumpFrames(tester);
     expect(find.byKey(const ValueKey('hive-seat-mode-error')), findsOneWidget);
     expect(find.text('seat offline'), findsOneWidget);
 
     // Success case: calls setHiveSeatMode and auto-closes while staying on RoomPage.
     watch.seatModeError = null;
-    await tester.tap(find.text('计划模式'));
+    await tester.tap(find.text('计划'));
     await pumpFrames(tester);
     expect(watch.seatModes, [('r1', 'claude', 'plan')]);
     expect(find.text('Claude 的权限'), findsNothing);
@@ -289,7 +289,7 @@ void main() {
     await pumpFrames(tester);
     expect(find.text('只读'), findsNothing);
     expect(find.textContaining('手机上没有沙箱'), findsOneWidget);
-    expect(find.text('完全访问'), findsOneWidget);
+    expect(find.text('全部放行'), findsOneWidget);
   });
 
   testWidgets('showHiveSeatModeSheet supports generic ACP fallback and HivePanel shows live badge', (tester) async {
@@ -320,8 +320,8 @@ void main() {
     );
     await tester.tap(find.text('open-generic'));
     await pumpFrames(tester);
-    expect(find.text('默认'), findsOneWidget);
-    expect(find.text('跳过权限'), findsOneWidget);
+    expect(find.text('每次询问'), findsOneWidget);
+    expect(find.text('全部放行'), findsOneWidget);
   });
 
   testWidgets('HivePanel shows live HiveModeBadge and opens seat mode sheet in place', (tester) async {

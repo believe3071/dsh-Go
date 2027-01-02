@@ -269,6 +269,8 @@
   "remoteActiveHost": "Using “{name}”",
   "remoteSwitchToPhone": "Use this phone",
   "remoteSignInAgain": "Sign in again",
+  "remoteEnrollFailed": "The app couldn’t join this computer’s sign-in. It will retry shortly",
+  "remoteSignInOnDevices": "Sign in on the Devices page to control other computers on the same account",
   "remoteHostSettings": "Host settings",
   "remoteReconnect": "Reconnect",
   "remoteReconnectingEllipsis": "Reconnecting…",

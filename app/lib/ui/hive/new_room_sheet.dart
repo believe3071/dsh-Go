@@ -14,7 +14,6 @@ import '../../state/hive_state.dart';
 import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/sessions_state.dart' show sessionsProvider;
 import '../../state/settings_state.dart';
-import '../chat/model_sheet.dart' show effortLabel;
 import '../common/app_sheet.dart';
 import '../common/discard_guard.dart';
 import '../common/expand_reveal.dart';
@@ -28,6 +27,7 @@ import 'existing_sessions_sheet.dart';
 import 'hive_bits.dart';
 import 'hive_how.dart';
 import 'hive_member_config_sheet.dart';
+import 'hive_member_model.dart';
 import 'hive_mode_badge.dart';
 import 'new_room_who.dart';
 
@@ -79,8 +79,6 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
     if (member.session != null) return _existingTitles[member.id] ?? context.l10n.hiveUseCurrentDsh;
     final parts = <String>[
       if (member.name != null && member.name!.trim().isNotEmpty) hiveAgentName(member.agent.id, member.agent.label),
-      if (member.model != null && member.model!.trim().isNotEmpty) hiveShortModelLabel(member.model),
-      if (member.effort != null && member.effort!.trim().isNotEmpty) effortLabel(member.effort!),
       if (member.cwd != null && member.cwd!.trim().isNotEmpty) hiveFolderTail(member.cwd!),
     ];
     return parts.join(' · ');
@@ -118,6 +116,33 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
       final list = _materialize(current);
       final idx = _indexOf(list, member);
       if (idx >= 0) list[idx] = list[idx].copyWith(mode: chosen);
+      _drafts = list;
+    });
+  }
+
+  Future<void> _pickModel(List<RoomDraftMember> current, RoomDraftMember member) async {
+    final pick = await showHiveModelSheet(
+      context,
+      place: HiveModelPlace(
+        device: member.device,
+        agent: member.agent.id,
+        agentName: hiveAgentName(member.agent.id, member.agent.label),
+      ),
+      name: _displayName(current, member),
+      current: member.model,
+    );
+    if (pick == null || !mounted) return;
+    final effort = hiveEffortAfter(pick, member.effort);
+    setState(() {
+      final list = _materialize(current), at = _indexOf(list, member);
+      if (at >= 0) {
+        list[at] = list[at].copyWith(
+          model: pick.model,
+          clearModel: pick.model == null,
+          effort: effort,
+          clearEffort: effort == null,
+        );
+      }
       _drafts = list;
     });
   }
@@ -423,9 +448,12 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
       isDirty: () => _text.text.trim().isNotEmpty,
       child: SafeArea(
         top: false,
+        // The list runs to the edge of the screen; only its end stays clear of it.
+        bottom: false,
         child: Padding(
-          padding: EdgeInsets.only(bottom: 14 + MediaQuery.viewInsetsOf(context).bottom),
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
           child: SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: 14 + MediaQuery.paddingOf(context).bottom),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -481,6 +509,7 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
                   onAdd: add,
                   onDrop: drop,
                   onMode: (member) => unawaited(_pickMode(picked, member)),
+                  onModel: (member) => unawaited(_pickModel(picked, member)),
                   onSetUp: (member) => unawaited(_editMember(picked, devices, across, member)),
                   onAnother: (member) => _duplicateMember(picked, member),
                 ),

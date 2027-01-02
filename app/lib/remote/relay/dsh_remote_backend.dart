@@ -22,7 +22,13 @@ import 'network_route.dart';
 /// [direct] (直连优先) lets connections try LAN / P2P / TURN over
 /// [peerConnector] (flutter_webrtc) before the Server's relay.
 class DshRemoteRelayBackend
-    implements RelayBackend, RelayNetworkBackend, RelayPairingBackend, RelayMultiHostBackend, RelayHostRemovalBackend {
+    implements
+        RelayBackend,
+        RelayNetworkBackend,
+        RelayPairingBackend,
+        RelayMultiHostBackend,
+        RelayEnrollBackend,
+        RelayHostRemovalBackend {
   DshRemoteRelayBackend({
     required SecretStore secrets,
     Object? serverUrl,
@@ -41,9 +47,15 @@ class DshRemoteRelayBackend
              deviceName: switch (appOperatingSystem) {
                'ohos' => 'DSH App (HarmonyOS)',
                'ios' => 'DSH App (iOS)',
+               'macos' => 'DSH App (macOS)',
+               'windows' => 'DSH App (Windows)',
+               'linux' => 'DSH App (Linux)',
                _ => 'DSH App (Android)',
              },
-             platform: 'dsh-app-android',
+             platform: switch (appOperatingSystem) {
+               'macos' || 'windows' || 'linux' => 'dsh-app-$appOperatingSystem',
+               _ => 'dsh-app-android',
+             },
              clientVersion: clientVersion,
              onDirectFallback: (_) => debugPrint('[dsh-remote] automatic transport fallback'),
            ) {
@@ -155,6 +167,10 @@ class DshRemoteRelayBackend
       throw describe(e.failure);
     }
   }
+
+  @override
+  Future<RelayUser> enroll(Future<Map<String, Object?>> Function(Map<String, Object?> device) register) =>
+      _map(() async => _user(await account.enroll(register)));
 
   @override
   Future<void> logout() => _map(() async {

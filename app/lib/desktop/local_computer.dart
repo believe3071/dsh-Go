@@ -18,8 +18,10 @@ import '../state/agent_host_state.dart' show agentHostPackageProvider;
 import '../state/app_info.dart';
 import '../state/connection_state.dart'
     show HostConnection, thisHostAgentsConnectionProvider, thisHostPlaceProvider;
-import '../state/hosts_state.dart' show HostKind, HostRef, defaultHostProvider;
+import '../state/hosts_state.dart'
+    show HostKind, HostRef, defaultHostProvider, ownRelayDeviceProvider, relayFollowsHostProvider;
 import 'dsh_presence.dart';
+import 'host_sign_in.dart' show hostSignsAppIn, thisRelayDeviceProvider;
 import 'this_computer.dart';
 import 'windows_firewall.dart';
 
@@ -145,11 +147,8 @@ class LocalHost {
       '--json',
       ..._data,
     ], const Duration(seconds: 75));
-    final lines = const LineSplitter().convert(printed.trim());
-    final started = AgentHostPlace.parse(lines.isEmpty ? null : lines.last);
-    if (started == null || await _answers(started) == null) {
-      throw LocalHostException(LocalHostFailure.failed, printed);
-    }
+    // From host.json rather than what was printed, which leaves out [AgentHostPlace.localKey].
+    final started = (await _running())?.host ?? (throw LocalHostException(LocalHostFailure.failed, printed));
     _started = (host: started, program: node);
     return started;
   }
@@ -713,6 +712,13 @@ class LocalComputerController extends ThisComputerController {
   Future<void> remoteLogout() => _remoteDo('logout');
 
   @override
+  Future<Map<String, Object?>> remoteEnroll(Map<String, Object?> device, {required String serverUrl}) async {
+    final connection = _connection, localKey = _place?.localKey;
+    if (connection == null || localKey == null) throw const DshClosedException('the host is not up');
+    return connection.enrollRemoteClient(device, serverUrl: serverUrl, localKey: localKey);
+  }
+
+  @override
   Future<WindowsFirewallResult> allowFirewall() async {
     final program = ref.read(localHostProvider).program;
     if (program == null) return const WindowsFirewallResult.unavailable();
@@ -794,6 +800,10 @@ List<Override> thisComputerOverrides() => [
   defaultHostProvider.overrideWithValue(HostRef.thisComputer),
   thisComputerProvider.overrideWith(LocalComputerController.new),
   dshPresenceProvider.overrideWith(LocalDshPresence.new),
+  ownRelayDeviceProvider.overrideWith((ref) => ref.watch(thisRelayDeviceProvider)),
+  relayFollowsHostProvider.overrideWith(
+    (ref) => ref.watch(thisComputerProvider.select((c) => hostSignsAppIn(c.remoteAccount))),
+  ),
   thisHostPlaceProvider.overrideWith(
     (ref) =>
         () => (ref.read(thisComputerProvider.notifier) as LocalComputerController).place(),

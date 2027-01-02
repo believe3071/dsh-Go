@@ -141,7 +141,10 @@ List<CompanionHiveNews> companionHiveNews(HiveRoom room, HiveModel model, int no
             key: 'trouble:${record.id}',
             kind: CompanionHiveNewsKind.stuck,
             who: name(record.by),
-            text: _line(why),
+            text: switch (record.refusedModel) {
+              final refused? => hiveRefusedModelText(appL10n, refused),
+              null => _line(why),
+            },
           ),
     ?stuck(),
     ?over,

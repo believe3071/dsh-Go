@@ -322,6 +322,27 @@ Future<void> _fromMenu(WidgetTester tester, String member, String item) async {
   await pumpFrames(tester);
 }
 
+/// Opens what is folded in the member sheet: the name and the folder.
+Future<void> _unfoldMore(WidgetTester tester) async {
+  final more = find.byKey(const ValueKey('member-config-more'));
+  await tester.ensureVisible(more);
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.tap(more);
+  await pumpFrames(tester);
+}
+
+/// Picks the card of [id] in the model sheet.
+Future<void> _pickModel(WidgetTester tester, String id) async {
+  final row = find.byKey(const ValueKey('member-config-model'));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
+  await pumpFrames(tester);
+  final card = find.byKey(ValueKey('member-config-model-$id'));
+  await tester.ensureVisible(card);
+  await tester.tap(card);
+  await pumpFrames(tester);
+}
+
 void main() {
   setUpAll(loadTestFonts);
 
@@ -607,6 +628,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await pumpFrames(tester);
       await _fromMenu(tester, 'DSH', '配置成员');
+      await _unfoldMore(tester);
       await tester.enterText(find.byKey(const ValueKey('member-config-name')), '负责人');
       await tapVisible(tester, find.byKey(const ValueKey('member-config-submit')));
       final add = find.byKey(const ValueKey('new-room-existing-dsh'));
@@ -766,19 +788,16 @@ void main() {
       await _fromMenu(tester, 'Codex #2', '配置成员');
 
       expect(find.text('配置 Codex'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('member-config-name')), '审查员');
-      await pumpFrames(tester);
-
-      // Pick GPT-5.4 Mini from ModelCardGrid + high effort from SegmentedPill.
-      await tester.ensureVisible(find.byKey(const ValueKey('member-config-model-gpt-5.4-mini')));
-      await tester.tap(find.byKey(const ValueKey('member-config-model-gpt-5.4-mini')));
-      await pumpFrames(tester);
+      // Pick GPT-5.4 Mini from its cards + high effort from SegmentedPill.
+      await _pickModel(tester, 'gpt-5.4-mini');
 
       final effortPill = find.byKey(const ValueKey('member-config-effort-pill'));
       await tester.ensureVisible(effortPill);
       await tester.tap(find.descendant(of: effortPill, matching: find.text('高')));
       await pumpFrames(tester);
 
+      await _unfoldMore(tester);
+      await tester.enterText(find.byKey(const ValueKey('member-config-name')), '审查员');
       final cwdInput = find.byKey(const ValueKey('member-config-cwd-input'));
       await tester.ensureVisible(cwdInput);
       await tester.enterText(cwdInput, '/work/review');
@@ -794,7 +813,7 @@ void main() {
 
       // Draft row displays custom name + concise config summary.
       expect(find.text('审查员'), findsWidgets);
-      expect(find.textContaining('gpt-5.4-mini'), findsOneWidget);
+      expect(find.textContaining('GPT-5.4 Mini'), findsOneWidget);
       expect(find.textContaining('review'), findsOneWidget);
 
       // Start the room and verify structured RoomMemberSpec payload (and per-instance first flag!).
@@ -841,6 +860,7 @@ void main() {
       await tester.ensureVisible(addBtn);
       await tester.tap(addBtn);
       await pumpFrames(tester);
+      await _unfoldMore(tester);
       await tester.enterText(find.byKey(const ValueKey('member-config-name')), '二号选手');
       await tester.tap(find.byKey(const ValueKey('member-config-submit')));
       await pumpFrames(tester);
@@ -921,6 +941,8 @@ void main() {
       );
       await pumpFrames(tester);
       expect(s.watch.inspected, ['acp:agy/session-2']);
+      await tester.tap(find.byKey(const ValueKey('member-config-model')));
+      await pumpFrames(tester);
       expect(find.byKey(const ValueKey('member-config-model-remote-fast')), findsOneWidget);
       final refresh = find.byTooltip('刷新可用模型');
       await tester.ensureVisible(refresh);
@@ -929,11 +951,12 @@ void main() {
       expect(find.byKey(const ValueKey('member-config-model-remote-fast')), findsNothing);
       final added = find.byKey(const ValueKey('member-config-model-remote-new'));
       expect(added, findsOneWidget);
-      for (final note in ['当前对话没有返回可选模型', '未能刷新模型，已保留原列表']) {
+      // First it lists nothing, then it is gone: what was there stays, and says so.
+      for (var i = 0; i < 2; i++) {
         await tester.ensureVisible(refresh);
         await tester.tap(refresh);
         await pumpFrames(tester);
-        expect(find.text(note), findsOneWidget);
+        expect(find.text('未能刷新模型，已保留原列表'), findsOneWidget);
         expect(added, findsOneWidget);
       }
       expect(s.watch.refreshed, List.filled(3, 'acp:agy/session-2'));
@@ -1004,11 +1027,10 @@ void main() {
       expect(find.text('Codex ×2'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('member-config-agent-pc/codex')));
       await pumpFrames(tester);
+      // Nobody knows its levels: none are made up.
+      expect(find.byKey(const ValueKey('member-config-effort-pill')), findsNothing);
+      await _unfoldMore(tester);
       await tester.enterText(find.byKey(const ValueKey('member-config-name')), '测试员');
-      await tester.enterText(find.byKey(const ValueKey('member-config-model-input')), 'gpt-5.4-nano');
-      final effortPill = find.byKey(const ValueKey('member-config-effort-pill'));
-      await tester.ensureVisible(effortPill);
-      await tester.tap(find.descendant(of: effortPill, matching: find.text('中')));
       await tester.enterText(find.byKey(const ValueKey('member-config-cwd-input')), '/work/tests');
       await pumpFrames(tester);
       await tester.tap(find.byKey(const ValueKey('member-config-submit')));
@@ -1020,8 +1042,8 @@ void main() {
       expect((added.agent, added.name, added.model, added.effort, added.cwd), (
         'codex',
         '测试员',
-        'gpt-5.4-nano',
-        'medium',
+        null,
+        null,
         '/work/tests',
       ));
 
@@ -1032,6 +1054,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('room-seat-configure')));
       await pumpFrames(tester);
 
+      await _unfoldMore(tester);
       // Active seat shows subtle workspace-change reset note.
       expect(find.byKey(const ValueKey('member-config-cwd-reset-note')), findsOneWidget);
 
@@ -1185,8 +1208,9 @@ void main() {
       await pumpFrames(tester);
 
       // Clear name, model, effort (back to Default), and cwd (back to room default).
+      await _pickModel(tester, 'default');
+      await _unfoldMore(tester);
       await tester.enterText(find.byKey(const ValueKey('member-config-name')), '');
-      await tester.enterText(find.byKey(const ValueKey('member-config-model-input')), '');
       final effortPill = find.byKey(const ValueKey('member-config-effort-pill'));
       await tester.ensureVisible(effortPill);
       await tester.tap(find.descendant(of: effortPill, matching: find.text('默认')));
@@ -1260,12 +1284,8 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('room-side-add-member')));
       await pumpFrames(tester);
-      // DSH is first agent -> ModelCardGrid shows testCatalog models!
-      expect(find.byKey(const ValueKey('member-config-model-grid')), findsOneWidget);
-      final v4ProCard = find.byKey(const ValueKey('member-config-model-deepseek-official/deepseek-v4-pro'));
-      await tester.ensureVisible(v4ProCard);
-      await tester.tap(v4ProCard);
-      await pumpFrames(tester);
+      // DSH is first agent -> the App's own catalog has its models.
+      await _pickModel(tester, 'deepseek-official/deepseek-v4-pro');
       await tester.tap(find.byKey(const ValueKey('member-config-submit')));
       await pumpFrames(tester);
 
@@ -1307,11 +1327,11 @@ void main() {
 
       // Open Codex draft config sheet, then cancel/dismiss it without saving.
       await _fromMenu(tester, 'Codex', '配置成员');
-      expect(find.byKey(const ValueKey('member-config-name')), findsOneWidget);
+      expect(find.byKey(const ValueKey('member-config-submit')), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await pumpFrames(tester);
-      expect(find.byKey(const ValueKey('member-config-name')), findsNothing);
+      expect(find.byKey(const ValueKey('member-config-submit')), findsNothing);
 
       // Submit and verify BOTH Claude (default) and Codex (picked before cancel) remain starters.
       final openBtn = find.widgetWithText(FilledButton, '开始');
@@ -1381,9 +1401,15 @@ void main() {
       expect(tester.widget<Text>(hostLabel).data, '没连上');
       expect(find.text('这台手机'), findsNothing);
       // Must NOT leak room.source's model catalog or local directory browse button.
-      expect(find.byKey(const ValueKey('member-config-model-grid')), findsNothing);
+      await _unfoldMore(tester);
       expect(find.byKey(const ValueKey('member-config-cwd-browse')), findsNothing);
-      expect(find.byKey(const ValueKey('member-config-model-input')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('member-config-model')));
+      await tester.tap(find.byKey(const ValueKey('member-config-model')));
+      await pumpFrames(tester);
+      expect(find.text('这台设备没连上，连上后才能选模型'), findsOneWidget);
+      expect(find.byKey(const ValueKey('member-config-model-current')), findsOneWidget);
+      expect(find.textContaining('V4'), findsNothing);
+      expect(find.textContaining('Local Only'), findsNothing);
     });
 
     testWidgets('room at 16-seat limit shows seat limit note instead of add member button', (tester) async {

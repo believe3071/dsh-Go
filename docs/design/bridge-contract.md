@@ -198,6 +198,41 @@ ACP 重新检测期间可能暂时没有 catalog。此时 cached 请求仍回同
 
 客户端拿到真正恢复出来的历史后，整体替换预览，不做合并。
 
+## 外部 Agent 可选项清单
+
+`{op:'model-menu',backend,discover?,refresh?,lang?}` 返回一个 Agent 可选的模型、模式和思考档位，不需要先打开会话。不带 `discover` 时只返回主机记住的清单，没有则为 `{}`。带 `discover:true` 时依次使用记住的清单、同一渠道的活跃会话，都没有就去问这个 Agent。`refresh:true` 跳过前两步。`backend` 可以写成 `codex@<主机>`，由本机经蜂巢转问。`lang` 只影响本次读取，记住的清单沿用当时的语言，要换语言用 `refresh`。
+
+```json
+{"models":{"options":[{"id":"m1","label":"One","efforts":[{"id":"low","label":"Low"}]}]},"modes":{"options":[{"id":"plan","label":"Plan"}]},"effort":{"levels":[{"id":"low","label":"Low"}]}}
+```
+
+三个字段总是齐全，没有的控制项为空数组，不含当前选择。模型的 `efforts` 缺省表示主机不清楚，改用 `effort.levels`；空数组表示该模型没有思考档位。模型 ID 原样用于开会话和群成员，不能自行拼接：原生 DSH 是 `provider/model`，`acp:dsh` 是 JSON 数组文本，如 `["deepseek-official","deepseek-v4-flash"]`。
+
+| 后端 | 怎样得到 |
+|---|---|
+| `claude`、`codex` | 短暂打开一个会话读取，不留记录，有每个模型的档位 |
+| `acp:dsh` | 同上，会话存到主机数据目录的临时文件夹，读完删除；逐个切换模型读取档位 |
+| `acp:opencode` | 同上，读完用 `opencode session delete` 删除；逐个切换模型读取档位 |
+| `acp:pi` | 短暂打开一个会话读取。切换模型会改掉用户在 Pi 里的默认模型，所以只有当前模型的档位 |
+| `acp:gemini`、`acp:qwen`、`acp:agy`、自定义 ACP | 短暂打开一个会话读取，只有当前模型的档位 |
+| `dsh`、`dsh-desktop` | 读 DSH 进程内的模型目录，不开会话 |
+
+读取用的会话都在主机数据目录的 `menu-probe` 文件夹里打开，主机的会话目录不显示它们。`acp:agy` 和自定义 ACP 自己的历史列表里可能留下一条空会话，所以只在有人要这个 Agent 的清单时才问，之后用记住的清单。列出后端、打开蜂巢页都不会触发读取。全程不发消息、不授权，也不打开登录页。
+
+清单按命令路径、渠道及其模型区分。切换渠道后不返回旧渠道的清单，读取途中切换则重新读取。经主机重新登录、更换密钥或保存正在使用的渠道后重新读取，主机重启后也一样，之前打开的会话不再作为来源。同一后端、渠道和账号的并发请求共用一次读取。一次请求合计最多等 45 秒，途中换了渠道也不重新计时。读取档位超时时照常返回模型，只缺没读到的档位。
+
+| 错误码 | 含义 |
+|---|---|
+| `login-required` | 这个 Agent 在那台主机上没有登录，或没有可用的密钥 |
+| `not-installed` | 没有安装 |
+| `model-list-timeout` | 没有在时限内答复 |
+| `model-list-failed` | 启动或读取失败 |
+| `unsupported` | 另一台设备或 DSH 插件的版本还不能列出模型 |
+| `device-away` | 另一台设备够不着 |
+| `unknown-backend` | 没有这个后端 |
+
+旧主机不认识 `discover`，仍只返回记住的清单或 `{}`，客户端据此判断不支持。
+
 ## App 执行主机通道
 
 本机 profile 启用上游 `@deepseek-ai/dsh-client-ui-exec-host` 套件，并将桥配置 `appExecHosts` 设为 `true`，才会把 App 保存的 SSH 电脑登记进上游 `execHosts`。桥默认不开启此通道；远程 DSH 仍沿用上游 SSH config provider。App 使用 `localConnectionProvider` 的 HTTP carrier，目标必须是 loopback；不会随当前选中的远程 DSH 连接发送手机主机列表。Android 与 OHOS 由 `app/lib/app.dart` 自动订阅 `app/lib/state/exec_host_bridge_state.dart` 的通道，iOS 不自动启用。通道随前台生命周期工作：进入 hidden/paused/detached 时关闭 WS 并收尾 App 持有的 SSH 作业，回前台重新握手、同步主机清单，不重放旧命令。OHOS 既有远程连接后台服务不为该通道保活；关闭 SSH 通道不证明远端进程已经退出。

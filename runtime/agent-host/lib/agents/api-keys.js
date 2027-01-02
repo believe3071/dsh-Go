@@ -321,6 +321,14 @@ const piModelsFile = () => piFile('models.json');
 
 const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Which services pi has, and the models named for them: what its model list depends on. */
+export function piModelSources() {
+  try {
+    const services = Object.entries(readPiJson(piModelsFile()).providers ?? {});
+    return [Object.keys(readPiJson(piFile('auth.json'))), services.map(([id, row]) => [id, row?.models?.map(model => model?.id)])];
+  } catch { return null; }
+}
+
 /** A file as pi reads it: a BOM, `//` comments and trailing commas allowed. */
 export function readPiJson(file) {
   let source;

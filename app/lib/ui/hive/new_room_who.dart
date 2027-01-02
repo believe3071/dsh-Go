@@ -11,6 +11,7 @@ import '../theme/theme.dart';
 import 'hive_bits.dart';
 import 'hive_items.dart';
 import 'hive_layout.dart' show hiveHexagon;
+import 'hive_member_model.dart';
 import 'hive_menu.dart';
 import 'hive_mode_badge.dart';
 
@@ -72,16 +73,17 @@ class RoomDraftMember {
   );
 }
 
-/// Everybody who could join, by device, and those who do ticked off: what one may do without
-/// asking stands at the end of its line, the rest of its set-up behind the dots.
+/// Everybody who could join, by device, and those who do ticked off: the model stands under the
+/// name, what one may do without asking at the end of the line, the rest behind the dots.
 ///
 /// ```
 ///  这台手机
 ///  ⬡    🐋 DSH
 ///  书房电脑
 ///  ⬢✓  ✳ Claude                 每次询问 ⌄  ⋯
+///         默认模型 ⌄
 ///  ⬢✓  ◎ 审查员                 只读 ⌄      ⋯
-///         gpt-5.4-mini · 高 · review
+///         gpt-5.4-mini · 高 ⌄  review
 ///  +   添加成员
 /// ```
 class NewRoomWho extends StatefulWidget {
@@ -95,6 +97,7 @@ class NewRoomWho extends StatefulWidget {
     required this.onAdd,
     required this.onDrop,
     required this.onMode,
+    required this.onModel,
     required this.onSetUp,
     required this.onAnother,
     required this.full,
@@ -104,12 +107,13 @@ class NewRoomWho extends StatefulWidget {
   final List<RoomDraftMember> picked;
   final String Function(RoomDraftMember member) nameOf;
 
-  /// What it is set up with other than the usual; empty when nothing.
+  /// What else it is set up with than the usual; empty when nothing.
   final String Function(RoomDraftMember member) aboutOf;
   final String Function(RoomDraftMember member) modeOf;
   final ValueChanged<RoomPick> onAdd;
   final ValueChanged<RoomDraftMember> onDrop;
   final ValueChanged<RoomDraftMember> onMode;
+  final ValueChanged<RoomDraftMember> onModel;
   final ValueChanged<RoomDraftMember> onSetUp;
   final ValueChanged<RoomDraftMember> onAnother;
 
@@ -168,12 +172,25 @@ class _NewRoomWhoState extends State<NewRoomWho> {
                             about: widget.aboutOf(member),
                             on: true,
                             onTap: () => widget.onDrop(member),
+                            model: member.session != null
+                                ? null
+                                : HiveModelKey(
+                                    key: ValueKey('new-room-model-${index == 0 ? id : '$id#${member.id}'}'),
+                                    device: member.device,
+                                    agent: member.agent.id,
+                                    model: member.model,
+                                    effort: member.effort,
+                                    memberName: widget.nameOf(member),
+                                    about: widget.aboutOf(member),
+                                    onTap: () => widget.onModel(member),
+                                  ),
                             mode: member.session != null
                                 ? null
                                 : HiveModeBadge(
                                     key: ValueKey(
                                       keyed.add(id) ? 'new-room-mode-$id' : 'new-room-mode-$id#${member.id}',
                                     ),
+                                    agent: member.agent.id,
                                     mode: widget.modeOf(member),
                                     memberName: widget.nameOf(member),
                                     quiet: true,
@@ -240,7 +257,7 @@ class _Device extends StatelessWidget {
         onTap: feelTap(onTap),
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
           child: Row(
             spacing: 6,
             children: [
@@ -270,6 +287,7 @@ class _Row extends StatelessWidget {
     required this.on,
     required this.onTap,
     this.about = '',
+    this.model,
     this.mode,
     this.menu = const [],
   });
@@ -279,6 +297,7 @@ class _Row extends StatelessWidget {
   final bool on;
   final VoidCallback? onTap;
   final String about;
+  final Widget? model;
   final Widget? mode;
   final List<HiveMenuItem> menu;
 
@@ -290,10 +309,12 @@ class _Row extends StatelessWidget {
       checked: on,
       child: InkWell(
         onTap: onTap == null ? null : feelTap(onTap!),
-        child: SizedBox(
-          height: 46,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 20, end: 8),
+            padding: model == null
+                ? const EdgeInsetsDirectional.fromSTEB(20, 4, 8, 4)
+                : const EdgeInsetsDirectional.only(start: 20, end: 8),
             child: Row(
               children: [
                 _Tick(on),
@@ -303,28 +324,48 @@ class _Row extends StatelessWidget {
                   duration: AppMotion.of(context, AppMotion.quick),
                   child: HiveGlyph(agent, name: name, size: 20),
                 ),
-                const SizedBox(width: 9),
+                // What can be pressed below the name has this much around its words.
+                const SizedBox(width: 9 - HiveModelKey.around),
                 Expanded(
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: on ? null : scheme.onSurfaceVariant,
-                          fontWeight: on ? FontWeight.w600 : null,
-                          height: 1.3,
+                      Padding(
+                        // As much above the name as below the model: both stand on the tick's middle.
+                        padding: EdgeInsets.fromLTRB(
+                          HiveModelKey.around,
+                          model == null ? 0 : 13,
+                          HiveModelKey.around,
+                          0,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.topStart,
+                          // What can be pressed for the model begins at the foot of the name.
+                          heightFactor: model == null ? 1 : 0.78,
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: on ? null : scheme.onSurfaceVariant,
+                              fontWeight: on ? FontWeight.w600 : null,
+                              height: 1.3,
+                            ),
+                          ),
                         ),
                       ),
-                      if (about.isNotEmpty)
-                        Text(
-                          about,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                      if (model case final model?)
+                        model
+                      else if (about.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: HiveModelKey.around),
+                          child: Text(
+                            about,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
                         ),
                     ],
                   ),

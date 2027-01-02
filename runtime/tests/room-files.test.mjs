@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { AgentHub } from '../agent-host/lib/agents/hub.js';
 import { createAgentCommands } from '../agent-host/lib/agents/commands.js';
 import { Peers } from '../agent-host/lib/agents/peers.js';
-import { FILE_LIMITS, fileName } from '../agent-host/lib/agents/room-files.js';
+import { FILE_LIMITS, fileName, readMade, RoomFiles } from '../agent-host/lib/agents/room-files.js';
 import { Node } from '../agent-host/lib/hive/node.js';
 import { mountDshPeer } from '../bridge/dsh-go-bridge/lib/agents/dsh-peer.js';
 import { idOf, stage, tick } from './fixtures/room-stage.mjs';
@@ -31,6 +31,34 @@ async function room(t, ids = ['a', 'b'], dataRoot) {
 /** The session of one member: keys are numbered over the whole host. */
 const of = (s, agent) => [...s.sessions].find(([key]) => key.startsWith(`${agent}/`))?.[1];
 const sent = s => s.room(s.id).all().filter(record => record.files);
+
+test('a room without a name takes no other room\'s files with it', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'room-names-')), files = new RoomFiles(root);
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  await files.put('r1', { id: 'f1', name: 'a.txt', bytes: 'kept' });
+  for (const id of ['', [], '.', '..']) await files.remove(id);
+  assert.equal(String(await files.read('r1', { id: 'f1', name: 'a.txt' })), 'kept');
+});
+
+test('a page beside the host\'s folder loads nothing from it', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'room-page-')), dataRoot = join(root, 'agents');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  await mkdir(dataRoot);
+  await writeFile(join(dataRoot, 'host.json'), 'private');
+  await writeFile(join(root, 'page.html'), 'page');
+  await writeFile(join(root, 'own.json'), 'own');
+  const read = asset => readMade(join(root, 'page.html'), { asset, offset: 0, length: 64, dataRoot });
+  await assert.rejects(read('agents/host.json'), { code: 'not-found' });
+  assert.equal(String((await read('own.json')).data), 'own');
+});
+
+test('names of rooms and files that are paths stay in the folder of the rooms', () => {
+  const files = new RoomFiles('/data/rooms');
+  for (const bad of ['', [], '.', '..', '../..', '/etc', 'a/../../..', 'a\\..\\b']) {
+    assert.match(files.dir(bad), /^[/\\]data[/\\]rooms[/\\][^/\\]+[/\\]files$/, bad);
+    assert.match(files.path('r1', { id: bad, name: '../../host.json' }), /^[/\\]data[/\\]rooms[/\\]r1[/\\]files[/\\][^/\\]+$/, bad);
+  }
+});
 
 test('a picture and a file go to everybody: the words say where they are, the picture also comes as an image', async t => {
   const s = await room(t);
@@ -397,6 +425,36 @@ test('room-made-read: a file of any size in windows, each of one version of it',
   task.made[0].host = host;
   await rm(join(work, 'big.pdf'));
   await assert.rejects(read('big.pdf'), { code: 'not-found' });
+});
+
+test('the host\'s own files are never read as made, nor as what a page loads', async t => {
+  const dataRoot = mkdtempSync(join(tmpdir(), 'room-data-'));
+  await writeFile(join(dataRoot, 'host.json'), 'private');
+  await writeFile(join(dataRoot, 'page.html'), 'page');
+  const work = mkdtempSync(join(tmpdir(), 'room-work-'));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  await writeFile(join(work, 'page.html'), 'page');
+  await symlink(join(dataRoot, 'host.json'), join(work, 'link.json'));
+  const made = [join(dataRoot, 'host.json'), join(dataRoot, 'page.html'), 'link.json', 'page.html'];
+  const s = await stage(t, ['a'], async ({ text, call }) => {
+    if (!/opened a room/.test(text)) return 'PASS';
+    await call('work', { take: idOf(await call('work', { add: [{ title: 'make it' }] }), 'make it') });
+    await call('work', { done: 'made', made });
+    return 'PASS';
+  }, dataRoot);
+  const id = await s.rooms.open({ agents: ['a'], cwd: work, text: 'go' });
+  await s.settle();
+  const [task] = s.room(id).board().values(), commands = createAgentCommands({ rooms: s.rooms });
+  // Listed before this rule, or by another device: still not read.
+  assert.deepEqual(task.made.map(each => each.path), ['page.html']);
+  for (const path of made.slice(0, 3)) task.made.push({ path, size: 7, host: s.rooms.self });
+  const at = (path, more) => ({ room: id, task: task.id, path, offset: 0, length: 64, ...more });
+  for (const path of made.slice(0, 3)) {
+    await assert.rejects(commands['room-made'](at(path)), { code: 'not-found' }, path);
+    await assert.rejects(commands['room-made-read'](at(path)), { code: 'not-found' }, path);
+  }
+  await assert.rejects(commands['room-made-read'](at(join(dataRoot, 'page.html'), { asset: 'host.json' })), { code: 'not-found' });
+  assert.equal(bytesOf(await commands['room-made-read'](at('page.html'))).toString(), 'page');
 });
 
 test('room-made-read: a window is of the version it is told as, also while the file is written', async t => {

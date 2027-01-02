@@ -269,6 +269,8 @@
   "remoteActiveHost": "Используется «{name}»",
   "remoteSwitchToPhone": "Перейти на этот телефон",
   "remoteSignInAgain": "Войти снова",
+  "remoteEnrollFailed": "Приложение не смогло использовать вход этого компьютера. Скоро будет новая попытка",
+  "remoteSignInOnDevices": "Войдите на странице «Устройства», чтобы управлять другими компьютерами аккаунта",
   "remoteHostSettings": "Настройки хоста",
   "remoteReconnect": "Переподключиться",
   "remoteReconnectingEllipsis": "Переподключение…",

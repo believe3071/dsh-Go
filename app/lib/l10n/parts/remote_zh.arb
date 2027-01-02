@@ -626,6 +626,8 @@
   },
   "remoteSwitchToPhone": "切回本机",
   "remoteSignInAgain": "重新登录",
+  "remoteEnrollFailed": "这个 App 没能跟着这台电脑登录，稍后会自动重试",
+  "remoteSignInOnDevices": "登录在「设备」页，登录后就能控制同账号的其他电脑",
   "remoteHostSettings": "主机设置",
   "remoteReconnect": "重新连接",
   "remoteReconnectingEllipsis": "重新连接中…",

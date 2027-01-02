@@ -14,6 +14,7 @@ import 'package:dsh_app/desktop/this_computer.dart';
 import 'package:dsh_app/desktop/ui/desktop_layout_state.dart';
 import 'package:dsh_app/desktop/ui/desktop_shortcuts.dart';
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/hive/hive_map.dart';
 import 'package:dsh_app/ui/hive/room_page.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -28,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../chat/support/harness.dart';
 import '../hive/hive_sample.dart';
 import '../shell/adaptive/support.dart';
+import 'control_support.dart';
 import 'support.dart';
 
 final _out = Platform.environment['DSH_DESKTOP_GALLERY_OUT'];
@@ -230,6 +232,87 @@ void main() {
         ),
       ),
       act: (tester, frame) => section(tester, '设备'),
+    );
+
+    // Controlling another computer: 设备 and the switcher at the sidebar's foot.
+    final onServer = HostRef.relay(server.id);
+    ControlFakes everyone({HostRef active = HostRef.thisComputer, HostLinkStatus? link}) => ControlFakes(
+      active: active,
+      link: link ?? const HostLinkStatus(HostLinkPhase.connected),
+      account: hostAccount(inHive: const ['studio']),
+      computers: [pairedStudio, pairedLaptop],
+      ssh: const [gpu],
+    );
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('desktop-computer-switcher')));
+      await _run(tester, 400);
+    }
+
+    for (final (name, size) in [('1280', _laptop), ('880', _small), ('1680', _large)]) {
+      shot(
+        '24-control-devices-$name',
+        size,
+        overrides: () => everyone(active: onServer).overrides(),
+        act: (tester, frame) => section(tester, '设备'),
+      );
+    }
+    shot(
+      '24-control-devices-en',
+      _laptop,
+      locale: AppLocale.en,
+      overrides: () => everyone().overrides(),
+      act: (tester, frame) => section(tester, 'Devices'),
+    );
+    for (final (name, fakes) in [
+      ('failed', () => everyone(active: onServer, link: linkFailed)),
+      ('host-only', () => ControlFakes(app: const RelayAccountState(available: true), account: hostAccount(hostOnly: true, hosts: []))),
+      ('outdated', () => ControlFakes(app: const RelayAccountState(available: true))),
+      ('preparing', () => ControlFakes(loading: true)),
+      ('alone', () => ControlFakes(app: onAccount([]), account: hostAccount(hosts: []))),
+    ]) {
+      shot(
+        '25-control-devices-$name',
+        _laptop,
+        brightness: const [Brightness.light],
+        overrides: () => fakes().overrides(),
+        act: (tester, frame) => section(tester, '设备'),
+      );
+    }
+    for (final (name, fakes, size, folded) in [
+      ('here', () => everyone(), _laptop, false),
+      ('remote', () => everyone(active: onServer), _laptop, false),
+      ('failed', () => everyone(active: onServer, link: linkFailed), _laptop, false),
+      ('folded', () => everyone(active: onServer), _laptop, true),
+      ('small', () => everyone(active: onServer, link: linkFailed), _small, false),
+      (
+        'alone',
+        () => ControlFakes(app: const RelayAccountState(available: true), account: hostAccount(signedIn: false, hosts: [])),
+        _laptop,
+        false,
+      ),
+    ]) {
+      shot(
+        '26-switcher-$name',
+        size,
+        overrides: () => fakes().overrides(layout: DesktopLayout(loaded: true, folded: folded)),
+        act: (tester, frame) async {
+          await frame('closed');
+          await open(tester);
+        },
+      );
+    }
+    shot(
+      '27-control-large-text',
+      _laptop,
+      brightness: const [Brightness.light],
+      overrides: () => everyone(active: onServer, link: linkFailed).overrides(),
+      act: (tester, frame) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await section(tester, '设备');
+        await frame('devices');
+        await open(tester);
+      },
     );
 
     // Agent.

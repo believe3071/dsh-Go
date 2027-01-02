@@ -16,7 +16,7 @@ function options(rows, models = false) {
   });
 }
 
-function choices(caps) {
+export function choices(caps) {
   return {
     models: { options: options(caps?.models?.options, true) },
     modes: { options: options(caps?.modes?.options) },
@@ -44,17 +44,46 @@ export class ModelMenus {
     return entry?.route === route ? choices(entry) : {};
   }
 
-  keep(backend, route, caps) {
-    const menu = { route, ...choices(caps) };
+  /**
+   * The menu of the account in use, if known. `asked`: the agent was asked for it
+   * (model-discovery.js), it was not overheard in a chat.
+   */
+  async known(backend, route) {
+    await this.#pending;
+    const entry = (await this.#read()).get(backend);
+    return entry?.route === route && !entry.expired ? { asked: entry.asked === true, menu: choices(entry) } : undefined;
+  }
+
+  /** The account or key changed. Kept on disk, as a restart does not make the old list right again. */
+  expire(backend) {
+    this.#change(rows => {
+      if (rows.has(backend)) rows.set(backend, { ...rows.get(backend), asked: false, expired: true });
+    });
+  }
+
+  keep(backend, route, caps, asked = false) {
+    const menu = { route, asked, ...choices(caps) };
     // A transient model-list error yields no options. Keep the last useful
     // menu until a successful discovery can replace it.
-    if (!menu.models.options.length && !menu.effort.levels.length && !menu.modes.options.length) return;
-    this.#pending = this.#pending.then(async () => {
-      const rows = await this.#read();
+    if (!asked && !menu.models.options.length && !menu.effort.levels.length && !menu.modes.options.length) return;
+    this.#change(rows => {
       const previous = rows.get(backend);
-      if (!menu.models.options.length && previous?.route === route && previous.models?.options?.length) return;
-      if (JSON.stringify(previous) === JSON.stringify(menu)) return;
+      if (!asked && previous?.route === route) {
+        if (!menu.models.options.length && previous.models?.options?.length) return;
+        // A chat may know the levels of its current model only. Keep those asked for the others.
+        menu.asked = previous.asked === true;
+        const levels = new Map(previous.models?.options?.map(row => [row.id, row.efforts]));
+        if (menu.asked) for (const row of menu.models.options) row.efforts ??= levels.get(row.id);
+      }
       rows.set(backend, menu);
+    });
+  }
+
+  #change(run) {
+    this.#pending = this.#pending.then(async () => {
+      const rows = await this.#read(), before = JSON.stringify([...rows]);
+      run(rows);
+      if (JSON.stringify([...rows]) === before) return;
       await mkdir(dirname(this.#file), { recursive: true });
       const temporary = this.#file + '.' + randomUUID() + '.tmp';
       try {

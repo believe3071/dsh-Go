@@ -487,6 +487,41 @@ void main() {
       expect(errors, isEmpty);
     });
 
+    test('enrollRemoteClient sends the local key of host.json with the public descriptor', () async {
+      final place = AgentHostPlace.parse('{"url":"http://127.0.0.1:4711","token":"t","localKey":"k"}')!;
+      expect((place.port, place.localKey), (4711, 'k'));
+      expect(AgentHostPlace.parse('{"url":"http://127.0.0.1:4711","token":"t"}')!.localKey, isNull);
+
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final bodies = <Object?>[];
+      server.listen((request) async {
+        bodies.add(jsonDecode(await utf8.decodeStream(request)));
+        request.response.statusCode = bodies.length == 1 ? 200 : 403;
+        request.response.write(
+          jsonEncode(
+            bodies.length == 1 ? {'account': 'alice'} : {'error': {'code': 'local-only', 'message': 'only here'}},
+          ),
+        );
+        await request.response.close();
+      });
+      final connection = DshConnection(Uri(scheme: 'http', host: '127.0.0.1', port: server.port));
+      addTearDown(connection.close);
+      expect(await connection.enrollRemoteClient({'deviceId': 'd'}, serverUrl: 'https://s', localKey: 'k'), {'account': 'alice'});
+      expect(bodies.single, {'action': 'enroll-client', 'serverUrl': 'https://s', 'localKey': 'k', 'device': {'deviceId': 'd'}});
+      await expectLater(
+        connection.enrollRemoteClient({'deviceId': 'd'}, serverUrl: 'https://s', localKey: 'k'),
+        throwsA(isA<DshHttpException>().having((e) => e.statusCode, 'statusCode', 403)),
+      );
+    });
+
+    test('enrollsClient is off on a host that does not say so', () {
+      expect(RemoteAccountState.fromJson({'signedIn': true}).enrollsClient, isFalse);
+      final now = RemoteAccountState.fromJson({'signedIn': true, 'enrollsClient': true});
+      expect(now.enrollsClient, isTrue);
+      expect(now, isNot(RemoteAccountState.fromJson({'signedIn': true})));
+    });
+
     test('watchRemoteAccount emits DshHttpException on non-200 status', () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));

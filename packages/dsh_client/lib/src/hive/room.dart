@@ -75,6 +75,16 @@ class RoomRecord {
   /// Why its author could not go on.
   late final String? trouble = asString(json['trouble']);
 
+  /// With [trouble], when the agent did not accept the model picked for it: that model, and the one it
+  /// stays on if it says. Names to show, not ids to send back. Null for other troubles and older Hosts.
+  late final ({String model, String? current})? refusedModel = switch (asMap(json['refusedModel'])) {
+    final refused? when _nonEmpty(refused['model']) != null => (
+      model: _nonEmpty(refused['model'])!,
+      current: _nonEmpty(refused['current']),
+    ),
+    _ => null,
+  };
+
   /// Its author's session was lost: it goes on in a new one, knowing what the room tells it.
   late final bool afresh = json['afresh'] == true;
 

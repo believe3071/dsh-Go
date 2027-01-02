@@ -32,6 +32,7 @@ import { followRoom, RoomStreams } from './room-sync.js';
 import { renderBoard, taskReport } from './room-view.js';
 import { decodeAttachments, FILE_LIMITS, madeType, notHere, readMade, RoomFiles } from './room-files.js';
 import { seatName } from './room-names.js';
+import { hostOwned } from './host-owned.js';
 
 const WORK_NOTE = 'Use work to see the board, take a task before changing files, and ask when blocked. '
   + 'Finish with done, report actual checks and remaining work, and list files in made. '
@@ -238,10 +239,12 @@ export class Rooms {
   #lookAgain = false;
   #pendingDiscover = false;
   #again;
+  #dataRoot;
 
   constructor({ node, peers, dataRoot, logger, phone = false }) {
     this.#node = node;
     this.#peers = peers;
+    this.#dataRoot = dataRoot;
     this.#dir = join(dataRoot, 'hive');
     this.#files = new RoomFiles(join(dataRoot, 'rooms'));
     this.#logger = logger;
@@ -1089,7 +1092,7 @@ export class Rooms {
       }));
     // A phone knows itself as localhost, which tells the others nothing. A Mac adds its `.local`.
     const host = hostname().trim().replace(/\.local$/i, '');
-    const here = { id: this.#self, features: { receipts: 1, seatSession: 1, bodies: 1, roomSync: 1, boardArchive: 1 }, name: !host || /^localhost\b/i.test(host) ? `device ${this.#self}` : host, ...(this.#phone ? { phone: true } : {}), files: FILE_LIMITS, agents, sessions: [...sessions.map(session => ({ ...session, ...seatOf(session.key) })), ...asleep] }, text = JSON.stringify(here);
+    const here = { id: this.#self, features: { receipts: 1, seatSession: 1, bodies: 1, roomSync: 1, boardArchive: 1, menus: 1 }, name: !host || /^localhost\b/i.test(host) ? `device ${this.#self}` : host, ...(this.#phone ? { phone: true } : {}), files: FILE_LIMITS, agents, sessions: [...sessions.map(session => ({ ...session, ...seatOf(session.key) })), ...asleep] }, text = JSON.stringify(here);
     // Who falls silent says nothing that would make anybody look.
     clearTimeout(this.#again);
     if (sessions.some(({ busy }) => busy)) (this.#again = setTimeout(() => this.look(), STILL / 3)).unref?.();
@@ -1156,7 +1159,7 @@ export class Rooms {
   }
 
   /** Its session would not take what it was woken with. */
-  refused(key, wake, why) {
+  refused(key, wake, why, refusedModel) {
     if (this.#disposed) return;
     this.#saveState();
     const room = this.#rooms.get(wake.room), seat = room && !room.log.deleted && this.#seatOf(room, key);
@@ -1177,7 +1180,7 @@ export class Rooms {
       return;
     }
     if (wake.finish && room.finishing?.seat === seat.id && room.finishing.rev === wake.finish.rev) room.finishing = undefined;
-    this.#trouble(room, seat, why);
+    this.#trouble(room, seat, why, refusedModel);
   }
 
   /** Level-triggered patrol: a local idle seat still holding a `doing` task is nudged once, then freed. */
@@ -1475,6 +1478,7 @@ export class Rooms {
           return body;
         };
         const images = await this.#pictures(room, files);
+        await this.#peers.retryModel(key, seat.model);
         if (halted()) return;
         return this.#peers.wake(key, {
           text: textOf,
@@ -1602,10 +1606,10 @@ export class Rooms {
   }
 
   /** It cannot go on until the person speaks again: what it had is another's. */
-  #trouble(room, seat, why) {
+  #trouble(room, seat, why, refusedModel) {
     const reason = headline(why) || 'it could not go on';
     if (room.finishing?.seat === seat.id) room.finishing = undefined;
-    this.#put(room, seat.id, { trouble: reason });
+    this.#put(room, seat.id, { trouble: reason, ...(refusedModel ? { refusedModel } : {}) });
     this.#letGo(room, seat, reason);
     if (this.#leads(room) && this.#openingPending(room)) this.#start(room);
   }
@@ -1693,7 +1697,7 @@ export class Rooms {
       const key = await this.#session(room, seat);
       const problem = room.haltSeq !== haltSeq || room.log.paused
         ? 'this room was stopped'
-        : this.#peers.modelProblem(key, seat.model);
+        : this.#peers.modelProblem(key, seat.model)?.text;
       if (problem) {
         this.#peers.unclaim(key);
         throw new PeerError(problem);
@@ -2346,7 +2350,7 @@ export class Rooms {
       if (seen.has(full)) continue;
       seen.add(full);
       const info = await stat(full).catch(() => undefined);
-      if (!info?.isFile()) { lost.push(raw); continue; }
+      if (!info?.isFile() || hostOwned(this.#dataRoot, full)) { lost.push(raw); continue; }
       const inside = relative(folder, full);
       kept.push({ path: inside && !inside.startsWith('..') && !isAbsolute(inside) ? inside.split(/[\\/]/).join('/') : full, size: info.size, host: this.#self, mtimeMs: info.mtimeMs });
     }
@@ -2360,7 +2364,7 @@ export class Rooms {
     const listed = Array.isArray(task?.made) && task.made.find(each => each?.path === path && each.host === this.#self);
     const folder = listed && seat ? await this.#folder(room, seat) : undefined, full = folder ? resolve(folder, path) : undefined;
     const info = full ? await stat(full).catch(() => undefined) : undefined;
-    if (!info?.isFile()) throw notHere();
+    if (!info?.isFile() || hostOwned(this.#dataRoot, full)) throw notHere();
     const changed = (size, { mtimeMs }) => listed.size !== size || (listed.mtimeMs != null && listed.mtimeMs !== mtimeMs);
     return { full, info, changed };
   }
@@ -2382,7 +2386,7 @@ export class Rooms {
   /** One window of such a file, or of `asset`, a file the page at `path` loads from its folder. */
   async madeRead({ path, asset, offset, length, ...at }) {
     const { full, changed } = await this.#madeAt({ ...at, path });
-    const { info, data } = await readMade(full, { asset, offset, length }), name = (asset ?? path).split(/[\\/]/).pop();
+    const { info, data } = await readMade(full, { asset, offset, length, dataRoot: this.#dataRoot }), name = (asset ?? path).split(/[\\/]/).pop();
     return {
       name, mediaType: madeType(name), size: info.size, mtimeMs: Math.trunc(info.mtimeMs), version: `${info.size}-${info.mtimeMs}`,
       offset, data: data.toString('base64'),

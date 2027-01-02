@@ -43,6 +43,12 @@ export function missingPeerSession(key, error) {
   return why === 'no such session' || why === 'session not found' || why === `session "${sessionIdOf(key)}" not found`;
 }
 
+/** DSH over ACP names a model by a JSON pair of provider and id. */
+const modelName = id => {
+  if (!id.startsWith('[')) return id;
+  try { return JSON.parse(id).join('/'); } catch { return id; }
+};
+
 const isAsk = ctx => ctx?.state !== undefined;
 const open = ask => ask.state === 'open';
 const roomOf = ctx => ctx?.room ?? ctx?.root?.room;
@@ -151,6 +157,11 @@ export class Peers {
     return this.#driver(key)?.join?.(key);
   }
 
+  /** What `agent` can be set up with, from a driver that knows without opening a session. */
+  menu(agent) {
+    return this.#driver(agent + '/')?.menu?.(agent);
+  }
+
   /** On another host. */
   #away(key) {
     return this.others?.owns(key) ?? false;
@@ -191,15 +202,32 @@ export class Peers {
     throw new PeerError(`there is no ${agent} on this host`);
   }
 
-  /** An explicit DSH provider is part of the room member's address. Older
-   * drivers may report only the bare model id or have no readback at all. */
+  /** Whether the agent would not take the model picked for it: its session runs on another one. */
+  #refusedModel(key, model) {
+    return Boolean(model) && this.#driver(key)?.refusedModel?.(key) === model && this.describe(key)?.model !== model;
+  }
+
+  /**
+   * Why a member must not go on: it would work on a model nobody picked. DSH can also report a
+   * switch and stay on the previous provider; older drivers report only the bare model id or none.
+   */
   modelProblem(key, expected) {
-    if (!expected?.includes('/') || !/^(?:dsh|dsh-desktop|acp:dsh)\//.test(key)) return;
+    if (!expected) return;
     const actual = this.describe(key)?.model;
     if (actual === expected) return;
-    if (this.#driver(key)?.refusedModel?.(key) === expected || (actual && actual !== expected.slice(expected.indexOf('/') + 1))) {
-      return 'The selected model is not active. Check this member’s model and try again.';
-    }
+    const elsewhere = /^(?:dsh|dsh-desktop|acp:dsh)\//.test(key) && /^\[|\//.test(expected)
+      && actual && actual !== expected.slice(expected.indexOf('/') + 1);
+    if (!elsewhere && !this.#refusedModel(key, expected)) return;
+    const refusedModel = { model: modelName(expected), ...(actual ? { current: modelName(actual) } : {}) };
+    return {
+      refusedModel,
+      text: `The model ${refusedModel.model} was not accepted${actual ? `, this session is on ${refusedModel.current}` : ''}. Pick another model for this member and try again.`,
+    };
+  }
+
+  /** A refusal may have been a passing failure: asked again before the member is given up once more. */
+  async retryModel(key, model) {
+    if (this.#refusedModel(key, model)) await Promise.resolve(this.setModel(key, model)).catch(() => {});
   }
 
   /** Change the permission mode of a live session through its driver. */
@@ -544,7 +572,7 @@ export class Peers {
       if (item.kind === 'note') parts.push(this.#noted(item));
       else if (item.kind === 'wake' && item.ctx === turn.ctx) {
         const problem = item.modelProblem?.();
-        if (problem) this.rooms?.refused(party.key, item, problem);
+        if (problem) this.rooms?.refused(party.key, item, problem.text, problem.refusedModel);
         else { turn.wakes.push(item); parts.push(words(item, last)); }
       }
       else if (item.kind === 'reply' && (item.ask.ctx === active || item.ask.ctx === turn.ctx || (item.retry && !isAsk(item.ask.ctx)))) {
@@ -669,7 +697,7 @@ export class Peers {
     // A wake from a room brings the room with it; anything else brings what the rooms said meanwhile.
     if (first.kind !== 'wake') parts.push(...[this.rooms?.news(party.key, undo)].filter(Boolean));
     const delivery = party.delivery = { id: `peer-${++this.#delivered}-${Date.now().toString(36)}`, ctx, wakes, replies, fail: undefined };
-    const fail = (reason, unknown = false) => {
+    const fail = (reason, unknown = false, refusedModel) => {
       if (party.delivery !== delivery) return;
       party.delivery = undefined;
       for (let i = undo.length - 1; i >= 0; i--) undo[i]();
@@ -686,14 +714,14 @@ export class Peers {
       }
       const retry = !unknown && replies.some(item => item.kind === 'reply');
       if (isAsk(ctx) && open(ctx) && !retry) this.#settle(ctx, 'failed', reason);
-      for (const wake of wakes) this.rooms?.refused(party.key, wake, reason);
+      for (const wake of wakes) this.rooms?.refused(party.key, wake, reason, refusedModel);
       if (!retry && this.#parties.get(party.key) === party) this.#deliver(party);
     };
     delivery.fail = fail;
     // A queued wake may outlive the model it was prepared with.
     for (const wake of wakes) {
       const problem = wake.modelProblem?.();
-      if (problem) return fail(problem);
+      if (problem) return fail(problem.text, false, problem.refusedModel);
     }
     // Pictures that came with a wake go on as images; a driver whose agent cannot see them leaves them to the paths in the words.
     const canSubmit = () => !delivery.halted && this.#parties.get(party.key)?.delivery === delivery;

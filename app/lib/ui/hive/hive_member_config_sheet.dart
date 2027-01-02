@@ -13,16 +13,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../state/agent_backend_state.dart' show activeAgentBackendProvider, agentChatProvider;
+import '../../state/agent_backend_state.dart' show activeAgentBackendProvider;
 import '../../state/agent_settings_state.dart';
 import '../../state/hive_state.dart';
 import '../../state/hosts_state.dart' show activeHostProvider;
-import '../../state/models_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../../state/workspaces_state.dart';
 import '../chat/agent/agent_mode_sheet.dart' show agentModeSubtitle;
-import '../chat/agent/agent_model_sheet.dart' show agentShortModel;
-import '../chat/model_sheet.dart' show ModelCardEntry, ModelCardGrid, effortLabel, shortModelName;
+import '../chat/model_sheet.dart' show effortLabel;
 import '../common/app_sheet.dart';
 import '../common/discard_guard.dart';
 import '../common/expand_reveal.dart';
@@ -31,12 +29,16 @@ import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
 import '../common/segmented_pill.dart';
 import '../common/sheet_title_bar.dart';
+import '../common/smooth_size.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../workspace/directory_picker.dart';
 import 'hive_bits.dart';
+import 'hive_member_model.dart';
 import 'hive_mode_badge.dart';
 import 'room_actions.dart' show confirmRemoveHiveSeat;
+
+export 'hive_member_model.dart' show hiveModelAndEffortLabel, hiveShortModelLabel;
 
 /// Snapshot of a member's per-seat settings used in [NewRoomSheet] drafts and
 /// [showDraftHiveMemberSheet].
@@ -81,19 +83,6 @@ final class HiveDraftMemberSaved extends HiveDraftMemberResult {
 final class HiveDraftMemberRemoved extends HiveDraftMemberResult {
   const HiveDraftMemberRemoved();
 }
-
-/// Short human-readable label for a configured or live seat model id.
-String hiveShortModelLabel(String? model) {
-  if (model == null || model.trim().isEmpty) return '';
-  final trimmed = model.trim();
-  if (trimmed.contains('/')) return shortModelName(trimmed);
-  return agentShortModel(trimmed) ?? trimmed;
-}
-
-String hiveModelAndEffortLabel(String? model, String? effort) => [
-  if (hiveShortModelLabel(model) case final label when label.isNotEmpty) label,
-  if (effort?.trim() case final id? when id.isNotEmpty) effortLabel(id),
-].join(' · ');
 
 /// Last path segment of [path], accepting both POSIX and Windows separators.
 String hiveFolderTail(String path) => path.split(RegExp(r'[/\\]')).where((part) => part.isNotEmpty).lastOrNull ?? path;
@@ -201,23 +190,6 @@ Future<HiveDraftMemberResult?> showDraftHiveMemberSheet(
 
 enum _SheetMode { liveAdd, liveEdit, draftAdd, draftEdit }
 
-typedef _KnownModel = ({String id, String label, String? description, List<AgentOption> efforts});
-
-// An ACP seat can advertise its own options before anyone has opened that
-// agent's chat. Read from the owning host, never through another mesh node.
-final _seatCapabilities = FutureProvider.autoDispose.family<AgentSessionCapabilities?, (HiveWatch, String)>((
-  ref,
-  target,
-) async {
-  final (watch, session) = target;
-  try {
-    return await watch.sessionCapabilities(session);
-  } on DshException {
-    // Older hosts and sessions that have gone to sleep use the saved choices.
-    return null;
-  }
-});
-
 class _HiveMemberConfigSheet extends ConsumerStatefulWidget {
   const _HiveMemberConfigSheet({
     required this.mode,
@@ -254,7 +226,6 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
   late String _agentId;
   late String _agentLabel;
   late final TextEditingController _nameController;
-  late final TextEditingController _modelController;
   late final TextEditingController _cwdController;
 
   String? _model;
@@ -262,12 +233,9 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
   String? _mode;
   String? _session;
   bool _modeTouched = false;
-  bool _customModelOpen = false;
+  bool _moreOpen = false;
   String? _busy;
   String? _error;
-  AgentSessionCapabilities? _refreshed;
-  bool _refreshing = false;
-  String? _refreshNote;
 
   late final String _initialName;
   late final String? _initialModel;
@@ -294,7 +262,8 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
         _initialModel = seat.model;
         _initialEffort = seat.effort;
         _initialCwd = seat.cwd;
-        _initialMode = hiveSeatEffectiveMode(room, seat, cell);
+        _initialMode =
+            hiveSeatEffectiveMode(room, seat, cell) ?? (_seatOnline ? _defaultModeFor(_device, _agentId) : null);
         _model = _initialModel;
         _effort = _initialEffort;
         _mode = _initialMode;
@@ -325,14 +294,12 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
         _mode = _initialMode;
     }
     _nameController = TextEditingController(text: _initialName);
-    _modelController = TextEditingController(text: _model ?? '');
     _cwdController = TextEditingController(text: _initialCwd ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _modelController.dispose();
     _cwdController.dispose();
     super.dispose();
   }
@@ -362,9 +329,9 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
         _session = null;
         _model = null;
         _effort = null;
-        _customModelOpen = false;
-        _modelController.clear();
-        if (!_modeTouched) _mode = _defaultModeFor(device, agent.id);
+        // What one agent was allowed is not passed on: the same word can allow another more.
+        _mode = _defaultModeFor(device, agent.id);
+        _modeTouched = false;
       }
       _error = null;
     });
@@ -397,92 +364,32 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
     });
   }
 
-  List<_KnownModel> _knownModels(WidgetRef ref, AgentSessionCapabilities? live) {
-    if (!_seatOnline) return const [];
-    if (live != null && live.models.isNotEmpty) {
-      return [
-        for (final o in live.models) (id: o.id, label: o.label, description: o.description, efforts: live.efforts),
-      ];
-    }
-    final activeHost = ref.watch(activeHostProvider);
-    final isDsh = _agentId == 'dsh' || _agentId == 'acp:dsh';
-    if (isDsh && _device.host == activeHost) {
-      final catalog = ref.watch(modelListViewProvider).value ?? ref.watch(modelCatalogProvider).value;
-      if (catalog != null && catalog.models.isNotEmpty) {
-        final multiProvider = catalog.groups.where((g) => g.models.isNotEmpty).length > 1;
-        return [
-          for (final group in catalog.groups)
-            for (final m in group.models)
-              (
-                id: '${m.provider}/${m.id}',
-                label: shortModelName(m.name),
-                description: multiProvider
-                    ? group.name
-                    : switch (m.description?.trim()) {
-                        final text? when text.isNotEmpty => text,
-                        _ => null,
-                      },
-                efforts: [for (final e in m.efforts) AgentOption(id: e.id, label: effortLabel(e.id, e.name))],
-              ),
-        ];
-      }
-    }
+  bool get _onPhone => _seatOnline && _device.mobile;
 
-    if (_device.host == activeHost) {
-      final chat = ref.watch(agentChatProvider);
-      if (chat.started && chat.backendId == _agentId && chat.capabilities.models.isNotEmpty) {
-        return [
-          for (final o in chat.capabilities.models)
-            (
-              id: o.id,
-              label: o.label,
-              description: switch (o.description?.trim()) {
-                final text? when text.isNotEmpty => text,
-                _ => null,
-              },
-              efforts: chat.capabilities.efforts,
-            ),
-        ];
-      }
-    }
-
-    final defaults = ref.watch(agentHostDefaultsProvider((host: _device.host, backend: _agentId)));
-    return [
-      for (final o in defaults.models)
-        (
-          id: o.id,
-          label: o.label,
-          description: switch (o.description?.trim()) {
-            final text? when text.isNotEmpty => text,
-            _ => null,
-          },
-          efforts: defaults.efforts,
-        ),
-    ];
+  HiveModelPlace get _place {
+    final cell = widget.cell, seat = widget.seat;
+    final own = cell != null && cell.room == widget.room?.id ? cell : null;
+    return HiveModelPlace(
+      device: _device,
+      agent: _agentId,
+      agentName: _agentLabel,
+      online: _seatOnline,
+      session: _device.direct && _agentId.startsWith('acp:') ? own?.session : null,
+      running: seat == null || seat.model != null
+          ? (model: null, effort: null)
+          : (model: own?.model, effort: seat.effort == null ? own?.effort : null),
+    );
   }
 
-  List<AgentOption> _effortOptions(WidgetRef ref, List<_KnownModel> knownModels) {
-    final activeHost = ref.watch(activeHostProvider);
-    if (_model case final selected?) {
-      final matched = knownModels.where((m) => m.id == selected).firstOrNull;
-      if (matched != null && matched.efforts.isNotEmpty) return matched.efforts;
-    }
-    if (_seatOnline) {
-      if (_device.host == activeHost) {
-        final chat = ref.watch(agentChatProvider);
-        if (chat.started && chat.backendId == _agentId && chat.capabilities.efforts.isNotEmpty) {
-          return chat.capabilities.efforts;
-        }
-      }
-      final defaults = ref.watch(agentHostDefaultsProvider((host: _device.host, backend: _agentId)));
-      if (defaults.efforts.isNotEmpty) return defaults.efforts;
-    }
-    return [
-      AgentOption(id: 'low', label: effortLabel('low')),
-      AgentOption(id: 'medium', label: effortLabel('medium')),
-      AgentOption(id: 'high', label: effortLabel('high')),
-      AgentOption(id: 'max', label: effortLabel('max')),
-    ];
+  Future<void> _pickModel(HiveModelPlace place) async {
+    final name = _trimmedOrNull(_nameController.text) ?? _agentLabel;
+    final pick = await showHiveModelSheet(context, place: place, name: name, current: _model);
+    if (pick == null || !mounted) return;
+    setState(() {
+      _model = pick.model;
+      _effort = hiveEffortAfter(pick, _effort);
+      _error = null;
+    });
   }
 
   String? _validateName(L10n l10n, String trimmed) {
@@ -497,7 +404,7 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
 
   bool get _dirty =>
       _nameController.text.trim() != _initialName.trim() ||
-      _modelController.text.trim() != (_initialModel ?? '') ||
+      _model != _initialModel ||
       _effort != _initialEffort ||
       _modeTouched ||
       _cwdChanged;
@@ -509,10 +416,13 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
     final l10n = context.l10n;
     final name = _nameController.text.trim();
     if (_validateName(l10n, name) case final problem?) {
-      setState(() => _error = problem);
+      setState(() {
+        _error = problem;
+        _moreOpen = true;
+      });
       return;
     }
-    final modelValue = _session == null ? _trimmedOrNull(_modelController.text) ?? _model : null;
+    final modelValue = _session == null ? _model : null;
     final cwdValue = _session == null ? _trimmedOrNull(_cwdController.text) : null;
     final effortValue = _session == null ? _effort : null;
     final modeValue = _session == null ? _mode : null;
@@ -612,32 +522,6 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
     });
   }
 
-  Future<void> _refreshModels(HiveWatch watch, String session) async {
-    setState(() {
-      _refreshing = true;
-      _refreshNote = null;
-    });
-    AgentSessionCapabilities? result;
-    try {
-      result = await watch.refreshSessionModels(session);
-    } on DshException {
-      // Keep the choices already shown, even when the seat is no longer awake.
-    }
-    if (!mounted) return;
-    final l10n = context.l10n;
-    setState(() {
-      _refreshing = false;
-      if (result == null) {
-        _refreshNote = l10n.agentModelsRefreshFailed;
-      } else if (result.models.isEmpty) {
-        _refreshNote = l10n.agentModelsRefreshEmpty;
-      } else {
-        _refreshed = result;
-        _refreshNote = l10n.agentModelsRefreshed;
-      }
-    });
-  }
-
   Future<void> _run(String key, Future<void> Function() action) async {
     Feel.tick();
     setState(() {
@@ -673,39 +557,26 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
     final bound = widget.initialDraft?.session;
     final historical = bound != null && bound != 'dsh/$current';
     final available = bound ?? (current == null ? null : 'dsh/$current');
-    final watch = _device.watch, session = widget.cell?.session;
-    final capabilities =
-        _seatOnline &&
-            _device.direct &&
-            _agentId.startsWith('acp:') &&
-            watch != null &&
-            session != null &&
-            widget.cell?.room == widget.room?.id
-        ? ref.watch(_seatCapabilities((watch, session)))
-        : null;
-    final live = _refreshed ?? capabilities?.value;
-    final knownModels = _knownModels(ref, live);
-    final effortOptions = live != null && live.efforts.isNotEmpty ? live.efforts : _effortOptions(ref, knownModels);
-    final modeOptions = hiveModeOptionsFor(l10n, _agentId, phone: _device.mobile);
-    final defaults = _seatOnline ? ref.watch(agentHostDefaultsProvider((host: _device.host, backend: _agentId))) : null;
+    final place = _place, choices = watchHiveModelChoices(ref, place);
     final sameAsActiveHost = _seatOnline && _device.host == activeHost;
     final workspaces = sameAsActiveHost
         ? ref.watch(workspacesProvider.select((s) => s.workspaces))
         : const <Workspace>[];
 
-    final effectiveMode = _mode != null && modeOptions.any((o) => o.id == _mode) ? _mode! : modeOptions.first.id;
-    final selectedModeOption = modeOptions.firstWhere((o) => o.id == effectiveMode, orElse: () => modeOptions.first);
-    final modeSubtitle = agentModeSubtitle(l10n, _agentId, selectedModeOption, phone: _device.mobile);
+    // What is saved stands there even when it is not among the choices: never shown as another.
+    final modeOptions = [...hiveModeOptionsFor(l10n, _agentId, phone: _onPhone)];
+    if (_mode case final saved? when !modeOptions.any((o) => o.id == saved)) {
+      modeOptions.add(choices.modes.where((o) => o.id == saved).firstOrNull ?? AgentOption(id: saved, label: saved));
+    }
+    final selectedMode = modeOptions.where((o) => o.id == _mode).firstOrNull;
+    final modeSubtitle = selectedMode == null ? null : agentModeSubtitle(l10n, _agentId, selectedMode, phone: _onPhone);
 
-    final modelInCatalog = _model != null && knownModels.any((m) => m.id == _model);
-    final showCustomModelField = knownModels.isEmpty || _customModelOpen || (_model != null && !modelInCatalog);
-    final hostDefaultModelLabel = defaults?.model != null ? hiveShortModelLabel(defaults!.model) : null;
-
+    final levels = choices.levels(_model);
     final efforts = [
-      ...effortOptions,
-      if (_effort != null && !effortOptions.any((e) => e.id == _effort))
-        AgentOption(id: _effort!, label: effortLabel(_effort!)),
+      ...levels,
+      if (_effort case final saved? when !levels.any((e) => e.id == saved)) AgentOption(id: saved, label: saved),
     ];
+    final usualEffort = _model == null ? levels.where((e) => e.id == choices.usual.effort).firstOrNull : null;
 
     final head = theme.textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant);
     final quiet = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
@@ -719,8 +590,7 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
     final primaryLabel = switch (widget.mode) {
       _SheetMode.liveAdd => l10n.roomAddMemberAction,
       _SheetMode.draftAdd => l10n.roomAddMember,
-      _SheetMode.liveEdit => l10n.roomMemberSave,
-      _SheetMode.draftEdit => l10n.commonSave,
+      _SheetMode.liveEdit || _SheetMode.draftEdit => l10n.commonSave,
     };
 
     Widget busyGlyph({Color? color}) => AppMotion.fluid(context)
@@ -730,7 +600,7 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
             child: CircularProgressIndicator(strokeWidth: 2, color: color ?? scheme.primary),
           );
 
-    Widget section(String sectionTitle, Widget child, {String? caption, Widget? action}) => Padding(
+    Widget section(String sectionTitle, Widget child, {String? caption}) => Padding(
       padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 16, SheetTitleBar.inset, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -740,15 +610,7 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
-              if (action == null)
-                Text(sectionTitle, style: head)
-              else
-                Row(
-                  children: [
-                    Expanded(child: Text(sectionTitle, style: head)),
-                    action,
-                  ],
-                ),
+              Semantics(header: true, child: Text(sectionTitle, style: head)),
               if (caption != null) Text(caption, style: quiet),
             ],
           ),
@@ -762,8 +624,46 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
         ? '${l10n.roomMemberCwdFollowRoom} (${hiveFolderTail(widget.defaultCwd!)})'
         : l10n.roomMemberCwdPathHint;
 
+    final nameField = section(
+      l10n.roomMemberNameLabel,
+      HivePane(
+        child: TextField(
+          key: const ValueKey('member-config-name'),
+          controller: _nameController,
+          enabled: _busy == null,
+          maxLength: 40,
+          buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
+          onChanged: (_) => setState(() => _error = null),
+          style: theme.textTheme.bodyMedium,
+          decoration: InputDecoration(
+            hintText: l10n.roomMemberNameHint,
+            hintStyle: theme.textTheme.bodyMedium?.copyWith(color: dsh.textTertiary),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            filled: false,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            suffixIcon: _nameController.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: l10n.commonClear,
+                    iconSize: 16,
+                    color: dsh.textTertiary,
+                    onPressed: _busy == null
+                        ? () => setState(() {
+                            _nameController.clear();
+                            _error = null;
+                          })
+                        : null,
+                    icon: const Icon(AppIcons.clear),
+                  ),
+          ),
+        ),
+      ),
+    );
+
     return DiscardGuard(
-      listenable: Listenable.merge([_nameController, _modelController, _cwdController]),
+      listenable: Listenable.merge([_nameController, _cwdController]),
       isDirty: () => _dirty,
       child: SafeArea(
         top: false,
@@ -903,298 +803,78 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
                                 ],
                               ),
                             ),
-                          section(
-                            l10n.roomMemberNameLabel,
-                            HivePane(
-                              child: TextField(
-                                key: const ValueKey('member-config-name'),
-                                controller: _nameController,
-                                enabled: _busy == null,
-                                maxLength: 40,
-                                buildCounter: (_, {required currentLength, required isFocused, required maxLength}) =>
-                                    null,
-                                onChanged: (_) => setState(() => _error = null),
-                                style: theme.textTheme.bodyMedium,
-                                decoration: InputDecoration(
-                                  hintText: l10n.roomMemberNameHint,
-                                  hintStyle: theme.textTheme.bodyMedium?.copyWith(color: dsh.textTertiary),
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                  filled: false,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  suffixIcon: _nameController.text.isEmpty
-                                      ? null
-                                      : IconButton(
-                                          tooltip: l10n.commonClear,
-                                          iconSize: 16,
-                                          color: dsh.textTertiary,
-                                          onPressed: _busy == null
-                                              ? () => setState(() {
-                                                  _nameController.clear();
-                                                  _error = null;
-                                                })
-                                              : null,
-                                          icon: const Icon(AppIcons.clear),
-                                        ),
-                                ),
-                              ),
-                            ),
-                          ),
                           if (_session != null || available != null)
-                            SwitchListTile.adaptive(
-                              key: const ValueKey('hive-use-current-dsh'),
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(historical ? l10n.hiveUseExistingDsh : l10n.hiveUseCurrentDsh),
-                              subtitle: Text(l10n.hiveUseCurrentDshAbout),
-                              value: _session != null,
-                              onChanged: _busy != null
-                                  ? null
-                                  : (on) => setState(() => _session = on ? available : null),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 8, SheetTitleBar.inset, 0),
+                              child: SwitchListTile.adaptive(
+                                key: const ValueKey('hive-use-current-dsh'),
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(historical ? l10n.hiveUseExistingDsh : l10n.hiveUseCurrentDsh),
+                                subtitle: Text(l10n.hiveUseCurrentDshAbout),
+                                value: _session != null,
+                                onChanged: _busy != null
+                                    ? null
+                                    : (on) => setState(() => _session = on ? available : null),
+                              ),
                             ),
                           if (_session == null) ...[
                             section(
                               l10n.agentControlModel,
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                spacing: 8,
-                                children: [
-                                  if (knownModels.isNotEmpty) ...[
-                                    ModelCardGrid<String?>(
-                                      key: const ValueKey('member-config-model-grid'),
-                                      entries: <ModelCardEntry<String?>>[
-                                        (
-                                          value: null,
-                                          key: const ValueKey('member-config-model-default'),
-                                          name: l10n.commonDefault,
-                                          description: hostDefaultModelLabel ?? l10n.agentModelDefault,
-                                        ),
-                                        for (final item in knownModels)
-                                          (
-                                            value: item.id,
-                                            key: ValueKey('member-config-model-${item.id}'),
-                                            name: item.label,
-                                            description: item.description,
-                                          ),
-                                      ],
-                                      selected: _model == null && !_customModelOpen
-                                          ? const ValueKey('member-config-model-default')
-                                          : modelInCatalog && !_customModelOpen
-                                          ? ValueKey('member-config-model-$_model')
-                                          : null,
-                                      onPick: _busy != null
-                                          ? null
-                                          : (picked) {
-                                              Feel.tick();
-                                              setState(() {
-                                                _model = picked;
-                                                _customModelOpen = false;
-                                                _modelController.text = picked ?? '';
-                                                _error = null;
-                                              });
-                                            },
-                                    ),
-                                    Align(
-                                      alignment: AlignmentDirectional.centerStart,
-                                      child: TextButton.icon(
-                                        key: const ValueKey('member-config-custom-model-toggle'),
-                                        style: TextButton.styleFrom(
-                                          visualDensity: VisualDensity.compact,
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          minimumSize: const Size(0, 30),
-                                        ),
-                                        onPressed: _busy != null
-                                            ? null
-                                            : () => setState(() => _customModelOpen = !_customModelOpen),
-                                        icon: Icon(
-                                          showCustomModelField ? AppIcons.collapse : AppIcons.enterPath,
-                                          size: 14,
-                                        ),
-                                        label: Text(l10n.roomMemberModelCustom),
-                                      ),
-                                    ),
-                                  ],
-                                  ExpandReveal(
-                                    open: showCustomModelField,
-                                    child: HivePane(
-                                      child: TextField(
-                                        key: const ValueKey('member-config-model-input'),
-                                        controller: _modelController,
-                                        enabled: _busy == null,
-                                        onChanged: (value) => setState(() {
-                                          _model = _trimmedOrNull(value);
-                                          _error = null;
-                                        }),
-                                        style: AppType.monoSmall(color: scheme.onSurface),
-                                        decoration: InputDecoration(
-                                          hintText: l10n.roomMemberModelCustomHint,
-                                          hintStyle: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
-                                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                                          filled: false,
-                                          border: InputBorder.none,
-                                          enabledBorder: InputBorder.none,
-                                          focusedBorder: InputBorder.none,
-                                          suffixIcon: _modelController.text.isEmpty
-                                              ? null
-                                              : IconButton(
-                                                  tooltip: l10n.commonClear,
-                                                  iconSize: 16,
-                                                  color: dsh.textTertiary,
-                                                  onPressed: _busy == null
-                                                      ? () => setState(() {
-                                                          _model = null;
-                                                          _modelController.clear();
-                                                          _error = null;
-                                                        })
-                                                      : null,
-                                                  icon: const Icon(AppIcons.clear),
-                                                ),
-                                        ),
-                                      ),
+                              HivePane(
+                                child: MergeSemantics(
+                                  child: Semantics(
+                                    button: true,
+                                    label: l10n.agentControlModel,
+                                    child: ListPageRow(
+                                      key: const ValueKey('member-config-model'),
+                                      title: _model == null ? l10n.commonDefault : choices.label(_model),
+                                      titleMaxLines: 2,
+                                      subtitle: _model != null
+                                          ? choices.find(_model)?.groupName
+                                          : choices.usual.model == null
+                                          ? l10n.hiveModelDefaultOwn
+                                          : choices.label(choices.usual.model),
+                                      onTap: _busy == null ? () => unawaited(_pickModel(place)) : null,
                                     ),
                                   ),
-                                ],
-                              ),
-                              action: capabilities == null
-                                  ? null
-                                  : IconButton(
-                                      tooltip: l10n.agentModelsRefresh,
-                                      icon: _refreshing || capabilities.isLoading
-                                          ? busyGlyph()
-                                          : const Icon(AppIcons.refresh, size: 18),
-                                      onPressed: _busy != null || _refreshing || capabilities.isLoading
-                                          ? null
-                                          : () => unawaited(_refreshModels(watch!, session!)),
-                                    ),
-                              caption: _refreshNote,
-                            ),
-                            if (efforts.isNotEmpty)
-                              section(
-                                l10n.viewModelEffort,
-                                SegmentedPill<String?>(
-                                  key: const ValueKey('member-config-effort-pill'),
-                                  height: 38,
-                                  segments: [
-                                    PillSegment(null, l10n.commonDefault),
-                                    for (final e in efforts) PillSegment(e.id, effortLabel(e.id, e.label)),
-                                  ],
-                                  selected: efforts.any((e) => e.id == _effort) ? _effort : null,
-                                  onChanged: _busy != null
-                                      ? null
-                                      : (next) => setState(() {
-                                          _effort = next;
-                                          _error = null;
-                                        }),
                                 ),
                               ),
-                            section(
-                              l10n.roomSideFolder,
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                spacing: 8,
-                                children: [
-                                  HivePane(
-                                    child: TextField(
-                                      key: const ValueKey('member-config-cwd-input'),
-                                      controller: _cwdController,
-                                      enabled: _busy == null,
-                                      onChanged: (_) => setState(() => _error = null),
-                                      style: AppType.monoSmall(color: scheme.onSurface),
-                                      decoration: InputDecoration(
-                                        prefixIcon: Icon(AppIcons.folder, size: 17, color: scheme.onSurfaceVariant),
-                                        prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-                                        hintText: roomCwdHint,
-                                        hintStyle: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                                        filled: false,
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                        suffixIcon: _cwdController.text.isEmpty
+                              // The Host keeps the open conversation on its model; only a new one goes back.
+                              caption: activeLiveSeat && _model == null && _initialModel != null
+                                  ? l10n.hiveModelDefaultLater
+                                  : null,
+                            ),
+                            SmoothSize(
+                              duration: AppMotion.of(context, AppMotion.collapse),
+                              curve: AppMotion.collapseCurve,
+                              alignment: Alignment.topCenter,
+                              child: efforts.isEmpty
+                                  ? const SizedBox(width: double.infinity)
+                                  : section(
+                                      l10n.viewModelEffort,
+                                      SegmentedPill<String?>(
+                                        key: const ValueKey('member-config-effort-pill'),
+                                        slider: true,
+                                        height: 40,
+                                        segments: [
+                                          PillSegment(null, l10n.commonDefault),
+                                          for (final e in efforts) PillSegment(e.id, effortLabel(e.id, e.label)),
+                                        ],
+                                        selected: _effort,
+                                        onChanged: _busy != null
                                             ? null
-                                            : IconButton(
-                                                tooltip: l10n.commonClear,
-                                                iconSize: 16,
-                                                color: dsh.textTertiary,
-                                                onPressed: _busy == null
-                                                    ? () => setState(() {
-                                                        _cwdController.clear();
-                                                        _error = null;
-                                                      })
-                                                    : null,
-                                                icon: const Icon(AppIcons.clear),
-                                              ),
+                                            : (next) => setState(() {
+                                                _effort = next;
+                                                _error = null;
+                                              }),
                                       ),
+                                      caption: _effort == null && usualEffort != null
+                                          ? l10n.hiveEffortDefault(effortLabel(usualEffort.id, usualEffort.label))
+                                          : null,
                                     ),
-                                  ),
-                                  if (sameAsActiveHost || _cwdController.text.trim().isNotEmpty)
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        if (_cwdController.text.trim().isNotEmpty)
-                                          HiveKey(
-                                            key: const ValueKey('member-config-cwd-default'),
-                                            label: l10n.roomMemberCwdFollowRoom,
-                                            leading: const Icon(AppIcons.home, size: 15),
-                                            height: 32,
-                                            onTap: () => setState(() {
-                                              _cwdController.clear();
-                                              _error = null;
-                                            }),
-                                          ),
-                                        if (sameAsActiveHost)
-                                          HiveKey(
-                                            key: const ValueKey('member-config-cwd-browse'),
-                                            label: l10n.roomMemberCwdBrowse,
-                                            leading: const Icon(AppIcons.folderOpen, size: 15),
-                                            height: 32,
-                                            onTap: () => unawaited(_browseDirectory()),
-                                          ),
-                                        for (final workspace in workspaces.take(4))
-                                          HiveKey(
-                                            key: ValueKey('member-config-workspace-${workspace.workspaceId}'),
-                                            label: workspaceTitle(workspace),
-                                            leading: const Icon(AppIcons.workspace, size: 15),
-                                            on: _cwdController.text.trim() == workspace.path,
-                                            height: 32,
-                                            onTap: () => setState(() {
-                                              _cwdController.text = workspace.path;
-                                              _error = null;
-                                            }),
-                                          ),
-                                      ],
-                                    ),
-                                  if (activeLiveSeat)
-                                    Row(
-                                      key: const ValueKey('member-config-cwd-reset-note'),
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      spacing: 6,
-                                      children: [
-                                        Padding(
-                                          padding: const EdgeInsets.only(top: 1.5),
-                                          child: Icon(
-                                            AppIcons.info,
-                                            size: 14,
-                                            color: _cwdChanged ? dsh.info : dsh.textTertiary,
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: Text(
-                                            l10n.roomMemberCwdResetNote,
-                                            style: theme.textTheme.bodySmall?.copyWith(
-                                              color: _cwdChanged ? dsh.info : dsh.textTertiary,
-                                              height: 1.35,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                ],
-                              ),
                             ),
                             section(
-                              l10n.agentControlMode,
+                              l10n.enginePermissionTitle,
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 spacing: 6,
@@ -1210,7 +890,7 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
                                           leading: agentModeIsBypass(option.id)
                                               ? Icon(AppIcons.permissionRisky, size: 14, color: dsh.warning)
                                               : null,
-                                          on: option.id == effectiveMode,
+                                          on: option.id == _mode,
                                           height: 34,
                                           onTap: () => unawaited(_selectMode(option.id)),
                                         ),
@@ -1220,7 +900,155 @@ class _HiveMemberConfigSheetState extends ConsumerState<_HiveMemberConfigSheet> 
                                 ],
                               ),
                             ),
-                          ],
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 18, SheetTitleBar.inset, 0),
+                              child: HivePane(
+                                child: Semantics(
+                                  button: true,
+                                  expanded: _moreOpen,
+                                  child: ListPageRow(
+                                    key: const ValueKey('member-config-more'),
+                                    title: l10n.roomMemberMore,
+                                    subtitle: _moreOpen
+                                        ? null
+                                        : [
+                                            _trimmedOrNull(_nameController.text) ?? l10n.roomMemberNameAuto,
+                                            if (_trimmedOrNull(_cwdController.text) case final cwd?)
+                                              hiveFolderTail(cwd)
+                                            else
+                                              l10n.roomMemberCwdFollowRoom,
+                                          ].join(' · '),
+                                    onTap: () => setState(() => _moreOpen = !_moreOpen),
+                                    trailing: AnimatedRotation(
+                                      turns: _moreOpen ? 0.5 : 0,
+                                      duration: AppMotion.of(context, AppMotion.collapse),
+                                      curve: AppMotion.collapseCurve,
+                                      child: Icon(AppIcons.expand, size: 14, color: dsh.textTertiary),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            ExpandReveal(
+                              open: _moreOpen,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  nameField,
+                                  section(
+                                    l10n.roomSideFolder,
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      spacing: 8,
+                                      children: [
+                                        HivePane(
+                                          child: TextField(
+                                            key: const ValueKey('member-config-cwd-input'),
+                                            controller: _cwdController,
+                                            enabled: _busy == null,
+                                            onChanged: (_) => setState(() => _error = null),
+                                            style: AppType.monoSmall(color: scheme.onSurface),
+                                            decoration: InputDecoration(
+                                              prefixIcon: Padding(
+                                                padding: const EdgeInsetsDirectional.only(start: 16, end: 10),
+                                                child: Icon(AppIcons.folder, size: 17, color: scheme.onSurfaceVariant),
+                                              ),
+                                              prefixIconConstraints: const BoxConstraints(minHeight: 44),
+                                              hintText: roomCwdHint,
+                                              hintStyle: theme.textTheme.bodyMedium?.copyWith(color: dsh.textTertiary),
+                                              contentPadding: const EdgeInsetsDirectional.fromSTEB(0, 12, 16, 12),
+                                              filled: false,
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              suffixIcon: _cwdController.text.isEmpty
+                                                  ? null
+                                                  : IconButton(
+                                                      tooltip: l10n.commonClear,
+                                                      iconSize: 16,
+                                                      color: dsh.textTertiary,
+                                                      onPressed: _busy == null
+                                                          ? () => setState(() {
+                                                              _cwdController.clear();
+                                                              _error = null;
+                                                            })
+                                                          : null,
+                                                      icon: const Icon(AppIcons.clear),
+                                                    ),
+                                            ),
+                                          ),
+                                        ),
+                                        if (sameAsActiveHost || _cwdController.text.trim().isNotEmpty)
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 8,
+                                            children: [
+                                              if (_cwdController.text.trim().isNotEmpty)
+                                                HiveKey(
+                                                  key: const ValueKey('member-config-cwd-default'),
+                                                  label: l10n.roomMemberCwdFollowRoom,
+                                                  leading: const Icon(AppIcons.home, size: 15),
+                                                  height: 32,
+                                                  onTap: () => setState(() {
+                                                    _cwdController.clear();
+                                                    _error = null;
+                                                  }),
+                                                ),
+                                              if (sameAsActiveHost)
+                                                HiveKey(
+                                                  key: const ValueKey('member-config-cwd-browse'),
+                                                  label: l10n.roomMemberCwdBrowse,
+                                                  leading: const Icon(AppIcons.folderOpen, size: 15),
+                                                  height: 32,
+                                                  onTap: () => unawaited(_browseDirectory()),
+                                                ),
+                                              for (final workspace in workspaces.take(4))
+                                                HiveKey(
+                                                  key: ValueKey('member-config-workspace-${workspace.workspaceId}'),
+                                                  label: workspaceTitle(workspace),
+                                                  leading: const Icon(AppIcons.workspace, size: 15),
+                                                  on: _cwdController.text.trim() == workspace.path,
+                                                  height: 32,
+                                                  onTap: () => setState(() {
+                                                    _cwdController.text = workspace.path;
+                                                    _error = null;
+                                                  }),
+                                                ),
+                                            ],
+                                          ),
+                                        if (activeLiveSeat)
+                                          Row(
+                                            key: const ValueKey('member-config-cwd-reset-note'),
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            spacing: 6,
+                                            children: [
+                                              Padding(
+                                                padding: const EdgeInsets.only(top: 1.5),
+                                                child: Icon(
+                                                  AppIcons.info,
+                                                  size: 14,
+                                                  color: _cwdChanged ? dsh.info : dsh.textTertiary,
+                                                ),
+                                              ),
+                                              Expanded(
+                                                child: Text(
+                                                  l10n.roomMemberCwdResetNote,
+                                                  style: theme.textTheme.bodySmall?.copyWith(
+                                                    color: _cwdChanged ? dsh.info : dsh.textTertiary,
+                                                    height: 1.35,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ] else
+                            nameField,
                           if (_isLiveEdit) ...[
                             const SizedBox(height: 18),
                             SheetGroup(

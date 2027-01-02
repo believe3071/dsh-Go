@@ -1209,7 +1209,12 @@ class _Note extends StatelessWidget {
         Flexible(
           child: Text(
             '${roomCellName(room, cell)} ${hiveEventText(context.l10n, event)}',
-            maxLines: trouble || need ? 3 : 1,
+            // What to do about a refused model comes after two names, which may be long.
+            maxLines: event.refusedModel != null
+                ? 8
+                : trouble || need
+                ? 3
+                : 1,
             overflow: TextOverflow.ellipsis,
             style: (trouble || need ? theme.textTheme.bodySmall : theme.textTheme.labelMedium)?.copyWith(
               color: ink,

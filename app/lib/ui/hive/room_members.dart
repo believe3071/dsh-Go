@@ -353,6 +353,7 @@ class _RoomMemberRowState extends State<RoomMemberRow> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           HiveModeBadge(
+                            agent: cell.agent,
                             mode: mode,
                             memberName: label,
                             syntheticBypass: widget.syntheticBypass || cell.syntheticBypass,

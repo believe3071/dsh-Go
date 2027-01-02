@@ -214,10 +214,10 @@
   "desktopJoinRelayAuthFailed": "Couldn't join; the relay access token was rejected",
   "desktopRemoteAccountTitle": "DSH Remote",
   "desktopRemoteOptionalBadge": "Optional",
-  "desktopRemoteAccountHint": "One account connects your computers across networks",
+  "desktopRemoteAccountHint": "Computers on the same account can control each other, and your phone can reach them",
   "desktopRemoteHostOnline": "Host online",
-  "desktopRemoteHostOnlyBadge": "Paired host mode",
-  "desktopRemoteHostOnlyHint": "Phones can connect remotely. Sign in to join other hosts’ Hive",
+  "desktopRemoteHostOnlyBadge": "Phone access only",
+  "desktopRemoteHostOnlyHint": "This computer was signed in with a phone code, so only phones can reach it. Sign out and sign in with your account to control other computers",
   "desktopRemoteServerLabel": "Server URL",
   "desktopRemoteServerApply": "Apply",
   "desktopRemoteInvalidServer": "Enter an https:// address. http:// works for local and LAN hosts",
@@ -237,10 +237,9 @@
   "desktopRemotePasswordLogin": "Email & password",
   "desktopRemote2faHint": "Enter your two-factor code",
   "desktopRemote2faSubmit": "Verify & sign in",
-  "desktopRemoteSiblingHosts": "Other hosts on this account",
-  "desktopRemoteNoSiblingHosts": "No other hosts yet — click refresh to check",
+  "desktopRemoteSiblingHosts": "Other computers on this account",
+  "desktopRemoteNoSiblingHosts": "No other computers yet. Sign in to the same account on another computer and it shows up here",
   "desktopRemoteJoinHive": "Join Hive",
-  "desktopRemoteDisconnectHive": "Disconnect",
   "desktopRemoteInHive": "In Hive",
   "desktopRemoteActionFailed": "Action couldn’t be completed. Try again.",
   "desktopRemoteCollapse": "Hide",
@@ -252,5 +251,37 @@
   "desktopPairScopeLanOnly": "LAN only. Turn on a relay at the right to connect from anywhere",
   "desktopPairScopeRelay": "Includes your relay, works across networks",
   "desktopPairScopeLanWithRemote": "The code is LAN only; DSH Remote covers the rest",
-  "desktopNextIntro": "Turn on browser access in DSH NEXT settings, copy the local login link, then tap Paste"
+  "desktopNextIntro": "Turn on browser access in DSH NEXT settings, copy the local login link, then tap Paste",
+  "desktopControl": "Control",
+  "desktopControlling": "Controlling",
+  "desktopBackToThisComputer": "Back to this computer",
+  "desktopSwitchComputer": "Switch computer",
+  "desktopManageDevices": "Manage devices",
+  "desktopPairedComputers": "Paired computers",
+  "desktopControlSignedOut": "Sign in to DSH Remote under Devices to control other computers on your account",
+  "desktopControlPreparing": "Getting ready to control other computers",
+  "desktopControlOutdated": "The host on this computer is too old to control other computers. Update DSH Go, reopen it and try again",
+  "desktopControlUnlisted": "Couldn’t load the computers on this account",
+  "desktopSwitcherRemote": "Controlling remote computer {name}, {status}. Switch computer",
+  "@desktopSwitcherRemote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopSwitcherHere": "Using this computer, {name}, {status}. Switch computer",
+  "@desktopSwitcherHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  }
 }

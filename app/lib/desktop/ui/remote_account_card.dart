@@ -1,6 +1,6 @@
 // Built-in DSH Remote account card on the desktop Devices page:
 // signed-out login (server URL, OAuth, dsh-pairing-v1 8-digit phone QR, email+password+2FA)
-// and signed-in host online status + multi-host sibling Hive controls.
+// and, signed in, the other computers on the account (account_computer_row.dart).
 
 import 'dart:async';
 
@@ -10,21 +10,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../remote/relay/relay_backend.dart' show RelayHost;
-import '../../state/hosts_state.dart' show defaultRelayServer, urlOpenerProvider;
+import '../../state/hosts_state.dart'
+    show
+        HostLinkError,
+        HostRef,
+        RelayHost,
+        defaultRelayServer,
+        relayAccountProvider,
+        relayServerProvider,
+        urlOpenerProvider;
 import '../../ui/common/confirm_dialog.dart';
 import '../../ui/common/expand_reveal.dart';
 import '../../ui/common/status_dot.dart';
+import '../../ui/remote/host_key_dialog.dart' show activateHost;
+import '../../ui/remote/host_status.dart' show watchRelayPresence;
 import '../../ui/share/qr_code.dart';
 import '../../ui/theme/app_icons.dart';
 import '../../ui/theme/theme.dart';
 import '../this_computer.dart';
+import 'account_computer_row.dart';
+import 'account_reach.dart';
 import 'desktop_bits.dart';
 
 class RemoteAccountCard extends ConsumerStatefulWidget {
-  const RemoteAccountCard({super.key, required this.account});
+  const RemoteAccountCard({super.key, required this.account, this.onControlled});
 
   final RemoteAccountState account;
+
+  /// One of its computers is the one in use now.
+  final VoidCallback? onControlled;
 
   @override
   ConsumerState<RemoteAccountCard> createState() => _RemoteAccountCardState();
@@ -53,6 +67,12 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
   String? _twoFaMessage;
   final Set<String> _busyHosts = {};
 
+  /// Picked to be controlled, its key being checked.
+  HostRef? _opening;
+
+  /// In front: the page is kept behind the other parts of the window, where it reads nothing.
+  bool _shown = false;
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +80,18 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
     if (!widget.account.signedIn && (widget.account.oauth != null || widget.account.pairing != null)) {
       _expanded = true;
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && !_shown && widget.account.signedIn && !widget.account.hostOnly) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_refreshHosts());
+      });
+    }
+    _shown = shown;
   }
 
   @override
@@ -402,6 +434,21 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
     }
   }
 
+  Future<void> _control(HostRef host) async {
+    setState(() {
+      _opening = host;
+      _actionError = null;
+    });
+    try {
+      final ok = await activateHost(context, ref, host);
+      if (ok && mounted && !host.isThisComputer) widget.onControlled?.call();
+    } catch (error) {
+      if (mounted) setState(() => _actionError = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _opening = null);
+    }
+  }
+
   Future<void> _removeHost(RemoteAccountHost host) async {
     if (_busyHosts.contains(host.id)) return;
     final l10n = context.l10n;
@@ -418,7 +465,13 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
       _actionError = null;
     });
     try {
-      await ref.read(thisComputerProvider.notifier).remoteRemoveHost(host.id);
+      if (widget.account.hosts.any((h) => h.id == host.id)) {
+        await ref.read(thisComputerProvider.notifier).remoteRemoveHost(host.id);
+      }
+      // The app is a device of its own on the account; a Server may keep its access to the computer apart.
+      final app = ref.read(relayAccountProvider.notifier);
+      await app.refresh();
+      if (ref.read(relayAccountProvider).value?.hostById(host.id) case final left?) await app.removeHost(left);
     } catch (error) {
       if (mounted) {
         final unsupported =
@@ -451,6 +504,7 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
     if (error is DshHttpException && error.message.trim().isNotEmpty) {
       return error.message;
     }
+    if (error is HostLinkError) return error.message;
     return context.l10n.desktopRemoteActionFailed;
   }
 
@@ -492,7 +546,7 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
       key: const ValueKey('devices-remote-account-card'),
       tier: GlassTier.card,
       borderRadius: AppShape.radiusXl,
-      padding: const EdgeInsets.fromLTRB(22, 16, 20, 16),
+      padding: EdgeInsets.fromLTRB(22, 16, 20, account.signedIn && !account.hostOnly ? 10 : 16),
       child: account.signedIn ? _buildSignedIn(context, account) : _buildSignedOut(context, account),
     );
   }
@@ -940,6 +994,27 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
     final l10n = context.l10n, theme = Theme.of(context), colors = DshColors.of(context);
     final hairline = DshSurfaces.of(context).card.hairline;
     final serverHost = _serverHost(account.serverUrl);
+    final reach = watchAccountReach(ref);
+    // The app keeps its sign-in while the host moves on: computers of another account are not this card's.
+    final app = ref.watch(relayAccountProvider).value;
+    final sameAccount =
+        app?.user?.displayName == account.account &&
+        (ref.watch(relayServerProvider) ?? defaultRelayServer) == _effectiveServer(account.serverUrl);
+    // Either list may be the one that has not been read yet.
+    final hosts = [
+      ...account.hosts,
+      for (final h in sameAccount ? app!.hosts : const <RelayHost>[])
+        if (!account.hosts.any((each) => each.id == h.id))
+          RemoteAccountHost(
+            id: h.id,
+            name: h.name,
+            online: h.online,
+            platform: h.platform ?? '',
+            identityKey: h.identityKey,
+            harnessVersion: h.harnessVersion,
+          ),
+    ];
+    if (_shown) watchRelayPresence(context, ref);
 
     final (StatusTone tone, String statusText, Color statusColor) = switch (account.status) {
       RemoteAccountStatus.connected => (StatusTone.ok, l10n.desktopRemoteHostOnline, colors.success),
@@ -1003,7 +1078,12 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
                 key: const ValueKey('devices-remote-refresh'),
                 icon: AppIcons.refresh,
                 tooltip: l10n.remoteRefreshHosts,
-                onPressed: _refreshing ? null : () => unawaited(_refreshHosts()),
+                onPressed: _refreshing
+                    ? null
+                    : () {
+                        unawaited(_refreshHosts());
+                        unawaited(ref.read(relayAccountProvider.notifier).refresh());
+                      },
               ),
             ],
             const SizedBox(width: 4),
@@ -1072,13 +1152,13 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
                   ),
                 ),
               ),
-              if (account.hosts.isNotEmpty)
+              if (hosts.isNotEmpty)
                 DecoratedBox(
                   decoration: ShapeDecoration(color: desktopWell(context), shape: const StadiumBorder()),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
                     child: Text(
-                      '${account.hosts.length}',
+                      '${hosts.length}',
                       style: AppType.tabular(theme.textTheme.labelSmall!.copyWith(color: colors.textTertiary)),
                     ),
                   ),
@@ -1086,146 +1166,26 @@ class _RemoteAccountCardState extends ConsumerState<RemoteAccountCard> {
             ],
           ),
           const SizedBox(height: 6),
-          if (account.hosts.isEmpty)
+          if (reach != null && (reach != AccountReach.ready || hosts.isEmpty))
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                l10n.desktopRemoteNoSiblingHosts,
-                style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
-              ),
-            )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final host in account.hosts)
-                  _SiblingHostRow(
-                    host: host,
-                    connected: host.connected || account.connectedHostIds.contains(host.id),
-                    busy: _busyHosts.contains(host.id),
-                    onToggle: () => unawaited(
-                      _toggleHost(host, host.connected || account.connectedHostIds.contains(host.id)),
-                    ),
-                    onRemove: !host.online && !(host.connected || account.connectedHostIds.contains(host.id))
-                        ? () => unawaited(_removeHost(host))
-                        : null,
-                  ),
-              ],
+              padding: const EdgeInsets.only(top: 2, bottom: 6),
+              child: AccountReachNote(reach: reach),
             ),
+          for (final host in hosts)
+            () {
+              final inHive = host.connected || account.connectedHostIds.contains(host.id);
+              return AccountComputerRow(
+                host: host,
+                inHive: inHive,
+                hiveBusy: _busyHosts.contains(host.id),
+                onHive: () => unawaited(_toggleHost(host, inHive)),
+                onRemove: () => unawaited(_removeHost(host)),
+                opening: _opening,
+                onControl: _opening == null ? (target) => unawaited(_control(target)) : null,
+              );
+            }(),
         ],
       ],
-    );
-  }
-}
-
-class _SiblingHostRow extends StatelessWidget {
-  const _SiblingHostRow({
-    required this.host,
-    required this.connected,
-    required this.busy,
-    required this.onToggle,
-    this.onRemove,
-  });
-
-  final RemoteAccountHost host;
-  final bool connected;
-  final bool busy;
-  final VoidCallback onToggle;
-  final VoidCallback? onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n, theme = Theme.of(context), colors = DshColors.of(context);
-    final subtitleParts = <String>[
-      if (host.platform.isNotEmpty) RelayHost.platformLabel(host.platform),
-      if (connected)
-        l10n.desktopRemoteInHive
-      else if (host.online)
-        l10n.desktopOnline
-      else
-        l10n.desktopAway,
-      if (host.harnessVersion case final v? when v.isNotEmpty) 'Harness $v',
-    ];
-    final actionStyle = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(0, 30)),
-      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 11)),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
-      textStyle: WidgetStatePropertyAll(theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500)),
-    );
-    return Padding(
-      key: ValueKey('devices-remote-host-${host.id}'),
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          Icon(
-            AppIcons.computer,
-            size: 18,
-            color: host.online ? theme.colorScheme.onSurface : colors.textTertiary,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        host.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    StatusDot(tone: host.online ? StatusTone.ok : StatusTone.idle, size: 6),
-                  ],
-                ),
-                Text(
-                  subtitleParts.join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: connected ? colors.success : colors.textTertiary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          if (connected)
-            TextButton(
-              key: ValueKey('devices-remote-host-action-${host.id}'),
-              style: actionStyle.copyWith(foregroundColor: WidgetStatePropertyAll(colors.textTertiary)),
-              onPressed: busy ? null : onToggle,
-              child: busy
-                  ? const SizedBox.square(dimension: 13, child: CircularProgressIndicator(strokeWidth: 1.8))
-                  : Text(l10n.desktopRemoteDisconnectHive),
-            )
-          else ...[
-            FilledButton.tonal(
-              key: ValueKey('devices-remote-host-action-${host.id}'),
-              style: actionStyle,
-              onPressed: !host.online || busy ? null : onToggle,
-              child: busy
-                  ? const SizedBox.square(dimension: 13, child: CircularProgressIndicator(strokeWidth: 1.8))
-                  : Text(l10n.desktopRemoteJoinHive),
-            ),
-            if (onRemove != null) ...[
-              const SizedBox(width: 4),
-              DesktopKey(
-                key: ValueKey('devices-remote-host-remove-${host.id}'),
-                icon: AppIcons.remove,
-                tooltip: l10n.remoteRemoveHost,
-                onPressed: busy ? null : onRemove,
-              ),
-            ],
-          ],
-        ],
-      ),
     );
   }
 }

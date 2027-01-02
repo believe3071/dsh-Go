@@ -184,6 +184,7 @@ class HivePanelCell extends ConsumerWidget {
                 ),
                 if (!cell.isYou)
                   HiveModeBadge(
+                    agent: cell.agent,
                     mode: effectiveMode,
                     memberName: cell.name,
                     syntheticBypass: effectiveSynthetic,

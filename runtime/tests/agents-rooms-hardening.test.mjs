@@ -74,6 +74,8 @@ test('shared agent modules match byte for byte between agent-host and bridge', (
     'agents/commands.js',
     'agents/file-upload.js',
     'agents/hub.js',
+    'agents/model-discovery.js',
+    'agents/model-menus.js',
     'agents/instruction-files.js',
     'agents/neighbours.js',
     'agents/package-install.js',
@@ -125,7 +127,7 @@ function fixture(t, options) {
     },
   };
   const hub = new AgentHub({
-    dataRoot: root,
+    dataRoot: join(root, 'host'),
     logger: { warn: line => warnings.push(line) },
     ...options,
     load: async () => ({

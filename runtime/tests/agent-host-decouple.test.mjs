@@ -422,7 +422,14 @@ test('B4: refreshAutostart passes tight timeoutMs to OS login-item tooling', asy
     return { stdin: { end() {} } };
   });
   syncBuiltinESMExports();
-  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  // The tooling is mocked, the entry's file is not: without this, the login item of whoever runs the test points at /fake.
+  const { XDG_CONFIG_HOME } = process.env;
+  process.env.XDG_CONFIG_HOME = makeDir(t);
+  t.after(() => {
+    t.mock.restoreAll(); syncBuiltinESMExports();
+    if (XDG_CONFIG_HOME === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = XDG_CONFIG_HOME;
+  });
   await refreshAutostart('/fake/run.mjs', { timeoutMs: 1_234 });
   if (process.platform !== 'darwin') {
     assert.ok(seenTimeouts.length >= 1);

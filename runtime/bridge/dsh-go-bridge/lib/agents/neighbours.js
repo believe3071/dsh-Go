@@ -11,15 +11,49 @@
 //   {answer: id, state, text, spent}                  how it ended
 //   {withdraw: id}                                    nothing is needed any more
 //   {note, from, label, to, folder}                   a note
+//   {menu: id, agent, refresh, lang}                  what can this agent of yours be set up with?
+//   {menuOf: id, text | content | failed}             its option lists, or an error code
 //   {room: {...}}                                     about a room both are in (rooms.js)
 // Sessions do not outlive their host's run, and neither do asks: a host that comes back
 // as another node has forgotten them, and whoever waits is told.
+import { AgentError } from './errors.js';
 import { PeerBodies } from './peer-bodies.js';
 
 const LOST = 30 * 60_000;
 // A phone can join the mesh before it publishes its directory. As in HiveWatch,
 // give it time to start, but stop asking pure relays for a directory.
 const DIRECTORY_RETRY = [2_000, 5_000, 10_000];
+
+// Longer than the other host allows its agent, so that its own answer arrives first.
+const MENU_MS = 50_000, MENU_TEXT = 1024 * 1024, MENU_ROWS = 1000;
+const MENU_FAILURES = new Set(['login-required', 'not-installed', 'model-list-timeout', 'model-list-failed', 'unsupported', 'unknown-backend']);
+
+const cut = (value, max) => (typeof value === 'string' ? value.slice(0, max) : undefined);
+const rowsOf = (rows, deep = false) => (Array.isArray(rows) ? rows : []).slice(0, MENU_ROWS)
+  // A cut id would name another model.
+  .filter(row => typeof row?.id === 'string' && row.id && row.id.length <= 256)
+  .map(row => ({
+    id: row.id, label: cut(row.label, 200) ?? row.id, description: cut(row.description, 500),
+    group: cut(row.group, 200), groupName: cut(row.groupName, 200),
+    ...(deep && Array.isArray(row.efforts) ? { efforts: rowsOf(row.efforts.slice(0, 32)) } : {}),
+  }));
+/** Only option lists go between hosts, and only so much of them. */
+const menuRows = menu => ({
+  models: { options: rowsOf(menu?.models?.options, true) },
+  modes: { options: rowsOf(menu?.modes?.options?.slice?.(0, 64)) },
+  effort: { levels: rowsOf(menu?.effort?.levels?.slice?.(0, 32)) },
+});
+
+/** As much as the other host takes: without descriptions if need be, and then with fewer models. */
+function menuText(menu) {
+  const rows = menuRows(menu), { options } = rows.models;
+  let text = JSON.stringify(rows);
+  while (text.length > MENU_TEXT) {
+    text = JSON.stringify(rows, (key, value) => (key === 'description' ? undefined : value));
+    if (text.length > MENU_TEXT) options.length = Math.floor(options.length * MENU_TEXT / text.length);
+  }
+  return text;
+}
 
 const split = address => { const at = address.lastIndexOf('@'); return [address.slice(0, at), address.slice(at + 1)]; };
 
@@ -28,15 +62,18 @@ export class Neighbours {
   #peers;
   #rooms;
   #logger;
+  #menu;
+  #asked = 0;
   #seen = new Map(); // node id -> { node, host, feed, inbox, reached, timer }
   #hosts = new Map(); // host id -> what is known of it: { id, name, agents, at: the entry above }
 
-  constructor({ node, peers, rooms, logger }) {
+  constructor({ node, peers, rooms, logger, menu }) {
     this.#node = node;
     this.bodies = new PeerBodies(node);
     this.#peers = peers;
     this.#rooms = rooms;
     this.#logger = logger;
+    this.#menu = menu;
     peers.others = rooms.others = this;
     node.onMessage = (from, body) => void this.#heard(from, body);
     node.onNodes = cards => this.#look(cards);
@@ -55,7 +92,7 @@ export class Neighbours {
   #look(cards) {
     for (const id of cards.keys()) {
       if (id === this.#node.id || this.#seen.has(id)) continue;
-      const entry = { node: id, reached: false, pending: new Map(), queues: new Map(), receipts: new Map() };
+      const entry = { node: id, reached: false, pending: new Map(), queues: new Map(), receipts: new Map(), menus: new Map() };
       this.#seen.set(id, entry);
       this.#rooms.look?.({ discover: true });
     }
@@ -66,7 +103,10 @@ export class Neighbours {
       entry.reached = reached;
       entry.boot = boot;
       clearTimeout(entry.timer);
-      if (!reached) entry.timer = setTimeout(() => this.#forget(entry), LOST).unref?.();
+      if (!reached) {
+        this.#away(entry);
+        entry.timer = setTimeout(() => this.#forget(entry), LOST).unref?.();
+      }
       else if (!entry.feed) this.#watch(entry);
       if (entry.host) queueMicrotask(() => this.#rooms.reachChanged(entry.host, reached));
     }
@@ -108,8 +148,13 @@ export class Neighbours {
   #stop(entry) {
     clearTimeout(entry.timer);
     for (const done of entry.receipts.values()) done('unknown');
+    this.#away(entry);
     entry.feed?.close();
     entry.inbox?.close();
+  }
+
+  #away(entry) {
+    for (const { fail } of entry.menus.values()) fail('device-away');
   }
 
   /** It is away for good, or back as another node: what was asked there is lost. */
@@ -223,6 +268,51 @@ export class Neighbours {
     this.tell(origin.host, body);
   }
 
+  /** What an agent there can be set up with, from that host; it asks the agent if it has to. */
+  menu(address, { refresh, locale } = {}) {
+    const [agent, host] = split(address), entry = this.#hosts.get(host)?.at;
+    if (!this.reaches(host)) throw new AgentError('device-away', 'this device is out of reach');
+    if (!this.supports(host, 'menus')) throw new AgentError('unsupported', `${this.nameOf(host)} cannot list models yet`);
+    return new Promise((resolve, reject) => {
+      const id = `m${++this.#asked}`, stop = new AbortController();
+      const end = (settle, value) => { clearTimeout(timer); entry.menus.delete(id); stop.abort(); settle(value); };
+      const fail = code => end(reject, new AgentError(code, `${agent} on ${this.nameOf(host)} did not list its models`));
+      const timer = setTimeout(() => fail('model-list-timeout'), MENU_MS);
+      entry.menus.set(id, { fail, done: menu => end(resolve, menu), signal: stop.signal });
+      this.tell(host, { menu: id, agent, refresh, lang: locale });
+    });
+  }
+
+  async #tellMenu({ host, node }, { menu: id, agent, refresh, lang }) {
+    let text, reply;
+    try {
+      if (typeof agent !== 'string' || this.owns(agent)) throw new AgentError('unknown-backend', 'not an agent of this host');
+      text = menuText(await this.#menu(agent, { refresh: refresh === true, locale: lang }));
+    } catch (error) {
+      // Codes only: a diagnostic may name paths or accounts of this host.
+      reply = { failed: MENU_FAILURES.has(error.code) ? error.code : 'model-list-failed' };
+    }
+    // That host may have restarted meanwhile, and ask something else under the same id.
+    if (this.nodeOf(host) !== node) return;
+    if (text) {
+      // Not under the id it sent: a repeated one would take the first list out of reach of its release.
+      const own = `menu/${++this.#asked}`;
+      reply = this.bodies.publish(node, text, own);
+      if (reply.content) setTimeout(() => this.bodies.release(own), MENU_MS).unref?.();
+    }
+    this.tell(host, { menuOf: id, ...reply });
+  }
+
+  async #menuTold({ node, menus }, { menuOf, text, content, failed }) {
+    const waiting = menus.get(menuOf);
+    if (!waiting) return;
+    if (failed) return waiting.fail(MENU_FAILURES.has(failed) ? failed : 'model-list-failed');
+    try {
+      if (content && !(content.length <= MENU_TEXT)) throw new Error('the list is too long');
+      waiting.done(menuRows(JSON.parse(content ? await this.bodies.read(node, content, waiting.signal) : text)));
+    } catch { waiting.fail('model-list-failed'); }
+  }
+
   note({ to, as, from, text }, folder) {
     const [there, host] = split(to);
     this.tell(host, { note: text, ...this.#ours(as ?? from), to: there, folder });
@@ -263,6 +353,8 @@ export class Neighbours {
       if (body.confirm) this.tell(host, { withdrawn: body.withdraw, status });
     } else if (body.withdrawn) entry.receipts.get(body.withdrawn)?.(body.status);
     else if (body.room) this.#rooms.told(host, body.room);
+    else if (body.menu) void this.#tellMenu(entry, body);
+    else if (body.menuOf) void this.#menuTold(entry, body);
     else {
       const wire = body.opened ?? body.accepted ?? body.answer;
       if (typeof wire !== 'string' || !wire.startsWith(`${this.#node.id}.`)) return;

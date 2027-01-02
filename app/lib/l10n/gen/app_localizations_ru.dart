@@ -12908,17 +12908,18 @@ class L10nRu extends L10n {
   String get desktopRemoteOptionalBadge => 'Необязательно';
 
   @override
-  String get desktopRemoteAccountHint => 'Один аккаунт соединяет ваши компьютеры из разных сетей';
+  String get desktopRemoteAccountHint =>
+      'Компьютеры одного аккаунта могут управлять друг другом, телефон тоже может подключиться';
 
   @override
   String get desktopRemoteHostOnline => 'Хост в сети';
 
   @override
-  String get desktopRemoteHostOnlyBadge => 'Режим привязанного хоста';
+  String get desktopRemoteHostOnlyBadge => 'Только для телефона';
 
   @override
   String get desktopRemoteHostOnlyHint =>
-      'Телефоны могут подключаться удалённо. Войдите, чтобы присоединиться к Hive других хостов';
+      'Вход на этом компьютере выполнен по коду с телефона, поэтому подключаться могут только телефоны. Выйдите и войдите в аккаунт, чтобы управлять другими компьютерами';
 
   @override
   String get desktopRemoteServerLabel => 'Адрес сервера';
@@ -12959,16 +12960,14 @@ class L10nRu extends L10n {
   String get desktopRemote2faSubmit => 'Подтвердить и войти';
 
   @override
-  String get desktopRemoteSiblingHosts => 'Другие хосты этого аккаунта';
+  String get desktopRemoteSiblingHosts => 'Другие компьютеры аккаунта';
 
   @override
-  String get desktopRemoteNoSiblingHosts => 'Других хостов пока нет — нажмите «Обновить»';
+  String get desktopRemoteNoSiblingHosts =>
+      'Других компьютеров пока нет. Войдите в тот же аккаунт на другом компьютере, и он появится здесь';
 
   @override
   String get desktopRemoteJoinHive => 'В Улей';
-
-  @override
-  String get desktopRemoteDisconnectHive => 'Отключить';
 
   @override
   String get desktopRemoteInHive => 'В Улье';
@@ -13006,6 +13005,48 @@ class L10nRu extends L10n {
   @override
   String get desktopNextIntro =>
       'Включите доступ из браузера в настройках DSH NEXT, скопируйте локальную ссылку входа и вставьте её';
+
+  @override
+  String get desktopControl => 'Управлять';
+
+  @override
+  String get desktopControlling => 'Под управлением';
+
+  @override
+  String get desktopBackToThisComputer => 'К этому компьютеру';
+
+  @override
+  String get desktopSwitchComputer => 'Сменить компьютер';
+
+  @override
+  String get desktopManageDevices => 'Управление устройствами';
+
+  @override
+  String get desktopPairedComputers => 'Сопряжённые компьютеры';
+
+  @override
+  String get desktopControlSignedOut =>
+      'Войдите в DSH Remote в разделе «Устройства», чтобы управлять другими компьютерами аккаунта';
+
+  @override
+  String get desktopControlPreparing => 'Готовим управление другими компьютерами';
+
+  @override
+  String get desktopControlOutdated =>
+      'Хост на этом компьютере устарел и не может управлять другими. Обновите DSH Go и откройте его снова';
+
+  @override
+  String get desktopControlUnlisted => 'Не удалось загрузить компьютеры аккаунта';
+
+  @override
+  String desktopSwitcherRemote(String name, String status) {
+    return 'Управление удалённым компьютером $name, $status. Сменить компьютер';
+  }
+
+  @override
+  String desktopSwitcherHere(String name, String status) {
+    return 'Используется этот компьютер, $name, $status. Сменить компьютер';
+  }
 
   @override
   String get macAutoStartHint => 'Запускать в фоне при входе';
@@ -17288,6 +17329,16 @@ class L10nRu extends L10n {
   }
 
   @override
+  String hiveRefusedModel(String model, String current) {
+    return 'не удалось использовать $model; в этом чате по-прежнему $current. Выберите другую модель и попробуйте снова';
+  }
+
+  @override
+  String hiveRefusedModelOnly(String model) {
+    return 'не удалось использовать $model. Выберите другую модель и попробуйте снова';
+  }
+
+  @override
   String get hiveAfresh => 'потерял прежний чат и продолжает в новом';
 
   @override
@@ -17675,10 +17726,10 @@ class L10nRu extends L10n {
   String get roomSeatRenameCaption => 'Оставьте пустым для имени по умолчанию; без пробелов для @упоминаний';
 
   @override
-  String get roomSeatRebind => 'Привязать к новой сессии';
+  String get roomSeatRebind => 'Начать новый чат';
 
   @override
-  String get roomSeatRebindAbout => 'Со следующей реплики начнёт новый чат';
+  String get roomSeatRebindAbout => 'Со следующей реплики начнёт заново; история комнаты останется';
 
   @override
   String get roomSeatRebindAgent => 'Заменить другим агентом';
@@ -17739,7 +17790,7 @@ class L10nRu extends L10n {
   String get roomSeatConfigure => 'Настроить участника';
 
   @override
-  String get roomSeatConfigureAbout => 'Изменить имя, модель, глубину рассуждений, папку и права';
+  String get roomSeatConfigureAbout => 'Модель, глубина рассуждений, права, имя и папка';
 
   @override
   String roomSeatConfigureTitle(String name) {
@@ -17753,19 +17804,19 @@ class L10nRu extends L10n {
   String get roomMemberBackendHint => 'Одного агента можно добавить несколько раз';
 
   @override
-  String get roomMemberNameLabel => 'Имя участника';
+  String get roomMemberNameLabel => 'Имя';
 
   @override
-  String get roomMemberNameHint => 'Оставьте пустым для автоимени';
+  String get roomMemberNameHint => 'Пусто — имя подберётся само';
 
   @override
   String get roomMemberNameInvalidAt => 'Имя не должно содержать @';
 
   @override
-  String get roomMemberModelCustomHint => 'Оставьте пустым или введите ID модели';
+  String get roomMemberModelCustomHint => 'Только если её нет в списке; впишите название модели в точности';
 
   @override
-  String get roomMemberModelCustom => 'Свой ID модели';
+  String get roomMemberModelCustom => 'Указать другую модель';
 
   @override
   String get roomMemberCwdFollowRoom => 'Как в комнате';
@@ -17774,16 +17825,65 @@ class L10nRu extends L10n {
   String get roomMemberCwdBrowse => 'Выбрать папку';
 
   @override
-  String get roomMemberCwdPathHint => 'Пусто — папка комнаты, или введите путь';
+  String get roomMemberCwdPathHint => 'Пусто — папка комнаты';
 
   @override
   String get roomMemberCwdResetNote => 'Новая папка — новый чат; история комнаты останется';
 
   @override
-  String get roomMemberSave => 'Сохранить';
+  String get roomMemberRemoveFromDraft => 'Убрать из списка';
 
   @override
-  String get roomMemberRemoveFromDraft => 'Убрать из списка';
+  String hiveSeatModelTitle(String name) {
+    return 'Модель $name';
+  }
+
+  @override
+  String hiveSeatModelSemantics(String name, String model) {
+    return 'Модель $name: $model';
+  }
+
+  @override
+  String get hiveModelDefaultOwn => 'Решает сам';
+
+  @override
+  String get hiveModelDefaultLater => 'Открытый чат не изменится; модель по умолчанию будет в новом';
+
+  @override
+  String hiveEffortDefault(String level) {
+    return 'По умолчанию — $level';
+  }
+
+  @override
+  String get hiveModelsLoading => 'Читаю список моделей, в первый раз это может занять время';
+
+  @override
+  String get hiveModelsFailed => 'Не удалось прочитать список моделей';
+
+  @override
+  String get hiveModelsTooOld => 'Обновите это устройство, чтобы выбрать модель';
+
+  @override
+  String get hiveModelsAway => 'Устройство не на связи; подключите его, чтобы выбрать модель';
+
+  @override
+  String get hiveModelNotListed => 'Нет в текущем списке';
+
+  @override
+  String hiveModelsNotInstalled(String agent) {
+    return '$agent на этом устройстве не найден; установите и повторите';
+  }
+
+  @override
+  String hiveModelsSignIn(String agent) {
+    return 'В $agent на этом устройстве не выполнен вход; войдите и повторите';
+  }
+
+  @override
+  String get roomMemberMore => 'Имя и папка';
+
+  @override
+  String get roomMemberNameAuto => 'Имя автоматически';
 
   @override
   String hiveNewRoomAddAnother(String name) {
@@ -28544,6 +28644,12 @@ class L10nRu extends L10n {
 
   @override
   String get remoteSignInAgain => 'Войти снова';
+
+  @override
+  String get remoteEnrollFailed => 'Приложение не смогло использовать вход этого компьютера. Скоро будет новая попытка';
+
+  @override
+  String get remoteSignInOnDevices => 'Войдите на странице «Устройства», чтобы управлять другими компьютерами аккаунта';
 
   @override
   String get remoteHostSettings => 'Настройки хоста';

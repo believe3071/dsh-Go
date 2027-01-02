@@ -24,6 +24,7 @@ export 'package:dsh_client/dsh_client.dart';
 
 export 'src/account/remote_account.dart'
     show
+        DeviceEnroller,
         HostTrustPrompt,
         RemoteAccount,
         RemoteHost,

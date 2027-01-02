@@ -179,6 +179,7 @@ class RemoteAccountState {
     this.account,
     this.provider,
     this.hostOnly = false,
+    this.enrollsClient = false,
     this.hostDeviceId,
     this.hostIdentityKey,
     this.gatewayId,
@@ -196,6 +197,9 @@ class RemoteAccountState {
   final String? account;
   final String? provider;
   final bool hostOnly;
+
+  /// Whether the host registers the desktop app as a client of its account ([RemoteAccountApi.enrollRemoteClient]).
+  final bool enrollsClient;
   final String? hostDeviceId;
   final String? hostIdentityKey;
   final String? gatewayId;
@@ -215,6 +219,7 @@ class RemoteAccountState {
       account == other.account &&
       provider == other.provider &&
       hostOnly == other.hostOnly &&
+      enrollsClient == other.enrollsClient &&
       hostDeviceId == other.hostDeviceId &&
       hostIdentityKey == other.hostIdentityKey &&
       gatewayId == other.gatewayId &&
@@ -233,6 +238,7 @@ class RemoteAccountState {
     account,
     provider,
     hostOnly,
+    enrollsClient,
     hostDeviceId,
     hostIdentityKey,
     gatewayId,
@@ -255,6 +261,7 @@ class RemoteAccountState {
       account: asString(json['account']),
       provider: asString(json['provider']),
       hostOnly: json['hostOnly'] == true,
+      enrollsClient: json['enrollsClient'] == true,
       hostDeviceId: asString(json['hostDeviceId']),
       hostIdentityKey: asString(json['hostIdentityKey']),
       gatewayId: asString(json['gatewayId']),
@@ -442,6 +449,17 @@ extension RemoteAccountApi on DshConnection {
     );
     return RemoteAccountState.fromJson(json);
   }
+
+  /// Registers [device] (its public descriptor) on the host's account, which must be on [serverUrl]: `{serverUrl, account, tokens}`.
+  /// Only for this computer's own host, which refuses anyone without [localKey] and every forwarded request.
+  Future<JsonMap> enrollRemoteClient(JsonMap device, {required String serverUrl, required String localKey}) async => _answer(
+    await postJson(_remoteAccount, {
+      'action': 'enroll-client',
+      'serverUrl': serverUrl,
+      'localKey': localKey,
+      'device': device,
+    }, timeout: const Duration(seconds: 30)),
+  );
 
   Future<RemotePasswordLoginResult> remoteAccountLoginPassword(
     String email,

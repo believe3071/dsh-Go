@@ -1,14 +1,44 @@
 // Files the App hands a live session land under its folder's .dsh-go/uploads,
 // in one piece or in chunks, and nowhere else.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { hostOwned } from '../agent-host/lib/agents/host-owned.js';
 import { AgentHub as HostHub } from '../agent-host/lib/agents/hub.js';
 import { createAgentCommands as hostCommands, runAgentCommand as hostRun } from '../agent-host/lib/agents/commands.js';
 import { AgentHub as BridgeHub } from '../bridge/dsh-go-bridge/lib/agents/hub.js';
 import { createAgentCommands as bridgeCommands, runAgentCommand as bridgeRun } from '../bridge/dsh-go-bridge/lib/agents/commands.js';
+
+test('the host folder is known by what it is, not by how it is spelled', { skip: process.platform === 'linux' && 'names differ by case here' }, t => {
+  const root = mkdtempSync(join(tmpdir(), 'agent-case-')), dataRoot = join(root, 'Agents');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(dataRoot, 'Remote'), { recursive: true });
+  assert.equal(hostOwned(dataRoot, join(root, 'AGENTS', 'remote', 'account.json')), true);
+  assert.equal(hostOwned(dataRoot, root), false);
+});
+
+test('a path is followed as the system opens it: past a linked folder, and through a link to nothing yet', { skip: process.platform === 'win32' && 'links to files need rights here' }, t => {
+  const root = mkdtempSync(join(tmpdir(), 'agent-links-')), dataRoot = join(root, 'agents'), work = join(root, 'work'), elsewhere = join(root, 'deep', 'elsewhere');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const folder of [join(dataRoot, 'remote'), join(dataRoot, 'gateway'), work, elsewhere]) mkdirSync(folder, { recursive: true });
+  writeFileSync(join(dataRoot, 'remote', 'account.json'), 'private');
+  symlinkSync(join(dataRoot, 'remote'), join(work, 'sub'));
+  const past = `${work}/sub/../remote/account.json`;
+  assert.equal(readFileSync(past, 'utf8'), 'private');
+  assert.equal(hostOwned(dataRoot, past), true);
+  // Relative to the folder the link is really in, not to the one it was reached through.
+  symlinkSync('../../agents/new.json', join(elsewhere, 'new'));
+  symlinkSync(elsewhere, join(work, 'far'));
+  assert.equal(hostOwned(dataRoot, join(work, 'far', 'new')), true);
+  // And `..` in what the link says is past a linked folder as well.
+  symlinkSync('sub/../new.json', join(work, 'twice'));
+  assert.equal(hostOwned(dataRoot, join(work, 'twice')), true);
+  symlinkSync('b', join(work, 'a'));
+  symlinkSync('a', join(work, 'b'));
+  for (const other of [join(work, 'a'), join(work, 'none', 'yet'), `${work}/far/../other`]) assert.equal(hostOwned(dataRoot, other), false, other);
+});
 
 const b64 = text => Buffer.from(text).toString('base64');
 const ok = reply => { assert.equal(reply.ok, true, JSON.stringify(reply.error)); return reply.result; };
@@ -86,6 +116,92 @@ for (const [name, Hub, commands, run] of [['host', HostHub, hostCommands, hostRu
       assert.equal(ok(await request('stat', full)).bytes, 9);
       assert.equal(ok(await request('read', 'out/' + name)).text, 'timestamp');
       fails(await request('read', 'out/../.env:16'), 'workspace-file/outside-workspace');
+    }
+  });
+
+  test(`${name}: no session shows the host's own folder, by being in it, above it or through a link`, async t => {
+    const root = mkdtempSync(join(tmpdir(), 'agent-data-')), dataRoot = join(root, 'agents'), work = join(root, 'work');
+    const files = ['host.json', 'remote/account.json', 'gateway/identity.json'];
+    for (const folder of [work, join(dataRoot, 'remote'), join(dataRoot, 'gateway')]) mkdirSync(folder, { recursive: true });
+    for (const file of files) writeFileSync(join(dataRoot, file), 'private');
+    writeFileSync(join(work, 'mine.json'), 'mine');
+    symlinkSync(dataRoot, join(work, 'link'), 'junction');
+    const backend = { id: 'codex', descriptor: { label: 'Fixture' }, open: async target => ({
+      ref: { backendId: 'codex', sessionId: target.sessionId }, cwd: target.cwd, status: 'idle', capabilities: {},
+      history: async () => [], subscribe: () => () => {}, async dispose() {},
+    }) };
+    const hub = new Hub({ dataRoot, maxLive: 9, load: async () => ({ codexBackend: backend, claudeBackend: { id: 'claude' }, ACP_PRESETS: [] }) });
+    const ops = commands(hub);
+    t.after(async () => { await hub.dispose(); rmSync(root, { recursive: true, force: true }); });
+    const open = async (sessionId, cwd) => {
+      ok(await run(ops, { op: 'open', backend: 'codex', target: { kind: 'resume', sessionId, cwd } }));
+      const key = `codex/${sessionId}`, { instanceId } = await hub.view(key);
+      return (method, path) => run(ops, { op: 'workspace-file', key, instanceId, method, path, query: 'json', range: { offset: 1, limit: 9, length: 9 } });
+    };
+    const above = await open('above', root);
+    // A session may be put in the folder: no file feature works for it there.
+    for (const [i, cwd] of [dataRoot, join(dataRoot, 'remote'), join(work, 'link'), join(work, '..', 'agents')].entries()) {
+      const inside = await open(`in${i}`, cwd);
+      for (const method of ['list', 'search', 'stat']) fails(await inside(method, '.'), 'workspace-file/outside-workspace');
+      for (const method of ['stat', 'read', 'readBytes']) for (const file of [...files, 'account.json']) {
+        fails(await inside(method, file), 'workspace-file/outside-workspace');
+      }
+      fails(await run(ops, { op: 'put-file', key: `codex/in${i}`, name: 'a.txt', data: b64('x') }), 'host-folder');
+    }
+    for (const method of ['stat', 'read', 'readBytes']) {
+      for (const file of files) {
+        fails(await above(method, `agents/${file}`), 'workspace-file/outside-workspace');
+        fails(await above(method, `work/link/${file}`), 'workspace-file/outside-workspace');
+      }
+    }
+    fails(await above('list', 'agents'), 'workspace-file/outside-workspace');
+    assert.equal(ok(await above('read', 'work/mine.json')).text, 'mine');
+    assert.deepEqual(ok(await above('search', '.')).map(found => found.path), ['work/mine.json']);
+
+    // Nothing is written there either, through a link that is there before the first file or only after it.
+    const put = (key, name) => run(ops, { op: 'put-file', key, name, data: b64('x') });
+    await open('linked', work);
+    symlinkSync(dataRoot, join(work, '.dsh-go'), 'junction');
+    fails(await put('codex/linked', 'a.txt'), 'host-folder');
+    rmSync(join(work, '.dsh-go'));
+    ok(await put('codex/linked', 'a.txt'));
+    rmSync(join(work, '.dsh-go', 'uploads'), { recursive: true });
+    symlinkSync(join(dataRoot, 'made-by-link'), join(work, '.dsh-go', 'uploads'), 'junction');
+    fails(await put('codex/linked', 'b.txt'), 'host-folder');
+    assert.deepEqual(readdirSync(dataRoot).filter(each => ['uploads', 'made-by-link', '.gitignore'].includes(each)), []);
+
+    // A folder that is not the session's root any more, or never was told apart by name.
+    renameSync(work, join(root, 'moved'));
+    symlinkSync(dataRoot, work, 'junction');
+    fails(await run(ops, { op: 'workspace-file', key: 'codex/linked', instanceId: (await hub.view('codex/linked')).instanceId, method: 'list', path: '.' }),
+      'workspace-file/outside-workspace');
+  });
+
+  test(`${name}: the agent host's folder of this person is closed too, and is no place for work from another device`, async t => {
+    const home = mkdtempSync(join(tmpdir(), 'agent-home-')), agents = join(home, '.dsh-go', 'agents'), dataRoot = join(home, 'own-data');
+    const saved = Object.fromEntries(['HOME', 'USERPROFILE'].map(key => [key, process.env[key]]));
+    Object.assign(process.env, { HOME: home, USERPROFILE: home });
+    for (const folder of [join(agents, 'remote'), dataRoot, join(home, 'work')]) mkdirSync(folder, { recursive: true });
+    writeFileSync(join(agents, 'remote', 'account.json'), 'private');
+    const backend = { id: 'codex', descriptor: { label: 'Fixture' }, open: async target => ({
+      ref: { backendId: 'codex', sessionId: target.sessionId }, cwd: target.cwd, status: 'idle', capabilities: {},
+      history: async () => [], subscribe: () => () => {}, async dispose() {},
+    }) };
+    const hub = new Hub({ dataRoot, peers: [], load: async () => ({ codexBackend: backend, claudeBackend: { id: 'claude' }, ACP_PRESETS: [], useClaudeSdkModule() {}, createAcpBackend: spec => ({ id: `acp:${spec.key}` }) }) });
+    const ops = commands(hub);
+    t.after(async () => {
+      await hub.dispose();
+      for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+      rmSync(home, { recursive: true, force: true });
+    });
+    const { key, instanceId } = ok(await run(ops, { op: 'open', backend: 'codex', target: { kind: 'resume', sessionId: 'x', cwd: agents } }));
+    fails(await run(ops, { op: 'workspace-file', key, instanceId, method: 'read', path: 'remote/account.json', range: { offset: 1, limit: 9 } }),
+      'workspace-file/outside-workspace');
+
+    assert.equal(await hub.peers.folder(join(home, 'work')), join(home, 'work'));
+    // Named outright, or by the name of a folder a session here works in.
+    for (const asked of [dataRoot, join(dataRoot, '..', 'own-data'), agents, join(agents, 'remote'), '/elsewhere/agents']) {
+      assert.equal(dirname(await hub.peers.folder(asked)), join(home, 'dsh-go-work'), asked);
     }
   });
 

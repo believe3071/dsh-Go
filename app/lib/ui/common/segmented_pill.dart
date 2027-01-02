@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../feel/feel.dart';
 import '../fx/gooey/gooey.dart';
 import '../theme/theme.dart';
+import 'keyboard_press.dart';
 
 /// One option of a [SegmentedPill].
 class PillSegment<T> {
@@ -239,21 +240,26 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
                           inMutuallyExclusiveGroup: true,
                           label: widget.segments[i].label,
                           excludeSemantics: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: enabled ? () => _tap(i) : null,
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: AnimatedDefaultTextStyle(
-                                    duration: AppMotion.of(context, AppMotion.quick),
-                                    style: style.copyWith(
-                                      fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
-                                      color: i == current ? colors.onSurface : colors.onSurfaceVariant,
+                          child: KeyboardPress(
+                            onPress: enabled ? () => _tap(i) : null,
+                            shape: const StadiumBorder(),
+                            gap: -SegmentedPill.inset,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: enabled ? () => _tap(i) : null,
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: AnimatedDefaultTextStyle(
+                                      duration: AppMotion.of(context, AppMotion.quick),
+                                      style: style.copyWith(
+                                        fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
+                                        color: i == current ? colors.onSurface : colors.onSurfaceVariant,
+                                      ),
+                                      child: Text(widget.segments[i].label, maxLines: 1, softWrap: false),
                                     ),
-                                    child: Text(widget.segments[i].label, maxLines: 1, softWrap: false),
                                   ),
                                 ),
                               ),

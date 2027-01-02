@@ -11989,16 +11989,16 @@ class L10nZh extends L10n {
   String get desktopRemoteOptionalBadge => '可选';
 
   @override
-  String get desktopRemoteAccountHint => '用同一账号跨网连多台电脑';
+  String get desktopRemoteAccountHint => '几台电脑登录同一个账号，就能互相控制，手机也能连上';
 
   @override
   String get desktopRemoteHostOnline => '主机已上线';
 
   @override
-  String get desktopRemoteHostOnlyBadge => '配对主机模式';
+  String get desktopRemoteHostOnlyBadge => '仅供手机连接';
 
   @override
-  String get desktopRemoteHostOnlyHint => '手机可以远程连接。登录账号后，能加入其他主机的蜂巢';
+  String get desktopRemoteHostOnlyHint => '这台电脑是用手机扫码登录的，只能让手机来连。退出后改用账号登录，就能控制其他电脑';
 
   @override
   String get desktopRemoteServerLabel => '服务器地址';
@@ -12039,16 +12039,13 @@ class L10nZh extends L10n {
   String get desktopRemote2faSubmit => '验证并登录';
 
   @override
-  String get desktopRemoteSiblingHosts => '同账号的其他主机';
+  String get desktopRemoteSiblingHosts => '同账号的其他电脑';
 
   @override
-  String get desktopRemoteNoSiblingHosts => '暂无其他主机，点刷新获取最新列表';
+  String get desktopRemoteNoSiblingHosts => '还没有别的电脑。在另一台电脑上登录同一个账号，它就会出现在这里';
 
   @override
   String get desktopRemoteJoinHive => '加入蜂巢';
-
-  @override
-  String get desktopRemoteDisconnectHive => '断开';
 
   @override
   String get desktopRemoteInHive => '已加入蜂巢';
@@ -12085,6 +12082,46 @@ class L10nZh extends L10n {
 
   @override
   String get desktopNextIntro => '在 DSH NEXT 设置里开启浏览器访问，复制本机登录链接，再点粘贴';
+
+  @override
+  String get desktopControl => '控制';
+
+  @override
+  String get desktopControlling => '正在控制';
+
+  @override
+  String get desktopBackToThisComputer => '回到这台电脑';
+
+  @override
+  String get desktopSwitchComputer => '切换电脑';
+
+  @override
+  String get desktopManageDevices => '管理设备';
+
+  @override
+  String get desktopPairedComputers => '已配对的电脑';
+
+  @override
+  String get desktopControlSignedOut => '在「设备」里登录 DSH Remote，就能控制同账号的其他电脑';
+
+  @override
+  String get desktopControlPreparing => '正在准备，稍后就能控制其他电脑';
+
+  @override
+  String get desktopControlOutdated => '这台电脑上的主机版本太旧，还不能控制其他电脑。更新并重新打开 DSH Go 后再试';
+
+  @override
+  String get desktopControlUnlisted => '没能读到账号里的电脑';
+
+  @override
+  String desktopSwitcherRemote(String name, String status) {
+    return '正在控制远程电脑 $name，$status。切换电脑';
+  }
+
+  @override
+  String desktopSwitcherHere(String name, String status) {
+    return '正在使用这台电脑 $name，$status。切换电脑';
+  }
 
   @override
   String get macAutoStartHint => '登录时在后台启动';
@@ -16056,6 +16093,16 @@ class L10nZh extends L10n {
   }
 
   @override
+  String hiveRefusedModel(String model, String current) {
+    return '没用上 $model，这段对话还在用 $current。换个模型再试';
+  }
+
+  @override
+  String hiveRefusedModelOnly(String model) {
+    return '没用上 $model。换个模型再试';
+  }
+
+  @override
   String get hiveAfresh => '原来的对话打不开了，换了一个新的接着做';
 
   @override
@@ -16419,10 +16466,10 @@ class L10nZh extends L10n {
   String get roomSeatRenameCaption => '留空可恢复默认名称；不含空格便于 @提及';
 
   @override
-  String get roomSeatRebind => '重绑新会话';
+  String get roomSeatRebind => '换一段新对话';
 
   @override
-  String get roomSeatRebindAbout => '下次发言时换一段新对话';
+  String get roomSeatRebindAbout => '下次发言时从头开始，群里的记录保留';
 
   @override
   String get roomSeatRebindAgent => '更换为其他 Agent';
@@ -16482,7 +16529,7 @@ class L10nZh extends L10n {
   String get roomSeatConfigure => '配置成员';
 
   @override
-  String get roomSeatConfigureAbout => '调整昵称、模型、思考深度、工作目录与权限';
+  String get roomSeatConfigureAbout => '模型、思考深度、权限、昵称和工作目录';
 
   @override
   String roomSeatConfigureTitle(String name) {
@@ -16490,43 +16537,92 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get roomMemberBackend => '选择 Agent';
+  String get roomMemberBackend => 'Agent';
 
   @override
   String get roomMemberBackendHint => '同一个 Agent 可以加多次';
 
   @override
-  String get roomMemberNameLabel => '成员昵称';
+  String get roomMemberNameLabel => '昵称';
 
   @override
-  String get roomMemberNameHint => '留空将自动分配昵称';
+  String get roomMemberNameHint => '不填就自动起名';
 
   @override
   String get roomMemberNameInvalidAt => '昵称不能包含 @';
 
   @override
-  String get roomMemberModelCustomHint => '留空跟随默认，或输入模型 ID';
+  String get roomMemberModelCustomHint => '清单里没有时才用，写法要和模型名完全一致';
 
   @override
-  String get roomMemberModelCustom => '自定义模型 ID';
+  String get roomMemberModelCustom => '填写其他模型';
 
   @override
   String get roomMemberCwdFollowRoom => '跟随群目录';
 
   @override
-  String get roomMemberCwdBrowse => '浏览目录';
+  String get roomMemberCwdBrowse => '选文件夹';
 
   @override
-  String get roomMemberCwdPathHint => '留空跟随群目录，或输入路径';
+  String get roomMemberCwdPathHint => '不填就用群的工作目录';
 
   @override
   String get roomMemberCwdResetNote => '换目录会开新对话，群里的记录保留';
 
   @override
-  String get roomMemberSave => '保存配置';
+  String get roomMemberRemoveFromDraft => '从列表中移除';
 
   @override
-  String get roomMemberRemoveFromDraft => '从列表中移除';
+  String hiveSeatModelTitle(String name) {
+    return '$name 的模型';
+  }
+
+  @override
+  String hiveSeatModelSemantics(String name, String model) {
+    return '$name的模型：$model';
+  }
+
+  @override
+  String get hiveModelDefaultOwn => '由它自己决定';
+
+  @override
+  String get hiveModelDefaultLater => '现在的对话不变，换新对话后才用默认模型';
+
+  @override
+  String hiveEffortDefault(String level) {
+    return '默认是「$level」';
+  }
+
+  @override
+  String get hiveModelsLoading => '正在读取模型，第一次可能要等一会儿';
+
+  @override
+  String get hiveModelsFailed => '没能读到模型清单';
+
+  @override
+  String get hiveModelsTooOld => '这台设备版本太旧，更新后才能选模型';
+
+  @override
+  String get hiveModelsAway => '这台设备没连上，连上后才能选模型';
+
+  @override
+  String get hiveModelNotListed => '不在现在的清单里';
+
+  @override
+  String hiveModelsNotInstalled(String agent) {
+    return '这台设备上没找到 $agent，装好后再试';
+  }
+
+  @override
+  String hiveModelsSignIn(String agent) {
+    return '$agent 在这台设备上还没登录，登录后再试';
+  }
+
+  @override
+  String get roomMemberMore => '昵称和工作目录';
+
+  @override
+  String get roomMemberNameAuto => '自动起名';
 
   @override
   String hiveNewRoomAddAnother(String name) {
@@ -26544,6 +26640,12 @@ class L10nZh extends L10n {
 
   @override
   String get remoteSignInAgain => '重新登录';
+
+  @override
+  String get remoteEnrollFailed => '这个 App 没能跟着这台电脑登录，稍后会自动重试';
+
+  @override
+  String get remoteSignInOnDevices => '登录在「设备」页，登录后就能控制同账号的其他电脑';
 
   @override
   String get remoteHostSettings => '主机设置';

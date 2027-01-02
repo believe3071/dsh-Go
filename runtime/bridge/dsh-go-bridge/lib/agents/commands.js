@@ -561,7 +561,8 @@ export function createAgentCommands(hub, {
     async 'model-menu'(message) {
       const backend = str(message.backend, 128);
       if (!backend) throw bad('backend is required');
-      return hub.modelMenu(backend);
+      if (message.discover !== true) return hub.modelMenu(backend);
+      return hub.discoverMenu(backend, { refresh: message.refresh === true, locale: message.lang });
     },
     async capabilities(message) {
       return hub.capabilities(str(message.key, 1024) ?? '', { refreshModels: message.refreshModels === true });

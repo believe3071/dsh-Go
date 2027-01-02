@@ -1144,6 +1144,29 @@ test('#4495 a saved Codex menu cannot resurrect removed models from a live direc
   assert.deepEqual(await menu(), ['next']);
 });
 
+test('asking Codex for its models follows the channel in use, not the one asked before', async t => {
+  const f = fixture(t, {
+    async onOpen(session, host, options) {
+      const store = vendor.fileCodexChannels(host.dataDir).read();
+      const profile = store.channels.find(c => c.id === store.active);
+      const models = Object.values(profile.models);
+      await options.modelCatalog({ baseUrl: profile.baseUrl, models, home: process.env.CODEX_HOME });
+      session.capabilities.models = { list: async () => [], current: () => ({ model: models[0] }) };
+    },
+  });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ data: [] }));
+  const route = { name: 'One', endpoints: { responses: 'https://one.invalid/v1' } };
+  const menu = async () => (await f.hub.discoverMenu('codex')).models.options.map(row => row.id);
+  await f.hub.saveChannel({ ...route, key: KEY_A, models: ['old'] });
+  await f.hub.useChannel('one', 'codex', true);
+  assert.deepEqual(await menu(), ['old']);
+  await f.hub.saveChannel({ ...route, channelId: 'one', models: ['next'] });
+  assert.deepEqual(await menu(), ['next']);
+  // Without the channel this Codex has no account: an error, never the channel's models.
+  await f.hub.useChannel('one', 'codex', false);
+  await assert.rejects(menu(), { code: 'login-required' });
+});
+
 test('refreshing an active Codex gateway keeps the model chosen after the initial channel switch', async t => {
   const f = fixture(t);
   const create = async (name, models) => {

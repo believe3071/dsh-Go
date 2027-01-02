@@ -627,12 +627,16 @@ final activeHostProvider = NotifierProvider<ActiveHostController, HostRef>(Activ
 class RelayServerController extends Notifier<String?> {
   static const prefsKey = 'remote_relay_server';
   bool _touched = false;
+  late Future<void> _loaded;
 
   @override
   String? build() {
-    unawaited(_restore());
+    _loaded = _restore();
     return null;
   }
+
+  /// The saved server has been read.
+  Future<void> get ready => _loaded;
 
   Future<void> _restore() async {
     try {
@@ -755,6 +759,14 @@ typedef UrlOpener = Future<bool> Function(Uri url);
 
 final urlOpenerProvider = Provider<UrlOpener>((ref) => openBrowserLink);
 
+typedef OwnRelayDevice = ({String id, String identityKey});
+
+/// The account's device that is this very computer: never one to control. Null on a phone.
+final ownRelayDeviceProvider = Provider<OwnRelayDevice?>((ref) => null);
+
+/// Whether the app's sign-in comes from this computer's host (app/lib/desktop/host_sign_in.dart), so it offers none itself.
+final relayFollowsHostProvider = Provider<bool>((ref) => false);
+
 enum RelayLoginMethod { password, browser }
 
 class RelayAccountState {
@@ -848,6 +860,10 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     final backend = ref.watch(relayBackendProvider);
     _cancelPendingLogin();
     ref.onDispose(_cancelPendingLogin);
+    // This computer can be known only after the list was read.
+    ref.listen(ownRelayDeviceProvider, (_, _) {
+      if (state.value case final now?) state = AsyncData(now.copyWith(hosts: _others(now.hosts)));
+    });
     final base = RelayAccountState(available: backend.available, server: backend.serverLabel);
     if (!backend.available) return base;
     final RelayUser? user;
@@ -859,10 +875,19 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     }
     if (user == null) return base.copyWith(providers: await _loginProviders(backend));
     try {
-      return base.copyWith(user: () => user, hosts: await backend.listHosts());
+      return base.copyWith(user: () => user, hosts: _others(await backend.listHosts()));
     } catch (_) {
       return base.copyWith(user: () => user, hostsFailed: true);
     }
+  }
+
+  List<RelayHost> _others(List<RelayHost> hosts) {
+    final own = ref.read(ownRelayDeviceProvider);
+    if (own == null) return hosts;
+    return [
+      for (final h in hosts)
+        if (h.id != own.id && (h.identityKey == null || h.identityKey != own.identityKey)) h,
+    ];
   }
 
   RelayAccountState get _now => state.value ?? const RelayAccountState();
@@ -924,25 +949,7 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
       // The platform can keep the browser launch pending until the app resumes.
       // Authorization (including a copied link) must still complete independently.
       unawaited(openLoginBrowser());
-      final user = await session.completed;
-      if (!_isCurrent(epoch, backend)) return false;
-      var failed = false;
-      final hosts = await backend.listHosts(refresh: true).catchError((Object _) {
-        failed = true;
-        return const <RelayHost>[];
-      });
-      if (!_isCurrent(epoch, backend)) return false;
-      state = AsyncData(
-        _now.copyWith(
-          user: () => user,
-          expiredLogin: () => null,
-          hosts: hosts,
-          hostsFailed: failed,
-          loggingIn: false,
-          loginUrl: () => null,
-        ),
-      );
-      return true;
+      return await _signedIn(epoch, backend, await session.completed);
     } catch (e) {
       if (!_isCurrent(epoch, backend)) return false;
       state = AsyncData(
@@ -956,6 +963,79 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     } finally {
       if (_isCurrent(epoch, backend)) _login = null;
     }
+  }
+
+  /// Signs in on [server] through this computer's host, which has [register] add the app to its account.
+  /// A sign-in there is stays as it is until the new one is stored.
+  Future<bool> enroll(
+    String server,
+    Future<Map<String, Object?>> Function(Map<String, Object?> device) register,
+  ) async {
+    final backend = _backend, before = _now.user;
+    final current = ref.read(relayServerProvider) ?? defaultRelayServer;
+    _cancelPendingLogin();
+    final epoch = _epoch;
+    ref.read(readListCredentialEpochProvider.notifier).advance();
+    // A refresh under way is of the sign-in before: it no longer reports its end.
+    state = AsyncData(_now.copyWith(loggingIn: true, loginUrl: () => null, refreshing: false, error: () => null));
+    try {
+      if (server != current) {
+        await _on(server, (there) => there.enroll(register));
+        if (!ref.mounted) return true;
+        await ref.read(_relayServerActionsProvider).useServer(server);
+        // The host left that server, and the app with it. A sign-in of the app's own stays stored there.
+        if (before?.viaHost == true) unawaited(_on(current, (there) => there.logout()).catchError((Object _) {}));
+        return true;
+      }
+      final user = await (backend as RelayEnrollBackend).enroll(register);
+      if (before != null && before.displayName != user.displayName && ref.mounted) {
+        unawaited(ref.read(activeHostProvider.notifier).forget((h) => h.kind == HostKind.relay));
+      }
+      if (await _signedIn(epoch, backend, user)) return true;
+      // Read anew meanwhile, as signed out: what is stored now is not.
+      if (ref.mounted && identical(backend, _backend)) ref.invalidateSelf();
+      return true;
+    } catch (_) {
+      if (_isCurrent(epoch, backend)) {
+        state = AsyncData(_now.copyWith(loggingIn: false, error: () => appL10n.remoteEnrollFailed));
+      }
+      return false;
+    }
+  }
+
+  /// [action] on a server that is not the chosen one.
+  Future<T> _on<T>(String server, Future<T> Function(DshRemoteRelayBackend there) action) async {
+    final there = DshRemoteRelayBackend(
+      secrets: ref.read(secretStoreProvider),
+      serverUrl: server,
+      clientVersion: AppInfo.version.split('+').first,
+    );
+    try {
+      return await action(there);
+    } finally {
+      await there.close();
+    }
+  }
+
+  Future<bool> _signedIn(int epoch, RelayBackend backend, RelayUser user) async {
+    if (!_isCurrent(epoch, backend)) return false;
+    var failed = false;
+    final hosts = await backend.listHosts(refresh: true).catchError((Object _) {
+      failed = true;
+      return const <RelayHost>[];
+    });
+    if (!_isCurrent(epoch, backend)) return false;
+    state = AsyncData(
+      _now.copyWith(
+        user: () => user,
+        expiredLogin: () => null,
+        hosts: _others(hosts),
+        hostsFailed: failed,
+        loggingIn: false,
+        loginUrl: () => null,
+      ),
+    );
+    return true;
   }
 
   /// Retry the same server session, without replacing its pending authorization.
@@ -1017,7 +1097,7 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     try {
       final hosts = await backend.listHosts(refresh: true);
       if (!current()) return;
-      state = AsyncData(_now.copyWith(hosts: hosts, hostsFailed: false, refreshing: false, error: () => null));
+      state = AsyncData(_now.copyWith(hosts: _others(hosts), hostsFailed: false, refreshing: false, error: () => null));
     } catch (_) {
       if (!current()) return;
       await recheck();

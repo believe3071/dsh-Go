@@ -8,6 +8,7 @@ import { mkdir, open, readdir, readFile, realpath, rename, rm, stat, writeFile }
 import { dirname, extname, isAbsolute, join, relative, sep } from 'node:path';
 import { AgentError } from './errors.js';
 import { dimensions, MEDIA_TYPES } from './image-input.js';
+import { hostOwned } from './host-owned.js';
 
 export const FILE_LIMITS = { maxFiles: 6, maxFileBytes: 2 * 1024 * 1024, maxMessageBytes: 2.5 * 1024 * 1024 };
 const MAX_NAME = 100;
@@ -39,8 +40,9 @@ async function assetPath(page, asset) {
 }
 
 /** Up to `length` bytes from `offset` of the made file at `path`, or of `asset` in the folder of that page. */
-export async function readMade(path, { asset, offset, length }) {
+export async function readMade(path, { asset, offset, length, dataRoot }) {
   const full = asset === undefined ? path : await assetPath(path, asset).catch(() => undefined);
+  if (asset !== undefined && full && hostOwned(dataRoot, full)) throw notHere();
   // O_NONBLOCK: opening a named pipe would otherwise wait for a writer.
   const handle = full && await open(full, constants.O_RDONLY | constants.O_NONBLOCK).catch(() => undefined);
   if (!handle) throw notHere();
@@ -99,18 +101,25 @@ export function decodeAttachments(raw) {
   });
 }
 
+/** Room ids and file names come in records any device may have written: a path would lead out of the folder, and no name is all of it. */
+const oneName = name => String(name).replace(/[\\/\0]/g, '-').replace(/^(\.\.?)?$/, '-');
+
 /** The files of all rooms on this host, in `<root>/<room>/files/<id>-<name>`. */
 export class RoomFiles {
   constructor(root) {
     this.root = root;
   }
 
+  #room(room) {
+    return join(this.root, oneName(room));
+  }
+
   dir(room) {
-    return join(this.root, room, 'files');
+    return join(this.#room(room), 'files');
   }
 
   path(room, { id, name }) {
-    return join(this.dir(room), `${id}-${name}`);
+    return join(this.dir(room), oneName(`${id}-${name}`));
   }
 
   async put(room, file) {
@@ -125,7 +134,7 @@ export class RoomFiles {
   }
 
   remove(room) {
-    return rm(join(this.root, room), { recursive: true, force: true });
+    return rm(this.#room(room), { recursive: true, force: true });
   }
 
   /** The rooms that are gone take their files with them, also those a restart finds left over. */
