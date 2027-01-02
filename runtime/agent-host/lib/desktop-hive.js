@@ -15,7 +15,7 @@ async function installPlugin(dir) {
   await mkdir(join(dir, 'agents'), { recursive: true, mode: 0o700 });
   await writeFile(join(dir, 'package.json'), '{"private":true,"type":"module"}\n');
   for (const source of ['agents/asks.js', 'agents/peer-tools.js', 'agents/session-modes.js',
-    'agents/dsh-peer.js', 'web-hive-link.js', 'web-hive-plugin.js']) {
+    'agents/dsh-steer.js', 'agents/dsh-peer.js', 'web-hive-link.js', 'web-hive-plugin.js']) {
     await copyFile(new URL(source, import.meta.url), join(dir, source));
   }
 }

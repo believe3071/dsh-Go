@@ -215,16 +215,20 @@ jobs:
           mac_free=$left
           # Longest on a hosted runner first.
           heavy=(android page_0 page_2 page_1 dart memory runtime visit_1 visit_0)
-          want=0
-          for job in "${heavy[@]}"; do if waiting "$job"; then want=$((want + 1)); fi; done
-          # Whatever is free beyond those takes general Flutter shards.
-          if [ "$RUN_APP_TESTS" = true ]; then want=$((want + 4)); fi
+          # The box budgets the same prefix that place() consumes. Legacy servers
+          # ignore the optional list and still return a slot count.
+          plan=()
+          for job in "${heavy[@]}"; do if waiting "$job"; then plan+=("$job"); fi; done
+          if [ "$RUN_APP_TESTS" = true ]; then plan+=(shard shard shard shard); fi
+          want=${#plan[@]}
           box_free=0
           if [ "$want" -gt 0 ] && [ -n "$BOX_KEY" ]; then
             (umask 077; printf '%s\n' "$BOX_KEY" > "$RUNNER_TEMP/box"; printf '%s\n' "$BOX_KNOWN_HOSTS" > "$RUNNER_TEMP/box_hosts")
             # stderr would print the address into a public log.
+            jobs=$(IFS=,; echo "${plan[*]}")
             box_free=$(timeout 25 ssh -i "$RUNNER_TEMP/box" -o UserKnownHostsFile="$RUNNER_TEMP/box_hosts" -o StrictHostKeyChecking=yes \
-              -o BatchMode=yes -o ConnectTimeout=10 "chimney@${BOX_KNOWN_HOSTS%% *}" reserve "$GITHUB_RUN_ID" "$want" 2>/dev/null) || box_free=0
+              -o BatchMode=yes -o ConnectTimeout=10 "chimney@${BOX_KNOWN_HOSTS%% *}" reserve "$GITHUB_RUN_ID" "$want" box "$jobs" 2>/dev/null) || box_free=0
+            if ! [[ "$box_free" =~ ^(0|[1-9][0-9]?)$ ]] || (( box_free > want )); then box_free=0; fi
             rm -f "$RUNNER_TEMP/box" "$RUNNER_TEMP/box_hosts"
           fi
           echo "Free slots: Linux box $box_free of $want wanted, local Mac $mac_free"
@@ -235,9 +239,11 @@ jobs:
             echo "runner_$job=${target[$job]:-ubuntu-24.04}" >> "$GITHUB_OUTPUT"
             printf '  %-8s -> %s (enabled=%s)\n' "$job" "${target[$job]:-ubuntu-24.04}" "${enabled[$job]}"
           done
-          # An account runs 20 hosted jobs at once: with the heavy ones elsewhere, more of them go to shards.
-          total=10
-          if [ "$box_free" -ge 8 ]; then total=14; fi
+          # A full run has 11 routable jobs and up to 3 other hosted jobs. Count
+          # actual placements on both hosts, not just reservations on the box.
+          total=$((20 - 11 - 3 + ${#target[@]} + box_shards))
+          if (( total < 10 )); then total=10; fi
+          if (( total > 14 )); then total=14; fi
           echo "shard_total=$total" >> "$GITHUB_OUTPUT"
           echo "shards=[$(seq -s, 0 $((total - 1)))]" >> "$GITHUB_OUTPUT"
           echo "box_shards=$box_shards" >> "$GITHUB_OUTPUT"

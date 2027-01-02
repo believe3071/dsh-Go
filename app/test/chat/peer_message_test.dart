@@ -4,6 +4,7 @@
 // dump light and dark PNG previews for visual inspection.
 
 import 'dart:collection';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -367,6 +368,33 @@ void main() {
     expect(find.textContaining('顺便把单测补上'), findsOneWidget);
     expect(find.textContaining('登录锁补丁已提交，帮我看看边界条件。'), findsOneWidget);
     expect(find.textContaining('What you say last'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('what the Host says around a room message mid-turn is not shown', (tester) async {
+    final file = File('../packages/dsh_client/test/fixtures/peer_words.json');
+    final words = (jsonDecode(file.readAsStringSync()) as Map<String, dynamic>)['words'] as Map<String, dynamic>;
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: ListView(
+            children: [
+              for (final name in ['room mid-turn', 'room again', 'a member mid-turn'])
+                PeerMessages(
+                  delivery: parsePeerDelivery('peer-$name', words[name] as String)!,
+                  items: const [],
+                  hive: _sampleHive(),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Check the edge cases'), findsNWidgets(3));
+    for (final said in ['This came while', 'Use work to see', 'No task changes', 'goes back to the person']) {
+      expect(find.textContaining(said), findsNothing);
+    }
     expect(tester.takeException(), isNull);
   });
 

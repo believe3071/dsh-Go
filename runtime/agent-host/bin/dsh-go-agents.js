@@ -16,6 +16,7 @@ const USAGE = `usage: dsh-go-agents <command> [--data <dir>]
   autostart on|off   start it with this computer
   desktop-hive on|off|status   manage the hive plugin in the official DSH Desktop profile
   desktop-hive join <session-id>   share future messages of one DSH Desktop conversation
+  desktop-hive leave <session-id>  take that conversation out of the hive again
   update             make this package the version to run
   uninstall          take it off this computer; its data stays
   serve              run here until interrupted [--host] [--port]
@@ -69,6 +70,10 @@ const commands = {
     if (action === 'join' && session) {
       await hostApiRequest(dataRoot, '/dsh-go/v1/dsh', { action: 'join-desktop', session });
       return console.log('DSH Desktop conversation joined. Hive members can read subsequent messages.');
+    }
+    if (action === 'leave' && session) {
+      await hostApiRequest(dataRoot, '/dsh-go/v1/dsh', { action: 'leave-desktop', session });
+      return console.log('DSH Desktop conversation is out of the hive.');
     }
     if (session !== undefined || !['on', 'off', 'status'].includes(action)) throw new Error(USAGE);
     const { desktopHive } = await import('../lib/desktop-hive.js');

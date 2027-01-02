@@ -19,14 +19,16 @@
 //   {menuOf: id, text | content | failed}             its option lists, or an error code
 //   {room: {...}}                                     about a room both are in (rooms.js)
 //   {event, text, from}                               somebody announced it (later.js)
-// Sessions do not outlive their host's run, and neither do asks: a host that comes back
-// as another node has forgotten them, and whoever waits is told.
+//   {post: id, ...}                                   any of the first ones, kept on disk until it is {posted: id} (post-line.js)
+// Between hosts that both know `post`, what is said goes on when one of them comes back as another
+// node. An older host has forgotten it then, and whoever waits is told.
 import { cleanCard } from './device-card.js';
 import { AgentError } from './errors.js';
 import { PeerBodies } from './peer-bodies.js';
 import { shareError } from './peer-shares.js';
 import { arrivedWith, plain } from './peer-with.js';
 import { PeerError } from './peers.js';
+import { PostLine } from './post-line.js';
 
 const LOST = 30 * 60_000;
 // A phone can join the mesh before it publishes its directory. As in HiveWatch,
@@ -77,6 +79,7 @@ export class Neighbours {
   #seen = new Map(); // node id -> { node, host, feed, inbox, reached, timer }
   #handing = new Map(); // ref of a file on its way to another host -> { node, done, fail }
   #arriving = new Map(); // our ask -> stops the files that come with its answer
+  #line; // what is kept on disk between us and hosts that do so too
   #hosts = new Map(); // host id -> what is known of it: { id, name, agents, at: the entry above }
 
   constructor({ node, peers, rooms, logger, menu }) {
@@ -87,6 +90,7 @@ export class Neighbours {
     this.#logger = logger;
     this.#menu = menu;
     peers.others = rooms.others = this;
+    if (peers.post) this.#line = new PostLine({ post: peers.post, peers, others: this, logger, take: (...args) => this.#take(...args) });
     node.onMessage = (from, body) => void this.#heard(from, body);
     node.onNodes = cards => this.#look(cards);
   }
@@ -149,7 +153,10 @@ export class Neighbours {
           && !nextSessions.some(cur => cur.room === old.room && cur.seat === old.seat && (cur.busy || cur.waiting)));
         this.#hosts.set(here.id, { id: here.id, name: here.name, agents: here.agents ?? [], sessions: nextSessions, features: here.features, card: cleanCard(here.card), at: entry });
         entry.inbox ??= this.#node.listen(entry.node);
-        if (before !== entry) queueMicrotask(() => this.#rooms.reachChanged(here.id, true));
+        if (before !== entry) {
+          this.#peers.post?.met(here.id);
+          queueMicrotask(() => this.#rooms.reachChanged(here.id, true));
+        }
         else if (freed) queueMicrotask(() => this.#rooms.hostIdle?.(here.id));
         this.#peers.later?.look();
       }
@@ -170,7 +177,7 @@ export class Neighbours {
     for (const { fail } of [...entry.menus.values(), ...entry.reads.values()]) fail('device-away');
   }
 
-  /** It is away for good, or back as another node: what was asked there is lost. */
+  /** It is away for good, or back as another node: what only its run knew is lost. */
   #forget(entry) {
     this.#stop(entry);
     this.#rooms.nodeGone?.(entry.node);
@@ -185,7 +192,7 @@ export class Neighbours {
     const { name } = this.#hosts.get(entry.host);
     this.#hosts.delete(entry.host);
     const why = `${name} is out of reach`;
-    this.#peers.lost(entry.host, why);
+    (this.#peers.post ?? this.#peers).lost(entry.host, why);
     this.#rooms.hostLost?.(entry.host, why);
   }
 
@@ -239,8 +246,8 @@ export class Neighbours {
     const label = there.startsWith('room/') ? this.#rooms.labelOf(there) : known.agents.find(({ id }) => id === agent)?.label;
     // What its host last told of it, as far as it tells: whether it works, and on what.
     const [, room, seat] = /^room\/([^/]+)\/(.+)$/.exec(there) ?? [], session = known.sessions.find(each => (room ? each.room === room && each.seat === seat : each.key === there));
-    const { busy, waiting, doing, still, mode, model, effort, syntheticBypass } = session ?? {};
-    return label && { key: address, ...(agent ? { agent } : {}), host, label: `${label} on ${known.name}`, ...(this.reaches(host) ? { busy, waiting, doing, still, ...(mode ? { mode } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(syntheticBypass ? { syntheticBypass } : {}) } : { out: true }) };
+    const { busy, waiting, doing, still, mode, modes, model, effort, syntheticBypass } = session ?? {};
+    return label && { key: address, ...(agent ? { agent } : {}), host, label: `${label} on ${known.name}`, ...(this.reaches(host) ? { busy, waiting, doing, still, ...(mode ? { mode } : {}), ...(Array.isArray(modes) ? { modes } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(syntheticBypass ? { syntheticBypass } : {}) } : { out: true }) };
   }
 
   /** Our own sessions as others know them. */
@@ -249,11 +256,12 @@ export class Neighbours {
   }
 
   ask(ask, folder) {
-    const [to, host] = split(ask.to);
+    const [to, host] = split(ask.to), body = words => ({ ask: ask.wire, root: ask.root.trace, parent: ask.ctx.origin?.id ?? ask.ctx.wire,
+      ...this.#ours(ask.as ?? ask.from), ...(ask.label ? { label: ask.label } : {}), to, folder, ...words, limit: ask.lent, ...(ask.root.later ? { later: ask.root.later } : {}), ...(ask.with ? { with: ask.with } : {}), ...(ask.mode ? { mode: ask.mode } : {}) });
+    if (this.#peers.post?.ask(ask, host, body({ text: ask.text }))) return;
     // Legacy hosts echo the ask field verbatim. Scope it to this run even on those links.
     const payload = this.supports(host, 'bodies') ? this.bodies.publish(this.nodeOf(host), ask.text, ask.wire) : { text: ask.text };
-    this.tell(host, { ask: ask.wire, root: ask.root.trace, parent: ask.ctx.origin?.id ?? ask.ctx.wire,
-      ...this.#ours(ask.as ?? ask.from), ...(ask.label ? { label: ask.label } : {}), to, folder, ...payload, limit: ask.lent, ...(ask.root.later ? { later: ask.root.later } : {}), ...(ask.with ? { with: ask.with } : {}) });
+    this.tell(host, body(payload));
   }
 
   requestId(id) {
@@ -265,7 +273,8 @@ export class Neighbours {
     const receipt = confirm && entry?.reached && this.supports(host, 'receipts');
     this.bodies.release(wire);
     this.#arriving.get(wire)?.abort();
-    this.tell(host, { withdraw: wire, ...(receipt && { confirm: true }) });
+    const body = { withdraw: wire, ...(receipt && { confirm: true }) };
+    if (!this.#peers.post?.withdraw(wire, body)) this.tell(host, body);
     if (!receipt) return 'unknown';
     return new Promise(resolve => {
       const done = status => {
@@ -279,7 +288,7 @@ export class Neighbours {
   }
 
   accepted(origin) {
-    if (origin.accepted || !this.supports(origin.host, 'receipts')) return;
+    if (origin.post || origin.accepted || !this.supports(origin.host, 'receipts')) return;
     origin.accepted = true;
     this.#respond(origin, { accepted: origin.id });
   }
@@ -419,9 +428,11 @@ export class Neighbours {
     if (this.nodeOf(host) === entry.node) this.#peers.answered(id, host, { ...body, files, lost });
   }
 
-  note({ to, as, from, text, with: along }, folder) {
-    const [there, host] = split(to);
-    this.tell(host, { note: text, ...this.#ours(as ?? from), to: there, folder, ...(along ? { with: along } : {}) });
+  note(item, folder) {
+    const { to, as, from, text, mode, wake, lent, root, with: along } = item, [there, host] = split(to);
+    const body = { note: text, ...this.#ours(as ?? from), to: there, folder, ...(along ? { with: along } : {}), ...(mode ? { mode } : {}),
+      ...(wake ? { wake: true, limit: lent, root: root.trace, ...(root.later ? { later: root.later } : {}) } : {}) };
+    if (!this.#peers.post?.note(item, host, body)) this.tell(host, body);
   }
 
   /** To every host that knows events; how many. */
@@ -433,6 +444,7 @@ export class Neighbours {
 
   /** The end of an ask that came from there. */
   answer({ origin, state, answer, root, given }) {
+    if (origin.post) return this.#peers.post.answer(origin, { answer: origin.id, state, text: answer, spent: root.spent, ...(given ? { with: { files: given } } : {}) });
     if (origin.node && origin.node !== this.nodeOf(origin.host)) return void (given && this.drop(given));
     const payload = state === 'answered' && this.supports(origin.host, 'bodies')
       ? this.bodies.publish(this.nodeOf(origin.host), answer) : { text: answer };
@@ -448,7 +460,7 @@ export class Neighbours {
 
   #heard(from, body) {
     const entry = this.#seen.get(from), host = entry?.host;
-    if (!host || this.nodeOf(host) !== from) return;
+    if (!host || this.nodeOf(host) !== from || this.#line?.heard(entry, body)) return;
     if (body.ask || body.note) {
       // Queue only preparation and admission. Waiting for the model here would deadlock counter-asks.
       // A bare agent name opens a fresh session for every request.

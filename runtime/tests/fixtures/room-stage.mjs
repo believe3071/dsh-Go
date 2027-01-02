@@ -6,14 +6,18 @@ import { Node } from '../../agent-host/lib/hive/node.js';
 import { RoomLog } from '../../agent-host/lib/hive/room.js';
 import { Neighbours } from '../../agent-host/lib/agents/neighbours.js';
 import { Peers } from '../../agent-host/lib/agents/peers.js';
+import { Post } from '../../agent-host/lib/agents/post.js';
 import { Rooms } from '../../agent-host/lib/agents/rooms.js';
 
 export const tick = () => new Promise(resolve => setImmediate(resolve));
 
-/** A host whose agents do what `play(turn)` says. */
-export async function stage(t, agents, play, dataRoot, id = 'host') {
+/**
+ * A host whose agents do what `play(turn)` says. With `keep` ({ clock?, run?, forgotten? }) it keeps what they say to each other on
+ * disk; as the `run`th start of it, new conversations have names of their own, as real ones do. The `forgotten` cannot be opened.
+ */
+export async function stage(t, agents, play, dataRoot, id = 'host', keep) {
   dataRoot ??= await mkdtemp(join(tmpdir(), 'dsh-go-rooms-'));
-  const sessions = new Map(), forgotten = new Set(), node = new Node(id, { journal: { push() {}, flat: () => [] } }); let peers, opened = 0, running = 0;
+  const sessions = new Map(), forgotten = keep?.forgotten ?? new Set(), node = new Node(id, { journal: { push() {}, flat: () => [] } }); let peers, opened = 0, running = 0;
   const run = async (key, id, text) => {
     const session = sessions.get(key);
     running += 1; session.busy = true; session.heard.push(text); session.turns += 1; session.stop = false;
@@ -30,16 +34,20 @@ export async function stage(t, agents, play, dataRoot, id = 'host') {
   };
   const driver = {
     owns: () => true, agents: async () => agents.map(id => ({ id, label: id.toUpperCase() })),
-    open: async (agent, cwd, session) => { if (forgotten.has(`${agent}/${session}`)) throw new Error('no such session'); const key = `${agent}/${session ?? ++opened}`; if (!sessions.has(key)) sessions.set(key, { agent, cwd, busy: false, heard: [], pictures: [], said: [], turns: 0, resumed: Boolean(session) }); return key; },
-    deliver: async (key, id, text, pictures = []) => { if (sessions.get(key).agent === 'mute' || sessions.get(key).refuses) return { accepted: false, reason: sessions.get(key).refuses === true ? 'busy right now' : sessions.get(key).refuses || 'no model is chosen' }; sessions.get(key).pictures.push(pictures); void run(key, id, text); return { accepted: true }; },
+    open: async (agent, cwd, session) => { if (forgotten.has(`${agent}/${session}`)) throw new Error('no such session'); const key = `${agent}/${session ?? `${keep?.run ? `${keep.run}-` : ''}${++opened}`}`; if (!sessions.has(key)) sessions.set(key, { agent, cwd, busy: false, heard: [], pictures: [], said: [], turns: 0, resumed: Boolean(session) }); return key; },
+    deliver: async (key, id, text, pictures = [], canSubmit, mode) => { if (mode) { sessions.get(key).heard.push(text); peers.took(key, id); return { accepted: true }; } if (sessions.get(key).agent === 'mute' || sessions.get(key).refuses) return { accepted: false, reason: sessions.get(key).refuses === true ? 'busy right now' : sessions.get(key).refuses || 'no model is chosen' }; sessions.get(key).pictures.push(pictures); void run(key, id, text); return { accepted: true }; },
     stop: async key => { sessions.get(key).stop = true; }, idle: key => sessions.has(key) && !sessions.get(key).busy,
-    describe: key => sessions.has(key) ? { key, agent: sessions.get(key).agent, label: sessions.get(key).agent.toUpperCase(), cwd: sessions.get(key).cwd ?? '/work', busy: sessions.get(key).busy } : undefined,
+    describe: key => sessions.has(key) ? { key, agent: sessions.get(key).agent, label: sessions.get(key).agent.toUpperCase(), cwd: sessions.get(key).cwd ?? '/work', busy: sessions.get(key).busy, modes: sessions.get(key).modes } : undefined,
     sessions: () => [...sessions.keys()].map(driver.describe), read: () => [],
   };
   peers = new Peers([driver]);
   const rooms = peers.rooms = new Rooms({ node, peers, dataRoot });
+  if (keep) {
+    driver.resume = async key => (forgotten.has(key) ? undefined : driver.open(key.split('/')[0], '/work', key.split('/')[1]));
+    peers.keep(new Post({ peers, node, dataRoot, clock: keep.clock }));
+  }
   const others = new Neighbours({ node, peers, rooms });
-  t?.after(async () => { others.dispose(); await rooms.dispose(); await rm(dataRoot, { recursive: true, force: true }); });
+  t?.after(async () => { peers.post?.dispose(); others.dispose(); await rooms.dispose(); await rm(dataRoot, { recursive: true, force: true }); });
   await rooms.ready;
   // Quiet for a while, and still quiet after a pause: on a busy machine a turn's next step may be a timer away.
   const settle = async () => {

@@ -23,8 +23,12 @@ export const PEER_TOOLS = [
         folder: { type: 'string', description: 'With an agent name: where it works. Default: here, or the folder of the same name on another device.' },
         message: { type: 'string', description: 'Its first line is the point in one sentence, for people who only glance; the rest follows.' },
         reply_to: { type: 'string', description: 'The ask this answers, such as a7, instead of `to`.' },
-        expect_reply: { type: 'boolean', description: 'false: only a note, nobody is woken for it. Default true.' },
+        expect_reply: { type: 'boolean', description: 'false: only a note, with no answer to come. It wakes nobody unless you add wake. Default true.' },
+        wake: { type: 'boolean', description: 'With expect_reply: false. true: one that rests starts a turn for this at once; for what it waits for or can go on with, '
+          + 'such as done, merged, failed or stuck. Leave it out for what is only good to know: that is seen when it next works.' },
         cancel: { type: 'string', description: 'Take back this ask of yours; nothing else is needed.' },
+        mode: { type: 'string', enum: ['steer', 'queue', 'interrupt'], description: 'For one that is busy. steer (default): it sees this at its next step and keeps working. '
+          + 'queue: after its turn. interrupt: what it runs is broken off; only when the person asked for that, with quote being the whole message in which they did.' },
         quote: { type: 'string', description: "The person's own words this is about, copied exactly from this conversation." },
         allow: { type: 'string', enum: ['look', 'change', 'publish'], description: 'The most it may do: read only, change files, or also commit, merge and publish.' },
         share: { type: 'boolean', description: 'Let it read this conversation for a week.' },

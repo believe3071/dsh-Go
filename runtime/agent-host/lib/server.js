@@ -76,7 +76,7 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
     });
   const diagnosticLog = createDiagnosticLog(dataRoot, logger);
   const cliEnv = new CliEnvironmentManager();
-  const webHive = createWebHive(dataRoot);
+  const webHive = createWebHive(dataRoot, { logger: diagnosticLog });
   const hub = new AgentHub({ dataRoot, logger: diagnosticLog, appVersion: VERSION, mcpServers: dshMcpServers, peers: [webHive.driver], cliEnv, ...hubOptions });
   const routes = createAgentRoutes({ send, getHub: () => hub });
   const startedAt = Date.now();
@@ -167,17 +167,19 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
     if (req.method === 'GET') return send(res, 200, await dsh.status(undefined, { maxProbeMs: 2_000 }));
     if (req.method !== 'POST') return error(res, 405, 'method-not-allowed', 'method not allowed');
     const { action, session } = await readJson(req);
-    if (action === 'join-desktop') {
+    if (action === 'join-desktop' || action === 'leave-desktop') {
       if (!matches(req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1])) {
-        return error(res, 403, 'forbidden', 'use the agent host CLI to invite a Desktop conversation');
+        return error(res, 403, 'forbidden', 'use the agent host CLI to invite or remove a Desktop conversation');
       }
       if (typeof session !== 'string' || !session.trim() || /[/\\]/.test(session)) {
         return error(res, 400, 'bad-session', 'expected a Desktop session ID');
       }
       try {
-        await webHive.driver.join('dsh-desktop/' + session.trim());
-        return send(res, 200, { joined: true });
-      } catch {
+        const joined = action === 'join-desktop';
+        await webHive.driver[joined ? 'join' : 'leave']('dsh-desktop/' + session.trim());
+        return send(res, 200, { joined });
+      } catch (failure) {
+        if (failure.code === 'not-saved') return error(res, 500, failure.code, failure.message);
         return error(res, 409, 'desktop-unavailable', 'check that DSH Desktop is connected and the conversation is available');
       }
     }

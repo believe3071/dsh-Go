@@ -198,8 +198,9 @@ export function createAgentCommands(hub, {
     async 'room-say'(message) {
       const text = str(message.text, 100_000);
       if (!text?.trim()) throw bad('text is required');
-      // `files`: [{name, mediaType, data}] with base64 data (room-files.js). An older host does not read them.
-      await hub.rooms.say({ room: str(message.room, 64), to: str(message.to, 128), text, ...(message.files === undefined ? {} : { files: message.files }) });
+      if (message.mode !== undefined && !['steer', 'queue', 'interrupt'].includes(message.mode)) throw bad('mode is steer, queue or interrupt');
+      // `files`: [{name, mediaType, data}] with base64 data (room-files.js). An older host does not read them, nor `mode`.
+      await hub.rooms.say({ room: str(message.room, 64), to: str(message.to, 128), text, ...(message.mode === undefined ? {} : { mode: message.mode }), ...(message.files === undefined ? {} : { files: message.files }) });
       return {};
     },
     // The bytes of a file said in a room, from the host that kept them.

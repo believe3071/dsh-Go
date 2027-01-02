@@ -36,8 +36,18 @@ export function extraOf({ quote, allow, share, files }) {
   return { ...(quote ? { quote } : {}), ...(allow ? { allow } : {}), ...(share ? { share } : {}), ...(files?.length !== 0 && files ? { files } : {}) };
 }
 
-/** How far what an agent is at may go; undefined when nobody said. */
-export const allowOf = ctx => ctx?.with?.allow ?? ctx?.root?.with?.allow;
+const ownAllow = ctx => ctx?.with?.allow ?? ctx?.root?.with?.allow;
+
+/** Whether what may go as far as `limit` may go as far as `allow` allows, or less. */
+export const within = (limit, allow) => !allow || STEPS.indexOf(limit ?? 'publish') <= STEPS.indexOf(allow);
+
+/**
+ * How far what an agent is at may go; undefined when nobody said. An ask that came into a running
+ * turn goes no further than that turn and whatever else is open in it: one agent does both, and
+ * nobody can tell which of them it passes something on for.
+ */
+export const allowOf = ctx => [ctx, ...ctx?.within ? [ctx.within.ctx, ...ctx.within.held.filter(ask => ask.state === 'open')] : []]
+  .map(ownAllow).reduce((least, allow) => (within(least, allow) ? least : allow), undefined);
 
 /** `allow` for what an agent passes on while at `ctx`: as far as it may go itself, or less. */
 export function narrowed(allow, ctx) {
@@ -56,6 +66,15 @@ export function checkedQuote(quote, said, ctx) {
   if (passed && folded(passed) === words) return passed;
   if (said.some(({ own, text }) => own && folded(text).includes(words))) return quote;
   throw new PeerError('quote is not what the person wrote in this conversation, as far as this host can tell (it cannot for messages from before the conversation was reopened, or from other agents). Copy their words exactly, or say it in message without quote');
+}
+
+/** The words somebody is interrupted on: all of one message the person wrote here, so none is taken out of its sentence. */
+export function wholeQuote(quote, said) {
+  if (typeof quote !== 'string' || !folded(quote)) throw new PeerError('interrupt needs quote: the whole message in which the person asks for it, copied exactly. Without one, leave out mode: a busy agent still sees this at its next step');
+  if (quote.length > MAX_QUOTE) throw new PeerError(`quote is longer than ${MAX_QUOTE} characters, which is too long to interrupt on`);
+  const words = folded(quote);
+  if (!said.some(({ own, text }) => own && folded(text) === words)) throw new PeerError('quote is not the whole of a message the person wrote in this conversation, so nobody is interrupted on it. Without mode a busy agent still sees this at its next step');
+  return quote;
 }
 
 /** What another host says goes along, as far as it makes sense. Nothing is left out quietly. */

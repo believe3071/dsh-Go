@@ -46,9 +46,13 @@ import { attachCustomAcpEnv, attachPresetAcpChannel, channelHomeSlug, cleanChann
 import { detectOAuth, nativeProtocolOf } from './oauth-detect.js';
 import { Asks, permissionOf } from './asks.js';
 import { AgentError } from './errors.js';
+import { DshLines, launching } from './dsh-line.js';
+import { withLine } from './dsh-session.js';
+import { MODES } from './dsh-steer.js';
 import { createHandoff } from './handoff.js';
 import { decodeImages, dimensions, imageLimits, StagedImages } from './image-input.js';
 import { Later } from './later.js';
+import { Post } from './post.js';
 import { AgentLogin } from './login.js';
 import { DeviceCard } from './device-card.js';
 import { Neighbours } from './neighbours.js';
@@ -261,6 +265,8 @@ export class AgentHub {
     locateExecutable: () => (typeof this.#vendor?.locateExecutable === 'function' ? this.#vendor.locateExecutable : undefined),
   });
   #reaper;
+  #oldLines; // what is left of it then
+  #dshLines; // to the DSH it runs over ACP (dsh-line.js); undefined once this DSH turned out not to take one
   #load;
   #gatewayFactory;
   #gatewayModule;
@@ -342,6 +348,7 @@ export class AgentHub {
       this.#webDsh = nativeDsh?.available;
       this.#dshAgent = !nativeDsh || !!this.#webDsh;
       this.#peerServer = new PeerServer(this.#peers, dataRoot);
+      this.#dshLines = new DshLines(dataRoot);
       this.#peers.rooms = new Rooms({ node: this.node, peers: this.#peers, dataRoot, logger, phone: this.#phone,
         card: new DeviceCard({ phone: this.#phone, env: () => (this.#cliEnv.lastResolvedAt ? this.#cliEnv.cachedEnv() : undefined) }) });
       this.#peers.folder = path => this.#folder(path);
@@ -350,6 +357,7 @@ export class AgentHub {
       this.#peers.files = new PeerFiles({ node: this.node, dataRoot, logger });
       void this.#peers.files.clean().catch(error => logger?.warn?.(`handoff: ${error.message}`));
       this.#peers.later = new Later({ peers: this.#peers, node: this.node, dataRoot, logger });
+      this.#peers.keep(new Post({ peers: this.#peers, node: this.node, dataRoot, logger }));
       this.#neighbours = new Neighbours({ node: this.node, peers: this.#peers, rooms: this.#peers.rooms, logger, menu: (agent, options) => this.discoverMenu(agent, options) });
     }
     this.#reaper = setInterval(() => this.#reap(), 60_000);
@@ -470,7 +478,10 @@ export class AgentHub {
       useInstalledClaudeSdk(module, this.#dataRoot);
       const customSpecs = await this.#custom.list();
       const dshSpec = this.#dshAgent
-        ? this.#applyCommandOverride(attachPresetAcpChannel(DSH_AGENT, { resolveEnv: () => dshCliEnv(this.#cliEnvDelta()) }), 'acp:dsh', true)
+        ? this.#applyCommandOverride(attachPresetAcpChannel(DSH_AGENT, {
+          resolveEnv: () => ({ ...dshCliEnv(this.#cliEnvDelta()), ...launching.getStore()?.env }),
+          resolveArgs: base => [...base, ...launching.getStore()?.args ?? []],
+        }), 'acp:dsh', true)
         : undefined;
       if (dshSpec) this.#specs.set('acp:dsh', dshSpec);
       const specs = [
@@ -1691,10 +1702,11 @@ export class AgentHub {
     // Bind the menu to the executable and route used to start the session.
     // Either can change while the backend is still opening.
     const menuRoute = this.#menuRoute(backendId), account = this.#accounts.get(backendId);
-    let session, launchProfile, probeTarget, catalogFile;
+    let session, line, launchProfile, probeTarget, catalogFile;
     try {
       const host = this.#host(backendId, cwd, locale, servers, { envSnapshot });
-      ({ session, launchProfile, probeTarget, catalogFile } = await this.#launch(backend, target, host, { viaGateway, codexPrefs }));
+      ({ session, line, launchProfile, probeTarget, catalogFile } = await (backendId === 'acp:dsh' ? this.#launchDsh(backend, target, host)
+        : this.#launch(backend, target, host, { viaGateway, codexPrefs })));
     }
     catch (error) { endLeases(); throw error; }
     const key = `${backendId}/${session.ref.sessionId}`;
@@ -1710,7 +1722,7 @@ export class AgentHub {
     const startedAt = Date.now();
     const live = {
       // Reserve one feed slot for the single compacted host.state entry so logOf(live) still retains MAX_LOG events.
-      key, backendId, label: backend.descriptor?.label ?? backendId, session, viaGateway, codexPrefs, feed: this.node.feed(`s/${key}`, { maxEntries: MAX_LOG + 1 }), awaited: 0, claiming: Boolean(waitForSlot), settled: new Map(), lent, leases, endLeases, images: new Map(), submissions: new Map(), clients: new Set(), lastActive: startedAt, startedAt,
+      key, backendId, label: backend.descriptor?.label ?? backendId, session, line, tools: new Map(), interrupts: new Map(), viaGateway, codexPrefs, feed: this.node.feed(`s/${key}`, { maxEntries: MAX_LOG + 1 }), awaited: 0, claiming: Boolean(waitForSlot), settled: new Map(), lent, leases, endLeases, images: new Map(), submissions: new Map(), clients: new Set(), lastActive: startedAt, startedAt,
       staged: new StagedImages(), inputImages: new Map(), cost: new SessionCost(), asks: new Asks(() => this.#peers?.asking()),
       instructionFiles: new Map(), channelModels: launchProfile?.models,
       menuRoute, account,
@@ -1822,6 +1834,25 @@ export class AgentHub {
     if (targetMode) await this.#applyStartMode(key, targetMode, mode !== undefined, { persistPrefs });
     if (this.#idleMs === 0) this.#reap();
     return key;
+  }
+
+  /** DSH with a line to it (dsh-line.js). One that does not start with it is started without, and can only queue. */
+  async #launchDsh(backend, target, host) {
+    const lines = this.#dshLines, line = await lines?.lend().catch(error => { this.#logger?.warn?.(`agents: no line to DSH (${error.message})`); });
+    if (!line) return this.#launch(backend, target, host, {});
+    try {
+      const { session } = await launching.run(line, () => this.#launch(backend, target, host, {}));
+      const key = `${backend.id}/${session.ref.sessionId}`;
+      return { line, session: withLine(session, line, (id, reason, unknown) => this.#peers?.dropped(key, id, reason, unknown)) };
+    } catch (error) {
+      line.end();
+      if (line.used) throw error;
+      const launched = await this.#launch(backend, target, host, {});
+      this.#logger?.warn?.(`agents: DSH starts only without the hive's plugin (${cleanAgentDiagnostic(error?.message ?? error)})`);
+      this.#dshLines = undefined;
+      this.#oldLines = lines;
+      return launched;
+    }
   }
 
   async #launch(backend, target, host, { viaGateway, codexPrefs }) {
@@ -2134,7 +2165,7 @@ export class AgentHub {
       if (live.queue.length > 0 || live.session.status !== 'idle') {
         if (live.queue.length >= MAX_QUEUED) return refuse('too many messages are already waiting for this turn', staged);
         live.claiming = false;
-        live.queue.push({ input, staged, sent: false, canSubmit });
+        live.queue.push({ input, staged, canSubmit, sent: false });
         this.#publish(live, [this.#pending(live)]);
         return { accepted: true };
       }
@@ -2206,7 +2237,7 @@ export class AgentHub {
       },
       error => {
         leave({ discarded: [id] });
-        this.#peers?.dropped(live.key, id, error?.message ?? 'the queued message could not be delivered');
+        this.#peers?.dropped(live.key, id, error?.message ?? 'the queued message could not be delivered', true);
       },
     ).finally(() => this.#drain(live));
   }
@@ -2613,6 +2644,7 @@ export class AgentHub {
 
   async dispose() {
     this.#disposed = true;
+    this.#peers?.post.dispose();
     this.#pinnedGatewayRoutes.clear();
     this.#notifySlot();
     this.#detectPending.clear();
@@ -2636,6 +2668,7 @@ export class AgentHub {
     await Promise.all(this.#closing);
     await this.#gateway?.close().catch(() => {});
     await this.#peerServer?.close();
+    await Promise.all([this.#dshLines?.close(), this.#oldLines?.close()]);
     await this.#peers?.files.dispose();
     await this.#peers?.shares.pending;
     await laterStopped;
@@ -3001,7 +3034,13 @@ export class AgentHub {
       });
       this.#detecting.add(discovering);
     };
-    const describe = ({ key, backendId, label, title, model, effort, session, asks, desiredMode, syntheticBypass }) => {
+    const modesOf = ({ backendId, line }) => {
+      const modes = line?.modes ?? (kindOf(backendId) === 'acp' ? [] : MODES);
+      return modes.length > 0 ? modes : undefined;
+    };
+    const describe = entry => {
+      const { key, backendId, label, title, model, effort, session, asks, desiredMode, syntheticBypass } = entry;
+      const modes = modesOf(entry), doing = [...entry.tools.values()].at(-1);
       const asked = asks.list();
       const mode = desiredMode ?? session.capabilities.modes?.current?.();
       // ACP may acknowledge a switch before its selection changes. Re-read it at delivery.
@@ -3014,6 +3053,8 @@ export class AgentHub {
         ...(mode ? { mode } : {}),
         ...(currentModel ? { model: currentModel } : {}),
         ...(currentEffort ? { effort: currentEffort } : {}),
+        ...(modes ? { modes } : {}),
+        ...(doing ? { doing } : {}),
         ...(syntheticBypass ? { syntheticBypass: true } : {}),
         ...(session.status === 'requires-action' || asked.length > 0 ? { waiting: true } : {}),
         ...(asked.length > 0 ? { asks: asked } : {}),
@@ -3081,9 +3122,19 @@ export class AgentHub {
       setMode: (key, mode) => this.#preservingPrefs(key, () => this.setMode(key, mode)),
       setModel: (key, model) => this.#preservingPrefs(key, () => this.setModel(key, model)),
       setEffort: (key, effort) => this.#preservingPrefs(key, () => this.setEffort(key, effort)),
-      deliver: (key, clientMessageId, text, pictures = [], canSubmit) => {
-        const images = this.#seen(live(key), pictures);
-        return this.submit(key, { text, clientMessageId, ...(images.length > 0 ? { images } : {}) }, 'followup', canSubmit);
+      deliver: async (key, clientMessageId, text, pictures = [], canSubmit, mode) => {
+        const entry = this.#require(key), images = this.#seen(entry, pictures);
+        if (mode && entry.cancellation) return { accepted: false, reason: 'it is being stopped' };
+        entry.lastActive = Date.now();
+        if (mode && entry.line) {
+          return entry.line.deliver(clientMessageId, text, images.map(({ name, mediaType, base64 }) => ({ name, mediaType, data: base64 })), canSubmit, mode);
+        }
+        if (mode && !modesOf(entry)) return { accepted: false, reason: 'it can only queue' };
+        // The turn it breaks off was not stopped by anybody.
+        const cuts = () => { if (!canSubmit()) return false; if (mode === 'interrupt' && entry.activeTurn) entry.interrupts.set(clientMessageId, entry.activeTurn.turn); return true; };
+        const result = await this.submit(key, { text, clientMessageId, ...(images.length > 0 ? { images } : {}) }, { steer: 'steer', interrupt: 'now' }[mode] ?? 'followup', cuts);
+        if (!result.accepted) entry.interrupts.delete(clientMessageId);
+        return result;
       },
       stop: key => live(key)?.activeTurn && this.cancel(key, 'user', { instanceId: live(key).instanceId, turnToken: live(key).activeTurn.turnToken }),
       idle: key => live(key) !== undefined && resting(live(key)),
@@ -3180,12 +3231,23 @@ export class AgentHub {
       // A summary, a hook or a command's output also comes as one, and nobody said it.
       else if (event.type === 'user.message') { if ((event.source ?? 'user') === 'user') this.#peers.took(key, event.id); }
       else if (event.type === 'assistant.message') this.#peers.said(key, textOf(event));
-      else if (event.type === 'tool.call') this.#peers.doing(key, event.name, event.argsJson, event.presentation?.title);
+      else if (event.type === 'tool.call') {
+        live.tools.set(event.callId, { name: event.name, since: Date.now() });
+        this.#peers.doing(key, event.name, event.argsJson, event.presentation?.title);
+      } else if (event.type === 'tool.result') live.tools.delete(event.callId);
+      // The backend's own queue let it go unread.
+      else if (event.type === 'pending.changed') {
+        for (const id of event.dropped ?? []) this.#peers.dropped(key, id);
+        // These may have been read: Codex also says so of what it sent on without an answer.
+        for (const id of event.discarded ?? []) this.#peers.dropped(key, id, undefined, true);
+      }
       else if (event.type === 'todo.write') this.#peers.planned(key, event.items);
       else if (event.type === 'turn.end') {
+        live.tools.clear();
         const { kind, message, detail, label } = event.reason ?? {};
         // Codex breaks its turn off when a permission is refused: nobody stopped it.
-        const broken = kind === 'interrupted' || kind === 'aborted', outcome = kind === 'completed' ? kind : !broken ? 'failed' : live.stoppedTurn === event.turn ? 'stopped' : 'refused';
+        const broken = kind === 'interrupted' || kind === 'aborted', outcome = kind === 'completed' ? kind : !broken ? 'failed' : live.stoppedTurn === event.turn ? 'stopped' : [...live.interrupts.values()].includes(event.turn) ? 'interrupted' : 'refused';
+        for (const [id, turn] of live.interrupts) if (turn === event.turn) live.interrupts.delete(id);
         this.#peers.ended(key, outcome, outcome === 'refused' ? 'the person did not allow what it wanted to do' : message ?? detail ?? label);
       }
     }
