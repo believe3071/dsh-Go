@@ -610,9 +610,10 @@ class DshProcess(
                     if (p?.isAlive == true) p.destroyForcibly()
                 } finally {
                     // Reap tracees before waiting: an OEM Process.waitFor may not
-                    // return until they exit. The waiter still retains this owner.
+                    // return until they exit. Bound the wait so a stuck handle cannot
+                    // keep the stopper thread past awaitStop's 30s budget on restart.
                     killStrays()
-                    p?.waitFor()
+                    p?.waitFor(5, TimeUnit.SECONDS)
                 }
             }
         }

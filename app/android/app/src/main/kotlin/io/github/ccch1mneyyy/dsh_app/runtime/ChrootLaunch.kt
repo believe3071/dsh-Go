@@ -369,7 +369,7 @@ object ChrootLaunch {
             // Layer 3: publish "pid starttime" for the app's next launch to reap.
             // Written by root so it always succeeds and is never in the rootfs.
             append("echo \"\$child \$CHILD_START\" > $guestPidQ 2>/dev/null || :\n")
-            // Poll every 60s. Use the starttime of both pids: a bare /proc/PID check
+            // Poll every 5s. Use the starttime of both pids: a bare /proc/PID check
             // would be fooled by PID reuse after the app dies.
             append("(\n")
             append("  while [ -d /proc/\$APP_PID ]; do\n")
@@ -381,7 +381,7 @@ object ChrootLaunch {
             append("      [ \"\${20}\" = \"\$APP_START\" ] && _live=1\n")
             append("    fi\n")
             append("    [ \"\$_live\" = 1 ] || break\n")
-            append("    sleep 60\n")
+            append("    sleep 5\n")
             append("  done\n")
             // App gone: only kill the guest if its pid was not reused too.
             append("  if [ -n \"\$CHILD_START\" ] && [ -r /proc/\$child/stat ]; then\n")
@@ -406,23 +406,25 @@ object ChrootLaunch {
         })
         cleanup.writeText(buildString {
             append("#!/system/bin/sh\n")
-            // Unmount first: chown -R over a live /system or /apex bind would rewrite
-            // the host's files. The guest-owned subtrees never include those mounts.
+            // Unmount first so the walk below never chowns host files over a bind mount.
             append(umountOne).append('\n')
             append("rm -f $guestPidQ 2>/dev/null || :\n")
             if (rootMode) {
-                // A uid-0 guest leaves root-owned files behind; the next tawcroot/proot
-                // start runs as the app uid and could not write them. Hand them back on exit.
+                // Hand uid-0 leftovers back to the app uid (needed before tawcroot/proot
+                // starts), but walk detached in the background: scanning ~130k rootfs
+                // entries used to blow killGuest's 30s budget and hold the su output pipe
+                // open. Redirect all stdio so the background walk never blocks su exit.
+                // Skip tmp's volatile compile caches; chown tmp itself directly.
                 append("_c_root=").append(shellQuote(root)).append('\n')
-                append("for _c_d in root home opt var tmp etc usr sbin bin; do\n")
+                append("( for _c_d in root home opt var etc usr sbin bin; do\n")
                 // -h matters: without it chown follows pnpm's root-owned project-registry
                 // symlinks and changes their target instead of the link, so the link stays
                 // unreadable to the app uid and poisons the next tawcroot install / chroot
                 // preflight. Change the link itself.
-                append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -name 'claude-*' -prune -o ! -path \"\$_c_root/tmp\" -user 0 -print0 2>/dev/null | ")
+                append("  [ -d \"\$_c_root/\$_c_d\" ] && find \"\$_c_root/\$_c_d\" -name 'claude-*' -prune -o -user 0 -print0 2>/dev/null | ")
                     .append("xargs -0 -r -n 200 chown -h ").append(appUid).append(':').append(appUid)
                     .append(" 2>/dev/null || :\n")
-                append("done\n")
+                append("done; chown -h ").append(appUid).append(':').append(appUid).append(" \"\$_c_root/tmp\" 2>/dev/null || : ) </dev/null >/dev/null 2>&1 &\n")
             }
         })
         listOf(launch, cleanup, identity).forEach { f ->

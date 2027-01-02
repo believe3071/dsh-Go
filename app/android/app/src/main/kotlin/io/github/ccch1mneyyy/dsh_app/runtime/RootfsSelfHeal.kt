@@ -128,8 +128,8 @@ object RootfsSelfHeal {
     private val bindSources = listOf("var/lib/dsh-app/empty", "var/lib/dsh-app/shm")
 
     /**
-     * Directories a uid-0 guest can leave root-owned. Kept in sync with ChrootLaunch's
-     * exit cleanup, which is the same list minus the mount-sensitive prefixes.
+     * Directories a uid-0 guest can leave root-owned. Matches ChrootLaunch's background
+     * exit cleanup prefixes plus tmp (exit cleanup skips tmp's subdirectories).
      */
     private val ownerDirs = listOf(
         // "usr" already covers "usr/local" recursively; a separate "local" entry pointed at
